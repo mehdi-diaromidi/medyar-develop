@@ -59,48 +59,19 @@ if ( $use_real ) {
 	$is_new       = false;
 	$is_suspended = false;
 	$data['tomorrow'] = array();
-	if ( class_exists( 'MNS_Nurse_Orders_Api', true ) ) {
+	if ( class_exists( 'MNS_Nurse_Dashboard', true ) ) {
 		try {
-			$pack = MNS_Nurse_Orders_Api::list_for(
-				get_current_user_id(),
-				array(
-					'tab' => 'upcoming',
-					'p'   => 1,
-					'per' => 20,
-				)
-			);
-			foreach ( (array) ( $pack['data']['items'] ?? array() ) as $it ) {
-				$st = (string) ( $it['status'] ?? '' );
-				$url = add_query_arg(
-					'mns_order',
-					rawurlencode( (string) ( $it['code'] ?? '' ) ),
-					MNS_Pages::panel_url( 'nurse', 'order-view' )
-				);
-				$entry = array(
-					'service' => (string) ( $it['service'] ?? '' ),
-					'when'    => (string) ( $it['when'] ?? '' ),
-					'status'  => $st,
-					'code'    => (string) ( $it['code'] ?? '' ),
-					'url'     => $url,
-					'title'   => (string) ( $it['service'] ?? '' ),
-					'meta'    => (string) ( $it['when'] ?? '' ),
-				);
-				// Supervisor fix: the template reads date / from / to (hours) / start (epoch); derive them from "Y-m-d · 8-12".
-				if ( preg_match( '/^(\d{4}-\d{2}-\d{2})\s*·\s*(\d{1,2})-(\d{1,2})$/u', trim( (string) $entry['when'] ), $mm ) ) {
-					$entry['date']  = $mm[1];
-					$entry['from']  = (int) $mm[2];
-					$entry['to']    = (int) $mm[3];
-					$entry['start'] = MNS_Time::slot_start_ts( $mm[1], $mm[2] . '-' . $mm[3] );
-				}
-				// The template adds $in_progress and $next to the day plan itself, so they must not also be in $agenda.
-				if ( 'in_progress' === $st && empty( $in_progress ) ) {
-					$in_progress = $entry;
-				} elseif ( empty( $next ) && 'assigned' === $st ) {
-					$next = $entry;
-				} else {
-					$agenda[] = $entry;
-				}
-			}
+			$real        = MNS_Nurse_Dashboard::build( get_current_user_id() );
+			$in_progress = $arr( $real['in_progress'] );
+			$next        = $arr( $real['next'] );
+			$agenda      = $arr( $real['agenda'] );
+			$unfinished  = array_values( $arr( $real['unfinished'] ) );
+			$news        = $arr( $real['news'] );
+			$wallet      = $arr( $real['wallet'] );
+			$rating      = $arr( $real['rating'] );
+			$month       = $arr( $real['month'] );
+			$done_today  = (int) $real['done_today'];
+			$data['tomorrow'] = $arr( $real['tomorrow'] );
 		} catch ( \Throwable $e ) {
 			$agenda = array();
 		}
@@ -141,6 +112,37 @@ $withdraw    = class_exists( 'MTW_MyAccount_UI' ) ? MTW_MyAccount_UI::section_ur
 $now_dt    = ( new DateTimeImmutable( '@' . $now_ts ) )->setTimezone( wp_timezone() );
 $today_ymd = $now_dt->format( 'Y-m-d' );
 
+/* Real nurse: the week card shows her own schedule (she sets it at sign-up and edits it on the availability page).
+   One entry per day of the current week, Saturday first, with the windows that are really on that date
+   (weekly base pattern plus her per-day changes). */
+if ( $use_real && class_exists( 'MNS_Nurse_Schedule', true ) ) {
+	$day_names = array(
+		array( 'شنبه', 'ش' ),
+		array( 'یکشنبه', 'ی' ),
+		array( 'دوشنبه', 'د' ),
+		array( 'سه‌شنبه', 'س' ),
+		array( 'چهارشنبه', 'چ' ),
+		array( 'پنجشنبه', 'پ' ),
+		array( 'جمعه', 'ج' ),
+	);
+	$sat_real  = $now_dt->setTime( 0, 0 )->modify( '-' . ( ( (int) $now_dt->format( 'w' ) + 1 ) % 7 ) . ' days' );
+	$week      = array();
+	foreach ( $day_names as $wi => $nm ) {
+		$ymd   = $sat_real->modify( '+' . $wi . ' days' )->format( 'Y-m-d' );
+		$slots = array();
+		foreach ( MNS_Nurse_Schedule::on_slots_for_day( get_current_user_id(), $ymd ) as $sid ) {
+			if ( preg_match( '/^(\d{1,2})-(\d{1,2})$/', (string) $sid, $sm ) ) {
+				$slots[] = array( (int) $sm[1], (int) $sm[2] );
+			}
+		}
+		$week[] = array(
+			'day'   => $nm[0],
+			'short' => $nm[1],
+			'slots' => $slots,
+		);
+	}
+}
+
 $hhmm = static function ( $hour ): string {
 	return MNS_Format::digits( sprintf( '%02d:00', (int) $hour ) );
 };
@@ -150,6 +152,30 @@ $slot = static function ( array $o ) use ( $hhmm ): string {
 	}
 	/* translators: 1: window start time, 2: window end time */
 	return sprintf( __( '%1$s تا %2$s', 'medyar-nursing-services' ), $hhmm( $o['from'] ?? 0 ), $hhmm( $o['to'] ?? 0 ) );
+};
+/* "2 hours and 10 minutes" until $ts (minutes rounded up to 5); '' when it is past or more than a day away. */
+$until = static function ( int $ts ) use ( $now_ts ): string {
+	$mins = (int) ceil( ( $ts - $now_ts ) / 60 );
+	if ( $mins <= 0 || $mins >= 24 * 60 ) {
+		return '';
+	}
+	if ( $mins < 60 ) {
+		/* translators: %s: number of minutes */
+		return sprintf( __( '%s دقیقه', 'medyar-nursing-services' ), MNS_Format::digits( (string) ( (int) ( ceil( $mins / 5 ) * 5 ) ) ) );
+	}
+	$h = (int) floor( $mins / 60 );
+	$m = (int) ( ceil( ( $mins % 60 ) / 5 ) * 5 );
+	if ( $m >= 60 ) {
+		++$h;
+		$m = 0;
+	}
+	/* translators: %s: number of hours */
+	$out = sprintf( __( '%s ساعت', 'medyar-nursing-services' ), MNS_Format::digits( (string) $h ) );
+	if ( $m > 0 ) {
+		/* translators: 1: hours text, 2: number of minutes */
+		$out = sprintf( __( '%1$s و %2$s دقیقه', 'medyar-nursing-services' ), $out, MNS_Format::digits( (string) $m ) );
+	}
+	return $out;
 };
 $who = static function ( array $o ): string {
 	return implode( ' · ', array_filter( array( (string) ( $o['patient'] ?? '' ), (string) ( $o['area'] ?? '' ) ) ) );
@@ -187,7 +213,19 @@ usort(
 	}
 );
 $plan_all = $plan;
-$plan     = array_slice( $plan, 0, 5 );
+/* The order the "now" card already shows is not repeated in the list below it. */
+$now_url = 'live' === $kind ? (string) ( $in_progress['url'] ?? '' ) : ( 'next' === $kind ? (string) ( $next['url'] ?? '' ) : '' );
+if ( '' !== $now_url ) {
+	$plan = array_values(
+		array_filter(
+			$plan,
+			static function ( $r ) use ( $now_url ): bool {
+				return (string) ( $r['url'] ?? '' ) !== $now_url;
+			}
+		)
+	);
+}
+$plan = array_slice( $plan, 0, 5 );
 
 $day_counts = array();
 foreach ( $plan as $row ) {
@@ -208,31 +246,38 @@ foreach ( $plan_all as $row ) {
 }
 
 $today_n = 0;
-foreach ( $plan as $row ) {
+foreach ( $plan_all as $row ) {
 	if ( ( $row['date'] ?? '' ) === $today_ymd ) {
 		++$today_n;
 	}
 }
 $today_total = $today_n + $done_today;
 
+/* Status card: a greeting plus one quiet line about today. The old separate "no orders" card is gone;
+   its message is the note at the bottom of this card. */
+if ( '' !== $first_name ) {
+	/* translators: %s: first name */
+	$hello = sprintf( __( 'سلام %s', 'medyar-nursing-services' ), $first_name );
+} else {
+	$hello = __( 'سلام', 'medyar-nursing-services' );
+}
 if ( 0 === $today_total ) {
-	$hello = __( 'امروز سفارشی ندارید.', 'medyar-nursing-services' );
+	$sub = __( 'امروز سفارشی ندارید', 'medyar-nursing-services' );
+} elseif ( 'none' === $kind && $done_today >= $today_total ) {
+	$sub = __( 'همهٔ سفارش‌های امروز تمام شد', 'medyar-nursing-services' );
 } else {
 	/* translators: %s: number of today's orders */
-	$hello = sprintf( __( 'امروز %s سفارش دارید.', 'medyar-nursing-services' ), MNS_Format::digits( (string) $today_total ) );
-}
-if ( '' !== $first_name ) {
-	/* translators: 1: first name, 2: sentence about today */
-	$hello = sprintf( __( 'سلام %1$s، %2$s', 'medyar-nursing-services' ), $first_name, $hello );
-}
-$sub = '';
-if ( $done_today > 0 ) {
-	/* translators: %s: number of finished orders today */
-	$sub = sprintf( __( '%s انجام شده', 'medyar-nursing-services' ), MNS_Format::digits( (string) $done_today ) );
+	$sub = sprintf( __( 'امروز %s سفارش دارید', 'medyar-nursing-services' ), MNS_Format::digits( (string) $today_total ) );
+	if ( $done_today > 0 ) {
+		/* translators: %s: number of finished orders today */
+		$sub .= ' · ' . sprintf( __( '%s انجام شده', 'medyar-nursing-services' ), MNS_Format::digits( (string) $done_today ) );
+	}
 }
 
-$none_on  = __( 'سفارش جدید که تخصیص پیدا کند، همین‌جا می‌آید.', 'medyar-nursing-services' );
-$none_off = __( 'پذیرش درخواست خاموش است؛ تا روشن نشود سفارش جدید نمی‌گیرید.', 'medyar-nursing-services' );
+$none_on   = __( 'سفارش جدید که تخصیص پیدا کند، همین‌جا می‌آید.', 'medyar-nursing-services' );
+$none_off  = __( 'پذیرش درخواست خاموش است؛ تا روشن نشود سفارش جدید نمی‌گیرید.', 'medyar-nursing-services' );
+$show_note = 'none' === $kind && ! $is_new;
+$tomorrow  = $arr( $data['tomorrow'] ?? array() );
 
 /**
  * Four-step track at the bottom of the "now" card: start → service → checklist (→ medication) → report.
@@ -252,6 +297,35 @@ $render_track = static function ( array $steps ): void {
 			</li>
 		<?php endforeach; ?>
 	</ol>
+	<?php
+};
+
+/**
+ * Top of the "now" card: the time window as a tile, service + patient, and a round call button.
+ * Navigation is the address row below it, so the card keeps one primary action.
+ */
+$render_hero = static function ( array $o, string $sub, bool $live ) use ( $hhmm ): void {
+	$phone = preg_replace( '/\D+/', '', (string) ( $o['phone'] ?? '' ) );
+	?>
+	<div class="mns-ndash__hero">
+		<?php if ( isset( $o['from'] ) || isset( $o['to'] ) ) : ?>
+			<span class="mns-ndash__tile<?php echo $live ? ' is-live' : ''; ?>">
+				<b><?php echo esc_html( $hhmm( $o['from'] ?? 0 ) ); ?></b>
+				<small><?php echo esc_html( sprintf( /* translators: %s: end time */ __( 'تا %s', 'medyar-nursing-services' ), $hhmm( $o['to'] ?? 0 ) ) ); ?></small>
+			</span>
+		<?php endif; ?>
+		<div class="mns-ndash__hero-text">
+			<h2 class="mns-ndash__big" id="mns-now-title"><?php echo esc_html( (string) ( $o['service'] ?? '' ) ); ?></h2>
+			<?php if ( '' !== $sub ) : ?>
+				<p class="mns-ndash__who"><?php echo esc_html( $sub ); ?></p>
+			<?php endif; ?>
+		</div>
+		<?php if ( is_string( $phone ) && '' !== $phone ) : ?>
+			<a class="mns-ndash__ib" href="tel:<?php echo esc_attr( $phone ); ?>" aria-label="<?php echo esc_attr__( 'تماس با بیمار', 'medyar-nursing-services' ); ?>">
+				<?php echo mns_icon( 'phone' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>
+			</a>
+		<?php endif; ?>
+	</div>
 	<?php
 };
 
@@ -317,9 +391,7 @@ $render_confirm = static function ( string $id, string $question, string $yes, s
 	<section class="mns-ndash__me" aria-label="<?php echo esc_attr__( 'وضعیت من', 'medyar-nursing-services' ); ?>">
 		<div class="mns-ndash__hello-wrap">
 			<p class="mns-ndash__hello"><?php echo esc_html( $hello ); ?></p>
-			<?php if ( '' !== $sub ) : ?>
-				<p class="mns-ndash__sub"><?php echo esc_html( $sub ); ?></p>
-			<?php endif; ?>
+			<p class="mns-ndash__sub"><?php echo esc_html( $sub ); ?></p>
 		</div>
 		<button
 			type="button"
@@ -339,6 +411,16 @@ $render_confirm = static function ( string $id, string $question, string $yes, s
 			</span>
 			<span class="mns-ndash__switch" aria-hidden="true"></span>
 		</button>
+		<?php if ( $show_note ) : ?>
+			<p class="mns-ndash__me-note">
+				<span class="mns-ndash__me-note-ico" aria-hidden="true"><?php echo mns_icon( 'calendar' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?></span>
+				<?php if ( ! empty( $tomorrow['text'] ) ) : ?>
+					<span><?php echo esc_html( (string) $tomorrow['text'] ); ?></span>
+				<?php else : ?>
+					<span data-mns-none-text data-on="<?php echo esc_attr( $none_on ); ?>" data-off="<?php echo esc_attr( $none_off ); ?>"><?php echo esc_html( $accepting ? $none_on : $none_off ); ?></span>
+				<?php endif; ?>
+			</p>
+		<?php endif; ?>
 		<div class="mns-collapse mns-ndash__accept-more<?php echo $accepting ? '' : ' is-open'; ?>" data-mns-accept-hint<?php echo $accepting ? ' inert' : ''; ?>>
 			<div class="mns-collapse__inner">
 				<p class="mns-ndash__hint" data-mns-accept-hint-text data-default="<?php echo esc_attr__( 'سفارش‌های قبلی شما تغییری نمی‌کند.', 'medyar-nursing-services' ); ?>">
@@ -364,10 +446,8 @@ $render_confirm = static function ( string $id, string $question, string $yes, s
 		<section class="mns-card mns-ndash__now mns-ndash__now--navy" aria-labelledby="mns-now-title">
 			<div class="mns-ndash__now-head">
 				<?php MNS_UI::status_badge( 'in_progress' ); ?>
-				<span class="mns-ndash__slotline"><?php echo esc_html( $slot( $in_progress ) ); ?></span>
 			</div>
-			<h2 class="mns-ndash__big" id="mns-now-title"><?php echo esc_html( (string) ( $in_progress['service'] ?? '' ) ); ?></h2>
-			<p class="mns-ndash__who"><?php echo esc_html( $who( $in_progress ) ); ?></p>
+			<?php $render_hero( $in_progress, $who( $in_progress ), true ); ?>
 
 			<?php if ( ! empty( $in_progress['needs_med'] ) ) : ?>
 				<a class="mns-ndash__flag" href="<?php echo esc_url( (string) ( $in_progress['url'] ?? '#' ) ); ?>">
@@ -378,11 +458,11 @@ $render_confirm = static function ( string $id, string $question, string $yes, s
 
 			<?php $render_track( $steps ); ?>
 
-			<div class="mns-ndash__actions mns-ndash__actions--two">
+			<div class="mns-ndash__cta">
 				<button type="button" class="mns-submit-btn" data-mns-confirm-open="mns-confirm-end" data-mns-needs-net aria-expanded="false" aria-controls="mns-confirm-end">
 					<?php echo esc_html__( 'پایان خدمت', 'medyar-nursing-services' ); ?>
 				</button>
-				<a class="mns-ndash__btn" href="<?php echo esc_url( (string) ( $in_progress['url'] ?? '#' ) ); ?>">
+				<a class="mns-ndash__more" href="<?php echo esc_url( (string) ( $in_progress['url'] ?? '#' ) ); ?>">
 					<?php echo esc_html__( 'جزئیات سفارش', 'medyar-nursing-services' ); ?>
 				</a>
 			</div>
@@ -459,39 +539,45 @@ $render_confirm = static function ( string $id, string $question, string $yes, s
 		$tag = $session_tag( $next );
 		?>
 		<section class="mns-card mns-ndash__now mns-ndash__now--navy" aria-labelledby="mns-now-title">
+			<?php
+			$wait = ( $is_today && (int) ( $next['start'] ?? 0 ) > 0 ) ? $until( (int) $next['start'] ) : '';
+			?>
 			<div class="mns-ndash__now-head">
-				<span class="mns-ndash__eyebrow"><?php echo esc_html__( 'خدمت بعدی', 'medyar-nursing-services' ); ?></span>
-				<?php if ( '' !== $tag ) : ?>
-					<span class="mns-ndash__tag"><?php echo esc_html( $tag ); ?></span>
+				<span class="mns-ndash__eyebrow">
+					<?php echo esc_html__( 'خدمت بعدی', 'medyar-nursing-services' ); ?>
+					<?php if ( '' !== $tag ) : ?>
+						· <?php echo esc_html( $tag ); ?>
+					<?php endif; ?>
+				</span>
+				<?php if ( '' !== $wait ) : ?>
+					<span class="mns-ndash__chip mns-ndash__chip--warm">
+						<?php /* translators: %s: time left, e.g. "2 hours and 10 minutes" */ echo esc_html( sprintf( __( '%s تا شروع', 'medyar-nursing-services' ), $wait ) ); ?>
+					</span>
 				<?php endif; ?>
 			</div>
-			<h2 class="mns-ndash__big" id="mns-now-title">
-				<?php echo esc_html( MNS_Format::human( (string) ( $next['date'] ?? '' ), false ) . ' ' . $slot( $next ) ); ?>
-			</h2>
-			<p class="mns-ndash__who"><?php echo esc_html( implode( ' · ', array_filter( array( (string) ( $next['service'] ?? '' ), $who( $next ) ) ) ) ); ?></p>
+			<?php
+			$sub_parts = array( (string) ( $next['patient'] ?? '' ), (string) ( $next['area'] ?? '' ) );
+			if ( ! $is_today ) {
+				array_unshift( $sub_parts, MNS_Format::human( (string) ( $next['date'] ?? '' ), false ) );
+			}
+			$render_hero( $next, implode( ' · ', array_filter( $sub_parts ) ), false );
+			?>
 			<?php if ( ! empty( $next['address'] ) ) : ?>
-				<p class="mns-ndash__addr">
-					<span aria-hidden="true"><?php echo mns_icon( 'map-pin' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?></span>
-					<span><?php echo esc_html( (string) $next['address'] ); ?></span>
-				</p>
+				<?php if ( ! empty( $next['map_url'] ) ) : ?>
+					<a class="mns-ndash__addr mns-ndash__addr--go" href="<?php echo esc_url( (string) $next['map_url'] ); ?>" target="_blank" rel="noopener noreferrer">
+						<span aria-hidden="true"><?php echo mns_icon( 'map-pin' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?></span>
+						<span class="mns-ndash__addr-text"><?php echo esc_html( (string) $next['address'] ); ?></span>
+						<span class="mns-ndash__addr-go"><?php echo esc_html__( 'مسیریابی', 'medyar-nursing-services' ); ?><span aria-hidden="true"><?php echo mns_icon( 'chevron' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?></span></span>
+					</a>
+				<?php else : ?>
+					<p class="mns-ndash__addr">
+						<span aria-hidden="true"><?php echo mns_icon( 'map-pin' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?></span>
+						<span class="mns-ndash__addr-text"><?php echo esc_html( (string) $next['address'] ); ?></span>
+					</p>
+				<?php endif; ?>
 			<?php endif; ?>
 
-			<div class="mns-ndash__actions mns-ndash__actions--four">
-				<?php if ( ! empty( $next['map_url'] ) ) : ?>
-					<a class="mns-ndash__btn" href="<?php echo esc_url( (string) $next['map_url'] ); ?>" target="_blank" rel="noopener noreferrer">
-						<span aria-hidden="true"><?php echo mns_icon( 'map-pin' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?></span>
-						<?php echo esc_html__( 'مسیریابی', 'medyar-nursing-services' ); ?>
-					</a>
-				<?php endif; ?>
-				<?php if ( ! empty( $next['phone'] ) ) : ?>
-					<a class="mns-ndash__btn" href="tel:<?php echo esc_attr( preg_replace( '/\D+/', '', (string) $next['phone'] ) ); ?>">
-						<span aria-hidden="true"><?php echo mns_icon( 'phone' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?></span>
-						<?php echo esc_html__( 'تماس با بیمار', 'medyar-nursing-services' ); ?>
-					</a>
-				<?php endif; ?>
-				<a class="mns-ndash__btn" href="<?php echo esc_url( (string) ( $next['url'] ?? '#' ) ); ?>">
-					<?php echo esc_html__( 'جزئیات سفارش', 'medyar-nursing-services' ); ?>
-				</a>
+			<div class="mns-ndash__cta">
 				<button
 					type="button"
 					class="mns-submit-btn"
@@ -503,6 +589,9 @@ $render_confirm = static function ( string $id, string $question, string $yes, s
 				>
 					<?php echo esc_html__( 'شروع خدمت', 'medyar-nursing-services' ); ?>
 				</button>
+				<a class="mns-ndash__more" href="<?php echo esc_url( (string) ( $next['url'] ?? '#' ) ); ?>">
+					<?php echo esc_html__( 'جزئیات سفارش', 'medyar-nursing-services' ); ?>
+				</a>
 			</div>
 			<?php if ( '' !== $reason ) : ?>
 				<p class="mns-ndash__hint mns-ndash__reason" id="mns-start-reason"><?php echo esc_html( $reason ); ?></p>
@@ -515,24 +604,6 @@ $render_confirm = static function ( string $id, string $question, string $yes, s
 				(string) ( $next['start_url'] ?? ( $next['url'] ?? '#' ) )
 			);
 			?>
-		</section>
-	<?php elseif ( ! $is_new ) : ?>
-		<?php
-		$tomorrow = $arr( $data['tomorrow'] ?? array() );
-		$left_msg = $none_on;
-		?>
-		<section class="mns-card mns-ndash__now mns-ndash__now--none" aria-labelledby="mns-now-title">
-			<span class="mns-ndash__ico mns-ndash__ico--ok" aria-hidden="true"><?php echo mns_icon( $done_today > 0 ? 'check-circle' : 'calendar' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?></span>
-			<div class="mns-ndash__none-text">
-				<h2 class="mns-ndash__none-title" id="mns-now-title">
-					<?php echo $done_today > 0 ? esc_html__( 'همهٔ سفارش‌های امروز تمام شد', 'medyar-nursing-services' ) : esc_html__( 'در حال حاضر سفارشی ندارید', 'medyar-nursing-services' ); ?>
-				</h2>
-				<?php if ( ! empty( $tomorrow['text'] ) ) : ?>
-					<p><?php echo esc_html( (string) $tomorrow['text'] ); ?></p>
-				<?php else : ?>
-					<p data-mns-none-text data-on="<?php echo esc_attr( $none_on ); ?>" data-off="<?php echo esc_attr( $none_off ); ?>"><?php echo esc_html( $accepting ? $left_msg : $none_off ); ?></p>
-				<?php endif; ?>
-			</div>
 		</section>
 	<?php endif; ?>
 
@@ -669,6 +740,12 @@ $render_confirm = static function ( string $id, string $question, string $yes, s
 								<?php endif; ?>
 							</span>
 						</span>
+						<?php $ago = ( ! $live && $day === $today_ymd && (int) ( $row['start'] ?? 0 ) > 0 ) ? $until( (int) $row['start'] ) : ''; ?>
+						<?php if ( '' !== $ago ) : ?>
+							<span class="mns-ndash__chip mns-ndash__chip--warm">
+								<?php /* translators: %s: time left */ echo esc_html( sprintf( __( '%s دیگر', 'medyar-nursing-services' ), $ago ) ); ?>
+							</span>
+						<?php endif; ?>
 						<span class="mns-ndash__row-go" aria-hidden="true"><?php echo mns_icon( 'chevron' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?></span>
 					</a>
 				</li>
@@ -742,34 +819,29 @@ $render_confirm = static function ( string $id, string $question, string $yes, s
 		</section>
 	<?php endif; ?>
 
-	<?php /* 6) Weekly plan, read-only (set by support, decision 23): a day x window grid of this week. */ ?>
-	<?php if ( ! $is_new ) : ?>
+	<?php /* 6) Weekly plan: a day x window view of this week. The nurse always has one (it is required to become a nurse), so there is no "not set" state. */ ?>
+	<?php if ( ! $is_new && ! empty( $week ) ) : ?>
 		<section class="mns-card mns-ndash__week" aria-labelledby="mns-week-title" data-mns-week>
 			<?php
 			MNS_UI::section_head(
 				array(
 					'title'      => __( 'برنامهٔ هفتگی', 'medyar-nursing-services' ),
 					'title_id'   => 'mns-week-title',
-					'link_label' => empty( $week ) ? '' : __( 'مشاهده', 'medyar-nursing-services' ),
-					'link_url'   => empty( $week ) ? '' : $avail_url,
+					'link_label' => __( 'ویرایش', 'medyar-nursing-services' ),
+					'link_url'   => $avail_url,
 				)
 			);
 			?>
-			<?php if ( empty( $week ) ) : ?>
-				<p class="mns-ndash__hint"><?php echo esc_html__( 'برنامهٔ هفتگی شما هنوز تنظیم نشده است؛ تا پشتیبانی آن را تنظیم نکند، سفارش جدید نمی‌گیرید.', 'medyar-nursing-services' ); ?></p>
-			<?php else : ?>
 				<?php
 				$today_i = ( (int) $now_dt->format( 'w' ) + 1 ) % 7;
 				$sat     = $now_dt->setTime( 0, 0 )->modify( '-' . $today_i . ' days' );
 				$months  = MNS_Format::month_names();
-				$active  = 0;
 				$h0      = 8;
 				$h1      = 20;
 				foreach ( $week as $d ) {
 					foreach ( $arr( $d['slots'] ?? array() ) as $w ) {
 						$h0 = min( $h0, (int) $w[0] );
 						$h1 = max( $h1, (int) $w[1] );
-						++$active;
 					}
 				}
 				foreach ( $plan_all as $row ) {
@@ -800,6 +872,18 @@ $render_confirm = static function ( string $id, string $question, string $yes, s
 						'slots' => $arr( $d['slots'] ?? array() ),
 						'items' => $items,
 					);
+				}
+				/* The legend only names what is on screen this week. */
+				$has_busy = false;
+				$has_live = false;
+				foreach ( $days_view as $dv ) {
+					foreach ( $dv['items'] as $row ) {
+						if ( 'in_progress' === ( $row['status'] ?? '' ) ) {
+							$has_live = true;
+						} else {
+							$has_busy = true;
+						}
+					}
 				}
 				?>
 				<div class="mns-ndash__strip" role="group" aria-label="<?php echo esc_attr__( 'روزهای هفته', 'medyar-nursing-services' ); ?>">
@@ -853,13 +937,25 @@ $render_confirm = static function ( string $id, string $question, string $yes, s
 							<?php if ( empty( $v['slots'] ) && empty( $v['items'] ) ) : ?>
 								<p class="mns-ndash__dv-off"><?php echo esc_html__( 'این روز برنامه‌ای ندارید.', 'medyar-nursing-services' ); ?></p>
 							<?php else : ?>
-								<div class="mns-ndash__tl" style="--h:<?php echo esc_attr( (string) max( 144, $span * 18 ) ); ?>px">
+								<?php /* Phone: hours run down the side (a day with no orders is shorter). Wide screens: hours run across the top, one horizontal bar per window. */ ?>
+								<div class="mns-ndash__tl" style="--h:<?php echo esc_attr( (string) ( $n_ord > 0 ? max( 144, $span * 18 ) : max( 120, $span * 10 ) ) ); ?>px">
 									<?php foreach ( $ticks as $t ) : ?>
 										<span class="mns-ndash__tl-line" style="--a:<?php echo esc_attr( $pct( (int) $t ) ); ?>%"></span>
 										<span class="mns-ndash__tl-hour" style="--a:<?php echo esc_attr( $pct( (int) $t ) ); ?>%"><?php echo esc_html( MNS_Format::digits( sprintf( '%02d', $t ) ) ); ?></span>
 									<?php endforeach; ?>
 									<?php foreach ( $v['slots'] as $w ) : ?>
-										<span class="mns-ndash__tl-win" style="--a:<?php echo esc_attr( $pct( (int) $w[0] ) ); ?>%;--s:<?php echo esc_attr( (string) round( ( (int) $w[1] - (int) $w[0] ) / $span * 100, 3 ) ); ?>%"></span>
+										<?php
+										$covered = false;
+										foreach ( $v['items'] as $row ) {
+											if ( (int) ( $row['from'] ?? 0 ) < (int) $w[1] && (int) ( $row['to'] ?? 0 ) > (int) $w[0] ) {
+												$covered = true;
+												break;
+											}
+										}
+										?>
+										<span class="mns-ndash__tl-win<?php echo $covered ? ' has-ev' : ''; ?>" style="--a:<?php echo esc_attr( $pct( (int) $w[0] ) ); ?>%;--s:<?php echo esc_attr( (string) round( ( (int) $w[1] - (int) $w[0] ) / $span * 100, 3 ) ); ?>%">
+											<span class="mns-ndash__tl-win-t"><?php echo esc_html( $slot( array( 'from' => $w[0], 'to' => $w[1] ) ) ); ?></span>
+										</span>
 									<?php endforeach; ?>
 									<?php foreach ( $v['items'] as $row ) : ?>
 										<?php $live = 'in_progress' === ( $row['status'] ?? '' ); ?>
@@ -878,19 +974,17 @@ $render_confirm = static function ( string $id, string $question, string $yes, s
 						</div>
 					<?php endforeach; ?>
 				</div>
-				<ul class="mns-ndash__legend" aria-hidden="true">
-					<li><i class="is-open"></i><?php echo esc_html__( 'ساعت کاری', 'medyar-nursing-services' ); ?></li>
-					<li><i class="is-busy"></i><?php echo esc_html__( 'سفارش', 'medyar-nursing-services' ); ?></li>
-					<li><i class="is-live"></i><?php echo esc_html__( 'در حال انجام', 'medyar-nursing-services' ); ?></li>
-				</ul>
-				<p class="mns-ndash__hint mns-ndash__weeksum">
-					<?php
-					/* translators: %s: number of active windows */
-					echo esc_html( sprintf( __( '%s بازهٔ فعال در این هفته', 'medyar-nursing-services' ), MNS_Format::digits( (string) $active ) ) );
-					?>
-					· <?php echo esc_html__( 'برنامه را پشتیبانی تنظیم می‌کند.', 'medyar-nursing-services' ); ?>
-				</p>
-			<?php endif; ?>
+				<?php if ( $has_busy || $has_live ) : ?>
+					<ul class="mns-ndash__legend" aria-hidden="true">
+						<li><i class="is-open"></i><?php echo esc_html__( 'ساعت کاری', 'medyar-nursing-services' ); ?></li>
+						<?php if ( $has_busy ) : ?>
+							<li><i class="is-busy"></i><?php echo esc_html__( 'سفارش', 'medyar-nursing-services' ); ?></li>
+						<?php endif; ?>
+						<?php if ( $has_live ) : ?>
+							<li><i class="is-live"></i><?php echo esc_html__( 'در حال انجام', 'medyar-nursing-services' ); ?></li>
+						<?php endif; ?>
+					</ul>
+				<?php endif; ?>
 		</section>
 	<?php endif; ?>
 </div>

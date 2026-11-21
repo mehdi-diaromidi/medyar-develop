@@ -19,8 +19,19 @@ $data  = MNS_Static_Fixtures::get( 'nurse/orders' );
 $use_real = MNS_Nurse_Access::is_real_panel_user( 'nurse' );
 if ( $use_real && class_exists( 'MNS_Nurse_Orders_Api', true ) ) {
 	try {
-		$pack = MNS_Nurse_Orders_Api::list_for( get_current_user_id(), array( 'tab' => 'upcoming', 'p' => 1, 'per' => 50 ) );
-		$data['items'] = isset( $pack['data']['items'] ) ? $pack['data']['items'] : array();
+		$pack  = MNS_Nurse_Orders_Api::list_for( get_current_user_id(), array( 'tab' => 'all', 'p' => 1, 'per' => 50 ) );
+		$real  = isset( $pack['data']['items'] ) ? $pack['data']['items'] : array();
+		$by_tab = array( 'upcoming' => array(), 'pending' => array(), 'done' => array() );
+		foreach ( $real as $r ) {
+			/* "Y-m-d · 8-12" → "Y-m-d 08:00" so the row shows the real start time. */
+			if ( preg_match( '/^(\d{4}-\d{2}-\d{2})\s*·\s*(\d{1,2})-\d{1,2}$/u', trim( (string) ( $r['when'] ?? '' ) ), $mm ) ) {
+				$r['when'] = $mm[1] . ' ' . sprintf( '%02d:00', (int) $mm[2] );
+			}
+			$by_tab[ isset( $by_tab[ $r['tab'] ?? '' ] ) ? $r['tab'] : 'done' ][] = $r;
+		}
+		$by_tab['done'] = array_reverse( $by_tab['done'] ); // newest first.
+		$data['items']  = array_merge( $by_tab['upcoming'], $by_tab['pending'], $by_tab['done'] );
+		$data['summary'] = array();
 		if ( empty( $data['items'] ) ) {
 			$data['empty'] = true;
 		}

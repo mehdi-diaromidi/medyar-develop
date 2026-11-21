@@ -165,6 +165,10 @@ class MNS_Admin_TestCenter {
 				case 'nurse_list':
 					$res = MNS_Demo_Data::nurse_list();
 					break;
+				case 'nurse_enrich':
+					$uid = isset( $_POST['uid'] ) ? absint( wp_unslash( (string) $_POST['uid'] ) ) : 0;
+					$res = MNS_Demo_Data::enrich_nurse( $uid );
+					break;
 				case 'nurse_link':
 					$uid = isset( $_POST['uid'] ) ? absint( wp_unslash( (string) $_POST['uid'] ) ) : 0;
 					$res = array( 'url' => MNS_E2E::login_link_for_demo( $uid ) );
@@ -562,6 +566,7 @@ class MNS_Admin_TestCenter {
 					<div class="mns-tc__row">
 						<select data-mns-demo-pick style="min-width:260px;min-height:38px"><option value="">— اول پرستارها را بساز —</option></select>
 						<button type="button" class="mns-tc__btn mns-tc__btn--primary" data-mns-demo-link>ساخت لینک ورود</button>
+						<button type="button" class="mns-tc__btn" data-mns-demo-enrich>غنی‌سازی پنل این پرستار</button>
 					</div>
 					<div class="mns-tc__link" data-mns-demo-linkbox hidden style="margin-top:10px">
 						<input type="text" readonly onclick="this.select();" data-mns-demo-linkurl />
@@ -803,6 +808,13 @@ class MNS_Admin_TestCenter {
 				call({ op: 'nurse_link', uid: pick.value }).then(function (d) {
 					linkUrl.value = d.url; linkBox.hidden = false; linkUrl.select();
 					say('لینک ساخته شد؛ در پنجرهٔ ناشناس باز کن.');
+				}).catch(function (e) { say('⚠️ ' + e.message, true); });
+			});
+			box.querySelector('[data-mns-demo-enrich]').addEventListener('click', function () {
+				if (!pick.value) { say('اول یک پرستار انتخاب کن.', true); return; }
+				say('در حال غنی‌سازی پنل …');
+				call({ op: 'nurse_enrich', uid: pick.value }).then(function (d) {
+					say('پنل پر شد: ' + fa(d.orders) + ' سفارش، ' + fa(d.surveys) + ' نظرسنجی، ' + fa(d.credited) + ' واریز به کیف پول ✅');
 				}).catch(function (e) { say('⚠️ ' + e.message, true); });
 			});
 			box.querySelector('[data-mns-demo-copy]').addEventListener('click', function () {

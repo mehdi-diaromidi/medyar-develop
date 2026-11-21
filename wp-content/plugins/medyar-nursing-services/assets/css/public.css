@@ -10697,48 +10697,49 @@ Components that rely on a transparent / base background say so explicitly. -----
 	animation: mns-spin 700ms linear infinite, mns-fade-in 200ms ease 180ms forwards;
 }
 
-/* ---- 1) My status: today in one line + the accept switch ---------------------------------------------- */
+/* ---- 1) My status: greeting + today on two lines, the accept switch beside them, one note underneath ----------- */
 .mns-dash .mns-ndash .mns-ndash__me {
 	display: grid;
 	grid-template-columns: minmax(0, 1fr) auto;
 	align-items: center;
 	column-gap: 16px;
-	padding: 8px;
-	padding-inline-start: 16px;
+	padding: 12px 16px;
 	border: 1px solid var(--mns-border);
 	border-radius: 14px;
 	background: #fff;
+}
+.mns-ndash .mns-ndash__hello-wrap {
+	min-width: 0;
 }
 .mns-ndash .mns-ndash__hello {
 	margin: 0;
 	font-size: 0.9375rem;
 	font-weight: 700;
-	line-height: 1.8;
+	line-height: 1.6;
 	color: var(--mns-heading);
 }
-.mns-ndash .mns-ndash__accept {
+.mns-ndash .mns-ndash__sub {
+	margin: 0;
+	font-size: 0.8125rem;
+	line-height: 1.6;
+	color: var(--mns-muted-strong);
+}
+.mns-ndash .mns-ndash__accept,
+.mns-ndash .mns-ndash__accept:hover,
+.mns-ndash .mns-ndash__accept:focus,
+.mns-ndash .mns-ndash__accept:focus-within {
 	display: flex;
 	align-items: center;
-	justify-content: space-between;
-	gap: 14px;
-	min-width: 248px;
-	min-height: 52px;
-	padding: 6px 12px;
+	gap: 10px;
+	min-height: 44px;
+	padding: 0;
 	border: 0;
 	border-radius: 10px;
-	background: #f6f8fb;
+	background: transparent;
 	color: var(--mns-heading);
 	font: inherit;
 	text-align: start;
 	cursor: pointer;
-	transition: background-color 150ms ease;
-}
-.mns-ndash .mns-ndash__accept:hover,
-.mns-ndash .mns-ndash__accept:focus,
-.mns-ndash .mns-ndash__accept:focus-within {
-	border: 0;
-	background: #eef3f8;
-	color: var(--mns-heading);
 	outline: none;
 }
 .mns-ndash .mns-ndash__accept:focus-visible {
@@ -10755,14 +10756,13 @@ Components that rely on a transparent / base background say so explicitly. -----
 }
 .mns-ndash .mns-ndash__accept-label {
 	font-size: 0.75rem;
-	font-weight: 400;
 	color: var(--mns-muted-strong);
 }
 .mns-ndash .mns-ndash__accept-state {
 	display: inline-flex;
 	align-items: center;
 	gap: 6px;
-	font-size: 0.875rem;
+	font-size: 0.8125rem;
 	font-weight: 700;
 	color: var(--mns-heading);
 	transition: opacity 150ms ease;
@@ -10775,6 +10775,9 @@ Components that rely on a transparent / base background say so explicitly. -----
 	border-radius: 50%;
 	background: #9aa5b1;
 	transition: background-color 200ms ease;
+}
+.mns-ndash .mns-ndash__accept.is-on .mns-ndash__accept-state {
+	color: #14532d;
 }
 .mns-ndash .mns-ndash__accept.is-on .mns-ndash__accept-state::before {
 	background: var(--mns-success);
@@ -10803,10 +10806,38 @@ Components that rely on a transparent / base background say so explicitly. -----
 	transition: transform 220ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 .mns-ndash .mns-ndash__accept.is-on .mns-ndash__switch {
-	background: var(--mns-primary);
+	background: var(--mns-success);
 }
 .mns-ndash .mns-ndash__accept.is-on .mns-ndash__switch::after {
 	transform: translateX(-20px);
+}
+/* the one-line note under the greeting (replaces the old "no orders" card) */
+.mns-ndash .mns-ndash__me-note {
+	grid-column: 1 / -1;
+	display: flex;
+	align-items: center;
+	gap: 8px;
+	margin: 10px 0 0;
+	padding-top: 10px;
+	border-top: 1px solid #eef1f4;
+	font-size: 0.8125rem;
+	line-height: 1.7;
+	color: var(--mns-muted-strong);
+}
+.mns-ndash .mns-ndash__me-note-ico {
+	display: inline-flex;
+	flex: 0 0 16px;
+}
+.mns-ndash .mns-ndash__me-note-ico .mns-icon {
+	display: block;
+	width: 16px;
+	height: 16px;
+}
+.mns-ndash .mns-ndash__me-note [data-mns-none-text] {
+	transition: opacity 150ms ease;
+}
+.mns-ndash .mns-ndash__me-note [data-mns-none-text].is-swapping {
+	opacity: 0;
 }
 .mns-ndash .mns-ndash__accept-more {
 	grid-column: 1 / -1;
@@ -10816,6 +10847,15 @@ Components that rely on a transparent / base background say so explicitly. -----
 }
 .mns-ndash .mns-ndash__accept-more .mns-ndash__hint.is-error {
 	color: var(--mns-danger);
+}
+@media (max-width: 359px) {
+	.mns-dash .mns-ndash .mns-ndash__me {
+		grid-template-columns: minmax(0, 1fr);
+		row-gap: 8px;
+	}
+	.mns-ndash .mns-ndash__accept {
+		justify-content: space-between;
+	}
 }
 
 /* ---- 2) Now: the focal card ---------------------------------------------------------------------------- */
@@ -11095,18 +11135,6 @@ Components that rely on a transparent / base background say so explicitly. -----
 }
 
 @media (max-width: 767px) {
-	.mns-dash .mns-ndash .mns-ndash__me {
-		grid-template-columns: minmax(0, 1fr);
-		row-gap: 10px;
-		padding: 12px;
-	}
-	.mns-ndash .mns-ndash__hello {
-		padding: 0 4px;
-	}
-	.mns-ndash .mns-ndash__accept {
-		width: 100%;
-		min-width: 0;
-	}
 	.mns-ndash .mns-ndash__big {
 		font-size: 1.125rem;
 	}
@@ -12141,32 +12169,6 @@ Components that rely on a transparent / base background say so explicitly. -----
 	margin-top: 10px;
 }
 
-/* hello line with a second quiet line; the accept pill turns green when on */
-.mns-ndash .mns-ndash__hello-wrap {
-	min-width: 0;
-}
-.mns-ndash .mns-ndash__sub {
-	margin: 0;
-	font-size: 0.8125rem;
-	line-height: 1.6;
-	color: var(--mns-muted-strong);
-}
-.mns-ndash .mns-ndash__accept.is-on,
-.mns-ndash .mns-ndash__accept.is-on:hover,
-.mns-ndash .mns-ndash__accept.is-on:focus,
-.mns-ndash .mns-ndash__accept.is-on:focus-within {
-	background: var(--mns-success-bg);
-}
-.mns-ndash .mns-ndash__accept.is-on .mns-ndash__accept-label {
-	color: #2f6b55;
-}
-.mns-ndash .mns-ndash__accept.is-on .mns-ndash__accept-state {
-	color: #14532d;
-}
-.mns-ndash .mns-ndash__accept.is-on .mns-ndash__switch {
-	background: var(--mns-success);
-}
-
 /* ---- Rows: day plan. One chip per day, one coloured side bar per order ------------------------------------- */
 .mns-ndash .mns-ndash__rows {
 	display: flex;
@@ -12648,9 +12650,24 @@ Components that rely on a transparent / base background say so explicitly. -----
 	height: var(--s);
 	box-sizing: border-box;
 	margin-top: 1px;
+	display: flex;
+	align-items: center;
+	justify-content: center;
 	border: 1px solid #cfe6da;
 	border-radius: 10px;
 	background: #eaf6ef;
+}
+/* the time of each working window is written on its own bar (hidden when an order already covers it) */
+.mns-ndash .mns-ndash__tl-win-t {
+	padding: 0 6px;
+	font-size: 0.6875rem;
+	line-height: 1.4;
+	color: #2f6b55;
+	white-space: nowrap;
+	font-variant-numeric: tabular-nums;
+}
+.mns-ndash .mns-ndash__tl-win.has-ev .mns-ndash__tl-win-t {
+	display: none;
 }
 .mns-ndash .mns-ndash__tl-ev,
 .mns-ndash .mns-ndash__tl-ev:hover,
@@ -12774,11 +12791,6 @@ Components that rely on a transparent / base background say so explicitly. -----
 .mns-ndash .mns-ndash__legend .is-live {
 	border-inline-start: 3px solid var(--mns-success);
 	background: #d3f2df;
-}
-.mns-ndash .mns-ndash__weeksum {
-	margin-top: 10px;
-	padding-top: 8px;
-	border-top: 1px solid var(--mns-border);
 }
 @media (prefers-reduced-motion: reduce) {
 	.mns-ndash .mns-ndash__dv,
@@ -21943,3 +21955,188 @@ a.mns-nvl__link {
 	.mns-owizard .mns-avail--red .mns-avail__call { transition: none; }
 }
 
+
+/* ---- Nurse dashboard: "now" hero, one primary action, calmer day plan (0.7.18) ------------------------------ */
+.mns-ndash .mns-ndash__now-head {
+	margin-bottom: 12px;
+}
+.mns-ndash .mns-ndash__chip {
+	display: inline-flex;
+	flex: 0 0 auto;
+	align-items: center;
+	height: 26px;
+	padding: 0 10px;
+	border-radius: 8px;
+	font-size: 0.75rem;
+	font-weight: 700;
+	line-height: 1;
+	white-space: nowrap;
+	font-variant-numeric: tabular-nums;
+}
+.mns-ndash .mns-ndash__chip--warm {
+	background: var(--mns-warn-bg);
+	color: #7a4b00;
+}
+.mns-ndash .mns-ndash__hero {
+	display: flex;
+	align-items: center;
+	gap: 12px;
+}
+.mns-ndash .mns-ndash__hero-text {
+	flex: 1;
+	min-width: 0;
+}
+.mns-ndash .mns-ndash__tile {
+	display: flex;
+	flex: 0 0 auto;
+	flex-direction: column;
+	align-items: center;
+	justify-content: center;
+	min-width: 72px;
+	padding: 10px 8px;
+	border-radius: 10px;
+	background: var(--mns-navy);
+	color: #fff;
+	line-height: 1.4;
+	font-variant-numeric: tabular-nums;
+}
+.mns-ndash .mns-ndash__tile b {
+	font-size: 1.25rem;
+	font-weight: 800;
+}
+.mns-ndash .mns-ndash__tile small {
+	font-size: 0.75rem;
+	color: rgba(255, 255, 255, 0.85);
+}
+.mns-ndash .mns-ndash__tile.is-live {
+	background: var(--mns-success);
+}
+.mns-ndash .mns-ndash__ib {
+	display: inline-flex;
+	flex: 0 0 auto;
+	align-items: center;
+	justify-content: center;
+	width: 44px;
+	height: 44px;
+	border: 1px solid var(--mns-border);
+	border-radius: 50%;
+	background: #fff;
+	color: var(--mns-primary);
+	text-decoration: none;
+	transition: background-color 150ms ease, border-color 150ms ease;
+}
+.mns-ndash .mns-ndash__ib .mns-icon {
+	display: block;
+	width: 20px;
+	height: 20px;
+}
+.mns-ndash a.mns-ndash__ib:hover,
+.mns-ndash a.mns-ndash__ib:focus-visible {
+	border-color: var(--mns-primary);
+	background: #f1f7fb;
+	color: var(--mns-primary);
+}
+.mns-ndash a.mns-ndash__ib:focus-visible {
+	outline: none;
+	box-shadow: var(--mns-focus-ring);
+}
+.mns-ndash .mns-ndash__addr {
+	align-items: center;
+}
+.mns-ndash .mns-ndash__addr > span:first-child {
+	margin-top: 0;
+}
+.mns-ndash .mns-ndash__addr-text {
+	flex: 1;
+	min-width: 0;
+}
+.mns-ndash a.mns-ndash__addr--go {
+	text-decoration: none;
+	color: var(--mns-text);
+	transition: background-color 150ms ease;
+}
+.mns-ndash a.mns-ndash__addr--go:hover,
+.mns-ndash a.mns-ndash__addr--go:focus-visible {
+	background: #edf3f8;
+	color: var(--mns-text);
+}
+.mns-ndash a.mns-ndash__addr--go:focus-visible {
+	outline: none;
+	box-shadow: var(--mns-focus-ring);
+}
+.mns-ndash .mns-ndash__addr-go {
+	display: inline-flex;
+	flex: 0 0 auto;
+	align-items: center;
+	gap: 2px;
+	font-weight: 700;
+	color: var(--mns-primary);
+}
+.mns-ndash .mns-ndash__addr-go > span {
+	display: inline-flex;
+}
+.mns-ndash .mns-ndash__addr-go .mns-icon {
+	display: block;
+	width: 16px;
+	height: 16px;
+}
+.mns-ndash .mns-ndash__cta {
+	display: grid;
+	gap: 4px;
+	margin-top: 14px;
+}
+.mns-ndash .mns-ndash__cta .mns-submit-btn {
+	width: 100%;
+}
+.mns-ndash a.mns-ndash__more {
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	min-height: 44px;
+	font-size: 0.875rem;
+	font-weight: 600;
+	color: var(--mns-primary);
+	text-decoration: none;
+}
+.mns-ndash a.mns-ndash__more:hover,
+.mns-ndash a.mns-ndash__more:focus-visible {
+	color: var(--mns-primary-hover);
+	text-decoration: underline;
+}
+
+/* day plan: hairlines between rows, a colour bar per row, no tinted boxes */
+.mns-ndash .mns-ndash__row,
+.mns-ndash .mns-ndash__row.is-today,
+.mns-ndash .mns-ndash__row.is-live {
+	min-height: 0;
+	padding: 10px 0;
+	padding-inline-start: 12px;
+	border-radius: 0;
+	background: transparent;
+}
+.mns-ndash .mns-ndash__rows > li + li {
+	border-top: 1px solid #eef1f4;
+}
+.mns-ndash a.mns-ndash__row:hover,
+.mns-ndash a.mns-ndash__row:focus-visible {
+	background: #f6f8fb;
+	box-shadow: none;
+}
+.mns-ndash a.mns-ndash__row:focus-visible {
+	border-radius: 8px;
+	box-shadow: var(--mns-focus-ring);
+}
+@media (max-width: 480px) {
+	.mns-ndash .mns-ndash__row .mns-ndash__row-go {
+		display: none;
+	}
+	.mns-ndash .mns-ndash__big {
+		font-size: 1.125rem;
+	}
+}
+@media (prefers-reduced-motion: reduce) {
+	.mns-ndash .mns-ndash__ib,
+	.mns-ndash a.mns-ndash__addr--go {
+		transition: none;
+	}
+}

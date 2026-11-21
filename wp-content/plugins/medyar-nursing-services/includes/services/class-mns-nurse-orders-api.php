@@ -93,10 +93,45 @@ class MNS_Nurse_Orders_Api {
 			'area'     => $area,
 			'url'      => $url,
 			'share'    => 0,
-			'share_state' => '',
+			'share_state' => 'none',
 		);
 		if ( in_array( $status, array( 'assigned', 'in_progress' ), true ) ) {
 			$item['phone'] = (string) ( $row['contact_phone'] ?? '' );
+			if ( ! empty( $row['address'] ) ) {
+				$item['map_url'] = 'https://www.google.com/maps/search/?api=1&query=' . rawurlencode( (string) $row['address'] );
+			}
+		}
+		if ( in_array( $status, array( 'service_ended', 'needs_review' ), true ) ) {
+			$st = json_decode( (string) ( $row['steps'] ?? '' ), true );
+			$st = is_array( $st ) ? $st : array();
+			if ( 'done' !== ( $st['checklist'] ?? '' ) ) {
+				$item['next'] = 'چک‌لیست';
+			} elseif ( 'na' !== ( $st['drug'] ?? 'na' ) && 'done' !== ( $st['drug'] ?? '' ) ) {
+				$item['next'] = 'مرحله دارو';
+			} else {
+				$item['next'] = 'گزارش';
+			}
+		}
+		if ( in_array( $status, array( 'invoiced', 'paid', 'completed' ), true ) ) {
+			global $wpdb;
+			$inv = $wpdb->get_row(
+				$wpdb->prepare( 'SELECT nurse_share, status FROM ' . MNS_DB::table( 'invoices' ) . ' WHERE order_id = %d LIMIT 1', (int) $row['id'] ), // phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared
+				ARRAY_A
+			);
+			if ( is_array( $inv ) ) {
+				$item['share']       = (int) $inv['nurse_share'];
+				$item['share_state'] = 'paid' === $inv['status'] ? 'paid' : 'pending';
+			}
+			$scores = $wpdb->get_var(
+				$wpdb->prepare( "SELECT scores FROM " . MNS_DB::table( 'surveys' ) . " WHERE order_id = %d AND status = 'submitted' LIMIT 1", (int) $row['id'] ) // phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared
+			);
+			$sc = is_string( $scores ) ? json_decode( $scores, true ) : null;
+			if ( is_array( $sc ) ) {
+				$vals = array_filter( array_map( 'floatval', array_intersect_key( $sc, array_flip( array( 'science', 'ethics', 'order' ) ) ) ) );
+				if ( ! empty( $vals ) ) {
+					$item['rating'] = round( array_sum( $vals ) / count( $vals ), 1 );
+				}
+			}
 		}
 		return $item;
 	}
