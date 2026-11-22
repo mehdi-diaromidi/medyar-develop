@@ -12,12 +12,12 @@ class MNS_Admin_E2E {
 	public const PAGE = 'mns-e2e';
 
 	public static function boot(): void {
-		if ( ! MNS_E2E::host_allowed() ) {
+		if ( ! class_exists( 'MNS_Admin_Dev_Hub', true ) || ! MNS_Admin_Dev_Hub::allowed() ) {
 			return;
 		}
 		MNS_E2E::boot_hooks();
 		MNS_E2E::schedule_cron();
-		add_action( 'admin_menu', array( __CLASS__, 'menu' ) );
+		add_action( 'admin_menu', array( __CLASS__, 'menu' ), 99 );
 		add_action( 'admin_post_mns_e2e_enable', array( __CLASS__, 'handle_enable' ) );
 		add_action( 'admin_post_mns_e2e_seed', array( __CLASS__, 'handle_seed' ) );
 		add_action( 'admin_post_mns_e2e_links', array( __CLASS__, 'handle_links' ) );
@@ -26,7 +26,8 @@ class MNS_Admin_E2E {
 	}
 
 	public static function menu(): void {
-		add_management_page(
+		add_submenu_page(
+			MNS_Admin_Menu::SLUG_DASHBOARD,
 			'MNS E2E',
 			'MNS E2E',
 			'manage_options',
@@ -119,8 +120,8 @@ class MNS_Admin_E2E {
 	}
 
 	public static function render(): void {
-		if ( ! current_user_can( 'manage_options' ) ) {
-			wp_die( esc_html__( 'شما اجازهٔ این کار را ندارید.', 'medyar-nursing-services' ) );
+		if ( ! current_user_can( 'manage_options' ) || ! MNS_Admin_Dev_Hub::allowed() ) {
+			wp_die( 'یافت نشد', '', array( 'response' => 404 ) );
 		}
 		$until   = (int) get_option( MNS_E2E::OPT_UNTIL, 0 );
 		$enabled = MNS_E2E::is_enabled();
@@ -206,13 +207,13 @@ class MNS_Admin_E2E {
 	}
 
 	private static function guard(): void {
-		if ( ! current_user_can( 'manage_options' ) || ! MNS_E2E::host_allowed() ) {
-			wp_die( esc_html__( 'شما اجازهٔ این کار را ندارید.', 'medyar-nursing-services' ), '', array( 'response' => 403 ) );
+		if ( ! current_user_can( 'manage_options' ) || ! MNS_Admin_Dev_Hub::allowed() ) {
+			wp_die( 'یافت نشد', '', array( 'response' => 404 ) );
 		}
 	}
 
 	private static function redirect( string $flag ): void {
-		wp_safe_redirect( admin_url( 'tools.php?page=' . self::PAGE . '&mns_e2e=' . rawurlencode( $flag ) ) );
+		wp_safe_redirect( admin_url( 'admin.php?page=' . self::PAGE . '&mns_e2e=' . rawurlencode( $flag ) ) );
 		exit;
 	}
 }

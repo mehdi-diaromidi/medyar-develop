@@ -223,16 +223,20 @@ $render_upcoming = static function () use ( $upcoming, $new_url, $render_order )
  * "How do I order again?" Repeat shortcut + service categories.
  */
 $render_quick = static function () use ( $last, $categories, $new_url ): void {
+	/* The full catalog (category → services) feeds the "all services" sheet; the card itself stays short. */
+	$qo_cats   = class_exists( 'MNS_Services', true ) ? MNS_Services::categories() : array();
+	$has_sheet = ! empty( $qo_cats );
 	?>
-	<section class="mns-card mns-card--quick" id="mns-quick" aria-labelledby="mns-quick-title">
-		<?php
-		MNS_UI::section_head(
-			array(
-				'title'    => __( 'ثبت سریع سفارش', 'medyar-nursing-services' ),
-				'title_id' => 'mns-quick-title',
-			)
-		);
-		?>
+	<section class="mns-card mns-card--quick mns-qo" id="mns-quick" aria-labelledby="mns-quick-title"<?php echo $has_sheet ? ' data-mns-qo' : ''; ?>>
+		<div class="mns-qo__head">
+			<h2 class="mns-card__title mns-section-head__title" id="mns-quick-title"><?php echo esc_html__( 'ثبت سریع سفارش', 'medyar-nursing-services' ); ?></h2>
+			<?php if ( $has_sheet ) : ?>
+				<button type="button" class="mns-qo__all" data-mns-qo-open>
+					<span><?php echo esc_html__( 'همهٔ خدمات', 'medyar-nursing-services' ); ?></span>
+					<span class="mns-qo__all-ico" aria-hidden="true"><?php echo mns_icon( 'chevron', 'mns-icon--dir' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?></span>
+				</button>
+			<?php endif; ?>
+		</div>
 		<?php if ( ! empty( $last['slug'] ) ) : ?>
 			<?php
 			$repeat_label = (string) ( $last['label'] ?? __( 'آخرین خدمت', 'medyar-nursing-services' ) );
@@ -260,7 +264,14 @@ $render_quick = static function () use ( $last, $categories, $new_url ): void {
 				<span class="mns-repeat-tile__go" aria-hidden="true"><?php echo mns_icon( 'chevron' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?></span>
 			</a>
 		<?php endif; ?>
-		<div class="mns-quick-grid">
+		<?php if ( $has_sheet ) : ?>
+			<button type="button" class="mns-qo__search" data-mns-qo-open="search">
+				<span class="mns-qo__search-ico" aria-hidden="true"><?php echo mns_icon( 'search' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?></span>
+				<span><?php echo esc_html__( 'دنبال چه خدمتی هستید؟ مثلاً سرم، فشار خون', 'medyar-nursing-services' ); ?></span>
+			</button>
+		<?php endif; ?>
+		<?php /* One swipeable row on phones, a 5 x 2 grid on wide screens. Without JS each tile still opens the order page for that category. */ ?>
+		<div class="mns-qo__cats">
 			<?php foreach ( $categories as $cat ) : ?>
 				<?php
 				$url = add_query_arg(
@@ -271,20 +282,90 @@ $render_quick = static function () use ( $last, $categories, $new_url ): void {
 					$new_url
 				);
 				?>
-				<a class="mns-quick-chip" href="<?php echo esc_url( $url ); ?>">
-					<span class="mns-quick-chip__icon" aria-hidden="true"><?php echo mns_icon( (string) ( $cat['icon'] ?? 'list' ) ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?></span>
-					<span class="mns-quick-chip__text">
-						<span class="mns-quick-chip__name"><?php echo esc_html( (string) ( $cat['label'] ?? '' ) ); ?></span>
-						<?php if ( ! empty( $cat['manual'] ) ) : ?>
-							<small class="mns-quick-chip__meta"><?php echo esc_html__( 'هماهنگی با پشتیبانی', 'medyar-nursing-services' ); ?></small>
-						<?php elseif ( ! empty( $cat['count'] ) ) : ?>
-							<small class="mns-quick-chip__meta"><?php echo esc_html( MNS_Format::digits( (string) (int) $cat['count'] ) . ' ' . __( 'خدمت', 'medyar-nursing-services' ) ); ?></small>
-						<?php endif; ?>
-					</span>
+				<a class="mns-qo__cat" href="<?php echo esc_url( $url ); ?>" data-mns-qo-cat="<?php echo esc_attr( (string) ( $cat['slug'] ?? '' ) ); ?>">
+					<span class="mns-qo__cat-ico" aria-hidden="true"><?php echo mns_icon( (string) ( $cat['icon'] ?? 'list' ) ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?></span>
+					<span class="mns-qo__cat-name"><?php echo esc_html( (string) ( $cat['label'] ?? '' ) ); ?></span>
 				</a>
 			<?php endforeach; ?>
 		</div>
 	</section>
+	<?php if ( $has_sheet ) : ?>
+		<?php
+		$qo_custom = '';
+		foreach ( $qo_cats as $qo_c ) {
+			foreach ( (array) ( $qo_c['services'] ?? array() ) as $qo_s ) {
+				if ( 'custom_request' === (string) ( $qo_s['slug'] ?? '' ) ) {
+					$qo_custom = add_query_arg( 'mns_service', 'custom_request', $new_url );
+				}
+			}
+		}
+		?>
+		<div class="mns-qo-sheet" id="mns-all-services" hidden data-mns-qo-sheet role="dialog" aria-modal="true" aria-labelledby="mns-qo-sheet-title">
+			<div class="mns-qo-sheet__backdrop" data-mns-qo-close></div>
+			<div class="mns-qo-sheet__panel" tabindex="-1">
+				<span class="mns-qo-sheet__handle" aria-hidden="true"></span>
+				<header class="mns-qo-sheet__head">
+					<h2 class="mns-qo-sheet__title" id="mns-qo-sheet-title"><?php echo esc_html__( 'همهٔ خدمات', 'medyar-nursing-services' ); ?></h2>
+					<button type="button" class="mns-qo-sheet__close" data-mns-qo-close aria-label="<?php echo esc_attr( MNS_Copy::t( 'action.close' ) ); ?>">
+						<?php echo mns_icon( 'x' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>
+					</button>
+				</header>
+				<div class="mns-qo-sheet__tools">
+					<label class="mns-qo-sheet__field">
+						<span class="screen-reader-text"><?php echo esc_html__( 'جستجو در خدمات', 'medyar-nursing-services' ); ?></span>
+						<span class="mns-qo-sheet__field-ico" aria-hidden="true"><?php echo mns_icon( 'search' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?></span>
+						<input type="search" data-mns-qo-q placeholder="<?php echo esc_attr__( 'نام خدمت یا آنچه نیاز دارید', 'medyar-nursing-services' ); ?>" autocomplete="off" enterkeyhint="search" maxlength="60">
+					</label>
+				</div>
+				<div class="mns-qo-sheet__chips" role="group" aria-label="<?php echo esc_attr__( 'دسته‌بندی', 'medyar-nursing-services' ); ?>">
+					<button type="button" class="mns-qo-sheet__chip is-active" data-mns-qo-chip="" aria-pressed="true"><?php echo esc_html__( 'همه', 'medyar-nursing-services' ); ?></button>
+					<?php foreach ( $qo_cats as $qo_c ) : ?>
+						<button type="button" class="mns-qo-sheet__chip" data-mns-qo-chip="<?php echo esc_attr( (string) $qo_c['slug'] ); ?>" aria-pressed="false"><?php echo esc_html( (string) $qo_c['label'] ); ?></button>
+					<?php endforeach; ?>
+				</div>
+				<p class="mns-qo-sheet__count" data-mns-qo-count role="status" aria-live="polite"></p>
+				<div class="mns-qo-sheet__list" data-mns-qo-list>
+					<?php foreach ( $qo_cats as $qo_c ) : ?>
+						<section class="mns-qo-group" data-mns-qo-group="<?php echo esc_attr( (string) $qo_c['slug'] ); ?>">
+							<h3 class="mns-qo-group__title">
+								<span class="mns-qo-group__ico" aria-hidden="true"><?php echo mns_icon( MNS_Services::category_icon( (string) $qo_c['slug'] ) ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?></span>
+								<span><?php echo esc_html( (string) $qo_c['label'] ); ?></span>
+							</h3>
+							<ul class="mns-qo-group__rows">
+								<?php foreach ( (array) $qo_c['services'] as $qo_s ) : ?>
+									<?php
+									$qo_slug = (string) ( $qo_s['slug'] ?? '' );
+									$qo_kw   = trim( (string) $qo_s['name'] . ' ' . (string) $qo_c['label'] . ' ' . MNS_Services::search_words( $qo_slug ) );
+									?>
+									<li class="mns-qo-row" data-mns-qo-row data-text="<?php echo esc_attr( $qo_kw ); ?>">
+										<a href="<?php echo esc_url( add_query_arg( 'mns_service', $qo_slug, $new_url ) ); ?>">
+											<span class="mns-qo-row__name"><?php echo esc_html( (string) $qo_s['name'] ); ?></span>
+											<?php if ( ! empty( $qo_s['manual_assign'] ) ) : ?>
+												<span class="mns-qo-tag mns-qo-tag--warm"><?php echo esc_html__( 'هماهنگی با پشتیبانی', 'medyar-nursing-services' ); ?></span>
+											<?php elseif ( ! empty( $qo_s['requires_rx'] ) ) : ?>
+												<span class="mns-qo-tag"><?php echo esc_html__( 'با نسخه', 'medyar-nursing-services' ); ?></span>
+											<?php endif; ?>
+											<span class="mns-qo-row__go" aria-hidden="true"><?php echo mns_icon( 'chevron', 'mns-icon--dir' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?></span>
+										</a>
+									</li>
+								<?php endforeach; ?>
+							</ul>
+						</section>
+					<?php endforeach; ?>
+					<div class="mns-qo-sheet__empty" data-mns-qo-empty hidden>
+						<strong><?php echo esc_html__( 'خدمتی با این نام پیدا نکردیم', 'medyar-nursing-services' ); ?></strong>
+						<p><?php echo esc_html__( 'اشکالی ندارد؛ پشتیبانی همان را برایتان هماهنگ می‌کند.', 'medyar-nursing-services' ); ?></p>
+						<div class="mns-qo-sheet__empty-actions">
+							<?php if ( '' !== $qo_custom ) : ?>
+								<a class="mns-submit-btn mns-qo-sheet__empty-btn" href="<?php echo esc_url( $qo_custom ); ?>"><?php echo esc_html__( 'درخواست خدمت خارج از فهرست', 'medyar-nursing-services' ); ?></a>
+							<?php endif; ?>
+							<a class="mns-qo-sheet__empty-call" href="<?php echo esc_url( MNS_UI::support_tel_href() ); ?>"><?php echo esc_html__( 'تماس با پشتیبانی', 'medyar-nursing-services' ); ?></a>
+						</div>
+					</div>
+				</div>
+			</div>
+		</div>
+	<?php endif; ?>
 	<?php
 };
 ?>

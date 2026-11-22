@@ -322,6 +322,12 @@ class MNS_Nurse_Regions {
 				),
 			);
 		}
+		/**
+		 * After nurse coverage regions are persisted (post-commit).
+		 *
+		 * @param int $nurse_user_id Nurse WP user id.
+		 */
+		do_action( 'mns_nurse_regions_saved', $nurse_user_id );
 		return $result;
 	}
 

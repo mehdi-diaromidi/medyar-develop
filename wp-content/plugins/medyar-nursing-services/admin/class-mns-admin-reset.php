@@ -12,14 +12,18 @@ class MNS_Admin_Reset {
 	public const PAGE = 'mns-reset';
 
 	public static function boot(): void {
-		add_action( 'admin_menu', array( __CLASS__, 'menu' ) );
+		if ( ! class_exists( 'MNS_Admin_Dev_Hub', true ) || ! MNS_Admin_Dev_Hub::allowed() ) {
+			return;
+		}
+		add_action( 'admin_menu', array( __CLASS__, 'menu' ), 99 );
 		add_action( 'admin_post_mns_reset', array( __CLASS__, 'handle' ) );
 	}
 
 	public static function menu(): void {
-		add_management_page(
-			__( 'بازنشانی MNS', 'medyar-nursing-services' ),
-			__( 'بازنشانی MNS', 'medyar-nursing-services' ),
+		add_submenu_page(
+			MNS_Admin_Menu::SLUG_DASHBOARD,
+			'بازنشانی MNS',
+			'بازنشانی MNS',
 			'manage_options',
 			self::PAGE,
 			array( __CLASS__, 'render' )
@@ -27,15 +31,15 @@ class MNS_Admin_Reset {
 	}
 
 	public static function handle(): void {
-		if ( ! current_user_can( 'manage_options' ) ) {
-			wp_die( esc_html__( 'شما اجازهٔ این کار را ندارید.', 'medyar-nursing-services' ), '', array( 'response' => 403 ) );
+		if ( ! current_user_can( 'manage_options' ) || ! MNS_Admin_Dev_Hub::allowed() ) {
+			wp_die( 'یافت نشد', '', array( 'response' => 404 ) );
 		}
 		check_admin_referer( 'mns_reset' );
 
 		$phrase = isset( $_POST['mns_reset_phrase'] ) ? sanitize_text_field( wp_unslash( $_POST['mns_reset_phrase'] ) ) : '';
 		if ( 'RESET MNS' !== $phrase ) {
 			set_transient( 'mns_reset_flash_' . get_current_user_id(), array( 'ok' => false, 'detail' => 'bad_phrase' ), 60 );
-			wp_safe_redirect( admin_url( 'tools.php?page=' . self::PAGE ) );
+			wp_safe_redirect( admin_url( 'admin.php?page=' . self::PAGE ) );
 			exit;
 		}
 
@@ -62,7 +66,7 @@ class MNS_Admin_Reset {
 			60
 		);
 
-		wp_safe_redirect( admin_url( 'tools.php?page=' . self::PAGE ) );
+		wp_safe_redirect( admin_url( 'admin.php?page=' . self::PAGE ) );
 		exit;
 	}
 
@@ -99,8 +103,8 @@ class MNS_Admin_Reset {
 	}
 
 	public static function render(): void {
-		if ( ! current_user_can( 'manage_options' ) ) {
-			wp_die( esc_html__( 'شما اجازهٔ این کار را ندارید.', 'medyar-nursing-services' ) );
+		if ( ! current_user_can( 'manage_options' ) || ! MNS_Admin_Dev_Hub::allowed() ) {
+			wp_die( 'یافت نشد', '', array( 'response' => 404 ) );
 		}
 
 		$flash = get_transient( 'mns_reset_flash_' . get_current_user_id() );

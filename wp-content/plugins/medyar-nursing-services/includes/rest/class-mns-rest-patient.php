@@ -123,6 +123,40 @@ class MNS_REST_Patient {
 				'permission_callback' => array( 'MNS_REST', 'permission_patient' ),
 			)
 		);
+		register_rest_route(
+			MNS_REST::NS,
+			'/patient/geo',
+			array(
+				'methods'             => 'POST',
+				'callback'            => array( __CLASS__, 'save_geo' ),
+				'permission_callback' => array( 'MNS_REST', 'permission_patient' ),
+			)
+		);
+	}
+
+	/**
+	 * POST /patient/geo — remember province/city/area on the account.
+	 *
+	 * @param WP_REST_Request $request Request.
+	 * @return WP_REST_Response
+	 */
+	public static function save_geo( $request ) {
+		try {
+			$params = $request->get_json_params();
+			if ( ! is_array( $params ) ) {
+				$params = $request->get_params();
+			}
+			$prov = isset( $params['prov'] ) ? strtoupper( sanitize_text_field( (string) $params['prov'] ) ) : '';
+			$city = isset( $params['city_id'] ) ? (int) $params['city_id'] : 0;
+			$area = isset( $params['area'] ) ? sanitize_text_field( (string) $params['area'] ) : '';
+			if ( '' === $prov || $city <= 0 ) {
+				throw MNS_Error::validation( 'استان و شهر الزامی است.', 'geo' );
+			}
+			MNS_Patients::save_geo( get_current_user_id(), $prov, $city, $area );
+			return MNS_REST::success( MNS_Patients::get_saved_geo( get_current_user_id() ), $request );
+		} catch ( MNS_Error $e ) {
+			return MNS_REST::fail( $e, $request );
+		}
 	}
 
 	/**
@@ -341,7 +375,22 @@ class MNS_REST_Patient {
 	 * @return WP_REST_Response
 	 */
 	public static function availability_snapshot( $request ) {
-		$resp = MNS_REST::success( MNS_Availability_Snapshot::get(), $request );
+		// Prefer warm cache; if cold, return a lightweight stub and schedule rebuild.
+		$cached = get_transient( MNS_Availability_Snapshot::TRANSIENT );
+		if ( ! is_array( $cached ) ) {
+			MNS_Availability_Snapshot::schedule_warm();
+			$cached = array(
+				'generated'      => 0,
+				'slots'          => array(),
+				'horizon'        => 0,
+				'regions'        => array(),
+				'flags'          => array(),
+				'flags_complete' => false,
+				'svc_restricted' => array(),
+				'warming'        => true,
+			);
+		}
+		$resp = MNS_REST::success( $cached, $request );
 		$resp->header( 'Cache-Control', 'private, no-store' );
 		return $resp;
 	}
@@ -444,15 +493,31 @@ class MNS_REST_Patient {
 				'gender_pref'   => $gender,
 			)
 		);
-		// Strip any accidental nurse data — only state/message/alt.
+		// Strip any accidental nurse data — only state/message/reasons/alt.
 		$out = array(
 			'state'   => (string) $check['state'],
 			'message' => (string) $check['message'],
+			'reasons' => array(),
 		);
+		if ( ! empty( $check['reasons'] ) && is_array( $check['reasons'] ) ) {
+			$safe = array();
+			foreach ( $check['reasons'] as $r ) {
+				if ( ! is_array( $r ) || empty( $r['code'] ) || empty( $r['message'] ) ) {
+					continue;
+				}
+				$safe[] = array(
+					'code'    => sanitize_key( (string) $r['code'] ),
+					'message' => sanitize_text_field( (string) $r['message'] ),
+				);
+			}
+			$out['reasons'] = $safe;
+		}
 		if ( ! empty( $check['alt'] ) && is_array( $check['alt'] ) ) {
 			$out['alt'] = array_values( $check['alt'] );
 		}
-		return MNS_REST::success( $out, $request );
+		$resp = MNS_REST::success( $out, $request );
+		$resp->header( 'Cache-Control', 'private, no-store' );
+		return $resp;
 	}
 
 	/**

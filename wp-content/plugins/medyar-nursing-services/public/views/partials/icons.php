@@ -68,6 +68,18 @@ if ( ! function_exists( 'mns_icon' ) ) {
 			'file-text'    => '<path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M8 13h8M8 17h5"/>',
 			'doc-list'     => '<path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M8 12h8M8 16h8"/>',
 			'gift'         => '<rect x="3" y="8" width="18" height="13" rx="1"/><path d="M12 8v13M3 12h18M12 8H7.5a2.5 2.5 0 0 1 0-5C11 3 12 8 12 8zM12 8h4.5a2.5 2.5 0 0 0 0-5C13 3 12 8 12 8z"/>',
+
+			/* Service categories (one per catalog category slug, see MNS_Services::category_icon). Same grid, stroke and caps as the set above. */
+			'cat-inj_serum'   => '<rect x="6" y="4" width="12" height="10" rx="3"/><path d="M12 2v2"/><path d="M12 7c1.2 1.4 2 2.3 2 3.3a2 2 0 0 1-4 0c0-1 .8-1.9 2-3.3z"/><path d="M12 14v3a3 3 0 0 0 3 3h5"/>',
+			'cat-wound'       => '<g transform="rotate(-45 12 12)"><rect x="1.5" y="8" width="21" height="8" rx="4"/><path d="M9 8v8M15 8v8M12 11h.01M12 13h.01"/></g>',
+			'cat-catheter'    => '<path d="M6.5 9h11l.9 11.2a.8.8 0 0 1-.8.8H6.4a.8.8 0 0 1-.8-.8z"/><path d="M12 9V6a3 3 0 0 0-3-3H6"/><path d="M9.5 14h5M9.5 17.5h5"/>',
+			'cat-tube_stoma'  => '<circle cx="5" cy="6" r="2"/><circle cx="19" cy="18" r="2"/><path d="M7 6h8a3 3 0 0 1 0 6H9a3 3 0 0 0 0 6h8"/>',
+			'cat-vitals'      => '<path d="M6 3v6a5 5 0 0 0 10 0V3M4.5 3H7.5M14.5 3h3"/><path d="M11 14v3a4 4 0 0 0 8 0v-3"/><circle cx="19" cy="12" r="2"/>',
+			'cat-post_dis'    => '<path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1v-9.5z"/><path d="M12 11v6M9 14h6"/>',
+			'cat-hourly'      => '<path d="M6 2h12M6 22h12"/><path d="M7 2c0 5 5 6 5 10s-5 5-5 10M17 2c0 5-5 6-5 10s5 5 5 10"/>',
+			'cat-respiratory' => '<path d="M12 3v8"/><path d="M12 11v6c0 1.8-2.5 3-4.7 4-1.9.9-3.8.5-3.8-1.5 0-3 1.5-7 3.5-9.2C8.6 8.5 11 9 12 11z"/><path d="M12 11v6c0 1.8 2.5 3 4.7 4 1.9.9 3.8.5 3.8-1.5 0-3-1.5-7-3.5-9.2C15.4 8.5 13 9 12 11z"/>',
+			'cat-education'   => '<path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/>',
+			'cat-other'       => '<circle cx="12" cy="12" r="9"/><path d="M8 12h.01M12 12h.01M16 12h.01"/>',
 		);
 
 		if ( ! isset( $paths[ $name ] ) ) {

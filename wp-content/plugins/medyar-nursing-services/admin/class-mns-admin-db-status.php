@@ -15,15 +15,19 @@ class MNS_Admin_Db_Status {
 	 * Register menu and admin-post handlers.
 	 */
 	public static function boot(): void {
-		add_action( 'admin_menu', array( __CLASS__, 'register_menu' ) );
+		if ( ! class_exists( 'MNS_Admin_Dev_Hub', true ) || ! MNS_Admin_Dev_Hub::allowed() ) {
+			return;
+		}
+		add_action( 'admin_menu', array( __CLASS__, 'register_menu' ), 99 );
 		add_action( 'admin_post_mns_db_migrate', array( __CLASS__, 'handle_migrate' ) );
 		add_action( 'admin_post_mns_db_txtest', array( __CLASS__, 'handle_txtest' ) );
 	}
 
 	public static function register_menu(): void {
-		add_management_page(
-			__( 'وضعیت دیتابیس MNS', 'medyar-nursing-services' ),
-			__( 'وضعیت دیتابیس MNS', 'medyar-nursing-services' ),
+		add_submenu_page(
+			MNS_Admin_Menu::SLUG_DASHBOARD,
+			'وضعیت دیتابیس MNS',
+			'وضعیت دیتابیس MNS',
 			'manage_options',
 			self::PAGE_SLUG,
 			array( __CLASS__, 'render_page' )
@@ -50,7 +54,7 @@ class MNS_Admin_Db_Status {
 			60
 		);
 
-		wp_safe_redirect( admin_url( 'tools.php?page=' . self::PAGE_SLUG ) );
+		wp_safe_redirect( admin_url( 'admin.php?page=' . self::PAGE_SLUG ) );
 		exit;
 	}
 
@@ -74,7 +78,7 @@ class MNS_Admin_Db_Status {
 			60
 		);
 
-		wp_safe_redirect( admin_url( 'tools.php?page=' . self::PAGE_SLUG ) );
+		wp_safe_redirect( admin_url( 'admin.php?page=' . self::PAGE_SLUG ) );
 		exit;
 	}
 
@@ -219,12 +223,8 @@ class MNS_Admin_Db_Status {
 	 * Render Tools page.
 	 */
 	public static function render_page(): void {
-		if ( ! current_user_can( 'manage_options' ) ) {
-			wp_die(
-				esc_html__( 'شما اجازهٔ این کار را ندارید.', 'medyar-nursing-services' ),
-				'',
-				array( 'response' => 403 )
-			);
+		if ( ! current_user_can( 'manage_options' ) || ! MNS_Admin_Dev_Hub::allowed() ) {
+			wp_die( 'یافت نشد', '', array( 'response' => 404 ) );
 		}
 
 		global $wpdb;

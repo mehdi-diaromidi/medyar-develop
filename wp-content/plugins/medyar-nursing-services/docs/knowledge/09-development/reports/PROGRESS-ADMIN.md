@@ -1,0 +1,38 @@
+# PROGRESS-ADMIN
+
+- 03:20 T-H.1 تمام شد — فایل‌ها: schema v5, MNS_Audit, MNS_Notes, Admin_Ui fail/label/jdate, hydrate_orders, admin.js picker/confirm, selftest AC-H-*, handlers fail+audit
+- 04:20 T-H.2 تمام شد — Orders_Table ARP views/filters/bulk/CSV، query_orders+hydrate، monitor bulk preview/cancel
+- 03:45 T-H.3 تمام شد — `class-mns-admin-monitor.php` جزئیات دوستونه ARP، handle_edit/issue/pay، picker+confirm، cards timeline/finance/edits، admin.css detail styles
+- 03:55 T-H.4 تمام شد — بورد دوپنلی `mns-assign`، فیلتر/SLA، bulk auto-assign، AJAX assign+bulk handlers، admin.css/js board
+- 04:10 T-H.5 تمام شد — `class-mns-admin-manual.php` ویزارد تلفنی (lookup، چندخدمتی، جلالی، A-13، force)، `create_from_request`+phone، stub `handle_phone_order`، admin.js/css
+- 04:35 T-H.6 تمام شد — `dashboard.php` بورد امروز/KPI/هشدار/نمودار SVG، `MNS_Admin_Stats` ops helpers، `MNS_Dashboard_Widget`، admin.css
+- 04:50 RUN-H DONE
+- 05:10 Q-6…Q-9 اصلاحات بازبینی — UTC→تهران، phone()، essentials، بورد/تلفنی/لیست، AC-H-7…10، outbox A-6…A-9
+- 05:25 Q-10 پیشخوان — بدون cancelled، alerts خالی سبز، display_person_name، AC-H-11، A-10
+- 05:26 RUN-H DONE (پس از بازبینی) — گوش‌به‌زنگ برای RUN-I
+- 07:05 Q-7/Q-8/Q-9 review fixes — monitor detail/edit/execution, assign+manual, orders list/CSV, Admin_Ui helpers, selftest AC-H-8..10, outbox A-7..9
+- 22:57 T-I.1 تمام شد — query/hydrate nurses، Nurses_Table ARP، bulk/CSV، settings thresholds، AC-I-1…5
+- 23:07 T-I.2 تمام شد — nurse-360 tabs، performance/audit، national_id_valid، AC-I-6…8
+- 23:07 T-I.3 تمام شد — nurse-review چک‌لیست/دلایل رد/بعدی، نشان >۲۴س در لیست
+- 23:07 T-I.4 تمام شد — schema v6 demand_misses، Admin_Coverage ماتریس/CSV، AC-I-9…10
+- 23:07 RUN-I DONE
+- 23:20 Q-12 fixes — coverage city_id 3322 + cache bust, labels/slot/phone/late, AC-I-11/12
+- 23:45 T-J.1…T-J.6 تمام شد — Finance tabs, invoices table, overview/ready/nurses/attention/reports, AC-J-1…3
+- 23:45 RUN-J DONE
+- 23:51 Q-13 fixes — reports 2-7, suggested_amount items+10k, List_Table_Base fa digits, attention FA headers, invoice payment hydrate, AC-J-4…7, A-13
+- 23:58 T-K.1 تمام شد — خدمات دسته‌محور، AJAX toggle/sort، ویرایشگر تب‌دار، AC-K-1…3
+- 23:58 T-K.4 تمام شد — گزارش تغییرات + Audit::query/diff، AC-K-4
+- 00:02 T-K.2 تمام شد — تنظیمات تب‌محور + ویرایشگر انسانی
+- 00:02 T-K.3 تمام شد — SMS catalog/test/log
+- 00:02 RUN-K DONE
+- 00:04 Q-14 — report CSV در load() قبل از HTML؛ AC-J-8؛ A-14
+- 00:16 Q-15 fixes — audit labels, legacy cats, settings tip, AC-K suite, CSV FA; A-15; شروع RUN-L
+- 00:45 T-L.1 تمام شد — Patients list+360، Admin_Accounts، CSV mns_dl، AC-L-1
+- 00:50 T-L.2 تمام شد — جستجوی سراسری AJAX + `/` + admin bar، AC-L-2
+- 00:55 T-L.3 تمام شد — caps/نقش‌ها + نگاشت منو/handler، AC-L-3
+- 01:00 T-L.4 تمام شد — Dev Hub gate + LAUNCH-ADMIN، AC-L-4
+- 01:05 T-L.5 تمام شد — ترتیب منو، Help، حذف SLUG/phone legacy، AC-L-5
+- 01:10 T-L.6 تمام شد — digest cron + alerts sms/wallet + تست ارسال، AC-L-6
+- 01:10 RUN-L DONE
+- 01:15 Q-16 — audit field/value FA + money؛ A-16
+- 01:25 Q-17 polish — age/kind FA، کد فارسی، جستجوی بدون خالی، LAUNCH تست؛ A-17؛ RUN-L DONE

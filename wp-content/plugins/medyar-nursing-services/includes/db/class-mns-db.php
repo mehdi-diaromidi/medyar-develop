@@ -37,6 +37,9 @@ class MNS_DB {
 		'recurring_plans',
 		'payment_attempts',
 		'order_items',
+		'audit',
+		'notes',
+		'demand_misses',
 	);
 
 	/** @var array<int,string> Allowed PK columns for lock_row(). */

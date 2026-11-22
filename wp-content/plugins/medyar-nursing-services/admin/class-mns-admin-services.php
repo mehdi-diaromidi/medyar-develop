@@ -1,6 +1,6 @@
 <?php
 /**
- * Admin services catalog (T-3.1 / RUN-G).
+ * Admin services catalog — category cards, AJAX toggle/sort, tabbed editor (T-K.1).
  */
 
 if ( ! defined( 'ABSPATH' ) ) {
@@ -11,128 +11,576 @@ class MNS_Admin_Services {
 
 	public const SLUG = 'mns-services';
 
+	/** @var array<string,array{label:string,help:string}> */
+	public const FLAG_META = array(
+		'requires_rx'          => array(
+			'label' => 'نیاز به نسخه',
+			'help'  => 'بیمار باید تصویر نسخه را آپلود کند.',
+		),
+		'needs_explicit_nurse' => array(
+			'label' => 'صلاحیت صریح',
+			'help'  => 'فقط پرستاران تأییدشده برای این خدمت دیده می‌شوند.',
+		),
+		'manual_assign'        => array(
+			'label' => 'تخصیص دستی',
+			'help'  => 'تخصیص خودکار پیشنهاد نمی‌دهد؛ ادمین دستی تخصیص می‌دهد.',
+		),
+		'has_drug_step'        => array(
+			'label' => 'مرحله دارو',
+			'help'  => 'در اجرای خدمت گام ثبت دارو نمایش داده می‌شود.',
+		),
+		'checklist_draft'      => array(
+			'label' => 'چک‌لیست پیش‌نویس',
+			'help'  => 'هنوز برای عملیات تأیید نشده؛ با «تأیید چک‌لیست» برداشته می‌شود.',
+		),
+	);
+
 	public static function boot(): void {
-		add_action( 'admin_menu', array( __CLASS__, 'register_menu' ), 60 );
 		add_action( 'admin_post_mns_service_save', array( __CLASS__, 'handle_save' ) );
+		add_action( 'admin_post_mns_service_create', array( __CLASS__, 'handle_create' ) );
+		add_action( 'admin_post_mns_service_cat', array( __CLASS__, 'handle_category' ) );
+		add_action( 'wp_ajax_mns_service_toggle', array( __CLASS__, 'ajax_toggle' ) );
+		add_action( 'wp_ajax_mns_service_sort', array( __CLASS__, 'ajax_sort' ) );
 		MNS_Services_Seed::ensure_slice1();
 	}
 
-	public static function register_menu(): void {
-		add_submenu_page(
-			MNS_Admin_Menu::SLUG_DASHBOARD,
-			__( 'خدمات', 'medyar-nursing-services' ),
-			__( 'خدمات', 'medyar-nursing-services' ),
-			'manage_options',
-			self::SLUG,
-			array( __CLASS__, 'render_page' )
-		);
+	private static function can_manage(): bool {
+		return current_user_can( 'manage_options' ) || current_user_can( MNS_Roles::CAP_MANAGE );
 	}
 
 	public static function handle_save(): void {
 		try {
-			if ( ! current_user_can( 'manage_options' ) ) {
+			if ( ! self::can_manage() ) {
 				throw MNS_Error::forbidden();
 			}
 			check_admin_referer( 'mns_service_save' );
-			$id = isset( $_POST['service_id'] ) ? (int) $_POST['service_id'] : 0;
-			MNS_Services::update_admin(
-				$id,
-				array(
-					'name'                 => isset( $_POST['name'] ) ? wp_unslash( $_POST['name'] ) : '',
-					'category_label'       => isset( $_POST['category_label'] ) ? wp_unslash( $_POST['category_label'] ) : '',
-					'active'               => ! empty( $_POST['active'] ),
-					'price_from'           => isset( $_POST['price_from'] ) ? (int) $_POST['price_from'] : 0,
-					'price_to'             => isset( $_POST['price_to'] ) ? (int) $_POST['price_to'] : 0,
-					'has_drug_step'        => ! empty( $_POST['has_drug_step'] ),
-					'requires_rx'          => ! empty( $_POST['requires_rx'] ),
-					'needs_explicit_nurse' => ! empty( $_POST['needs_explicit_nurse'] ),
-					'manual_assign'        => ! empty( $_POST['manual_assign'] ),
-					'checklist_draft'      => ! empty( $_POST['checklist_draft'] ),
-					'checklist'            => isset( $_POST['checklist'] ) ? wp_unslash( $_POST['checklist'] ) : '',
-					'config'               => isset( $_POST['config'] ) ? wp_unslash( $_POST['config'] ) : '{}',
-				)
+			$id   = isset( $_POST['service_id'] ) ? (int) $_POST['service_id'] : 0;
+			$before = MNS_Services::get( $id );
+			$checklist = isset( $_POST['checklist_items'] ) && is_array( $_POST['checklist_items'] )
+				? array_map( 'sanitize_text_field', wp_unslash( $_POST['checklist_items'] ) )
+				: ( isset( $_POST['checklist'] ) ? wp_unslash( (string) $_POST['checklist'] ) : array() );
+			$config_raw = isset( $_POST['config'] ) ? wp_unslash( (string) $_POST['config'] ) : '';
+			$config     = array();
+			if ( '' !== trim( $config_raw ) ) {
+				$decoded = json_decode( $config_raw, true );
+				if ( JSON_ERROR_NONE !== json_last_error() || ! is_array( $decoded ) ) {
+					throw MNS_Error::validation( 'JSON پیشرفته نامعتبر است.', 'config' );
+				}
+				$config = $decoded;
+			} elseif ( is_array( $before ) && is_array( $before['config'] ?? null ) ) {
+				$config = $before['config'];
+			}
+			if ( isset( $_POST['order_fields'] ) && is_array( $_POST['order_fields'] ) ) {
+				$config['order_fields'] = self::parse_order_fields_post();
+			}
+
+			$confirm_cl = ! empty( $_POST['confirm_checklist'] );
+			$draft      = ! empty( $_POST['checklist_draft'] );
+			if ( $confirm_cl ) {
+				$draft = false;
+			}
+
+			$payload = array(
+				'name'           => isset( $_POST['name'] ) ? wp_unslash( (string) $_POST['name'] ) : '',
+				'category_label' => isset( $_POST['category_label'] ) ? wp_unslash( (string) $_POST['category_label'] ) : '',
+				'active'         => ! empty( $_POST['active'] ),
+				'config'         => $config,
 			);
-			wp_safe_redirect( add_query_arg( array( 'page' => self::SLUG, 'mns_saved' => '1' ), admin_url( 'admin.php' ) ) );
-			exit;
+			if ( isset( $_POST['price_from'] ) ) {
+				$payload['price_from'] = absint( preg_replace( '/\D+/', '', (string) $_POST['price_from'] ) );
+			}
+			if ( isset( $_POST['price_to'] ) ) {
+				$payload['price_to'] = absint( preg_replace( '/\D+/', '', (string) $_POST['price_to'] ) );
+			}
+			if ( ! empty( $_POST['flags_section'] ) ) {
+				$payload['has_drug_step']        = ! empty( $_POST['has_drug_step'] );
+				$payload['requires_rx']          = ! empty( $_POST['requires_rx'] );
+				$payload['needs_explicit_nurse'] = ! empty( $_POST['needs_explicit_nurse'] );
+				$payload['manual_assign']        = ! empty( $_POST['manual_assign'] );
+			}
+			if ( isset( $_POST['checklist_items'] ) || isset( $_POST['checklist'] ) ) {
+				$payload['checklist'] = $checklist;
+			}
+			if ( $confirm_cl || isset( $_POST['checklist_draft'] ) || ! empty( $_POST['flags_section'] ) ) {
+				$payload['checklist_draft'] = $draft;
+			}
+			if ( isset( $_POST['category'] ) ) {
+				$payload['category'] = sanitize_key( wp_unslash( (string) $_POST['category'] ) );
+			}
+			if ( isset( $_POST['sort'] ) && '' !== (string) $_POST['sort'] ) {
+				$payload['sort'] = (int) $_POST['sort'];
+			}
+			$fresh = MNS_Services::update_admin( $id, $payload );
+			if ( class_exists( 'MNS_Audit', true ) ) {
+				$action = $confirm_cl ? 'service_checklist_confirm' : 'service_save';
+				MNS_Audit::log( $action, 'service', $id, $before, $fresh );
+			}
+			$msg = $confirm_cl ? 'checklist_confirmed' : 'saved';
+			MNS_Admin_Ui::redirect( self::SLUG, $msg, array( 'edit' => $id ) );
 		} catch ( MNS_Error $e ) {
-			wp_die( esc_html( $e->getMessage() ), '', array( 'response' => $e->http() ) );
+			MNS_Admin_Ui::fail( self::SLUG, $e->getMessage(), array( 'edit' => isset( $_POST['service_id'] ) ? (int) $_POST['service_id'] : 0 ), wp_unslash( $_POST ) );
 		} catch ( \Throwable $e ) {
 			MNS_Log::error( 'admin_service_save: ' . $e->getMessage() );
-			wp_die( esc_html__( 'خطای داخلی.', 'medyar-nursing-services' ), '', array( 'response' => 500 ) );
+			MNS_Admin_Ui::fail( self::SLUG, 'خطای داخلی.', array(), wp_unslash( $_POST ) );
 		}
 	}
 
+	public static function handle_create(): void {
+		try {
+			if ( ! self::can_manage() ) {
+				throw MNS_Error::forbidden();
+			}
+			check_admin_referer( 'mns_service_create' );
+			$fresh = MNS_Services::create_admin(
+				array(
+					'name'           => isset( $_POST['name'] ) ? wp_unslash( (string) $_POST['name'] ) : '',
+					'slug'           => isset( $_POST['slug'] ) ? wp_unslash( (string) $_POST['slug'] ) : '',
+					'category'       => isset( $_POST['category'] ) ? sanitize_key( wp_unslash( (string) $_POST['category'] ) ) : 'other',
+					'category_label' => isset( $_POST['category_label'] ) ? wp_unslash( (string) $_POST['category_label'] ) : '',
+					'active'         => ! empty( $_POST['active'] ),
+					'price_from'     => isset( $_POST['price_from'] ) ? absint( preg_replace( '/\D+/', '', (string) $_POST['price_from'] ) ) : 0,
+					'price_to'       => isset( $_POST['price_to'] ) ? absint( preg_replace( '/\D+/', '', (string) $_POST['price_to'] ) ) : 0,
+				)
+			);
+			$id = (int) ( $fresh['id'] ?? 0 );
+			if ( class_exists( 'MNS_Audit', true ) ) {
+				MNS_Audit::log( 'service_create', 'service', $id, null, $fresh );
+			}
+			MNS_Admin_Ui::redirect( self::SLUG, 'created', array( 'edit' => $id ) );
+		} catch ( MNS_Error $e ) {
+			MNS_Admin_Ui::fail( self::SLUG, $e->getMessage(), array( 'new' => 1 ), wp_unslash( $_POST ) );
+		} catch ( \Throwable $e ) {
+			MNS_Log::error( 'admin_service_create: ' . $e->getMessage() );
+			MNS_Admin_Ui::fail( self::SLUG, 'خطای داخلی.', array( 'new' => 1 ), wp_unslash( $_POST ) );
+		}
+	}
+
+	public static function handle_category(): void {
+		try {
+			if ( ! self::can_manage() ) {
+				throw MNS_Error::forbidden();
+			}
+			check_admin_referer( 'mns_service_cat' );
+			$op    = isset( $_POST['cat_op'] ) ? sanitize_key( (string) $_POST['cat_op'] ) : '';
+			$label = isset( $_POST['cat_label'] ) ? sanitize_text_field( wp_unslash( (string) $_POST['cat_label'] ) ) : '';
+			if ( 'rename' === $op ) {
+				$new = isset( $_POST['cat_label_new'] ) ? sanitize_text_field( wp_unslash( (string) $_POST['cat_label_new'] ) ) : '';
+				$n   = MNS_Services::rename_category( $label, $new );
+				if ( class_exists( 'MNS_Audit', true ) ) {
+					MNS_Audit::log( 'category_rename', 'service_category', 0, array( 'label' => $label ), array( 'label' => $new, 'n' => $n ) );
+				}
+				MNS_Admin_Ui::redirect( self::SLUG, 'cat_renamed' );
+			}
+			if ( 'deactivate' === $op ) {
+				$n = MNS_Services::deactivate_category( $label );
+				if ( class_exists( 'MNS_Audit', true ) ) {
+					MNS_Audit::log( 'category_deactivate', 'service_category', 0, array( 'label' => $label ), array( 'n' => $n ) );
+				}
+				MNS_Admin_Ui::redirect( self::SLUG, 'cat_deactivated' );
+			}
+			throw MNS_Error::validation( 'عملیات دسته نامعتبر است.' );
+		} catch ( MNS_Error $e ) {
+			MNS_Admin_Ui::fail( self::SLUG, $e->getMessage() );
+		} catch ( \Throwable $e ) {
+			MNS_Log::error( 'admin_service_cat: ' . $e->getMessage() );
+			MNS_Admin_Ui::fail( self::SLUG, 'خطای داخلی.' );
+		}
+	}
+
+	public static function ajax_toggle(): void {
+		if ( ! self::can_manage() ) {
+			wp_send_json_error( array( 'message' => 'دسترسی ندارید.' ), 403 );
+		}
+		check_ajax_referer( 'mns_service_ajax', 'nonce' );
+		$id     = isset( $_POST['id'] ) ? (int) $_POST['id'] : 0;
+		$active = ! empty( $_POST['active'] );
+		try {
+			$before = MNS_Services::get( $id );
+			$fresh  = MNS_Services::update_admin( $id, array( 'active' => $active ) );
+			if ( class_exists( 'MNS_Audit', true ) ) {
+				MNS_Audit::log( 'service_toggle', 'service', $id, array( 'active' => ! empty( $before['active'] ) ), array( 'active' => $active ) );
+			}
+			wp_send_json_success(
+				array(
+					'id'     => $id,
+					'active' => ! empty( $fresh['active'] ),
+					'label'  => ! empty( $fresh['active'] ) ? 'فعال' : 'غیرفعال',
+				)
+			);
+		} catch ( MNS_Error $e ) {
+			wp_send_json_error( array( 'message' => $e->getMessage() ), 400 );
+		} catch ( \Throwable $e ) {
+			wp_send_json_error( array( 'message' => 'خطای داخلی.' ), 500 );
+		}
+	}
+
+	public static function ajax_sort(): void {
+		if ( ! self::can_manage() ) {
+			wp_send_json_error( array( 'message' => 'دسترسی ندارید.' ), 403 );
+		}
+		check_ajax_referer( 'mns_service_ajax', 'nonce' );
+		$order = isset( $_POST['order'] ) ? (array) wp_unslash( $_POST['order'] ) : array();
+		$map   = array();
+		$i     = 10;
+		foreach ( $order as $id ) {
+			$map[ (int) $id ] = $i;
+			$i               += 10;
+		}
+		MNS_Services::reorder( $map );
+		if ( class_exists( 'MNS_Audit', true ) ) {
+			MNS_Audit::log( 'service_sort', 'service', 0, null, array( 'order' => array_keys( $map ) ) );
+		}
+		wp_send_json_success( array( 'n' => count( $map ) ) );
+	}
+
+	/**
+	 * @return array<string,mixed>
+	 */
+	private static function parse_order_fields_post(): array {
+		$out = array();
+		$raw = isset( $_POST['order_fields'] ) && is_array( $_POST['order_fields'] ) ? wp_unslash( $_POST['order_fields'] ) : array(); // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized
+		foreach ( $raw as $key => $lines ) {
+			$key = sanitize_key( (string) $key );
+			if ( '' === $key ) {
+				continue;
+			}
+			$items = array();
+			if ( is_string( $lines ) ) {
+				foreach ( preg_split( '/\r\n|\r|\n/', $lines ) ?: array() as $line ) {
+					$line = trim( (string) $line );
+					if ( '' !== $line ) {
+						$items[] = sanitize_text_field( $line );
+					}
+				}
+			} elseif ( is_array( $lines ) ) {
+				foreach ( $lines as $line ) {
+					$line = trim( (string) $line );
+					if ( '' !== $line ) {
+						$items[] = sanitize_text_field( $line );
+					}
+				}
+			}
+			$out[ $key ] = $items;
+		}
+		return $out;
+	}
+
 	public static function render_page(): void {
-		if ( ! current_user_can( 'manage_options' ) ) {
-			wp_die( esc_html__( 'اجازه ندارید.', 'medyar-nursing-services' ) );
+		if ( ! self::can_manage() ) {
+			wp_die( esc_html( 'اجازه ندارید.' ) );
 		}
 		MNS_Services_Seed::ensure_slice1();
-		$list    = MNS_Services::list_all();
-		$edit_id = isset( $_GET['edit'] ) ? (int) $_GET['edit'] : 0; // phpcs:ignore WordPress.Security.NonceVerification.Recommended
-		$edit    = $edit_id ? MNS_Services::get( $edit_id ) : null;
-		MNS_Admin_Ui::header( __( 'خدمات', 'medyar-nursing-services' ) );
-		if ( isset( $_GET['mns_saved'] ) ) { // phpcs:ignore WordPress.Security.NonceVerification.Recommended
-			echo '<div class="notice notice-success inline is-dismissible"><p>' . esc_html__( 'ذخیره شد.', 'medyar-nursing-services' ) . '</p></div>';
+		// phpcs:disable WordPress.Security.NonceVerification.Recommended
+		$edit_id = isset( $_GET['edit'] ) ? (int) $_GET['edit'] : 0;
+		$is_new  = ! empty( $_GET['new'] );
+		// phpcs:enable
+
+		if ( $edit_id > 0 ) {
+			$edit = MNS_Services::get( $edit_id );
+			if ( ! $edit ) {
+				MNS_Admin_Ui::header( 'خدمات' );
+				MNS_Admin_Ui::empty_state( 'خدمت یافت نشد.', 'dashicons-dismiss' );
+				echo '<p><a class="button" href="' . esc_url( MNS_Admin_Ui::url( self::SLUG ) ) . '">بازگشت</a></p>';
+				MNS_Admin_Ui::footer();
+				return;
+			}
+			self::render_edit( $edit );
+			return;
+		}
+		if ( $is_new ) {
+			self::render_create();
+			return;
+		}
+		self::render_list();
+	}
+
+	private static function render_list(): void {
+		$list = MNS_Services::list_all();
+		// phpcs:disable WordPress.Security.NonceVerification.Recommended
+		$q      = isset( $_GET['s'] ) ? sanitize_text_field( wp_unslash( (string) $_GET['s'] ) ) : '';
+		$f_act  = isset( $_GET['active'] ) ? sanitize_key( (string) $_GET['active'] ) : '';
+		$f_flag = isset( $_GET['flag'] ) ? sanitize_key( (string) $_GET['flag'] ) : '';
+		$f_cat  = isset( $_GET['cat'] ) ? sanitize_text_field( wp_unslash( (string) $_GET['cat'] ) ) : '';
+		// phpcs:enable
+
+		$filtered = array();
+		foreach ( $list as $row ) {
+			if ( $q ) {
+				$hay = mb_strtolower( (string) ( $row['name'] ?? '' ) . ' ' . (string) ( $row['slug'] ?? '' ) . ' ' . (string) ( $row['category_label'] ?? '' ) );
+				if ( false === mb_strpos( $hay, mb_strtolower( $q ) ) ) {
+					continue;
+				}
+			}
+			if ( '1' === $f_act && empty( $row['active'] ) ) {
+				continue;
+			}
+			if ( '0' === $f_act && ! empty( $row['active'] ) ) {
+				continue;
+			}
+			if ( $f_flag && empty( $row[ $f_flag ] ) ) {
+				continue;
+			}
+			$lab = (string) ( $row['category_label'] !== '' ? $row['category_label'] : ( $row['category'] !== '' ? $row['category'] : '—' ) );
+			if ( $f_cat && $lab !== $f_cat ) {
+				continue;
+			}
+			$filtered[] = $row;
 		}
 
 		$by_cat = array();
-		foreach ( $list as $row ) {
-			$label = (string) ( $row['category_label'] !== '' ? $row['category_label'] : ( $row['category'] !== '' ? $row['category'] : '—' ) );
-			$by_cat[ $label ][] = $row;
-		}
-		foreach ( $by_cat as $label => $rows ) {
-			echo '<h2>' . esc_html( $label ) . '</h2>';
-			echo '<table class="widefat striped mns-compact"><thead><tr>';
-			echo '<th>ID</th><th>' . esc_html__( 'نام', 'medyar-nursing-services' ) . '</th><th>slug</th>';
-			echo '<th>' . esc_html__( 'از–تا', 'medyar-nursing-services' ) . '</th>';
-			echo '<th>فلگ‌ها</th><th>' . esc_html__( 'فعال', 'medyar-nursing-services' ) . '</th><th></th></tr></thead><tbody>';
-			foreach ( $rows as $row ) {
-				$url   = add_query_arg( array( 'page' => self::SLUG, 'edit' => $row['id'] ), admin_url( 'admin.php' ) );
-				$flags = array();
-				if ( ! empty( $row['requires_rx'] ) ) {
-					$flags[] = 'rx';
-				}
-				if ( ! empty( $row['needs_explicit_nurse'] ) ) {
-					$flags[] = 'explicit';
-				}
-				if ( ! empty( $row['manual_assign'] ) ) {
-					$flags[] = 'manual';
-				}
-				if ( ! empty( $row['checklist_draft'] ) ) {
-					$flags[] = 'draft-CL';
-				}
-				echo '<tr><td>' . (int) $row['id'] . '</td><td>' . esc_html( $row['name'] ) . '</td><td><code>' . esc_html( $row['slug'] ) . '</code></td>';
-				echo '<td dir="ltr">' . (int) $row['price_from'] . '–' . (int) $row['price_to'] . '</td>';
-				echo '<td>' . esc_html( $flags ? implode( ', ', $flags ) : '—' ) . '</td>';
-				echo '<td>' . ( $row['active'] ? '✓' : '—' ) . '</td>';
-				echo '<td><a href="' . esc_url( $url ) . '">' . esc_html__( 'ویرایش', 'medyar-nursing-services' ) . '</a></td></tr>';
+		foreach ( $filtered as $row ) {
+			$label = self::category_display_label( $row );
+			if ( ! isset( $by_cat[ $label ] ) ) {
+				$by_cat[ $label ] = array(
+					'rows'     => array(),
+					'legacy'   => self::is_legacy_category( $row ),
+					'sort_min' => (int) ( $row['sort'] ?? 9999 ),
+				);
 			}
-			echo '</tbody></table>';
+			$by_cat[ $label ]['rows'][] = $row;
+			$by_cat[ $label ]['sort_min'] = min( $by_cat[ $label ]['sort_min'], (int) ( $row['sort'] ?? 9999 ) );
+			if ( self::is_legacy_category( $row ) ) {
+				$by_cat[ $label ]['legacy'] = true;
+			}
+		}
+		uasort(
+			$by_cat,
+			static function ( $a, $b ) {
+				if ( ! empty( $a['legacy'] ) !== ! empty( $b['legacy'] ) ) {
+					return ! empty( $a['legacy'] ) ? 1 : -1;
+				}
+				return ( (int) $a['sort_min'] ) <=> ( (int) $b['sort_min'] );
+			}
+		);
+
+		$cats_all = array();
+		foreach ( $list as $row ) {
+			$lab = (string) ( $row['category_label'] !== '' ? $row['category_label'] : ( $row['category'] !== '' ? $row['category'] : '—' ) );
+			$cats_all[ $lab ] = true;
 		}
 
-		if ( $edit ) {
-			$cfg       = wp_json_encode( $edit['config'], JSON_UNESCAPED_UNICODE | JSON_PRETTY_PRINT );
-			$cl_text   = implode( "\n", array_map( 'strval', (array) $edit['checklist'] ) );
-			$draft_lbl = ! empty( $edit['checklist_draft'] ) ? ' <span class="description">(' . esc_html__( 'پیش‌نویس — نیازمند تأیید مالک', 'medyar-nursing-services' ) . ')</span>' : '';
-			echo '<h2>' . esc_html__( 'ویرایش', 'medyar-nursing-services' ) . ': ' . esc_html( $edit['name'] ) . '</h2>';
-			echo '<form method="post" action="' . esc_url( admin_url( 'admin-post.php' ) ) . '">';
-			wp_nonce_field( 'mns_service_save' );
-			echo '<input type="hidden" name="action" value="mns_service_save" />';
-			echo '<input type="hidden" name="service_id" value="' . (int) $edit['id'] . '" />';
-			echo '<p><label>' . esc_html__( 'نام', 'medyar-nursing-services' ) . ' <input name="name" class="regular-text" value="' . esc_attr( $edit['name'] ) . '" /></label></p>';
-			echo '<p><label>' . esc_html__( 'برچسب دسته', 'medyar-nursing-services' ) . ' <input name="category_label" class="regular-text" value="' . esc_attr( $edit['category_label'] ) . '" /></label></p>';
-			echo '<p><label><input type="checkbox" name="active" value="1" ' . checked( $edit['active'], true, false ) . ' /> ' . esc_html__( 'فعال', 'medyar-nursing-services' ) . '</label></p>';
-			echo '<p><label>' . esc_html__( 'قیمت از', 'medyar-nursing-services' ) . ' <input name="price_from" type="number" value="' . (int) $edit['price_from'] . '" /></label></p>';
-			echo '<p><label>' . esc_html__( 'قیمت تا', 'medyar-nursing-services' ) . ' <input name="price_to" type="number" value="' . (int) $edit['price_to'] . '" /></label></p>';
-			echo '<p><label><input type="checkbox" name="has_drug_step" value="1" ' . checked( $edit['has_drug_step'], true, false ) . ' /> has_drug_step</label></p>';
-			echo '<p><label><input type="checkbox" name="requires_rx" value="1" ' . checked( ! empty( $edit['requires_rx'] ), true, false ) . ' /> requires_rx</label></p>';
-			echo '<p><label><input type="checkbox" name="needs_explicit_nurse" value="1" ' . checked( ! empty( $edit['needs_explicit_nurse'] ), true, false ) . ' /> needs_explicit_nurse</label></p>';
-			echo '<p><label><input type="checkbox" name="manual_assign" value="1" ' . checked( ! empty( $edit['manual_assign'] ), true, false ) . ' /> manual_assign</label></p>';
-			echo '<p><label><input type="checkbox" name="checklist_draft" value="1" ' . checked( ! empty( $edit['checklist_draft'] ), true, false ) . ' /> checklist_draft' . $draft_lbl . '</label></p>';
-			echo '<p><label>' . esc_html__( 'چک‌لیست (هر بند در یک خط)', 'medyar-nursing-services' ) . '<br /><textarea name="checklist" rows="8" class="large-text">' . esc_textarea( $cl_text ) . '</textarea></label></p>';
-			echo '<p><label>config JSON<br /><textarea name="config" rows="8" class="large-text code">' . esc_textarea( (string) $cfg ) . '</textarea></label></p>';
-			submit_button( __( 'ذخیره', 'medyar-nursing-services' ) );
-			echo '</form>';
+		MNS_Admin_Ui::header(
+			'خدمات',
+			array(
+				array(
+					'label' => 'افزودن خدمت',
+					'url'   => MNS_Admin_Ui::url( self::SLUG, array( 'new' => 1 ) ),
+				),
+			)
+		);
+		echo '<p class="mns-lead">کاتالوگ آزمایشی/پیش‌نویس است؛ قیمت و چک‌لیست را قبل از عملیات تأیید کنید. حذف خدمت ممکن نیست — فقط غیرفعال کنید.</p>';
+
+		echo '<form method="get" class="mns-filters">';
+		echo '<input type="hidden" name="page" value="' . esc_attr( self::SLUG ) . '" />';
+		printf( '<input type="search" name="s" value="%s" placeholder="جستجوی نام / شناسه" /> ', esc_attr( $q ) );
+		MNS_Admin_Ui::keyed_select(
+			'active',
+			array(
+				''  => 'همه وضعیت‌ها',
+				'1' => 'فعال',
+				'0' => 'غیرفعال',
+			),
+			$f_act,
+			'mns-autosubmit'
+		);
+		$flag_opts = array( '' => 'همه فلگ‌ها' );
+		foreach ( self::FLAG_META as $k => $meta ) {
+			$flag_opts[ $k ] = $meta['label'];
+		}
+		MNS_Admin_Ui::keyed_select( 'flag', $flag_opts, $f_flag, 'mns-autosubmit' );
+		$cat_opts = array( '' => 'همه دسته‌ها' );
+		foreach ( array_keys( $cats_all ) as $c ) {
+			$cat_opts[ $c ] = $c;
+		}
+		MNS_Admin_Ui::keyed_select( 'cat', $cat_opts, $f_cat, 'mns-autosubmit' );
+		submit_button( 'فیلتر', '', 'filter_action', false );
+		echo '</form>';
+		echo '<div class="screen-reader-text" id="mns-svc-live" aria-live="polite"></div>';
+
+		if ( ! $by_cat ) {
+			MNS_Admin_Ui::empty_state( 'خدمتی با این فیلترها نیست.', 'dashicons-products' );
+			MNS_Admin_Ui::footer();
+			return;
+		}
+
+		foreach ( $by_cat as $label => $pack ) {
+			$rows = is_array( $pack['rows'] ?? null ) ? $pack['rows'] : array();
+			$active_n = 0;
+			foreach ( $rows as $r ) {
+				if ( ! empty( $r['active'] ) ) {
+					++$active_n;
+				}
+			}
+			$total_n = count( $rows );
+			$raw_label = (string) ( $rows[0]['category_label'] ?? $rows[0]['category'] ?? $label );
+			$heading  = $label;
+			if ( ! empty( $pack['legacy'] ) ) {
+				$heading .= ' · قدیمی / غیرفعال';
+			}
+			echo '<div class="postbox mns-box mns-svc-cat-card" data-mns-cat-card>';
+			echo '<div class="postbox-header"><h2>' . esc_html( $heading ) . ' <span class="mns-muted">(' . esc_html( MNS_Admin_Ui::fa_n( $active_n ) ) . ' فعال از ' . esc_html( MNS_Admin_Ui::fa_n( $total_n ) ) . ')</span></h2></div>';
+			echo '<div class="inside">';
+			echo '<div class="mns-svc-cat-tools">';
+			echo '<form method="post" action="' . esc_url( admin_url( 'admin-post.php' ) ) . '" class="mns-inline-form">';
+			wp_nonce_field( 'mns_service_cat' );
+			echo '<input type="hidden" name="action" value="mns_service_cat" />';
+			echo '<input type="hidden" name="cat_op" value="rename" />';
+			echo '<input type="hidden" name="cat_label" value="' . esc_attr( $raw_label ) . '" />';
+			echo '<input type="text" name="cat_label_new" value="' . esc_attr( $raw_label ) . '" class="regular-text" aria-label="نام دسته" /> ';
+			submit_button( 'تغییر نام دسته', 'secondary small', 'submit', false );
+			echo '</form> ';
+			echo '<form method="post" action="' . esc_url( admin_url( 'admin-post.php' ) ) . '" class="mns-inline-form">';
+			wp_nonce_field( 'mns_service_cat' );
+			echo '<input type="hidden" name="action" value="mns_service_cat" />';
+			echo '<input type="hidden" name="cat_op" value="deactivate" />';
+			echo '<input type="hidden" name="cat_label" value="' . esc_attr( $raw_label ) . '" />';
+			submit_button( 'غیرفعال‌کردن کل دسته', 'delete small', 'submit', false, array( 'data-mns-confirm' => 'همهٔ خدمت‌های این دسته غیرفعال شوند؟' ) );
+			echo '</form></div>';
+
+			echo '<table class="widefat striped mns-compact mns-svc-table"><thead><tr>';
+			echo '<th class="mns-svc-handle-col"></th><th>نام</th><th>بازه قیمت</th><th>ویژگی‌ها</th><th>فعال</th><th></th></tr></thead>';
+			echo '<tbody data-mns-svc-sortable data-nonce="' . esc_attr( wp_create_nonce( 'mns_service_ajax' ) ) . '">';
+			foreach ( $rows as $row ) {
+				self::render_list_row( $row );
+			}
+			echo '</tbody></table></div></div>';
+		}
+		MNS_Admin_Ui::footer();
+	}
+
+	/**
+	 * @param array<string,mixed> $row Service.
+	 */
+	private static function is_legacy_category( array $row ): bool {
+		$cat = strtolower( (string) ( $row['category'] ?? '' ) );
+		$lab = strtolower( (string) ( $row['category_label'] ?? '' ) );
+		if ( in_array( $cat, array( 'injection', 'serum' ), true ) ) {
+			return true;
+		}
+		if ( in_array( $lab, array( 'injection', 'serum' ), true ) ) {
+			return true;
+		}
+		// ASCII-only category label looks like a raw key.
+		if ( $lab && preg_match( '/^[a-z0-9_\-]+$/', $lab ) ) {
+			return true;
+		}
+		return false;
+	}
+
+	/**
+	 * @param array<string,mixed> $row Service.
+	 */
+	private static function category_display_label( array $row ): string {
+		$map = array(
+			'injection' => 'تزریقات (قدیمی)',
+			'serum'     => 'سرم (قدیمی)',
+		);
+		$cat = (string) ( $row['category'] ?? '' );
+		$lab = (string) ( $row['category_label'] ?? '' );
+		if ( isset( $map[ strtolower( $cat ) ] ) ) {
+			return $map[ strtolower( $cat ) ];
+		}
+		if ( isset( $map[ strtolower( $lab ) ] ) ) {
+			return $map[ strtolower( $lab ) ];
+		}
+		if ( '' !== $lab ) {
+			return $lab;
+		}
+		if ( '' !== $cat ) {
+			return isset( $map[ strtolower( $cat ) ] ) ? $map[ strtolower( $cat ) ] : $cat;
+		}
+		return '—';
+	}
+
+	/**
+	 * @param array<string,mixed> $row Service.
+	 */
+	private static function render_list_row( array $row ): void {
+		$id  = (int) ( $row['id'] ?? 0 );
+		$url = MNS_Admin_Ui::url( self::SLUG, array( 'edit' => $id ) );
+		$chips = '';
+		foreach ( self::FLAG_META as $k => $meta ) {
+			if ( empty( $row[ $k ] ) ) {
+				continue;
+			}
+			$chips .= '<span class="mns-flag-wrap" title="' . esc_attr( $meta['help'] ) . '">' . MNS_Admin_Ui::flag_chip( $meta['label'], 'checklist_draft' === $k ? 'neutral' : ( 'requires_rx' === $k || 'has_drug_step' === $k ? 'info' : 'warn' ) ) . '</span>';
+		}
+		echo '<tr data-svc-id="' . esc_attr( (string) $id ) . '">';
+		echo '<td class="mns-svc-handle" title="جابه‌جایی"><span class="dashicons dashicons-menu" aria-hidden="true"></span></td>';
+		echo '<td><strong>' . esc_html( (string) ( $row['name'] ?? '' ) ) . '</strong><div class="mns-muted"><code dir="ltr">' . esc_html( (string) ( $row['slug'] ?? '' ) ) . '</code></div></td>';
+		echo '<td>';
+		echo '<form method="post" action="' . esc_url( admin_url( 'admin-post.php' ) ) . '" class="mns-inline-form mns-svc-price">';
+		wp_nonce_field( 'mns_service_save' );
+		echo '<input type="hidden" name="action" value="mns_service_save" />';
+		echo '<input type="hidden" name="service_id" value="' . esc_attr( (string) $id ) . '" />';
+		echo '<input type="hidden" name="name" value="' . esc_attr( (string) ( $row['name'] ?? '' ) ) . '" />';
+		echo '<input type="hidden" name="category_label" value="' . esc_attr( (string) ( $row['category_label'] ?? '' ) ) . '" />';
+		if ( ! empty( $row['active'] ) ) {
+			echo '<input type="hidden" name="active" value="1" />';
+		}
+		foreach ( array_keys( self::FLAG_META ) as $fk ) {
+			if ( ! empty( $row[ $fk ] ) ) {
+				echo '<input type="hidden" name="' . esc_attr( $fk ) . '" value="1" />';
+			}
+		}
+		printf(
+			'<input name="price_from" class="small-text mns-money" inputmode="numeric" value="%s" aria-label="از" /> – <input name="price_to" class="small-text mns-money" inputmode="numeric" value="%s" aria-label="تا" /> ',
+			esc_attr( (string) (int) ( $row['price_from'] ?? 0 ) ),
+			esc_attr( (string) (int) ( $row['price_to'] ?? 0 ) )
+		);
+		submit_button( 'ذخیره', 'secondary small', 'submit', false );
+		echo '</form></td>';
+		echo '<td>' . ( $chips ? $chips : '<span class="mns-muted">—</span>' ) . '</td>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
+		$on = ! empty( $row['active'] );
+		echo '<td><label class="mns-switch"><input type="checkbox" data-mns-svc-toggle data-id="' . esc_attr( (string) $id ) . '" ' . checked( $on, true, false ) . ' /><span class="mns-switch__ui" aria-hidden="true"></span><span class="screen-reader-text">فعال</span></label></td>';
+		echo '<td><a class="button button-small" href="' . esc_url( $url ) . '">ویرایش</a></td></tr>';
+	}
+
+	private static function render_create(): void {
+		MNS_Admin_Ui::header(
+			'افزودن خدمت',
+			array(
+				array( 'label' => 'بازگشت', 'url' => MNS_Admin_Ui::url( self::SLUG ) ),
+			)
+		);
+		echo '<form method="post" action="' . esc_url( admin_url( 'admin-post.php' ) ) . '" class="mns-panel">';
+		wp_nonce_field( 'mns_service_create' );
+		echo '<input type="hidden" name="action" value="mns_service_create" />';
+		echo '<table class="form-table" role="presentation"><tbody>';
+		printf( '<tr><th><label for="svc-name">نام</label></th><td><input name="name" id="svc-name" class="regular-text" required value="%s" /></td></tr>', esc_attr( (string) MNS_Admin_Ui::old( 'name', '' ) ) );
+		printf( '<tr><th><label for="svc-slug">شناسه (فقط هنگام ساخت)</label></th><td><input name="slug" id="svc-slug" class="regular-text" dir="ltr" value="%s" /><p class="description">انگلیسی، یکتا؛ بعداً عوض نمی‌شود.</p></td></tr>', esc_attr( (string) MNS_Admin_Ui::old( 'slug', '' ) ) );
+		printf( '<tr><th><label for="svc-catk">کلید دسته</label></th><td><input name="category" id="svc-catk" class="regular-text" dir="ltr" value="%s" /></td></tr>', esc_attr( (string) MNS_Admin_Ui::old( 'category', '' ) ) );
+		printf( '<tr><th><label for="svc-cat">برچسب دسته</label></th><td><input name="category_label" id="svc-cat" class="regular-text" value="%s" /></td></tr>', esc_attr( (string) MNS_Admin_Ui::old( 'category_label', '' ) ) );
+		echo '<tr><th>وضعیت</th><td><label><input type="checkbox" name="active" value="1" checked /> فعال</label></td></tr>';
+		echo '<tr><th>بازه قیمت</th><td>';
+		printf( '<input name="price_from" class="small-text mns-money" value="%s" /> تا <input name="price_to" class="small-text mns-money" value="%s" />', esc_attr( (string) MNS_Admin_Ui::old( 'price_from', '' ) ), esc_attr( (string) MNS_Admin_Ui::old( 'price_to', '' ) ) );
+		echo '</td></tr></tbody></table>';
+		submit_button( 'ساخت خدمت' );
+		echo '</form>';
+		MNS_Admin_Ui::footer();
+	}
+
+	/**
+	 * @param array<string,mixed> $edit Service.
+	 */
+	private static function render_edit( array $edit ): void {
+		$id = (int) $edit['id'];
+		$view = MNS_PLUGIN_DIR . 'admin/views/service-edit.php';
+		MNS_Admin_Ui::header(
+			'ویرایش: ' . (string) $edit['name'],
+			array(
+				array( 'label' => 'بازگشت به فهرست', 'url' => MNS_Admin_Ui::url( self::SLUG ) ),
+			)
+		);
+		$used = MNS_Services::used_on_orders( $id );
+		if ( $used ) {
+			echo '<div class="notice notice-info"><p>این خدمت در سفارش‌ها استفاده شده؛ حذف ممکن نیست — فقط غیرفعال کنید.</p></div>';
+		}
+		if ( is_readable( $view ) ) {
+			/** @var array<string,mixed> $edit */
+			include $view;
+		} else {
+			echo '<p>فایل ویرایش یافت نشد.</p>';
 		}
 		MNS_Admin_Ui::footer();
 	}

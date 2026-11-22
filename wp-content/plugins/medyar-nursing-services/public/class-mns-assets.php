@@ -70,7 +70,7 @@ class MNS_Assets {
 			self::enqueue_arp_list_kit();
 		}
 
-		if ( 'nurse' === MNS_Pages::current_panel() && 'orders' === MNS_Pages::current_page( 'nurse' ) ) {
+		if ( 'nurse' === MNS_Pages::current_panel() && in_array( MNS_Pages::current_page( 'nurse' ), array( 'orders', 'finance' ), true ) ) {
 			self::enqueue_arp_list_kit();
 		}
 	}
@@ -156,6 +156,20 @@ class MNS_Assets {
 			array(),
 			self::asset_ver( 'assets/js/admin.js' ),
 			true
+		);
+
+		wp_localize_script(
+			self::HANDLE_ADMIN,
+			'mnsAdmin',
+			array(
+				'locations'     => class_exists( 'MNS_Admin_Ui', true ) ? MNS_Admin_Ui::locations_payload() : array( 'provinces' => array() ),
+				'nurses'        => class_exists( 'MNS_Admin_Ui', true ) ? MNS_Admin_Ui::approved_nurse_rows() : array(),
+				'ajaxUrl'       => admin_url( 'admin-ajax.php' ),
+				'assignNonce'   => wp_create_nonce( 'mns_order_assign' ),
+				'serviceNonce'  => wp_create_nonce( 'mns_service_ajax' ),
+				'searchNonce'   => wp_create_nonce( 'mns_admin_search' ),
+				'searchPage'    => class_exists( 'MNS_Admin_Search', true ) ? MNS_Admin_Ui::url( MNS_Admin_Search::PAGE ) : '',
+			)
 		);
 	}
 }

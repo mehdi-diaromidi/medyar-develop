@@ -102,6 +102,8 @@ class MNS_Nurse_Dashboard {
 			}
 			$out['unfinished'][] = array(
 				'service'   => self::service_name( $row ),
+				'category'  => self::service_category( $row ),
+				'cat_icon'  => self::service_icon( $row ),
 				'patient'   => self::patient_name( (int) $row['patient_id'] ),
 				'ended_at'  => $ended_at,
 				'steps'     => $steps,
@@ -247,16 +249,18 @@ class MNS_Nurse_Dashboard {
 	 */
 	private static function entry( array $row, int $now ): array {
 		$entry = array(
-			'service' => self::service_name( $row ),
-			'patient' => self::patient_name( (int) $row['patient_id'] ),
-			'area'    => ( 'THR' === (string) $row['province_code'] ? 'تهران، ' : '' ) . 'منطقهٔ ' . MNS_Format::digits( (string) (int) $row['district_no'] ),
-			'status'  => (string) $row['status'],
-			'code'    => (string) $row['code'],
-			'url'     => self::url( (string) $row['code'] ),
-			'date'    => (string) $row['service_date'],
-			'when'    => (string) $row['service_date'] . ' · ' . (string) $row['slot_id'],
-			'address' => (string) $row['address'],
-			'phone'   => (string) $row['contact_phone'],
+			'service'  => self::service_name( $row ),
+			'category' => self::service_category( $row ),
+			'cat_icon' => self::service_icon( $row ),
+			'patient'  => self::patient_name( (int) $row['patient_id'] ),
+			'area'     => ( 'THR' === (string) $row['province_code'] ? 'تهران، ' : '' ) . 'منطقهٔ ' . MNS_Format::digits( (string) (int) $row['district_no'] ),
+			'status'   => (string) $row['status'],
+			'code'     => (string) $row['code'],
+			'url'      => self::url( (string) $row['code'] ),
+			'date'     => (string) $row['service_date'],
+			'when'     => (string) $row['service_date'] . ' · ' . (string) $row['slot_id'],
+			'address'  => (string) $row['address'],
+			'phone'    => (string) $row['contact_phone'],
 		);
 		if ( preg_match( '/^(\d{1,2})-(\d{1,2})$/', (string) $row['slot_id'], $m ) ) {
 			$entry['from']  = (int) $m[1];
@@ -289,6 +293,33 @@ class MNS_Nurse_Dashboard {
 			}
 		}
 		return $name;
+	}
+
+	/**
+	 * Category label for compact week cards (fallback to service name).
+	 *
+	 * @param array<string,mixed> $row Order row.
+	 */
+	private static function service_category( array $row ): string {
+		$svc = MNS_Services::get( (int) $row['service_id'] );
+		if ( ! $svc ) {
+			return '';
+		}
+		$label = (string) ( $svc['category_label'] ?? '' );
+		if ( '' === $label ) {
+			$label = (string) ( $svc['category'] ?? '' );
+		}
+		return '' !== $label ? $label : (string) ( $svc['name'] ?? '' );
+	}
+
+	/**
+	 * Icon key of the order's service category (see MNS_Services::category_icon).
+	 *
+	 * @param array<string,mixed> $row Order row.
+	 */
+	private static function service_icon( array $row ): string {
+		$svc = MNS_Services::get( (int) $row['service_id'] );
+		return $svc ? MNS_Services::category_icon( (string) ( $svc['category'] ?? '' ) ) : '';
 	}
 
 	private static function patient_name( int $patient_id ): string {

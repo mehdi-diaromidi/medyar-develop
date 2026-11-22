@@ -1,6 +1,6 @@
 <?php
 /**
- * Phone order admin page (P-21).
+ * Phone order admin — patient-wizard parity for operators (T-H.5).
  */
 
 if ( ! defined( 'ABSPATH' ) ) {
@@ -10,108 +10,567 @@ if ( ! defined( 'ABSPATH' ) ) {
 class MNS_Admin_Manual {
 
 	public static function boot(): void {
-		add_action( 'admin_menu', array( __CLASS__, 'register_menu' ), 56 );
 		add_action( 'admin_post_mns_manual_order', array( __CLASS__, 'handle' ) );
 	}
 
-	public static function register_menu(): void {
-		remove_submenu_page( MNS_Admin_Menu::SLUG_DASHBOARD, MNS_Admin_Menu::SLUG_MANUAL );
-		remove_all_actions( get_plugin_page_hookname( MNS_Admin_Menu::SLUG_MANUAL, MNS_Admin_Menu::SLUG_DASHBOARD ) );
-		add_submenu_page(
-			MNS_Admin_Menu::SLUG_DASHBOARD,
-			__( 'سفارش تلفنی', 'medyar-nursing-services' ),
-			__( 'سفارش تلفنی', 'medyar-nursing-services' ),
-			'manage_options',
-			MNS_Admin_Menu::SLUG_MANUAL,
-			array( __CLASS__, 'render' )
-		);
-	}
-
 	public static function render(): void {
-		if ( ! current_user_can( 'manage_options' ) ) {
-			wp_die( esc_html__( 'دسترسی ندارید.', 'medyar-nursing-services' ) );
+		if ( ! MNS_Roles::user_can_page( MNS_Admin_Menu::SLUG_MANUAL ) ) {
+			MNS_Admin_Ui::fail( MNS_Admin_Menu::SLUG_DASHBOARD, 'دسترسی ندارید.' );
 		}
-		$thr = class_exists( 'MNS_Locations', true ) ? (int) MNS_Locations::city_id( 'THR', 'تهران' ) : 0;
-		MNS_Admin_Ui::header( 'سفارش تلفنی' );
-		echo '<p class="mns-lead">جستجو/ساخت حساب با موبایل، ثبت خدمت و زمان، تخصیص اختیاری پرستار.</p>';
-		echo '<form method="post" action="' . esc_url( admin_url( 'admin-post.php' ) ) . '" class="mns-wrap">';
-		wp_nonce_field( 'mns_manual_order' );
-		echo '<input type="hidden" name="action" value="mns_manual_order" />';
-		echo '<table class="form-table" role="presentation"><tbody>';
-		echo '<tr><th><label for="mobile">موبایل بیمار</label></th><td><input class="regular-text" dir="ltr" name="mobile" id="mobile" required placeholder="0912…" /></td></tr>';
-		echo '<tr><th><label for="prov">استان</label></th><td><input name="prov" id="prov" value="THR" class="small-text" /></td></tr>';
-		echo '<tr><th><label for="city_id">شناسه شهر</label></th><td><input type="number" name="city_id" id="city_id" value="' . esc_attr( (string) $thr ) . '" class="small-text" /></td></tr>';
-		echo '<tr><th><label for="district">منطقه</label></th><td><input type="number" name="district" id="district" value="1" class="small-text" min="1" /></td></tr>';
-		echo '<tr><th><label for="date">تاریخ خدمت</label></th><td><input name="date" id="date" value="' . esc_attr( MNS_Time::today_tehran() ) . '" class="regular-text" dir="ltr" /></td></tr>';
-		echo '<tr><th><label for="slot">بازه</label></th><td><select name="slot" id="slot">';
-		foreach ( array( '8-12', '12-16', '16-20', '20-24' ) as $slot ) {
-			printf( '<option value="%1$s">%1$s</option>', esc_attr( $slot ) );
+
+		MNS_Services_Seed::ensure_slice1();
+		$categories = MNS_Services::categories();
+		$horizon    = (int) MNS_Settings::get( 'order_horizon' );
+		if ( $horizon < 1 ) {
+			$horizon = 30;
 		}
-		echo '</select></td></tr>';
-		echo '<tr><th><label for="gender">جنسیت پرستار</label></th><td><select name="gender" id="gender"><option value="female">زن</option><option value="male">مرد</option></select></td></tr>';
-		echo '<tr><th><label for="address">نشانی</label></th><td><input class="large-text" name="address" id="address" value="سفارش تلفنی" required /></td></tr>';
-		echo '<tr><th><label for="nurse_id">پرستار (اختیاری)</label></th><td><input type="number" name="nurse_id" id="nurse_id" class="small-text" placeholder="user_id" /> <span class="description">خالی = فقط ثبت submitted</span></td></tr>';
-		echo '</tbody></table>';
-		submit_button( 'ثبت سفارش تلفنی' );
-		echo '</form>';
+		$date_opts = self::date_options( $horizon );
+		$slots     = MNS_Admin_Ui::slot_options();
+		$lookup_m  = isset( $_GET['lookup_mobile'] ) ? self::normalize_mobile( wp_unslash( (string) $_GET['lookup_mobile'] ) ) : ''; // phpcs:ignore WordPress.Security.NonceVerification.Recommended
+		if ( '' === $lookup_m ) {
+			$lookup_m = self::normalize_mobile( (string) MNS_Admin_Ui::old( 'mobile', '' ) );
+		}
+		$account = ( strlen( $lookup_m ) >= 10 ) ? self::lookup_account( $lookup_m ) : null;
+
+		$sel_cat     = (string) MNS_Admin_Ui::old( 'category', ! empty( $categories[0]['slug'] ) ? (string) $categories[0]['slug'] : '' );
+		$payload     = MNS_Admin_Ui::locations_payload();
+		$default_prov = 'THR';
+		$cats_json   = wp_json_encode( $categories );
+		$slots_json  = wp_json_encode( array_values( array_map(
+			static function ( $id, $lab ) {
+				return array( 'id' => $id, 'label' => $lab );
+			},
+			array_keys( $slots ),
+			array_values( $slots )
+		) ) );
+
+		MNS_Admin_Ui::header(
+			'سفارش تلفنی',
+			array(
+				array( 'label' => 'رصد مرکزی', 'url' => MNS_Admin_Ui::url( MNS_Admin_Menu::SLUG_MONITOR ) ),
+				array( 'label' => 'تخصیص', 'url' => MNS_Admin_Ui::url( MNS_Admin_Menu::SLUG_ASSIGN ) ),
+			)
+		);
+		?>
+		<p class="mns-lead">ثبت سفارش از تماس تلفنی — هم‌راستا با ویزارد بیمار: حساب، چندخدمتی، تاریخ شمسی، پیش‌نمایش دسترسی پرستار، و ثبت با منبع «تلفنی».</p>
+
+		<div class="mns-settings-grid">
+			<div class="mns-panel">
+				<h2 class="mns-panel__title">۱. موبایل و حساب</h2>
+				<form method="get" action="<?php echo esc_url( admin_url( 'admin.php' ) ); ?>" class="mns-inline-form">
+					<input type="hidden" name="page" value="<?php echo esc_attr( MNS_Admin_Menu::SLUG_MANUAL ); ?>" />
+					<label for="lookup_mobile" class="screen-reader-text">موبایل</label>
+					<input class="regular-text" dir="ltr" name="lookup_mobile" id="lookup_mobile" value="<?php echo esc_attr( $lookup_m ); ?>" placeholder="0912…" autocomplete="tel" required />
+					<?php submit_button( 'جستجوی حساب', 'secondary', 'submit', false ); ?>
+				</form>
+				<?php if ( $account ) : ?>
+					<div class="mns-manual-account mns-box--ok">
+						<p><strong>حساب موجود:</strong> <?php echo esc_html( $account['name'] ); ?> <span class="mns-muted" dir="ltr"><?php echo esc_html( MNS_Admin_Ui::phone( $lookup_m ) ); ?></span></p>
+						<?php if ( ! empty( $account['patients'] ) ) : ?>
+							<p class="mns-muted">بیماران ثبت‌شده:</p>
+							<ul class="mns-manual-patients">
+								<?php foreach ( $account['patients'] as $p ) : ?>
+									<li><?php echo esc_html( (string) $p['name'] ); ?><?php echo 'self' === (string) $p['kind'] ? ' <span class="mns-muted">(خودم)</span>' : ''; ?></li>
+								<?php endforeach; ?>
+							</ul>
+						<?php endif; ?>
+						<?php if ( ! empty( $account['addresses'] ) ) : ?>
+							<p class="mns-muted">نشانی‌های اخیر (برای انتخاب سریع در فرم پایین):</p>
+							<ul class="mns-manual-addresses">
+								<?php foreach ( $account['addresses'] as $adr ) : ?>
+									<li>
+										<button type="button" class="button-link mns-addr-pick" data-prov="<?php echo esc_attr( (string) $adr['prov'] ); ?>" data-city="<?php echo esc_attr( (string) $adr['city_id'] ); ?>" data-district="<?php echo esc_attr( (string) $adr['district_no'] ); ?>" data-address="<?php echo esc_attr( (string) $adr['address'] ); ?>">
+											<?php echo esc_html( MNS_Admin_Ui::area_label( (string) $adr['prov'], (int) $adr['city_id'], (int) $adr['district_no'] ) ); ?>
+										</button>
+										<span class="mns-muted"><?php echo esc_html( mb_substr( (string) $adr['address'], 0, 60 ) ); ?></span>
+									</li>
+								<?php endforeach; ?>
+							</ul>
+						<?php endif; ?>
+					</div>
+				<?php elseif ( strlen( $lookup_m ) >= 10 ) : ?>
+					<div class="mns-manual-account mns-box--warn">
+						<p>حسابی با این موبایل نیست — در ثبت سفارش نام مشتری را وارد کنید تا حساب ساخته شود.</p>
+					</div>
+				<?php endif; ?>
+
+				<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>" class="mns-manual-order" data-mns-manual-order data-mns-categories="<?php echo esc_attr( is_string( $cats_json ) ? $cats_json : '[]' ); ?>" data-mns-rest="<?php echo esc_url( rest_url( 'mns/v1' ) ); ?>" data-mns-nonce="<?php echo esc_attr( wp_create_nonce( 'wp_rest' ) ); ?>">
+					<?php wp_nonce_field( 'mns_manual_order' ); ?>
+					<input type="hidden" name="action" value="mns_manual_order" />
+
+					<h2 class="mns-panel__title">۲. ثبت سفارش</h2>
+					<table class="form-table" role="presentation">
+						<tr>
+							<th scope="row"><label for="mobile">موبایل بیمار</label></th>
+							<td>
+								<input class="regular-text" dir="ltr" name="mobile" id="mobile" required placeholder="0912…" value="<?php echo esc_attr( $lookup_m ); ?>" autocomplete="tel" />
+							</td>
+						</tr>
+						<?php if ( ! $account ) : ?>
+						<tr data-mns-new-account>
+							<th scope="row"><label for="account_name">نام مشتری</label></th>
+							<td>
+								<input class="regular-text" name="account_name" id="account_name" value="<?php echo esc_attr( (string) MNS_Admin_Ui::old( 'account_name', '' ) ); ?>" placeholder="نام و نام خانوادگی" />
+								<p class="description">برای ساخت حساب جدید الزامی است.</p>
+							</td>
+						</tr>
+						<?php endif; ?>
+						<?php if ( $account && count( $account['patients'] ) > 1 ) : ?>
+						<tr>
+							<th scope="row">بیمار</th>
+							<td>
+								<fieldset class="mns-manual-patient-pick">
+									<?php
+									$sel_pat = (int) MNS_Admin_Ui::old( 'patient_id', (int) $account['patients'][0]['id'] );
+									foreach ( $account['patients'] as $p ) :
+										$pid = (int) $p['id'];
+										?>
+										<label class="mns-radio-card">
+											<input type="radio" name="patient_id" value="<?php echo esc_attr( (string) $pid ); ?>" <?php checked( $sel_pat, $pid ); ?> />
+											<span><?php echo esc_html( (string) $p['name'] ); ?></span>
+										</label>
+									<?php endforeach; ?>
+								</fieldset>
+							</td>
+						</tr>
+						<?php elseif ( $account ) : ?>
+							<input type="hidden" name="patient_id" value="<?php echo esc_attr( (string) (int) $account['patients'][0]['id'] ); ?>" />
+						<?php endif; ?>
+						<tr>
+							<th scope="row"><label for="mns-cat">دستهٔ خدمت</label></th>
+							<td>
+								<select name="category" id="mns-cat" data-mns-category>
+									<?php foreach ( $categories as $cat ) : ?>
+										<option value="<?php echo esc_attr( (string) $cat['slug'] ); ?>" <?php selected( $sel_cat, (string) $cat['slug'] ); ?> data-manual="<?php echo ! empty( $cat['manual_assign'] ) ? '1' : '0'; ?>">
+											<?php echo esc_html( (string) $cat['label'] ); ?>
+										</option>
+									<?php endforeach; ?>
+								</select>
+							</td>
+						</tr>
+						<tr>
+							<th scope="row">زیرخدمت‌ها</th>
+							<td>
+								<div data-mns-primary-svcs class="mns-manual-svc-list"></div>
+								<p class="mns-manual-price-range"><span class="mns-muted">بازهٔ جمع:</span> <strong data-mns-price-range>—</strong></p>
+								<div class="mns-manual-extras-wrap" data-mns-extras-wrap hidden>
+									<label for="mns-extra-search" class="mns-label">جستجوی خدمات اضافه</label>
+									<input type="search" id="mns-extra-search" class="regular-text" data-mns-extra-search placeholder="نام خدمت…" autocomplete="off" />
+									<div data-mns-extra-groups class="mns-manual-extra-groups"></div>
+								</div>
+								<p class="description mns-manual-manual-note" data-mns-manual-assign-note hidden>این خدمت با هماهنگی پشتیبانی تخصیص می‌یابد — بررسی در دسترس بودن پرستار در ثبت اعمال نمی‌شود.</p>
+							</td>
+						</tr>
+						<tr data-mns-rx-row hidden>
+							<th scope="row">نسخه</th>
+							<td>
+								<label>
+									<input type="checkbox" name="rx_later" value="1" <?php checked( (bool) MNS_Admin_Ui::old( 'rx_later', '' ) ); ?> data-mns-rx-later />
+									نسخه بعداً ارسال می‌شود
+								</label>
+							</td>
+						</tr>
+						<tr data-mns-shift-row hidden>
+							<th scope="row"><label for="shift_note">مدت / شیفت</label></th>
+							<td>
+								<textarea class="large-text" name="shift_note" id="shift_note" rows="2" maxlength="500"><?php echo esc_textarea( (string) MNS_Admin_Ui::old( 'shift_note', '' ) ); ?></textarea>
+							</td>
+						</tr>
+						<tr>
+							<th scope="row"><label for="mns-prov">استان / شهر</label></th>
+							<td class="mns-filters" data-mns-locations>
+								<select name="prov" id="mns-prov" data-mns-prov>
+									<?php foreach ( $payload['provinces'] as $p ) : ?>
+										<option value="<?php echo esc_attr( (string) $p['code'] ); ?>" <?php selected( (string) MNS_Admin_Ui::old( 'prov', $default_prov ), (string) $p['code'] ); ?>><?php echo esc_html( (string) $p['name'] ); ?></option>
+									<?php endforeach; ?>
+								</select>
+								<select name="city_id" id="mns-city" data-mns-city></select>
+								<input type="hidden" name="district" id="mns-dist-hidden" value="<?php echo esc_attr( (string) MNS_Admin_Ui::old( 'district', '0' ) ); ?>" data-mns-dist-value />
+								<div class="mns-manual-dist-select" data-mns-dist-select-wrap>
+									<select id="mns-dist" data-mns-dist></select>
+								</div>
+								<div class="mns-manual-dist-cards" data-mns-dist-cards hidden></div>
+							</td>
+						</tr>
+						<tr>
+							<th scope="row"><label for="date">تاریخ خدمت</label></th>
+							<td>
+								<select name="date" id="date" data-mns-date required>
+									<?php foreach ( $date_opts as $d ) : ?>
+										<option value="<?php echo esc_attr( (string) $d['id'] ); ?>" <?php selected( (string) MNS_Admin_Ui::old( 'date', MNS_Time::today_tehran() ), (string) $d['id'] ); ?>><?php echo esc_html( (string) $d['label'] ); ?></option>
+									<?php endforeach; ?>
+								</select>
+							</td>
+						</tr>
+						<tr>
+							<th scope="row">بازهٔ زمانی</th>
+							<td>
+								<div class="mns-manual-slots" data-mns-slots data-slots="<?php echo esc_attr( is_string( $slots_json ) ? $slots_json : '[]' ); ?>">
+									<?php
+									$old_slot = (string) MNS_Admin_Ui::old( 'slot', '8-12' );
+									foreach ( $slots as $sid => $slab ) :
+										?>
+										<label class="mns-slot-pill">
+											<input type="radio" name="slot" value="<?php echo esc_attr( $sid ); ?>" <?php checked( $old_slot, $sid ); ?> data-mns-slot />
+											<span class="mns-slot-pill__dot" data-mns-slot-dot aria-hidden="true"></span>
+											<span><?php echo esc_html( $slab ); ?></span>
+										</label>
+										<?php
+									endforeach;
+									?>
+								</div>
+								<p class="description" data-mns-a13-msg></p>
+								<p class="mns-manual-force" data-mns-force-wrap hidden>
+									<label>
+										<input type="checkbox" name="force_avail" value="1" <?php checked( (bool) MNS_Admin_Ui::old( 'force_avail', '' ) ); ?> data-mns-force />
+										<strong>اجبار ثبت</strong> — با وجود وضعیت قرمز/زرد، سفارش ثبت شود.
+									</label>
+								</p>
+							</td>
+						</tr>
+						<tr>
+							<th scope="row">ترجیح جنسیت پرستار</th>
+							<td>
+								<fieldset class="mns-gender-cards" data-mns-gender>
+									<?php
+									$og = (string) MNS_Admin_Ui::old( 'gender', 'female' );
+									foreach ( array( 'female' => 'زن', 'male' => 'مرد' ) as $gk => $gl ) :
+										?>
+										<label class="mns-radio-card">
+											<input type="radio" name="gender" value="<?php echo esc_attr( $gk ); ?>" <?php checked( $og, $gk ); ?> />
+											<span><?php echo esc_html( $gl ); ?></span>
+										</label>
+									<?php endforeach; ?>
+								</fieldset>
+							</td>
+						</tr>
+						<tr>
+							<th scope="row"><label for="address">نشانی کامل</label></th>
+							<td>
+								<textarea class="large-text" name="address" id="address" rows="2" required placeholder="خیابان، کوچه، پلاک، واحد"><?php echo esc_textarea( (string) MNS_Admin_Ui::old( 'address', '' ) ); ?></textarea>
+							</td>
+						</tr>
+						<tr>
+							<th scope="row">پرستار (اختیاری)</th>
+							<td>
+								<?php self::render_nurse_picker( 'nurse_id', (int) MNS_Admin_Ui::old( 'nurse_id', '0' ) ); ?>
+								<p class="description">خالی = صف تخصیص.</p>
+							</td>
+						</tr>
+						<tr>
+							<th scope="row"><label for="notes">یادداشت اپراتور</label></th>
+							<td>
+								<textarea class="large-text" name="notes" id="notes" rows="2" placeholder="توضیح کوتاه برای پشتیبانی"><?php echo esc_textarea( (string) MNS_Admin_Ui::old( 'notes', '' ) ); ?></textarea>
+							</td>
+						</tr>
+					</table>
+					<?php submit_button( 'ثبت سفارش تلفنی', 'primary' ); ?>
+				</form>
+			</div>
+
+			<aside class="mns-help-side">
+				<div class="postbox">
+					<div class="postbox-header"><h2>راهنمای سریع</h2></div>
+					<div class="inside">
+						<ol>
+							<li>موبایل را جستجو کنید.</li>
+							<li>دسته و زیرخدمت‌ها را انتخاب کنید؛ بازهٔ قیمت جمع می‌شود.</li>
+							<li>تاریخ شمسی و بازه — رنگ نقطه = دسترسی پرستار (سبز/زرد/قرمز/دستی).</li>
+							<li>قرمز: فقط با «اجبار ثبت» یا انتخاب پرستار مشخص.</li>
+						</ol>
+						<p><a href="<?php echo esc_url( MNS_Admin_Ui::url( MNS_Admin_Menu::SLUG_ASSIGN ) ); ?>">صف تخصیص</a></p>
+					</div>
+				</div>
+			</aside>
+		</div>
+		<?php
 		MNS_Admin_Ui::footer();
 	}
 
 	public static function handle(): void {
-		if ( ! current_user_can( 'manage_options' ) ) {
-			wp_die( esc_html__( 'دسترسی ندارید.', 'medyar-nursing-services' ) );
+		if ( ! current_user_can( 'manage_options' ) && ! current_user_can( MNS_Roles::CAP_MANAGE ) ) {
+			MNS_Admin_Ui::fail( MNS_Admin_Menu::SLUG_MANUAL, __( 'دسترسی ندارید.', 'medyar-nursing-services' ) );
 		}
 		check_admin_referer( 'mns_manual_order' );
 		try {
-			$mobile = isset( $_POST['mobile'] ) ? sanitize_text_field( wp_unslash( (string) $_POST['mobile'] ) ) : '';
-			$mobile = preg_replace( '/\D+/', '', $mobile );
-			if ( ! is_string( $mobile ) || strlen( $mobile ) < 10 ) {
+			$mobile = isset( $_POST['mobile'] ) ? self::normalize_mobile( wp_unslash( (string) $_POST['mobile'] ) ) : '';
+			if ( strlen( $mobile ) < 10 || ! preg_match( '/^09\d{9}$/', $mobile ) ) {
 				throw MNS_Error::validation( 'موبایل نامعتبر است.', 'mobile' );
 			}
-			$user_id = MNS_Admin_Orders::find_or_create_account_public( $mobile );
-			$patient = MNS_Patients::ensure_self( $user_id );
+
+			$existing = self::lookup_account( $mobile );
+			$is_new   = ! $existing;
+			$user_id  = MNS_Admin_Orders::find_or_create_account_public( $mobile );
+
+			if ( $is_new ) {
+				$acc_name = isset( $_POST['account_name'] ) ? sanitize_text_field( wp_unslash( (string) $_POST['account_name'] ) ) : '';
+				if ( '' === trim( $acc_name ) ) {
+					throw MNS_Error::validation( 'نام مشتری برای حساب جدید الزامی است.', 'account_name' );
+				}
+				wp_update_user(
+					array(
+						'ID'           => $user_id,
+						'display_name' => $acc_name,
+						'first_name'   => $acc_name,
+					)
+				);
+			}
+
+			$patient_id = isset( $_POST['patient_id'] ) ? (int) $_POST['patient_id'] : 0;
+			if ( $patient_id <= 0 ) {
+				$patient = MNS_Patients::ensure_self( $user_id );
+				$patient_id = (int) $patient['id'];
+			} else {
+				MNS_Patients::get_owned( $patient_id, $user_id );
+			}
+
 			MNS_Services_Seed::ensure_slice1();
-			$svc = MNS_Services::get( MNS_Services::default_active_slug() );
-			if ( ! $svc ) {
-				throw MNS_Error::server( 'خدمتی تعریف نشده.' );
+
+			$primary = isset( $_POST['primary_services'] ) && is_array( $_POST['primary_services'] ) ? array_map( 'absint', wp_unslash( $_POST['primary_services'] ) ) : array();
+			$primary = array_values( array_filter( $primary ) );
+			if ( ! $primary ) {
+				throw MNS_Error::validation( 'حداقل یک زیرخدمت را انتخاب کنید.', 'primary_services' );
 			}
-			$order = MNS_Order_Machine::transition(
-				'create',
-				array(
-					'account_user_id' => $user_id,
-					'patient_id'      => (int) $patient['id'],
-					'service_id'      => (int) $svc['id'],
-					'province_code'   => isset( $_POST['prov'] ) ? strtoupper( sanitize_text_field( wp_unslash( (string) $_POST['prov'] ) ) ) : 'THR',
-					'city_id'         => isset( $_POST['city_id'] ) ? (int) $_POST['city_id'] : 0,
-					'district_no'     => isset( $_POST['district'] ) ? (int) $_POST['district'] : 0,
-					'address'         => isset( $_POST['address'] ) ? sanitize_textarea_field( wp_unslash( (string) $_POST['address'] ) ) : 'تلفنی',
-					'contact_phone'   => $mobile,
-					'service_date'    => isset( $_POST['date'] ) ? sanitize_text_field( wp_unslash( (string) $_POST['date'] ) ) : MNS_Time::today_tehran(),
-					'slot_id'         => isset( $_POST['slot'] ) ? sanitize_text_field( wp_unslash( (string) $_POST['slot'] ) ) : '8-12',
-					'gender_pref'     => isset( $_POST['gender'] ) ? sanitize_key( wp_unslash( (string) $_POST['gender'] ) ) : 'female',
-					'actor_user_id'   => get_current_user_id(),
-					'actor_role'      => 'admin',
-					'source'          => 'phone',
-					'skip_a13'        => true,
-				)
+			$extras = isset( $_POST['extra_services'] ) && is_array( $_POST['extra_services'] ) ? array_map( 'absint', wp_unslash( $_POST['extra_services'] ) ) : array();
+			$extras = array_values( array_filter( $extras ) );
+
+			$items = array();
+			foreach ( $primary as $sid ) {
+				$items[] = array( 'service_id' => $sid, 'is_extra' => 0 );
+			}
+			foreach ( $extras as $sid ) {
+				$items[] = array( 'service_id' => $sid, 'is_extra' => 1 );
+			}
+
+			$pack = MNS_Order_Items::validate_items( $items );
+			$manual_assign = ! empty( $pack['manual_assign'] );
+
+			$prov     = isset( $_POST['prov'] ) ? strtoupper( sanitize_text_field( wp_unslash( (string) $_POST['prov'] ) ) ) : 'THR';
+			$city_id  = isset( $_POST['city_id'] ) ? (int) $_POST['city_id'] : 0;
+			$district = isset( $_POST['district'] ) ? (int) $_POST['district'] : 0;
+			$address  = isset( $_POST['address'] ) ? sanitize_textarea_field( wp_unslash( (string) $_POST['address'] ) ) : '';
+			$date     = isset( $_POST['date'] ) ? sanitize_text_field( wp_unslash( (string) $_POST['date'] ) ) : '';
+			$slot     = isset( $_POST['slot'] ) ? sanitize_text_field( wp_unslash( (string) $_POST['slot'] ) ) : '';
+			$gender   = isset( $_POST['gender'] ) ? sanitize_key( wp_unslash( (string) $_POST['gender'] ) ) : '';
+			$notes    = isset( $_POST['notes'] ) ? sanitize_textarea_field( wp_unslash( (string) $_POST['notes'] ) ) : '';
+			$shift    = isset( $_POST['shift_note'] ) ? sanitize_textarea_field( wp_unslash( (string) $_POST['shift_note'] ) ) : '';
+			$force    = ! empty( $_POST['force_avail'] );
+			$nurse_id = isset( $_POST['nurse_id'] ) ? (int) $_POST['nurse_id'] : 0;
+
+			$essentials = array();
+			if ( ! empty( $_POST['rx_later'] ) ) {
+				$essentials['rx_later'] = '1';
+			}
+
+			$service_ids = array();
+			foreach ( $pack['rows'] as $r ) {
+				$service_ids[] = (int) $r['service']['id'];
+			}
+			$scope = array(
+				'service_id'    => (int) $pack['primary']['id'],
+				'service_ids'   => $service_ids,
+				'province_code' => $prov,
+				'city_id'       => $city_id,
+				'district_no'   => $district,
+				'service_date'  => $date,
+				'slot_id'       => $slot,
+				'gender_pref'   => $gender,
 			);
-			$nurse = isset( $_POST['nurse_id'] ) ? (int) $_POST['nurse_id'] : 0;
-			if ( $nurse > 0 && ! empty( $order['id'] ) ) {
-				MNS_Assignment::admin_set_nurse( (int) $order['id'], $nurse, get_current_user_id(), true );
+
+			$admin_force = false;
+			if ( ! $manual_assign ) {
+				$check = MNS_Availability::check( $scope );
+				if ( 'green' !== $check['state'] ) {
+					if ( ! $force ) {
+						$msg = isset( $check['message'] ) ? (string) $check['message'] : 'برای این زمان پرستار موجود نیست.';
+						throw MNS_Error::conflict( 'ERR_NO_NURSE', $msg );
+					}
+					$admin_force = true;
+				}
 			}
+
+			$params = array(
+				'patient_id'        => $patient_id,
+				'items'             => $items,
+				'prov'              => $prov,
+				'city_id'           => $city_id,
+				'district'          => $district,
+				'address'           => $address,
+				'contact_phone'     => $mobile,
+				'date'              => $date,
+				'slot'              => $slot,
+				'gender'            => $gender,
+				'notes'             => $notes,
+				'essentials'        => $essentials,
+				'shift_note'        => $shift,
+				'source'            => 'phone',
+				'actor_user_id'     => get_current_user_id(),
+				'actor_role'        => 'admin',
+				'admin_force_avail' => $admin_force,
+			);
+
+			$result   = MNS_Orders::create_from_request( $user_id, $params );
+			$order_id = (int) ( $result['order']['id'] ?? 0 );
+			if ( $order_id <= 0 && ! empty( $result['order']['code'] ) ) {
+				global $wpdb;
+				$order_id = (int) $wpdb->get_var(
+					$wpdb->prepare(
+						'SELECT id FROM ' . MNS_DB::table( 'orders' ) . ' WHERE code = %s LIMIT 1', // phpcs:ignore WordPress.DB.PreparedSQL
+						(string) $result['order']['code']
+					)
+				);
+			}
+
+			if ( $nurse_id > 0 && $order_id > 0 ) {
+				MNS_Assignment::admin_set_nurse( $order_id, $nurse_id, get_current_user_id(), true );
+			}
+			if ( class_exists( 'MNS_Audit', true ) && $order_id > 0 ) {
+				MNS_Audit::log(
+					'create',
+					'order',
+					$order_id,
+					null,
+					array(
+						'source' => 'phone',
+						'code'   => $result['order']['code'] ?? '',
+						'force'  => $admin_force,
+					)
+				);
+			}
+
 			MNS_Admin_Ui::redirect(
 				MNS_Admin_Menu::SLUG_MONITOR,
 				'created',
 				array(
 					'action' => 'view',
-					'id'     => (int) ( $order['id'] ?? 0 ),
+					'id'     => $order_id,
 				)
 			);
 		} catch ( MNS_Error $e ) {
-			wp_die( esc_html( $e->getMessage() ), '', array( 'response' => $e->http() ) );
+			MNS_Admin_Ui::fail( MNS_Admin_Menu::SLUG_MANUAL, $e->getMessage(), array(), wp_unslash( $_POST ) );
 		} catch ( \Throwable $e ) {
-			MNS_Log::error( 'manual_order: ' . $e->getMessage() );
-			wp_die( esc_html__( 'خطای داخلی.', 'medyar-nursing-services' ), '', array( 'response' => 500 ) );
+			MNS_Log::error( 'admin_manual_order: ' . $e->getMessage() );
+			MNS_Admin_Ui::fail( MNS_Admin_Menu::SLUG_MANUAL, __( 'خطای داخلی.', 'medyar-nursing-services' ), array(), wp_unslash( $_POST ) );
 		}
+	}
+
+	/**
+	 * @return array<int,array{id:string,label:string}>
+	 */
+	private static function date_options( int $horizon ): array {
+		$tz  = wp_timezone();
+		$now = new DateTimeImmutable( 'now', $tz );
+		$out = array();
+		$months   = class_exists( 'MNS_Format', true ) ? MNS_Format::month_names() : array();
+		$weekdays = class_exists( 'MNS_Format', true ) ? MNS_Format::weekday_names() : array();
+		for ( $i = 0; $i <= $horizon; $i++ ) {
+			$day = $now->modify( '+' . $i . ' days' );
+			$rel = 0 === $i ? 'امروز' : ( 1 === $i ? 'فردا' : '' );
+			$j   = class_exists( 'MNS_Format', true ) ? MNS_Format::g2j( (int) $day->format( 'Y' ), (int) $day->format( 'n' ), (int) $day->format( 'j' ) ) : array( 1400, 1, 1 );
+			$wd  = $weekdays[ ( (int) $day->format( 'w' ) + 1 ) % 7 ] ?? '';
+			if ( '' === $rel ) {
+				$rel = $wd;
+			}
+			$label = $rel . '، ' . ( class_exists( 'MNS_Format', true ) ? MNS_Format::digits( (string) $j[2] ) : (string) $j[2] );
+			if ( isset( $months[ $j[1] ] ) ) {
+				$label .= ' ' . $months[ $j[1] ];
+			}
+			$out[] = array(
+				'id'    => $day->format( 'Y-m-d' ),
+				'label' => $label,
+			);
+		}
+		return $out;
+	}
+
+	private static function normalize_mobile( string $raw ): string {
+		$m = preg_replace( '/\D+/', '', $raw );
+		if ( ! is_string( $m ) ) {
+			return '';
+		}
+		if ( 0 === strpos( $m, '98' ) && strlen( $m ) >= 12 ) {
+			$m = '0' . substr( $m, 2 );
+		}
+		return $m;
+	}
+
+	/**
+	 * @return array<string,mixed>|null
+	 */
+	private static function lookup_account( string $mobile ): ?array {
+		$user_id = 0;
+		if ( class_exists( '\DrPlus\Utils\User' ) && is_callable( array( '\DrPlus\Utils\User', 'get_user_by_phone' ) ) ) {
+			$user_id = (int) \DrPlus\Utils\User::get_user_by_phone( $mobile );
+		}
+		if ( $user_id <= 0 ) {
+			$login = 'mns_p_' . substr( $mobile, -10 );
+			$u     = get_user_by( 'login', $login );
+			if ( $u ) {
+				$user_id = (int) $u->ID;
+			}
+		}
+		if ( $user_id <= 0 ) {
+			return null;
+		}
+		$user = get_userdata( $user_id );
+		return array(
+			'user_id'   => $user_id,
+			'name'      => $user ? (string) $user->display_name : '#' . $user_id,
+			'patients'  => MNS_Patients::list_for( $user_id ),
+			'addresses' => self::recent_addresses( $user_id ),
+		);
+	}
+
+	/**
+	 * @return array<int,array<string,mixed>>
+	 */
+	private static function recent_addresses( int $user_id ): array {
+		global $wpdb;
+		$rows = $wpdb->get_results(
+			$wpdb->prepare(
+				'SELECT address, province_code, city_id, district_no, created_at FROM ' . MNS_DB::table( 'orders' ) . ' WHERE account_user_id = %d AND address <> %s ORDER BY created_at DESC LIMIT 5', // phpcs:ignore WordPress.DB.PreparedSQL
+				$user_id,
+				''
+			),
+			ARRAY_A
+		);
+		$out = array();
+		$seen = array();
+		if ( is_array( $rows ) ) {
+			foreach ( $rows as $row ) {
+				$key = (string) $row['address'] . '|' . (string) $row['city_id'];
+				if ( isset( $seen[ $key ] ) ) {
+					continue;
+				}
+				$seen[ $key ] = true;
+				$out[] = array(
+					'address'      => (string) $row['address'],
+					'prov'         => (string) $row['province_code'],
+					'city_id'      => (int) $row['city_id'],
+					'district_no'  => (int) $row['district_no'],
+					'created_at'   => (string) $row['created_at'],
+				);
+			}
+		}
+		return $out;
+	}
+
+	private static function render_nurse_picker( string $input_name, int $selected_id ): void {
+		$rows   = MNS_Admin_Ui::approved_nurse_rows();
+		$sel_nm = '';
+		foreach ( $rows as $r ) {
+			if ( (int) $r['id'] === $selected_id ) {
+				$sel_nm = (string) $r['name'];
+				break;
+			}
+		}
+		$nurses_json = wp_json_encode( $rows );
+		?>
+		<div class="mns-nurse-picker" data-mns-nurse-picker data-nurses="<?php echo esc_attr( is_string( $nurses_json ) ? $nurses_json : '[]' ); ?>">
+			<input type="search" data-mns-picker-input placeholder="جستجوی پرستار…" value="<?php echo esc_attr( $sel_nm ); ?>" autocomplete="off" />
+			<input type="hidden" name="<?php echo esc_attr( $input_name ); ?>" value="<?php echo esc_attr( (string) $selected_id ); ?>" />
+			<div class="mns-picker-list" data-mns-picker-list hidden></div>
+		</div>
+		<?php
 	}
 }

@@ -22,6 +22,125 @@ class MNS_Sms {
 	public const EVT_ORDER_UNASSIGNED = 'order_unassigned';
 	public const EVT_ORDER_CANCELLED  = 'order_cancelled';
 
+	/**
+	 * Event catalog for admin SMS UI (T-K.3).
+	 *
+	 * @return array<string,array{title:string,audience:string,vars:array<int,string>}>
+	 */
+	public static function events_catalog(): array {
+		return array(
+			self::EVT_NURSE_APPLY      => array(
+				'title'    => 'ثبت درخواست عضویت پرستار',
+				'audience' => 'پرستار / ادمین',
+				'vars'     => array( 'name' ),
+			),
+			self::EVT_NURSE_APPROVED   => array(
+				'title'    => 'تأیید عضویت پرستار',
+				'audience' => 'پرستار',
+				'vars'     => array( 'name' ),
+			),
+			self::EVT_NURSE_REJECTED   => array(
+				'title'    => 'رد عضویت پرستار',
+				'audience' => 'پرستار',
+				'vars'     => array( 'name' ),
+			),
+			self::EVT_ORDER_CREATED    => array(
+				'title'    => 'ثبت سفارش',
+				'audience' => 'بیمار',
+				'vars'     => array( 'code' ),
+			),
+			self::EVT_ORDER_ASSIGNED   => array(
+				'title'    => 'تخصیص پرستار',
+				'audience' => 'بیمار / پرستار',
+				'vars'     => array( 'code' ),
+			),
+			self::EVT_SERVICE_ENDED    => array(
+				'title'    => 'پایان خدمت',
+				'audience' => 'بیمار',
+				'vars'     => array( 'code' ),
+			),
+			self::EVT_URGENT_ADMIN     => array(
+				'title'    => 'هشدار فوری ادمین',
+				'audience' => 'ادمین',
+				'vars'     => array( 'code' ),
+			),
+			self::EVT_INVOICE_ISSUED   => array(
+				'title'    => 'صدور فاکتور',
+				'audience' => 'بیمار',
+				'vars'     => array( 'code', 'amount' ),
+			),
+			self::EVT_INVOICE_REMIND   => array(
+				'title'    => 'یادآوری پرداخت فاکتور',
+				'audience' => 'بیمار',
+				'vars'     => array( 'code', 'amount' ),
+			),
+			self::EVT_PAYMENT_OK       => array(
+				'title'    => 'پرداخت موفق',
+				'audience' => 'بیمار',
+				'vars'     => array( 'code', 'amount' ),
+			),
+			self::EVT_ORDER_UNASSIGNED => array(
+				'title'    => 'لغو تخصیص پرستار',
+				'audience' => 'پرستار',
+				'vars'     => array( 'code' ),
+			),
+			self::EVT_ORDER_CANCELLED  => array(
+				'title'    => 'لغو سفارش',
+				'audience' => 'بیمار',
+				'vars'     => array( 'code' ),
+			),
+		);
+	}
+
+	/**
+	 * Sample vars for preview / test send.
+	 *
+	 * @return array<string,string>
+	 */
+	public static function sample_vars( string $event ): array {
+		$cat = self::events_catalog();
+		$vars = array();
+		foreach ( (array) ( $cat[ $event ]['vars'] ?? array( 'code' ) ) as $k ) {
+			if ( 'name' === $k ) {
+				$vars[ $k ] = 'علی نمونه';
+			} elseif ( 'amount' === $k ) {
+				$vars[ $k ] = '1500000';
+			} else {
+				$vars[ $k ] = 'MNS-1404-0001';
+			}
+		}
+		return $vars;
+	}
+
+	/**
+	 * Admin test send to a phone (bypasses disabled? no — respects sms_enabled + pattern).
+	 *
+	 * @return array{ok:bool,message:string}
+	 */
+	public static function test_send( string $event, string $phone ): array {
+		$event = sanitize_key( $event );
+		$phone = preg_replace( '/\D+/', '', $phone );
+		if ( ! is_string( $phone ) || strlen( $phone ) < 10 ) {
+			return array( 'ok' => false, 'message' => 'شماره موبایل نامعتبر است.' );
+		}
+		if ( ! isset( self::events_catalog()[ $event ] ) ) {
+			return array( 'ok' => false, 'message' => 'رویداد نامعتبر است.' );
+		}
+		if ( ! MNS_Settings::get( 'sms_enabled' ) ) {
+			return array( 'ok' => false, 'message' => 'پیامک در تنظیمات خاموش است.' );
+		}
+		$pattern = (string) MNS_Settings::get( 'sms_pattern_' . $event );
+		if ( '' === $pattern ) {
+			MNS_Log::warn( 'pattern_missing', array( 'event' => $event, 'phone' => $phone, 'test' => 1 ) );
+			return array( 'ok' => false, 'message' => 'پترن تنظیم‌نشده — ارسال نشد و در لاگ ثبت شد.' );
+		}
+		$ok = self::send( $event, $phone, self::sample_vars( $event ), 'mns:test:' . $event . ':' . $phone . ':' . time(), 5 );
+		if ( $ok ) {
+			return array( 'ok' => true, 'message' => 'در صف ارسال قرار گرفت (پترن ' . $pattern . ').' );
+		}
+		return array( 'ok' => false, 'message' => 'ارسال ناموفق — صف پیامک یا ارائه‌دهنده در دسترس نیست (جزئیات در لاگ).' );
+	}
+
 	public static function boot(): void {
 		add_action( 'mns_nurse_applied', array( __CLASS__, 'on_applied' ), 10, 2 );
 		add_action( 'mns_nurse_approved', array( __CLASS__, 'on_approved' ), 10, 2 );

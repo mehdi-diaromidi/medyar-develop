@@ -12,6 +12,9 @@ class MNS_Backend_Settings {
 	public static function boot(): void {
 		if ( is_admin() ) {
 			MNS_Admin_Settings::boot();
+			if ( class_exists( 'MNS_Admin_Audit', true ) ) {
+				MNS_Admin_Audit::boot();
+			}
 		}
 	}
 }

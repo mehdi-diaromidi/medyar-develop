@@ -301,28 +301,43 @@ $render_track = static function ( array $steps ): void {
 };
 
 /**
- * Top of the "now" card: the time window as a tile, service + patient, and a round call button.
- * Navigation is the address row below it, so the card keeps one primary action.
+ * Horizontal slot chip for the now-head (beside status).
+ *
+ * @param array<string,mixed> $o Order row.
  */
-$render_hero = static function ( array $o, string $sub, bool $live ) use ( $hhmm ): void {
+$render_slot_bar = static function ( array $o, bool $live ) use ( $slot ): void {
+	if ( ! isset( $o['from'] ) && ! isset( $o['to'] ) ) {
+		return;
+	}
+	?>
+	<span class="mns-ndash__tile mns-ndash__tile--bar<?php echo $live ? ' is-live' : ''; ?>">
+		<?php echo esc_html( $slot( $o ) ); ?>
+	</span>
+	<?php
+};
+
+/**
+ * Top of the "now" card: service + patient, and a phone chip with number.
+ * Slot time lives in the now-head beside the status badge.
+ */
+$render_hero = static function ( array $o, string $sub, bool $live ) use ( $hhmm ): void { // phpcs:ignore Generic.CodeAnalysis.UnusedFunctionParameter
 	$phone = preg_replace( '/\D+/', '', (string) ( $o['phone'] ?? '' ) );
 	?>
 	<div class="mns-ndash__hero">
-		<?php if ( isset( $o['from'] ) || isset( $o['to'] ) ) : ?>
-			<span class="mns-ndash__tile<?php echo $live ? ' is-live' : ''; ?>">
-				<b><?php echo esc_html( $hhmm( $o['from'] ?? 0 ) ); ?></b>
-				<small><?php echo esc_html( sprintf( /* translators: %s: end time */ __( 'تا %s', 'medyar-nursing-services' ), $hhmm( $o['to'] ?? 0 ) ) ); ?></small>
-			</span>
+		<?php $hero_ico = ! empty( $o['cat_icon'] ) ? (string) $o['cat_icon'] : MNS_Services::category_icon_for_label( (string) ( $o['category'] ?? $o['service'] ?? '' ) ); ?>
+		<?php if ( '' !== $hero_ico ) : ?>
+			<span class="mns-ndash__ico mns-ndash__ico--cat" aria-hidden="true"><?php echo mns_icon( $hero_ico ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?></span>
 		<?php endif; ?>
 		<div class="mns-ndash__hero-text">
-			<h2 class="mns-ndash__big" id="mns-now-title"><?php echo esc_html( (string) ( $o['service'] ?? '' ) ); ?></h2>
+			<h2 class="mns-ndash__big" id="mns-now-title"><?php echo esc_html( (string) ( $o['category'] ?? $o['service'] ?? '' ) ); ?></h2>
 			<?php if ( '' !== $sub ) : ?>
 				<p class="mns-ndash__who"><?php echo esc_html( $sub ); ?></p>
 			<?php endif; ?>
 		</div>
 		<?php if ( is_string( $phone ) && '' !== $phone ) : ?>
 			<a class="mns-ndash__ib" href="tel:<?php echo esc_attr( $phone ); ?>" aria-label="<?php echo esc_attr__( 'تماس با بیمار', 'medyar-nursing-services' ); ?>">
-				<?php echo mns_icon( 'phone' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>
+				<span class="mns-ndash__ib-ico" aria-hidden="true"><?php echo mns_icon( 'phone' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?></span>
+				<span class="mns-ndash__ib-num" dir="ltr"><?php echo esc_html( MNS_Format::mobile( $phone ) ); ?></span>
 			</a>
 		<?php endif; ?>
 	</div>
@@ -446,6 +461,7 @@ $render_confirm = static function ( string $id, string $question, string $yes, s
 		<section class="mns-card mns-ndash__now mns-ndash__now--navy" aria-labelledby="mns-now-title">
 			<div class="mns-ndash__now-head">
 				<?php MNS_UI::status_badge( 'in_progress' ); ?>
+				<?php $render_slot_bar( $in_progress, true ); ?>
 			</div>
 			<?php $render_hero( $in_progress, $who( $in_progress ), true ); ?>
 
@@ -503,8 +519,16 @@ $render_confirm = static function ( string $id, string $question, string $yes, s
 					<span class="mns-ndash__slotline"><?php echo esc_html( MNS_Format::human( (string) $row['ended_at'] ) ); ?></span>
 				<?php endif; ?>
 			</div>
-			<h2 class="mns-ndash__big" id="mns-now-title"><?php echo esc_html( (string) ( $row['service'] ?? '' ) ); ?></h2>
-			<p class="mns-ndash__who"><?php echo esc_html( (string) ( $row['patient'] ?? '' ) ); ?></p>
+			<div class="mns-ndash__hero">
+				<?php $end_ico = ! empty( $row['cat_icon'] ) ? (string) $row['cat_icon'] : MNS_Services::category_icon_for_label( (string) ( $row['category'] ?? $row['service'] ?? '' ) ); ?>
+				<?php if ( '' !== $end_ico ) : ?>
+					<span class="mns-ndash__ico mns-ndash__ico--cat" aria-hidden="true"><?php echo mns_icon( $end_ico ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?></span>
+				<?php endif; ?>
+				<div class="mns-ndash__hero-text">
+					<h2 class="mns-ndash__big" id="mns-now-title"><?php echo esc_html( (string) ( $row['category'] ?? $row['service'] ?? '' ) ); ?></h2>
+					<p class="mns-ndash__who"><?php echo esc_html( (string) ( $row['patient'] ?? '' ) ); ?></p>
+				</div>
+			</div>
 			<?php $render_track( $steps ); ?>
 			<p class="mns-ndash__hint"><?php echo esc_html__( 'تا این مراحل تکمیل نشود، فاکتور و سهم شما صادر نمی‌شود.', 'medyar-nursing-services' ); ?></p>
 			<div class="mns-ndash__actions mns-ndash__actions--two">
@@ -549,11 +573,14 @@ $render_confirm = static function ( string $id, string $question, string $yes, s
 						· <?php echo esc_html( $tag ); ?>
 					<?php endif; ?>
 				</span>
-				<?php if ( '' !== $wait ) : ?>
-					<span class="mns-ndash__chip mns-ndash__chip--warm">
-						<?php /* translators: %s: time left, e.g. "2 hours and 10 minutes" */ echo esc_html( sprintf( __( '%s تا شروع', 'medyar-nursing-services' ), $wait ) ); ?>
-					</span>
-				<?php endif; ?>
+				<div class="mns-ndash__now-head-end">
+					<?php $render_slot_bar( $next, false ); ?>
+					<?php if ( '' !== $wait ) : ?>
+						<span class="mns-ndash__chip mns-ndash__chip--warm">
+							<?php /* translators: %s: time left, e.g. "2 hours and 10 minutes" */ echo esc_html( sprintf( __( '%s تا شروع', 'medyar-nursing-services' ), $wait ) ); ?>
+						</span>
+					<?php endif; ?>
+				</div>
 			</div>
 			<?php
 			$sub_parts = array( (string) ( $next['patient'] ?? '' ), (string) ( $next['area'] ?? '' ) );
@@ -674,7 +701,159 @@ $render_confirm = static function ( string $id, string $question, string $yes, s
 		</section>
 	<?php endif; ?>
 
-	<?php /* 4) Day plan: a chip per day, a coloured side bar per order (green = in progress, amber = still ahead today). */ ?>
+	<?php /* 4) Weekly plan: a day x window view of this week. The nurse always has one (it is required to become a nurse), so there is no "not set" state. */ ?>
+	<?php if ( ! $is_new && ! empty( $week ) ) : ?>
+		<section class="mns-card mns-ndash__week" aria-labelledby="mns-week-title" data-mns-week>
+			<?php
+			MNS_UI::section_head(
+				array(
+					'title'      => __( 'برنامهٔ هفتگی', 'medyar-nursing-services' ),
+					'title_id'   => 'mns-week-title',
+					'link_label' => __( 'ویرایش', 'medyar-nursing-services' ),
+					'link_url'   => $avail_url,
+				)
+			);
+			?>
+				<?php
+				$today_i = ( (int) $now_dt->format( 'w' ) + 1 ) % 7;
+				$sat     = $now_dt->setTime( 0, 0 )->modify( '-' . $today_i . ' days' );
+				$months  = MNS_Format::month_names();
+				/* Hour range from booked orders only (not mere availability). */
+				$h0 = 8;
+				$h1 = 20;
+				$any_order = false;
+				foreach ( $plan_all as $row ) {
+					$any_order = true;
+					$h0        = min( $h0, (int) ( $row['from'] ?? 8 ) );
+					$h1        = max( $h1, (int) ( $row['to'] ?? 20 ) );
+				}
+				if ( ! $any_order ) {
+					$h0 = 8;
+					$h1 = 20;
+				}
+				$span  = max( 4, $h1 - $h0 );
+				$ticks = range( $h0, $h1, 4 );
+				$pct   = static function ( int $hour ) use ( $h0, $span ): string {
+					return (string) round( ( $hour - $h0 ) / $span * 100, 3 );
+				};
+				$days_view = array();
+				foreach ( $week as $i => $d ) {
+					$date  = $sat->modify( '+' . $i . ' days' );
+					$ymd   = $date->format( 'Y-m-d' );
+					$jd    = MNS_Format::g2j( (int) $date->format( 'Y' ), (int) $date->format( 'n' ), (int) $date->format( 'j' ) );
+					$items = array();
+					foreach ( $plan_all as $row ) {
+						if ( ( $row['date'] ?? '' ) === $ymd ) {
+							$items[] = $row;
+						}
+					}
+					$days_view[ $i ] = array(
+						'name'  => (string) ( $d['day'] ?? '' ),
+						'short' => (string) ( $d['short'] ?? '' ),
+						'num'   => MNS_Format::digits( (string) $jd[2] ),
+						'month' => (string) ( $months[ $jd[1] ] ?? '' ),
+						'slots' => $arr( $d['slots'] ?? array() ),
+						'items' => $items,
+					);
+				}
+				/* The legend only names what is on screen this week. */
+				$has_busy = false;
+				$has_live = false;
+				foreach ( $days_view as $dv ) {
+					foreach ( $dv['items'] as $row ) {
+						if ( 'in_progress' === ( $row['status'] ?? '' ) ) {
+							$has_live = true;
+						} else {
+							$has_busy = true;
+						}
+					}
+				}
+				?>
+				<div class="mns-ndash__strip" role="group" aria-label="<?php echo esc_attr__( 'روزهای هفته', 'medyar-nursing-services' ); ?>">
+					<?php foreach ( $days_view as $i => $v ) : ?>
+						<?php
+						$cls = 'mns-ndash__sd';
+						if ( $i === $today_i ) {
+							$cls .= ' is-today is-selected';
+						}
+						if ( empty( $v['items'] ) ) {
+							$cls .= ' is-off';
+						}
+						$dot = ! empty( $v['items'] ) ? 'is-busy' : '';
+						$aria = $v['name'] . ' ' . $v['num'] . ' ' . $v['month'];
+						if ( ! empty( $v['items'] ) ) {
+							$aria .= '، ' . sprintf(
+								/* translators: %s: number of orders */
+								__( '%s سفارش', 'medyar-nursing-services' ),
+								MNS_Format::digits( (string) count( $v['items'] ) )
+							);
+						}
+						?>
+						<button type="button" class="<?php echo esc_attr( $cls ); ?>" aria-label="<?php echo esc_attr( $aria ); ?>" aria-pressed="<?php echo $i === $today_i ? 'true' : 'false'; ?>" data-mns-week-day="<?php echo esc_attr( (string) $i ); ?>">
+							<span class="mns-ndash__sd-w" aria-hidden="true"><?php echo esc_html( $v['short'] ); ?></span>
+							<span class="mns-ndash__sd-n" aria-hidden="true"><?php echo esc_html( $v['num'] ); ?></span>
+							<span class="mns-ndash__sd-dot<?php echo '' !== $dot ? ' ' . esc_attr( $dot ) : ''; ?>" aria-hidden="true"></span>
+						</button>
+					<?php endforeach; ?>
+				</div>
+
+				<div class="mns-ndash__dvs">
+					<?php foreach ( $days_view as $i => $v ) : ?>
+						<?php
+						$sel   = $i === $today_i;
+						$n_ord = count( $v['items'] );
+						$title = ( $sel ? __( 'امروز', 'medyar-nursing-services' ) . '، ' : '' ) . $v['name'] . ' ' . $v['num'] . ' ' . $v['month'];
+						if ( $n_ord > 0 ) {
+							/* translators: %s: number of orders */
+							$subt = sprintf( __( '%s سفارش', 'medyar-nursing-services' ), MNS_Format::digits( (string) $n_ord ) );
+						} else {
+							$subt = __( 'سفارشی در این روز نیست', 'medyar-nursing-services' );
+						}
+						?>
+						<div class="mns-ndash__dv<?php echo $sel ? ' is-selected' : ''; ?>" data-mns-week-panel="<?php echo esc_attr( (string) $i ); ?>"<?php echo $sel ? '' : ' inert'; ?>>
+							<div class="mns-ndash__dv-head">
+								<span class="mns-ndash__dv-title"><?php echo esc_html( $title ); ?></span>
+								<span class="mns-ndash__dv-sub"><?php echo esc_html( $subt ); ?></span>
+							</div>
+							<?php if ( empty( $v['items'] ) ) : ?>
+								<p class="mns-ndash__dv-off"><?php echo esc_html__( 'در این روز سفارشی ندارید.', 'medyar-nursing-services' ); ?></p>
+							<?php else : ?>
+								<div class="mns-ndash__tl" style="--h:<?php echo esc_attr( (string) max( 144, $span * 18 ) ); ?>px">
+									<?php foreach ( $ticks as $t ) : ?>
+										<span class="mns-ndash__tl-line" style="--a:<?php echo esc_attr( $pct( (int) $t ) ); ?>%"></span>
+										<span class="mns-ndash__tl-hour" style="--a:<?php echo esc_attr( $pct( (int) $t ) ); ?>%"><?php echo esc_html( MNS_Format::digits( sprintf( '%02d', $t ) ) ); ?></span>
+									<?php endforeach; ?>
+									<?php foreach ( $v['items'] as $row ) : ?>
+										<?php $live = 'in_progress' === ( $row['status'] ?? '' ); ?>
+										<a
+											class="mns-ndash__tl-ev<?php echo $live ? ' is-live' : ''; ?>"
+											href="<?php echo esc_url( (string) ( $row['url'] ?? '#' ) ); ?>"
+											style="--a:<?php echo esc_attr( $pct( (int) ( $row['from'] ?? 0 ) ) ); ?>%;--s:<?php echo esc_attr( (string) round( max( 4, ( (int) ( $row['to'] ?? 0 ) - (int) ( $row['from'] ?? 0 ) ) ) / $span * 100, 3 ) ); ?>%"
+										>
+											<b><?php echo esc_html( (string) ( $row['category'] ?? $row['service'] ?? '' ) ); ?><?php echo $live ? ' · ' . esc_html__( 'در حال انجام', 'medyar-nursing-services' ) : ''; ?></b>
+											<span><?php echo esc_html( $who( $row ) ); ?></span>
+											<small><?php echo esc_html( $slot( $row ) ); ?></small>
+										</a>
+									<?php endforeach; ?>
+								</div>
+							<?php endif; ?>
+						</div>
+					<?php endforeach; ?>
+				</div>
+				<?php if ( $has_busy || $has_live ) : ?>
+					<ul class="mns-ndash__legend" aria-hidden="true">
+						<?php if ( $has_busy ) : ?>
+							<li><i class="is-busy"></i><?php echo esc_html__( 'سفارش', 'medyar-nursing-services' ); ?></li>
+						<?php endif; ?>
+						<?php if ( $has_live ) : ?>
+							<li><i class="is-live"></i><?php echo esc_html__( 'در حال انجام', 'medyar-nursing-services' ); ?></li>
+						<?php endif; ?>
+					</ul>
+				<?php endif; ?>
+		</section>
+	<?php endif; ?>
+
+	<?php /* 5) Day plan: a chip per day, a coloured side bar per order (green = in progress, amber = still ahead today). */ ?>
 	<?php if ( ! empty( $plan ) ) : ?>
 		<section class="mns-card mns-ndash__agenda" aria-labelledby="mns-agenda-title">
 			<?php
@@ -720,7 +899,11 @@ $render_confirm = static function ( string $id, string $question, string $yes, s
 						</span>
 						<span class="mns-ndash__row-main">
 							<span class="mns-ndash__row-title">
-								<?php echo esc_html( (string) ( $row['service'] ?? '' ) ); ?>
+								<?php $row_ico = ! empty( $row['cat_icon'] ) ? (string) $row['cat_icon'] : MNS_Services::category_icon_for_label( (string) ( $row['category'] ?? $row['service'] ?? '' ) ); ?>
+								<?php if ( '' !== $row_ico ) : ?>
+									<span class="mns-ndash__cat-ico" aria-hidden="true"><?php echo mns_icon( $row_ico ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?></span>
+								<?php endif; ?>
+								<?php echo esc_html( (string) ( $row['category'] ?? $row['service'] ?? '' ) ); ?>
 								<?php if ( $live ) : ?>
 									<span class="mns-ndash__tag mns-ndash__tag--live"><?php echo esc_html__( 'در حال انجام', 'medyar-nursing-services' ); ?></span>
 								<?php endif; ?>
@@ -756,7 +939,7 @@ $render_confirm = static function ( string $id, string $question, string $yes, s
 		</section>
 	<?php endif; ?>
 
-	<?php /* 5) Wallet (full row), rating and month (two equal cards): one colour each. */ ?>
+	<?php /* 6) Wallet (full row), rating and month (two equal cards): one colour each. */ ?>
 	<?php if ( ! $is_new && ( ! empty( $wallet ) || ! empty( $rating ) || ! empty( $month ) ) ) : ?>
 		<section class="mns-ndash__stats" aria-label="<?php echo esc_attr__( 'خلاصهٔ عملکرد', 'medyar-nursing-services' ); ?>">
 			<?php if ( ! empty( $wallet ) ) : ?>
@@ -819,172 +1002,4 @@ $render_confirm = static function ( string $id, string $question, string $yes, s
 		</section>
 	<?php endif; ?>
 
-	<?php /* 6) Weekly plan: a day x window view of this week. The nurse always has one (it is required to become a nurse), so there is no "not set" state. */ ?>
-	<?php if ( ! $is_new && ! empty( $week ) ) : ?>
-		<section class="mns-card mns-ndash__week" aria-labelledby="mns-week-title" data-mns-week>
-			<?php
-			MNS_UI::section_head(
-				array(
-					'title'      => __( 'برنامهٔ هفتگی', 'medyar-nursing-services' ),
-					'title_id'   => 'mns-week-title',
-					'link_label' => __( 'ویرایش', 'medyar-nursing-services' ),
-					'link_url'   => $avail_url,
-				)
-			);
-			?>
-				<?php
-				$today_i = ( (int) $now_dt->format( 'w' ) + 1 ) % 7;
-				$sat     = $now_dt->setTime( 0, 0 )->modify( '-' . $today_i . ' days' );
-				$months  = MNS_Format::month_names();
-				$h0      = 8;
-				$h1      = 20;
-				foreach ( $week as $d ) {
-					foreach ( $arr( $d['slots'] ?? array() ) as $w ) {
-						$h0 = min( $h0, (int) $w[0] );
-						$h1 = max( $h1, (int) $w[1] );
-					}
-				}
-				foreach ( $plan_all as $row ) {
-					$h0 = min( $h0, (int) ( $row['from'] ?? 8 ) );
-					$h1 = max( $h1, (int) ( $row['to'] ?? 20 ) );
-				}
-				$span  = max( 4, $h1 - $h0 );
-				$ticks = range( $h0, $h1, 4 );
-				$pct   = static function ( int $hour ) use ( $h0, $span ): string {
-					return (string) round( ( $hour - $h0 ) / $span * 100, 3 );
-				};
-				$days_view = array();
-				foreach ( $week as $i => $d ) {
-					$date  = $sat->modify( '+' . $i . ' days' );
-					$ymd   = $date->format( 'Y-m-d' );
-					$jd    = MNS_Format::g2j( (int) $date->format( 'Y' ), (int) $date->format( 'n' ), (int) $date->format( 'j' ) );
-					$items = array();
-					foreach ( $plan_all as $row ) {
-						if ( ( $row['date'] ?? '' ) === $ymd ) {
-							$items[] = $row;
-						}
-					}
-					$days_view[ $i ] = array(
-						'name'  => (string) ( $d['day'] ?? '' ),
-						'short' => (string) ( $d['short'] ?? '' ),
-						'num'   => MNS_Format::digits( (string) $jd[2] ),
-						'month' => (string) ( $months[ $jd[1] ] ?? '' ),
-						'slots' => $arr( $d['slots'] ?? array() ),
-						'items' => $items,
-					);
-				}
-				/* The legend only names what is on screen this week. */
-				$has_busy = false;
-				$has_live = false;
-				foreach ( $days_view as $dv ) {
-					foreach ( $dv['items'] as $row ) {
-						if ( 'in_progress' === ( $row['status'] ?? '' ) ) {
-							$has_live = true;
-						} else {
-							$has_busy = true;
-						}
-					}
-				}
-				?>
-				<div class="mns-ndash__strip" role="group" aria-label="<?php echo esc_attr__( 'روزهای هفته', 'medyar-nursing-services' ); ?>">
-					<?php foreach ( $days_view as $i => $v ) : ?>
-						<?php
-						$cls = 'mns-ndash__sd';
-						if ( $i === $today_i ) {
-							$cls .= ' is-today';
-						}
-						if ( $i === $today_i ) {
-							$cls .= ' is-selected';
-						}
-						if ( empty( $v['slots'] ) && empty( $v['items'] ) ) {
-							$cls .= ' is-off';
-						}
-						$dot = ! empty( $v['items'] ) ? 'is-busy' : ( ! empty( $v['slots'] ) ? 'is-open' : '' );
-						?>
-						<button type="button" class="<?php echo esc_attr( $cls ); ?>" aria-pressed="<?php echo $i === $today_i ? 'true' : 'false'; ?>" data-mns-week-day="<?php echo esc_attr( (string) $i ); ?>">
-							<span class="mns-ndash__sd-w" aria-hidden="true"><?php echo esc_html( $v['short'] ); ?></span>
-							<span class="mns-ndash__sd-n"><?php echo esc_html( $v['num'] ); ?></span>
-							<span class="mns-ndash__sd-dot <?php echo esc_attr( $dot ); ?>" aria-hidden="true"></span>
-							<span class="screen-reader-text"><?php echo esc_html( $v['name'] ); ?></span>
-						</button>
-					<?php endforeach; ?>
-				</div>
-
-				<div class="mns-ndash__dvs">
-					<?php foreach ( $days_view as $i => $v ) : ?>
-						<?php
-						$sel   = $i === $today_i;
-						$n_ord = count( $v['items'] );
-						$title = ( $sel ? __( 'امروز', 'medyar-nursing-services' ) . '، ' : '' ) . $v['name'] . ' ' . $v['num'] . ' ' . $v['month'];
-						if ( empty( $v['slots'] ) ) {
-							$subt = $n_ord > 0
-								? __( 'خارج از ساعت کاری', 'medyar-nursing-services' )
-								: __( 'تعطیل', 'medyar-nursing-services' );
-						} else {
-							/* translators: %s: number of active windows */
-							$subt = sprintf( __( '%s بازهٔ فعال', 'medyar-nursing-services' ), MNS_Format::digits( (string) count( $v['slots'] ) ) );
-							if ( $n_ord > 0 ) {
-								/* translators: %s: number of orders */
-								$subt .= ' · ' . sprintf( __( '%s سفارش', 'medyar-nursing-services' ), MNS_Format::digits( (string) $n_ord ) );
-							}
-						}
-						?>
-						<div class="mns-ndash__dv<?php echo $sel ? ' is-selected' : ''; ?>" data-mns-week-panel="<?php echo esc_attr( (string) $i ); ?>"<?php echo $sel ? '' : ' inert'; ?>>
-							<div class="mns-ndash__dv-head">
-								<span class="mns-ndash__dv-title"><?php echo esc_html( $title ); ?></span>
-								<span class="mns-ndash__dv-sub"><?php echo esc_html( $subt ); ?></span>
-							</div>
-							<?php if ( empty( $v['slots'] ) && empty( $v['items'] ) ) : ?>
-								<p class="mns-ndash__dv-off"><?php echo esc_html__( 'این روز برنامه‌ای ندارید.', 'medyar-nursing-services' ); ?></p>
-							<?php else : ?>
-								<?php /* Phone: hours run down the side (a day with no orders is shorter). Wide screens: hours run across the top, one horizontal bar per window. */ ?>
-								<div class="mns-ndash__tl" style="--h:<?php echo esc_attr( (string) ( $n_ord > 0 ? max( 144, $span * 18 ) : max( 120, $span * 10 ) ) ); ?>px">
-									<?php foreach ( $ticks as $t ) : ?>
-										<span class="mns-ndash__tl-line" style="--a:<?php echo esc_attr( $pct( (int) $t ) ); ?>%"></span>
-										<span class="mns-ndash__tl-hour" style="--a:<?php echo esc_attr( $pct( (int) $t ) ); ?>%"><?php echo esc_html( MNS_Format::digits( sprintf( '%02d', $t ) ) ); ?></span>
-									<?php endforeach; ?>
-									<?php foreach ( $v['slots'] as $w ) : ?>
-										<?php
-										$covered = false;
-										foreach ( $v['items'] as $row ) {
-											if ( (int) ( $row['from'] ?? 0 ) < (int) $w[1] && (int) ( $row['to'] ?? 0 ) > (int) $w[0] ) {
-												$covered = true;
-												break;
-											}
-										}
-										?>
-										<span class="mns-ndash__tl-win<?php echo $covered ? ' has-ev' : ''; ?>" style="--a:<?php echo esc_attr( $pct( (int) $w[0] ) ); ?>%;--s:<?php echo esc_attr( (string) round( ( (int) $w[1] - (int) $w[0] ) / $span * 100, 3 ) ); ?>%">
-											<span class="mns-ndash__tl-win-t"><?php echo esc_html( $slot( array( 'from' => $w[0], 'to' => $w[1] ) ) ); ?></span>
-										</span>
-									<?php endforeach; ?>
-									<?php foreach ( $v['items'] as $row ) : ?>
-										<?php $live = 'in_progress' === ( $row['status'] ?? '' ); ?>
-										<a
-											class="mns-ndash__tl-ev<?php echo $live ? ' is-live' : ''; ?>"
-											href="<?php echo esc_url( (string) ( $row['url'] ?? '#' ) ); ?>"
-											style="--a:<?php echo esc_attr( $pct( (int) ( $row['from'] ?? 0 ) ) ); ?>%;--s:<?php echo esc_attr( (string) round( ( (int) ( $row['to'] ?? 0 ) - (int) ( $row['from'] ?? 0 ) ) / $span * 100, 3 ) ); ?>%"
-										>
-											<b><?php echo esc_html( (string) ( $row['service'] ?? '' ) ); ?><?php echo $live ? ' · ' . esc_html__( 'در حال انجام', 'medyar-nursing-services' ) : ''; ?></b>
-											<span><?php echo esc_html( $who( $row ) ); ?></span>
-											<small><?php echo esc_html( $slot( $row ) ); ?></small>
-										</a>
-									<?php endforeach; ?>
-								</div>
-							<?php endif; ?>
-						</div>
-					<?php endforeach; ?>
-				</div>
-				<?php if ( $has_busy || $has_live ) : ?>
-					<ul class="mns-ndash__legend" aria-hidden="true">
-						<li><i class="is-open"></i><?php echo esc_html__( 'ساعت کاری', 'medyar-nursing-services' ); ?></li>
-						<?php if ( $has_busy ) : ?>
-							<li><i class="is-busy"></i><?php echo esc_html__( 'سفارش', 'medyar-nursing-services' ); ?></li>
-						<?php endif; ?>
-						<?php if ( $has_live ) : ?>
-							<li><i class="is-live"></i><?php echo esc_html__( 'در حال انجام', 'medyar-nursing-services' ); ?></li>
-						<?php endif; ?>
-					</ul>
-				<?php endif; ?>
-		</section>
-	<?php endif; ?>
 </div>

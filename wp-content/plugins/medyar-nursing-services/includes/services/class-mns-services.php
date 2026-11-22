@@ -57,19 +57,93 @@ class MNS_Services {
 	 * One icon per category (same set the dashboard tiles and the order page chip use).
 	 */
 	public static function category_icon( string $slug ): string {
+		/* One designed icon per category (defined in public/views/partials/icons.php as "cat-<slug>"). */
 		$map = array(
-			'inj_serum'   => 'droplet',
-			'wound'       => 'bandage',
-			'catheter'    => 'filter',
-			'tube_stoma'  => 'repeat',
-			'vitals'      => 'activity',
-			'post_dis'    => 'home',
-			'hourly'      => 'clock',
-			'respiratory' => 'heart',
-			'education'   => 'file-text',
-			'other'       => 'list',
+			'inj_serum'   => 'cat-inj_serum',
+			'wound'       => 'cat-wound',
+			'catheter'    => 'cat-catheter',
+			'tube_stoma'  => 'cat-tube_stoma',
+			'vitals'      => 'cat-vitals',
+			'post_dis'    => 'cat-post_dis',
+			'hourly'      => 'cat-hourly',
+			'respiratory' => 'cat-respiratory',
+			'education'   => 'cat-education',
+			'other'       => 'cat-other',
 		);
 		return $map[ $slug ] ?? 'list';
+	}
+
+	/**
+	 * Everyday words people type for a service, besides its official name (feeds the quick-order search).
+	 */
+	public static function search_words( string $slug ): string {
+		static $map = array(
+			'im_injection'     => 'آمپول سوزن',
+			'sc_injection'     => 'آمپول انسولین',
+			'iv_injection'     => 'آمپول رگ',
+			'iv_infusion'      => 'سرم دارو',
+			'iv_cannula'       => 'آنژیوکت رگ سرم',
+			'wound_surg_dress' => 'پانسمان عمل بخیه',
+			'wound_pressure'   => 'زخم بستر',
+			'wound_diabetic'   => 'زخم پا دیابت',
+			'suture_removal'   => 'بخیه کشیدن',
+			'foley_manage'     => 'سوند فولی ادرار',
+			'urine_bag'        => 'کیسه ادرار سوند',
+			'ng_tube_care'     => 'سوند معده NG',
+			'peg_site_care'    => 'PEG گاستروستومی',
+			'stoma_care'       => 'کولوستومی ایلئوستومی کیسه',
+			'bp_check'         => 'فشارخون فشار',
+			'bg_check'         => 'قند دیابت گلوکز',
+			'pulse_rr_temp'    => 'تب نبض',
+			'spo2_check'       => 'اکسیژن پالس اکسیمتر',
+			'post_dis_assess'  => 'ترخیص بیمارستان',
+			'o2_therapy'       => 'اکسیژن کپسول',
+			'nebulizer'        => 'بخور اسپری',
+			'suction'          => 'ساکشن ترشح',
+			'tracheostomy'     => 'تراکیوستومی',
+			'hourly_elder'     => 'سالمند پرستار شبانه روزی',
+			'hourly_bed'       => 'بیمار تخت پرستار',
+			'edu_sc_inject'    => 'انسولین قلم',
+		);
+		return $map[ $slug ] ?? '';
+	}
+
+	/**
+	 * Icon key for a category or service name (used where only the text is known, e.g. the admin preview samples).
+	 * '' when nothing matches.
+	 */
+	public static function category_icon_for_label( string $label ): string {
+		$label = trim( $label );
+		if ( '' === $label ) {
+			return '';
+		}
+		foreach ( self::categories() as $cat ) {
+			if ( (string) ( $cat['label'] ?? '' ) === $label ) {
+				return self::category_icon( (string) ( $cat['slug'] ?? '' ) );
+			}
+		}
+		$words = array(
+			'سرم'     => 'inj_serum',
+			'تزریق'   => 'inj_serum',
+			'پانسمان' => 'wound',
+			'زخم'     => 'wound',
+			'سوند'    => 'catheter',
+			'لوله'    => 'tube_stoma',
+			'استوما'  => 'tube_stoma',
+			'علائم'   => 'vitals',
+			'پایش'    => 'vitals',
+			'ترخیص'   => 'post_dis',
+			'جراحی'   => 'post_dis',
+			'ساعتی'   => 'hourly',
+			'تنفس'    => 'respiratory',
+			'آموزش'   => 'education',
+		);
+		foreach ( $words as $word => $slug ) {
+			if ( false !== mb_strpos( $label, $word ) ) {
+				return self::category_icon( $slug );
+			}
+		}
+		return '';
 	}
 
 	public static function categories(): array {
@@ -160,6 +234,17 @@ class MNS_Services {
 			$fields['category_label'] = sanitize_text_field( (string) $data['category_label'] );
 			$formats[]                = '%s';
 		}
+		if ( isset( $data['category'] ) ) {
+			$cat = sanitize_key( (string) $data['category'] );
+			if ( '' !== $cat ) {
+				$fields['category'] = $cat;
+				$formats[]          = '%s';
+			}
+		}
+		if ( isset( $data['sort'] ) ) {
+			$fields['sort'] = max( 0, (int) $data['sort'] );
+			$formats[]      = '%d';
+		}
 		if ( isset( $data['active'] ) ) {
 			$fields['active'] = $data['active'] ? 1 : 0;
 			$formats[]        = '%d';
@@ -242,6 +327,175 @@ class MNS_Services {
 			throw MNS_Error::server();
 		}
 		return $fresh;
+	}
+
+	/**
+	 * Create service (slug only at create). Deletion is forbidden — deactivate instead.
+	 *
+	 * @param array<string,mixed> $data Fields.
+	 * @throws MNS_Error On failure.
+	 */
+	public static function create_admin( array $data ): array {
+		$name = sanitize_text_field( (string) ( $data['name'] ?? '' ) );
+		$slug = sanitize_title( (string) ( $data['slug'] ?? '' ) );
+		if ( '' === $name ) {
+			throw MNS_Error::validation( 'نام الزامی است.', 'name' );
+		}
+		if ( '' === $slug ) {
+			$slug = sanitize_title( $name );
+		}
+		if ( '' === $slug ) {
+			throw MNS_Error::validation( 'شناسهٔ انگلیسی الزامی است.', 'slug' );
+		}
+		if ( self::get( $slug ) ) {
+			throw MNS_Error::validation( 'این شناسه قبلاً استفاده شده.', 'slug' );
+		}
+		$cat       = sanitize_key( (string) ( $data['category'] ?? 'other' ) );
+		$cat_label = sanitize_text_field( (string) ( $data['category_label'] ?? $cat ) );
+		$now       = MNS_Time::now_utc();
+		$row       = array(
+			'slug'                 => $slug,
+			'category'             => $cat ?: 'other',
+			'category_label'       => $cat_label,
+			'name'                 => $name,
+			'active'               => ! empty( $data['active'] ) ? 1 : 0,
+			'price_from'           => max( 0, (int) ( $data['price_from'] ?? 0 ) ),
+			'price_to'             => max( 0, (int) ( $data['price_to'] ?? 0 ) ),
+			'has_drug_step'        => ! empty( $data['has_drug_step'] ) ? 1 : 0,
+			'requires_rx'          => ! empty( $data['requires_rx'] ) ? 1 : 0,
+			'needs_explicit_nurse' => ! empty( $data['needs_explicit_nurse'] ) ? 1 : 0,
+			'manual_assign'        => ! empty( $data['manual_assign'] ) ? 1 : 0,
+			'checklist_draft'      => array_key_exists( 'checklist_draft', $data ) ? ( $data['checklist_draft'] ? 1 : 0 ) : 1,
+			'checklist'            => wp_json_encode( array() ),
+			'sort'                 => max( 0, (int) ( $data['sort'] ?? 999 ) ),
+			'config'               => wp_json_encode(
+				array(
+					'order_fields' => array(),
+					'tokens'       => array(),
+					'consumables'  => array(),
+				)
+			),
+			'created_at'           => $now,
+			'updated_at'           => $now,
+		);
+		global $wpdb;
+		$ok = $wpdb->insert( MNS_DB::table( 'services' ), $row );
+		if ( ! $ok ) {
+			throw MNS_Error::server( 'ساخت خدمت ناموفق بود.' );
+		}
+		$fresh = self::get( (int) $wpdb->insert_id );
+		if ( ! $fresh ) {
+			throw MNS_Error::server();
+		}
+		return $fresh;
+	}
+
+	/**
+	 * Rename category_label for all services sharing old label (and optional category key).
+	 *
+	 * @throws MNS_Error On failure.
+	 */
+	public static function rename_category( string $old_label, string $new_label, string $category_key = '' ): int {
+		$old_label = sanitize_text_field( $old_label );
+		$new_label = sanitize_text_field( $new_label );
+		if ( '' === $old_label || '' === $new_label ) {
+			throw MNS_Error::validation( 'نام دسته الزامی است.' );
+		}
+		global $wpdb;
+		$t = MNS_DB::table( 'services' );
+		if ( '' !== $category_key ) {
+			$n = $wpdb->update(
+				$t,
+				array(
+					'category_label' => $new_label,
+					'updated_at'     => MNS_Time::now_utc(),
+				),
+				array(
+					'category_label' => $old_label,
+					'category'       => sanitize_key( $category_key ),
+				),
+				array( '%s', '%s' ),
+				array( '%s', '%s' )
+			);
+		} else {
+			$n = $wpdb->update(
+				$t,
+				array(
+					'category_label' => $new_label,
+					'updated_at'     => MNS_Time::now_utc(),
+				),
+				array( 'category_label' => $old_label ),
+				array( '%s', '%s' ),
+				array( '%s' )
+			);
+		}
+		return false === $n ? 0 : (int) $n;
+	}
+
+	/**
+	 * Deactivate all services in a category_label group.
+	 */
+	public static function deactivate_category( string $label ): int {
+		$label = sanitize_text_field( $label );
+		if ( '' === $label ) {
+			return 0;
+		}
+		global $wpdb;
+		$n = $wpdb->update(
+			MNS_DB::table( 'services' ),
+			array(
+				'active'     => 0,
+				'updated_at' => MNS_Time::now_utc(),
+			),
+			array( 'category_label' => $label ),
+			array( '%d', '%s' ),
+			array( '%s' )
+		);
+		return false === $n ? 0 : (int) $n;
+	}
+
+	/**
+	 * Reorder services by id => sort map.
+	 *
+	 * @param array<int,int> $id_to_sort Map.
+	 */
+	public static function reorder( array $id_to_sort ): void {
+		global $wpdb;
+		$t   = MNS_DB::table( 'services' );
+		$now = MNS_Time::now_utc();
+		foreach ( $id_to_sort as $id => $sort ) {
+			$id = (int) $id;
+			if ( $id <= 0 ) {
+				continue;
+			}
+			$wpdb->update(
+				$t,
+				array(
+					'sort'       => max( 0, (int) $sort ),
+					'updated_at' => $now,
+				),
+				array( 'id' => $id ),
+				array( '%d', '%s' ),
+				array( '%d' )
+			);
+		}
+	}
+
+	/**
+	 * True if service appears on any order_items row.
+	 */
+	public static function used_on_orders( int $service_id ): bool {
+		if ( $service_id <= 0 ) {
+			return false;
+		}
+		global $wpdb;
+		$n = (int) $wpdb->get_var(
+			$wpdb->prepare(
+				'SELECT COUNT(*) FROM ' . MNS_DB::table( 'order_items' ) . ' WHERE service_id = %d LIMIT 1', // phpcs:ignore WordPress.DB.PreparedSQL
+				$service_id
+			)
+		);
+		return $n > 0;
 	}
 
 	/**

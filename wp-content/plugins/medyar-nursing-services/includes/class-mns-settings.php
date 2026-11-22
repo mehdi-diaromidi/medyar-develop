@@ -44,8 +44,10 @@ class MNS_Settings {
 				'type'    => 'enum',
 				'default' => 'manual',
 				'enum'    => array( 'auto', 'manual' ),
+				'labels'  => array( 'auto' => 'خودکار', 'manual' => 'دستی' ),
 				'group'   => 'assignment',
 				'label'   => 'حالت تخصیص',
+				'help'    => 'در حالت دستی، تخصیص خودکار پیشنهاد نمی‌دهد.',
 				's_key'   => 'S-ASG-MODE',
 			),
 			'asg_weights'          => array(
@@ -58,6 +60,7 @@ class MNS_Settings {
 				),
 				'group'   => 'assignment',
 				'label'   => 'وزن‌های رتبه‌بندی',
+				'help'    => 'مجموع باید ۱۰۰ باشد.',
 				's_key'   => 'S-ASG-WEIGHTS',
 			),
 			'slot_capacity'        => array(
@@ -67,6 +70,7 @@ class MNS_Settings {
 				'max'     => 20,
 				'group'   => 'assignment',
 				'label'   => 'ظرفیت هر بازه',
+				'unit'    => 'نفر',
 				's_key'   => 'S-CAP-SLOT',
 			),
 			'slots'                => array(
@@ -74,6 +78,7 @@ class MNS_Settings {
 				'default' => self::default_slots(),
 				'group'   => 'assignment',
 				'label'   => 'بازه‌های زمانی',
+				'help'    => 'بدون هم‌پوشانی؛ پوشش شبانه‌روز توصیه می‌شود.',
 				's_key'   => 'S-SLOTS',
 			),
 			'schedule_horizon'     => array(
@@ -109,6 +114,53 @@ class MNS_Settings {
 				'group'   => 'assignment',
 				'label'   => 'نرخ A-13',
 				's_key'   => 'S-A13-RATE',
+			),
+			'admin_alert_unassigned_min' => array(
+				'type'    => 'int',
+				'default' => 120,
+				'min'     => 15,
+				'max'     => 720,
+				'group'   => 'assignment',
+				'label'   => 'هشدار بدون پرستار (دقیقه تا شروع)',
+				's_key'   => 'S-ADMIN-ALERT-UNASSIGNED',
+			),
+			'admin_alert_late_min' => array(
+				'type'    => 'int',
+				'default' => 30,
+				'min'     => 5,
+				'max'     => 240,
+				'group'   => 'assignment',
+				'label'   => 'هشدار تأخیر شروع (دقیقه بعد از بازه)',
+				's_key'   => 'S-ADMIN-ALERT-LATE',
+			),
+			'nurse_cancel_rate_warn' => array(
+				'type'    => 'int',
+				'default' => 20,
+				'min'     => 1,
+				'max'     => 100,
+				'group'   => 'assignment',
+				'label'   => 'هشدار نرخ لغو پرستار (٪)',
+				's_key'   => 'S-NURSE-CANCEL-WARN',
+			),
+			'nurse_rating_warn' => array(
+				'type'    => 'string',
+				'default' => '4.0',
+				'group'   => 'assignment',
+				'label'   => 'هشدار امتیاز پایین پرستار',
+				's_key'   => 'S-NURSE-RATING-WARN',
+			),
+			'nurse_reject_reasons' => array(
+				'type'    => 'list',
+				'default' => array(
+					'مدارک ناقص یا ناخوانا است',
+					'کد ملی یا شماره نظام نامعتبر است',
+					'صلاحیت حرفه‌ای کافی نیست',
+					'اطلاعات تماس قابل تأیید نیست',
+					'سایر (توضیح در متن)',
+				),
+				'group'   => 'assignment',
+				'label'   => 'دلایل آمادهٔ رد عضویت',
+				's_key'   => 'S-NURSE-REJECT-REASONS',
 			),
 			'order_code_digits'    => array(
 				'type'    => 'int',
@@ -621,13 +673,77 @@ class MNS_Settings {
 	 */
 	public static function groups(): array {
 		return array(
-			'assignment' => 'تخصیص و دسترسی',
-			'regions'    => 'مناطق',
-			'finance'    => 'اجرا و مالی',
-			'loyalty'    => 'ارزیابی و تخفیف',
+			'assignment' => 'تخصیص و زمان‌بندی',
+			'slots'      => 'بازه‌های ساعتی',
+			'regions'    => 'مناطق و شهرها',
+			'finance'    => 'مالی و فاکتور',
+			'alerts'     => 'هشدارها',
 			'sms'        => 'پیامک',
+			'loyalty'    => 'وفاداری و تخفیف',
 			'upload'     => 'آپلود',
+			'advanced'   => 'پیشرفته',
 			'general'    => 'عمومی',
 		);
+	}
+
+	/**
+	 * Remap definition group for task-oriented tabs (T-K.2). Does not mutate storage.
+	 */
+	public static function ui_group( string $key, array $def ): string {
+		$g = isset( $def['group'] ) ? (string) $def['group'] : 'general';
+		if ( 'slots' === $key ) {
+			return 'slots';
+		}
+		if ( 0 === strpos( $key, 'admin_alert_' ) || ( 0 === strpos( $key, 'nurse_' ) && false !== strpos( $key, 'warn' ) ) ) {
+			return 'alerts';
+		}
+		if ( ! empty( $def['advanced'] ) || in_array( $key, array( 'a13_rate', 'disc_first' ), true ) ) {
+			return 'advanced';
+		}
+		if ( 'upload' === $g ) {
+			return 'advanced';
+		}
+		return $g;
+	}
+
+	/**
+	 * Extra overlap / coverage check for slots after type validate.
+	 *
+	 * @param array<int,array<string,mixed>> $slots Slots.
+	 * @return string|null Error message or null if ok.
+	 */
+	public static function slots_business_error( array $slots ): ?string {
+		$open = array();
+		foreach ( $slots as $s ) {
+			if ( ! empty( $s['closed'] ) ) {
+				continue;
+			}
+			$a = (int) ( $s['start_hour'] ?? 0 );
+			$b = (int) ( $s['end_hour'] ?? 0 );
+			if ( $b <= $a ) {
+				return 'پایان بازه باید بعد از شروع باشد.';
+			}
+			$open[] = array( $a, $b, (string) ( $s['name'] ?? $s['id'] ?? '' ) );
+		}
+		usort(
+			$open,
+			static function ( $x, $y ) {
+				return $x[0] <=> $y[0];
+			}
+		);
+		for ( $i = 1; $i < count( $open ); $i++ ) {
+			if ( $open[ $i ][0] < $open[ $i - 1 ][1] ) {
+				return 'بازه‌ها هم‌پوشانی دارند.';
+			}
+		}
+		$covered = 0;
+		foreach ( $open as $o ) {
+			$covered += ( $o[1] - $o[0] );
+		}
+		if ( $covered < 24 && count( $open ) > 0 ) {
+			// Soft warning only if not full day — still allow save but surface message via caller.
+			return null;
+		}
+		return null;
 	}
 }

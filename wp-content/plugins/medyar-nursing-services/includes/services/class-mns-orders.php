@@ -136,9 +136,21 @@ class MNS_Orders {
 		}
 
 		self::validate_essentials( $svc, $essentials );
-		if ( ! empty( $pack['requires_rx'] ) && empty( $essentials['rx_file_id'] ) ) {
+		$rx_later = ! empty( $essentials['rx_later'] );
+		if ( ! empty( $pack['requires_rx'] ) && empty( $essentials['rx_file_id'] ) && ! $rx_later ) {
 			throw MNS_Error::validation( 'تصویر نسخه الزامی است.', 'rx' );
 		}
+
+		$source          = isset( $params['source'] ) ? sanitize_key( (string) $params['source'] ) : 'site';
+		if ( ! in_array( $source, array( 'site', 'phone', 'admin', 'recurring' ), true ) ) {
+			$source = 'site';
+		}
+		$actor_user_id   = isset( $params['actor_user_id'] ) ? (int) $params['actor_user_id'] : $account_user_id;
+		$actor_role      = isset( $params['actor_role'] ) ? sanitize_key( (string) $params['actor_role'] ) : 'patient';
+		if ( ! in_array( $actor_role, array( 'patient', 'admin', 'nurse', 'system' ), true ) ) {
+			$actor_role = 'patient';
+		}
+		$admin_force_avail = ! empty( $params['admin_force_avail'] );
 
 		$lock_name = 'mns_slot_' . $date . '_' . $slot;
 		$lock_ok   = false;
@@ -160,7 +172,7 @@ class MNS_Orders {
 				'slot_id'       => $slot,
 				'gender_pref'   => $gender,
 			);
-			if ( ! $manual_assign ) {
+			if ( ! $manual_assign && ! $admin_force_avail ) {
 				$check = MNS_Availability::check( $scope );
 				if ( 'green' !== $check['state'] ) {
 					if ( 'red' === $check['state'] ) {
@@ -186,12 +198,12 @@ class MNS_Orders {
 					'gender_pref'     => $gender,
 					'essentials'      => $essentials,
 					'notes'           => $notes,
-					'actor_user_id'   => $account_user_id,
-					'actor_role'      => 'patient',
-					'source'          => 'site',
+					'actor_user_id'   => $actor_user_id,
+					'actor_role'      => $actor_role,
+					'source'          => $source,
 					// Supervisor fix: manual-assign services (hourly/shift/other) are coordinated by support, so the
 					// machine must not re-run A-13 for them (it demanded a green nurse and rejected the order).
-					'skip_a13'        => $manual_assign,
+					'skip_a13'        => $manual_assign || $admin_force_avail,
 				)
 			);
 
@@ -214,6 +226,9 @@ class MNS_Orders {
 			if ( ! empty( $essentials['rx_file_id'] ) ) {
 				MNS_Files::attach_order( (int) $essentials['rx_file_id'], (int) $order['id'], $account_user_id );
 			}
+
+			$area_label = isset( $params['area'] ) ? sanitize_text_field( (string) $params['area'] ) : '';
+			MNS_Patients::save_geo( $account_user_id, $prov, $city_id, $area_label );
 
 			return array(
 				'order' => self::public_order_summary( $order ),
@@ -314,6 +329,7 @@ class MNS_Orders {
 			$price_max  = (int) $svc['price_to'];
 		}
 		return array(
+			'id'            => (int) $order['id'],
 			'code'          => (string) $order['code'],
 			'status'        => (string) $order['status'],
 			'service'       => $svc ? $svc['name'] : '',

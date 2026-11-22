@@ -1,6 +1,6 @@
 <?php
 /**
- * Patient new order — 4-step wizard + confirmation (static) — desgin/png/ثبت سفارش/*.png + desgin/ui doc/ثبت سفارش.txt.
+ * Patient new order — 3-step (non-catalog serum) or 4-step (catalog) wizard + confirmation — desgin/png/ثبت سفارش/*.png + desgin/ui doc/ثبت سفارش.txt.
  *
  * Markup is data-attribute driven (see assets/js/public.js → initOrderForm); styling lives in the
  * "Order wizard (new-order)" block at the end of assets/css/public.css.
@@ -134,8 +134,14 @@ if ( ! $primary_category && ! empty( $categories ) ) {
 		}
 	}
 }
-$use_catalog  = ! empty( $categories );
+$use_catalog     = ! empty( $categories );
+$catalog_wizard  = $use_catalog && $primary_category;
 $manual_category = $primary_category && ! empty( $primary_category['manual_assign'] );
+$step_patient    = $catalog_wizard ? 2 : 1;
+$step_details    = $catalog_wizard ? 3 : 2;
+$step_review     = $catalog_wizard ? 4 : 3;
+$review_edit_pt  = $step_patient;
+$review_edit_svc = $catalog_wizard ? 1 : $step_details;
 $phone        = isset( $data['default_phone'] ) ? (string) $data['default_phone'] : '';
 $prepatient   = isset( $_GET['mns_patient'] ) ? sanitize_text_field( wp_unslash( $_GET['mns_patient'] ) ) : ''; // phpcs:ignore WordPress.Security.NonceVerification.Recommended
 
@@ -178,12 +184,22 @@ $default_patient = ( 'saved' === $default_mode ) ? $prepatient : 'self';
 $track_sample    = 'MD-48215';
 $order_track_url = add_query_arg( 'mns_order', $track_sample, MNS_Pages::panel_url( 'patient', 'order-view' ) );
 
-$leads = array(
-	1      => __( 'چند مرحله کوتاه تا اعزام پرستار به منزل. بیمار، آدرس و زمان را مشخص کنید؛ پیش از ثبت، دسترسی پرستار برای زمان و منطقه شما بررسی می‌شود.', 'medyar-nursing-services' ),
-	2      => __( 'جزئیات خدمت را مشخص کنید؛ موارد انتخاب‌شده پیش‌فرض‌اند.', 'medyar-nursing-services' ),
-	3      => __( 'قبل از ثبت، همه اطلاعات را یک بار مرور کنید.', 'medyar-nursing-services' ),
-	'done' => __( 'درخواست شما ثبت شد و پیگیری آن از همین‌جا ممکن است.', 'medyar-nursing-services' ),
-);
+if ( $catalog_wizard ) {
+	$leads = array(
+		1      => __( 'خدمت و زیرخدمت‌های موردنظر را انتخاب کنید؛ بعد بیمار و زمان را مشخص می‌کنید.', 'medyar-nursing-services' ),
+		2      => __( 'چند مرحله کوتاه تا اعزام پرستار به منزل. بیمار، آدرس و زمان را مشخص کنید؛ پیش از ثبت، دسترسی پرستار برای زمان و منطقه شما بررسی می‌شود.', 'medyar-nursing-services' ),
+		3      => __( 'جزئیات خدمت را مشخص کنید؛ نسخه و توضیحات تکمیلی در صورت نیاز.', 'medyar-nursing-services' ),
+		4      => __( 'قبل از ثبت، همه اطلاعات را یک بار مرور کنید.', 'medyar-nursing-services' ),
+		'done' => __( 'درخواست شما ثبت شد و پیگیری آن از همین‌جا ممکن است.', 'medyar-nursing-services' ),
+	);
+} else {
+	$leads = array(
+		1      => __( 'چند مرحله کوتاه تا اعزام پرستار به منزل. بیمار، آدرس و زمان را مشخص کنید؛ پیش از ثبت، دسترسی پرستار برای زمان و منطقه شما بررسی می‌شود.', 'medyar-nursing-services' ),
+		2      => __( 'جزئیات خدمت را مشخص کنید؛ موارد انتخاب‌شده پیش‌فرض‌اند.', 'medyar-nursing-services' ),
+		3      => __( 'قبل از ثبت، همه اطلاعات را یک بار مرور کنید.', 'medyar-nursing-services' ),
+		'done' => __( 'درخواست شما ثبت شد و پیگیری آن از همین‌جا ممکن است.', 'medyar-nursing-services' ),
+	);
+}
 
 $ico = static function ( string $name, string $class = '' ): string {
 	return mns_icon( $name, $class );
@@ -206,21 +222,31 @@ $render_head = static function ( string $lead ) use ( $ico, $svc_name, $primary_
 			<span class="mns-owizard__svc-chip-ico" aria-hidden="true"><?php echo $ico( ! empty( $primary_category['slug'] ) ? MNS_Services::category_icon( (string) $primary_category['slug'] ) : 'droplet' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?></span>
 			<span class="mns-owizard__svc-chip-label"><?php echo esc_html__( 'دسته:', 'medyar-nursing-services' ); ?></span>
 			<strong data-mns-svc-name><?php echo esc_html( ! empty( $primary_category['label'] ) ? (string) $primary_category['label'] : $svc_name ); ?></strong>
-			<a class="mns-owizard__svc-change" href="<?php echo esc_url( MNS_Pages::panel_url( 'patient', 'dashboard' ) . '#mns-quick' ); ?>"><?php echo esc_html__( 'تغییر', 'medyar-nursing-services' ); ?></a>
+			<a class="mns-owizard__svc-change" href="<?php echo esc_url( MNS_Pages::panel_url( 'patient', 'dashboard' ) . '#mns-all-services' ); ?>"><?php echo esc_html__( 'تغییر', 'medyar-nursing-services' ); ?></a>
 		</p>
 	</header>
 	<?php
 };
 
 /**
- * Stepper. $current: 1..3, or 4 when everything is done.
+ * Stepper. Non-catalog: $current 1..3, or 4 when done. Catalog: 1..4, or 5 when done.
  */
-$render_stepper = static function ( int $current ) use ( $ico ): void {
-	$steps = array(
-		1 => array( 'user', __( 'بیمار و زمان', 'medyar-nursing-services' ) ),
-		2 => array( 'droplet', __( 'جزئیات خدمت', 'medyar-nursing-services' ) ),
-		3 => array( 'shield', __( 'بازبینی و ثبت', 'medyar-nursing-services' ) ),
-	);
+$render_stepper = static function ( int $current ) use ( $ico, $use_catalog, $primary_category ): void {
+	$catalog_wizard = $use_catalog && $primary_category;
+	if ( $catalog_wizard ) {
+		$steps = array(
+			1 => array( 'droplet', __( 'انتخاب خدمت', 'medyar-nursing-services' ) ),
+			2 => array( 'user', __( 'بیمار و زمان', 'medyar-nursing-services' ) ),
+			3 => array( 'activity', __( 'جزئیات خدمت', 'medyar-nursing-services' ) ),
+			4 => array( 'shield', __( 'بازبینی و ثبت', 'medyar-nursing-services' ) ),
+		);
+	} else {
+		$steps = array(
+			1 => array( 'user', __( 'بیمار و زمان', 'medyar-nursing-services' ) ),
+			2 => array( 'droplet', __( 'جزئیات خدمت', 'medyar-nursing-services' ) ),
+			3 => array( 'shield', __( 'بازبینی و ثبت', 'medyar-nursing-services' ) ),
+		);
+	}
 
 	?>
 	<div class="mns-owizard__stepper-wrap" data-mns-stepper>
@@ -288,10 +314,12 @@ $render_confirm = static function ( bool $hidden, string $code ) use ( $ico, $or
 
 /* ---- Dev state: confirmation only ---- */
 if ( MNS_Dev::is( 'success' ) ) {
+	$mns_done_stepper = $catalog_wizard ? 5 : 4;
+	$mns_done_current = $catalog_wizard ? 5 : 4;
 	?>
-	<div class="mns-owizard mns-owizard--done" data-mns-current-step="4">
+	<div class="mns-owizard mns-owizard--done" data-mns-current-step="<?php echo esc_attr( (string) $mns_done_current ); ?>">
 		<?php $render_head( $leads['done'] ); ?>
-		<?php $render_stepper( 4 ); ?>
+		<?php $render_stepper( $mns_done_stepper ); ?>
 		<div class="mns-owizard__done-card">
 			<?php $render_confirm( false, $track_sample ); ?>
 		</div>
@@ -369,6 +397,16 @@ if ( ! $has_known ) {
 }
 $self_on = 'self' === $default_mode;
 $new_on  = 'new' === $default_mode;
+
+$saved_geo = array(
+	'prov'    => '',
+	'city_id' => '',
+	'area'    => '',
+);
+if ( is_user_logged_in() && class_exists( 'MNS_Patients', true ) && method_exists( 'MNS_Patients', 'get_saved_geo' ) ) {
+	$saved_geo = MNS_Patients::get_saved_geo( get_current_user_id() );
+}
+$saved_prov = isset( $saved_geo['prov'] ) ? (string) $saved_geo['prov'] : '';
 ?>
 
 <div class="mns-owizard" data-mns-owizard data-mns-current-step="1" data-mns-leads="<?php echo esc_attr( $enc( $leads, '{}' ) ); ?>">
@@ -408,6 +446,7 @@ $new_on  = 'new' === $default_mode;
 				data-mns-self-patient-id="<?php echo esc_attr( $self_patient_id ); ?>"
 				data-mns-rest-url="<?php echo esc_url( rest_url( 'mns/v1' ) ); ?>"
 				data-mns-rest-nonce="<?php echo esc_attr( wp_create_nonce( 'wp_rest' ) ); ?>"
+				data-mns-saved-geo="<?php echo esc_attr( $enc( $saved_geo, '{}' ) ); ?>"
 			>
 				<div class="mns-form-notice mns-notice" data-mns-notice hidden tabindex="-1"></div>
 				<input type="hidden" name="service_id" value="<?php echo esc_attr( $svc_id ); ?>" data-mns-service-id>
@@ -422,12 +461,76 @@ $new_on  = 'new' === $default_mode;
 				<input type="hidden" name="serum_qty" value="2" data-mns-serum-qty>
 				<input type="hidden" name="is_recurring" value="0" data-mns-is-recurring>
 
-				<?php /* ============ Step 1 — patient, place, time, nurse ============ */ ?>
+				<?php if ( $catalog_wizard ) : ?>
+				<?php /* ============ Step 1 (catalog) — service selection ============ */ ?>
 				<section class="mns-step is-active" data-mns-step="1" aria-labelledby="mns-ow-step-1">
+					<header class="mns-step__head">
+						<span class="mns-step__title-ico" aria-hidden="true"><?php echo $ico( 'droplet' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?></span>
+						<div>
+							<h2 id="mns-ow-step-1" class="mns-step__title"><?php echo esc_html__( 'چه خدمتی؟', 'medyar-nursing-services' ); ?></h2>
+							<p class="mns-step__sub"><?php echo esc_html__( 'زیرخدمت‌های این دسته را انتخاب کنید؛ در صورت نیاز خدمت دیگری از دسته‌های دیگر هم اضافه کنید.', 'medyar-nursing-services' ); ?></p>
+						</div>
+					</header>
+					<div class="mns-ow-catalog" data-mns-ow-catalog>
+						<div class="mns-ow-catalog__primary">
+							<p class="mns-field-block__label"><?php echo esc_html( sprintf( /* translators: category */ __( 'زیرخدمت‌های %s', 'medyar-nursing-services' ), (string) ( $primary_category['label'] ?? '' ) ) ); ?><span class="mns-req" aria-hidden="true">*</span></p>
+							<div class="mns-ow-svc-list" data-mns-primary-svcs>
+								<?php foreach ( (array) ( $primary_category['services'] ?? array() ) as $mns_si => $mns_sub ) : ?>
+									<?php
+									$mns_checked = ( 0 === $mns_si );
+									if ( $svc_row && (int) ( $mns_sub['id'] ?? 0 ) === (int) ( $svc_row['id'] ?? 0 ) ) {
+										$mns_checked = true;
+									}
+									$mns_pfrom = MNS_Format::number( (int) ( $mns_sub['price_from'] ?? 0 ) );
+									$mns_pto   = MNS_Format::number( (int) ( $mns_sub['price_to'] ?? 0 ) );
+									?>
+									<label class="mns-ow-svc-check">
+										<input type="checkbox" data-mns-svc-check data-svc-id="<?php echo esc_attr( (string) ( $mns_sub['id'] ?? '' ) ); ?>" data-is-extra="0" data-price-from="<?php echo esc_attr( (string) ( $mns_sub['price_from'] ?? 0 ) ); ?>" data-price-to="<?php echo esc_attr( (string) ( $mns_sub['price_to'] ?? 0 ) ); ?>" data-requires-rx="<?php echo ! empty( $mns_sub['requires_rx'] ) ? '1' : '0'; ?>" data-manual="<?php echo ! empty( $mns_sub['manual_assign'] ) ? '1' : '0'; ?>" <?php checked( $mns_checked ); ?>>
+										<span class="mns-ow-svc-check__body">
+											<span class="mns-ow-svc-check__name"><?php echo esc_html( (string) ( $mns_sub['name'] ?? '' ) ); ?></span>
+											<span class="mns-ow-svc-check__price"><?php echo esc_html( sprintf( /* translators: 1: from 2: to */ __( 'از %1$s تا %2$s تومان', 'medyar-nursing-services' ), $mns_pfrom, $mns_pto ) ); ?></span>
+										</span>
+									</label>
+								<?php endforeach; ?>
+							</div>
+							<p class="mns-ow-svc-price" data-mns-svc-price-range>
+								<span class="mns-ow-svc-price__label"><?php echo esc_html__( 'بازهٔ جمع انتخاب‌ها', 'medyar-nursing-services' ); ?></span>
+								<strong data-mns-svc-price-val><?php echo esc_html( $price_txt ); ?></strong>
+								<span class="mns-ow-svc-price__unit"><?php echo esc_html__( 'تومان', 'medyar-nursing-services' ); ?></span>
+							</p>
+						</div>
+						<div class="mns-ow-catalog__extra" data-mns-extra-wrap>
+							<button type="button" class="mns-ow-extra-toggle" data-mns-extra-toggle aria-expanded="false">
+								<span class="mns-ow-extra-toggle__ico" aria-hidden="true"><?php echo $ico( 'plus' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?></span>
+								<span class="mns-ow-extra-toggle__label"><?php echo esc_html__( 'افزودن خدمت دیگر', 'medyar-nursing-services' ); ?></span>
+								<span class="mns-ow-extra-toggle__hint"><?php echo esc_html__( 'از دسته‌های دیگر', 'medyar-nursing-services' ); ?></span>
+							</button>
+							<div class="mns-collapse" data-mns-extra-collapse>
+								<div class="mns-collapse__inner mns-ow-extra-panel" data-mns-extra-svcs></div>
+							</div>
+						</div>
+						<label class="mns-field-block" data-mns-shift-note-wrap<?php echo $manual_category ? '' : ' hidden'; ?>>
+							<span class="mns-field-block__label"><?php echo esc_html__( 'مدت یا شیفت موردنظر', 'medyar-nursing-services' ); ?><span class="mns-req" aria-hidden="true">*</span></span>
+							<span class="mns-field-block__control mns-field-block__control--area">
+								<textarea name="shift_note" rows="2" maxlength="500" data-mns-shift-note placeholder="<?php echo esc_attr__( 'مثلاً: ۴ ساعت صبح، یا شب‌کر با پرستار خانم', 'medyar-nursing-services' ); ?>"></textarea>
+							</span>
+						</label>
+					</div>
+					<div class="mns-step__nav">
+						<button type="button" class="mns-submit-btn" data-mns-step-next>
+							<span><?php echo esc_html__( 'ادامه، بیمار و زمان', 'medyar-nursing-services' ); ?></span>
+							<span class="mns-btn-ico" aria-hidden="true"><?php echo $ico( 'chevron' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?></span>
+						</button>
+					</div>
+				</section>
+				<?php endif; ?>
+
+				<?php /* ============ Patient, place, time, nurse ============ */ ?>
+				<section class="mns-step<?php echo $catalog_wizard ? ' is-hidden' : ' is-active'; ?>" data-mns-step="<?php echo esc_attr( (string) $step_patient ); ?>"<?php echo $catalog_wizard ? ' hidden aria-hidden="true"' : ''; ?> aria-labelledby="mns-ow-step-<?php echo esc_attr( (string) $step_patient ); ?>">
 					<header class="mns-step__head">
 						<span class="mns-step__title-ico" aria-hidden="true"><?php echo $ico( 'user' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?></span>
 						<div>
-							<h2 id="mns-ow-step-1" class="mns-step__title"><?php echo esc_html__( 'برای چه کسی، کجا و کی؟', 'medyar-nursing-services' ); ?></h2>
+							<h2 id="mns-ow-step-<?php echo esc_attr( (string) $step_patient ); ?>" class="mns-step__title"><?php echo esc_html__( 'برای چه کسی، کجا و کی؟', 'medyar-nursing-services' ); ?></h2>
 							<p class="mns-step__sub"><?php echo esc_html__( 'بیمار، آدرس و زمان را مشخص کنید؛ دسترسی پرستار همان لحظه بررسی می‌شود.', 'medyar-nursing-services' ); ?></p>
 						</div>
 					</header>
@@ -528,7 +631,8 @@ $new_on  = 'new' === $default_mode;
 									<select class="mns-select-native" name="province_id" data-mns-select data-mns-prov required>
 										<option value=""><?php echo esc_html__( 'انتخاب کنید', 'medyar-nursing-services' ); ?></option>
 										<?php foreach ( $provinces as $p ) : ?>
-											<option value="<?php echo esc_attr( (string) ( $p['code'] ?? '' ) ); ?>"><?php echo esc_html( (string) ( $p['name'] ?? '' ) ); ?></option>
+											<?php $prov_code = (string) ( $p['code'] ?? '' ); ?>
+											<option value="<?php echo esc_attr( $prov_code ); ?>"<?php selected( $prov_code, $saved_prov ); ?>><?php echo esc_html( (string) ( $p['name'] ?? '' ) ); ?></option>
 										<?php endforeach; ?>
 									</select>
 									<span class="mns-field-block__chevron" aria-hidden="true"><?php echo $ico( 'chevron-down' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?></span>
@@ -614,6 +718,12 @@ $new_on  = 'new' === $default_mode;
 					<p class="mns-field-hint mns-field-hint--plain"><?php echo esc_html__( 'آدرس دقیق موقعیت شما جهت تسریع فرآیند پیدا کردن آدرس توسط پرستار.', 'medyar-nursing-services' ); ?></p>
 
 					<div class="mns-step__nav">
+						<?php if ( $catalog_wizard ) : ?>
+						<button type="button" class="mns-btn-outline mns-btn-outline--back" data-mns-step-prev>
+							<span class="mns-btn-ico mns-btn-ico--back" aria-hidden="true"><?php echo $ico( 'chevron' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?></span>
+							<span><?php echo esc_html__( 'بازگشت', 'medyar-nursing-services' ); ?></span>
+						</button>
+						<?php endif; ?>
 						<button type="button" class="mns-submit-btn" data-mns-step-next data-mns-step-1-next>
 							<span><?php echo esc_html__( 'ادامه، جزئیات خدمت', 'medyar-nursing-services' ); ?></span>
 							<span class="mns-btn-ico" aria-hidden="true"><?php echo $ico( 'chevron' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?></span>
@@ -621,81 +731,46 @@ $new_on  = 'new' === $default_mode;
 					</div>
 				</section>
 
-				<?php /* ============ Step 2 - service details ============ */ ?>
-				<section class="mns-step is-hidden" data-mns-step="2" hidden aria-hidden="true" aria-labelledby="mns-ow-step-2">
+				<?php /* ============ Service details (serum and/or rx/notes) ============ */ ?>
+				<?php $details_step_icon = $catalog_wizard ? 'activity' : 'droplet'; ?>
+				<section class="mns-step is-hidden" data-mns-step="<?php echo esc_attr( (string) $step_details ); ?>" hidden aria-hidden="true" aria-labelledby="mns-ow-step-<?php echo esc_attr( (string) $step_details ); ?>">
 					<header class="mns-step__head">
-						<span class="mns-step__title-ico" aria-hidden="true"><?php echo $ico( 'droplet' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?></span>
+						<span class="mns-step__title-ico" aria-hidden="true"><?php echo $ico( $details_step_icon ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?></span>
 						<div>
-							<h2 id="mns-ow-step-2" class="mns-step__title"><?php echo esc_html__( 'جزئیات خدمت', 'medyar-nursing-services' ); ?></h2>
-							<p class="mns-step__sub"><?php echo esc_html__( 'موارد انتخاب‌شده پیش‌فرض‌اند؛ اگر درست نیست تغییر دهید.', 'medyar-nursing-services' ); ?></p>
+							<h2 id="mns-ow-step-<?php echo esc_attr( (string) $step_details ); ?>" class="mns-step__title"><?php echo esc_html__( 'جزئیات خدمت', 'medyar-nursing-services' ); ?></h2>
+							<p class="mns-step__sub"><?php echo esc_html( $catalog_wizard ? __( 'نسخه و توضیحات تکمیلی را در صورت نیاز وارد کنید.', 'medyar-nursing-services' ) : __( 'موارد انتخاب‌شده پیش‌فرض‌اند؛ اگر درست نیست تغییر دهید.', 'medyar-nursing-services' ) ); ?></p>
 						</div>
 					</header>
 
-					<?php if ( $use_catalog && $primary_category ) : ?>
-					<div class="mns-ow-catalog" data-mns-ow-catalog>
-						<div class="mns-ow-manual mns-alert mns-alert--info" data-mns-manual-notice<?php echo $manual_category ? '' : ' hidden'; ?>>
-							<span class="mns-alert__ico" aria-hidden="true"><?php echo $ico( 'info' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?></span>
-							<p><?php echo esc_html__( 'برای این خدمت همکاران ما با شما هماهنگ می‌کنند.', 'medyar-nursing-services' ); ?></p>
-						</div>
-						<p class="mns-field-block__label"><?php echo esc_html( sprintf( /* translators: category */ __( 'زیرخدمت‌های %s', 'medyar-nursing-services' ), (string) ( $primary_category['label'] ?? '' ) ) ); ?><span class="mns-req" aria-hidden="true">*</span></p>
-						<div class="mns-ow-svc-list" data-mns-primary-svcs>
-							<?php foreach ( (array) ( $primary_category['services'] ?? array() ) as $mns_si => $mns_sub ) : ?>
-								<?php
-								$mns_checked = ( 0 === $mns_si );
-								if ( $svc_row && (int) ( $mns_sub['id'] ?? 0 ) === (int) ( $svc_row['id'] ?? 0 ) ) {
-									$mns_checked = true;
-								}
-								$mns_pfrom = MNS_Format::number( (int) ( $mns_sub['price_from'] ?? 0 ) );
-								$mns_pto   = MNS_Format::number( (int) ( $mns_sub['price_to'] ?? 0 ) );
-								?>
-								<label class="mns-ow-svc-check">
-									<input type="checkbox" data-mns-svc-check data-svc-id="<?php echo esc_attr( (string) ( $mns_sub['id'] ?? '' ) ); ?>" data-is-extra="0" data-price-from="<?php echo esc_attr( (string) ( $mns_sub['price_from'] ?? 0 ) ); ?>" data-price-to="<?php echo esc_attr( (string) ( $mns_sub['price_to'] ?? 0 ) ); ?>" data-requires-rx="<?php echo ! empty( $mns_sub['requires_rx'] ) ? '1' : '0'; ?>" data-manual="<?php echo ! empty( $mns_sub['manual_assign'] ) ? '1' : '0'; ?>" <?php checked( $mns_checked ); ?>>
-									<span class="mns-ow-svc-check__text">
-										<strong><?php echo esc_html( (string) ( $mns_sub['name'] ?? '' ) ); ?></strong>
-										<small><?php echo esc_html( sprintf( /* translators: 1: from 2: to */ __( 'از %1$s تا %2$s تومان', 'medyar-nursing-services' ), $mns_pfrom, $mns_pto ) ); ?></small>
-									</span>
-								</label>
-							<?php endforeach; ?>
-						</div>
-						<p class="mns-ow-svc-price" data-mns-svc-price-range><?php echo esc_html__( 'بازهٔ جمع انتخاب‌ها:', 'medyar-nursing-services' ); ?> <strong data-mns-svc-price-val><?php echo esc_html( $price_txt ); ?></strong> <span><?php echo esc_html__( 'تومان', 'medyar-nursing-services' ); ?></span></p>
-						<button type="button" class="mns-ow-extra-toggle" data-mns-extra-toggle aria-expanded="false">
-							<span aria-hidden="true"><?php echo $ico( 'plus' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?></span>
-							<span><?php echo esc_html__( 'افزودن خدمت دیگر', 'medyar-nursing-services' ); ?></span>
-						</button>
-						<div class="mns-collapse" data-mns-extra-collapse>
-							<div class="mns-collapse__inner" data-mns-extra-svcs></div>
-						</div>
-						<label class="mns-field-block" data-mns-shift-note-wrap<?php echo $manual_category ? '' : ' hidden'; ?>>
-							<span class="mns-field-block__label"><?php echo esc_html__( 'مدت یا شیفت موردنظر', 'medyar-nursing-services' ); ?><span class="mns-req" aria-hidden="true">*</span></span>
-							<span class="mns-field-block__control mns-field-block__control--area">
-								<textarea name="shift_note" rows="2" maxlength="500" data-mns-shift-note placeholder="<?php echo esc_attr__( 'مثلاً: ۴ ساعت صبح، یا شب‌کر با پرستار خانم', 'medyar-nursing-services' ); ?>"></textarea>
-							</span>
-						</label>
-						<div class="mns-field-group mns-svcd__rx">
-							<p class="mns-field-block__label"><?php echo esc_html__( 'عکس نسخه پزشک', 'medyar-nursing-services' ); ?><span class="mns-field-block__opt" data-mns-rx-tag><?php echo esc_html__( 'اختیاری', 'medyar-nursing-services' ); ?></span></p>
-							<div class="mns-upload" data-mns-upload>
-								<input type="file" id="mns-rx-file-cat" name="prescription_cat" accept="image/*" class="screen-reader-text" data-mns-prescription-file>
-								<div class="mns-upload__empty" data-mns-upload-empty>
-									<span class="mns-upload__ico" aria-hidden="true"><?php echo $ico( 'camera' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?></span>
-									<span class="mns-upload__text"><?php echo esc_html__( 'اگر نسخه ندارید مشکلی نیست؛ پرستار هماهنگی لازم را انجام می‌دهد.', 'medyar-nursing-services' ); ?></span>
-									<label class="mns-upload__btn" for="mns-rx-file-cat"><?php echo esc_html__( 'افزودن', 'medyar-nursing-services' ); ?></label>
-								</div>
-								<div class="mns-upload__file" data-mns-upload-file hidden>
-									<img class="mns-upload__thumb" alt="" data-mns-upload-thumb>
-									<span class="mns-upload__meta"><span class="mns-upload__name" dir="ltr" data-mns-upload-name></span><span class="mns-upload__size" data-mns-upload-size></span></span>
-									<label class="mns-upload__btn" for="mns-rx-file-cat"><?php echo esc_html__( 'تعویض', 'medyar-nursing-services' ); ?></label>
-									<button type="button" class="mns-upload__remove" data-mns-upload-remove><?php echo esc_html__( 'حذف', 'medyar-nursing-services' ); ?></button>
-								</div>
+					<?php if ( $catalog_wizard ) : ?>
+					<div class="mns-ow-manual mns-alert mns-alert--info" data-mns-manual-notice<?php echo $manual_category ? '' : ' hidden'; ?>>
+						<span class="mns-alert__ico" aria-hidden="true"><?php echo $ico( 'info' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?></span>
+						<p><?php echo esc_html__( 'برای این خدمت همکاران ما با شما هماهنگ می‌کنند.', 'medyar-nursing-services' ); ?></p>
+					</div>
+					<div class="mns-field-group mns-svcd__rx">
+						<p class="mns-field-block__label"><?php echo esc_html__( 'عکس نسخه پزشک', 'medyar-nursing-services' ); ?><span class="mns-field-block__opt" data-mns-rx-tag><?php echo esc_html__( 'اختیاری', 'medyar-nursing-services' ); ?></span></p>
+						<div class="mns-upload" data-mns-upload>
+							<input type="file" id="mns-rx-file-cat" name="prescription_cat" accept="image/*" class="screen-reader-text" data-mns-prescription-file>
+							<div class="mns-upload__empty" data-mns-upload-empty>
+								<span class="mns-upload__ico" aria-hidden="true"><?php echo $ico( 'camera' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?></span>
+								<span class="mns-upload__text"><?php echo esc_html__( 'اگر نسخه ندارید مشکلی نیست؛ پرستار هماهنگی لازم را انجام می‌دهد.', 'medyar-nursing-services' ); ?></span>
+								<label class="mns-upload__btn" for="mns-rx-file-cat"><?php echo esc_html__( 'افزودن', 'medyar-nursing-services' ); ?></label>
+							</div>
+							<div class="mns-upload__file" data-mns-upload-file hidden>
+								<img class="mns-upload__thumb" alt="" data-mns-upload-thumb>
+								<span class="mns-upload__meta"><span class="mns-upload__name" dir="ltr" data-mns-upload-name></span><span class="mns-upload__size" data-mns-upload-size></span></span>
+								<label class="mns-upload__btn" for="mns-rx-file-cat"><?php echo esc_html__( 'تعویض', 'medyar-nursing-services' ); ?></label>
+								<button type="button" class="mns-upload__remove" data-mns-upload-remove><?php echo esc_html__( 'حذف', 'medyar-nursing-services' ); ?></button>
 							</div>
 						</div>
-						<label class="mns-field-block">
-							<span class="mns-field-block__label"><?php echo esc_html__( 'توضیحات تکمیلی', 'medyar-nursing-services' ); ?><span class="mns-field-block__opt"><?php echo esc_html__( 'اختیاری', 'medyar-nursing-services' ); ?></span></span>
-							<span class="mns-field-block__control mns-field-block__control--area">
-								<textarea name="notes" rows="3" maxlength="400" data-mns-notes placeholder="<?php echo esc_attr__( 'مثلاً: طبقه چهار است و آسانسور ندارد.', 'medyar-nursing-services' ); ?>"></textarea>
-								<span class="mns-field-block__count" data-mns-notes-count aria-hidden="true">۰ / ۴۰۰</span>
-							</span>
-						</label>
 					</div>
+					<label class="mns-field-block">
+						<span class="mns-field-block__label"><?php echo esc_html__( 'توضیحات تکمیلی', 'medyar-nursing-services' ); ?><span class="mns-field-block__opt"><?php echo esc_html__( 'اختیاری', 'medyar-nursing-services' ); ?></span></span>
+						<span class="mns-field-block__control mns-field-block__control--area">
+							<textarea name="notes" rows="3" maxlength="400" data-mns-notes placeholder="<?php echo esc_attr__( 'مثلاً: طبقه چهار است و آسانسور ندارد.', 'medyar-nursing-services' ); ?>"></textarea>
+							<span class="mns-field-block__count" data-mns-notes-count aria-hidden="true">۰ / ۴۰۰</span>
+						</span>
+					</label>
 					<?php endif; ?>
 
 					<div class="mns-svcd__panel" data-mns-serum-fallback<?php echo $use_catalog ? ' hidden' : ''; ?><?php echo $use_catalog ? ' aria-hidden="true"' : ''; ?>>
@@ -791,25 +866,25 @@ $new_on  = 'new' === $default_mode;
 					</div>
 				</section>
 
-				<?php /* ============ Step 3 - review, repeat, confirm ============ */ ?>
-				<section class="mns-step is-hidden" data-mns-step="3" hidden aria-hidden="true" aria-labelledby="mns-ow-step-3">
+				<?php /* ============ Review, repeat, confirm ============ */ ?>
+				<section class="mns-step is-hidden" data-mns-step="<?php echo esc_attr( (string) $step_review ); ?>" hidden aria-hidden="true" aria-labelledby="mns-ow-step-<?php echo esc_attr( (string) $step_review ); ?>">
 					<header class="mns-step__head">
 						<span class="mns-step__title-ico" aria-hidden="true"><?php echo $ico( 'shield' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?></span>
 						<div>
-							<h2 id="mns-ow-step-3" class="mns-step__title"><?php echo esc_html__( 'یک بار همه‌چیز را ببینید', 'medyar-nursing-services' ); ?></h2>
+							<h2 id="mns-ow-step-<?php echo esc_attr( (string) $step_review ); ?>" class="mns-step__title"><?php echo esc_html__( 'یک بار همه‌چیز را ببینید', 'medyar-nursing-services' ); ?></h2>
 							<p class="mns-step__sub"><?php echo esc_html__( 'هر بخش را با آیکن مداد می‌توانید عوض کنید.', 'medyar-nursing-services' ); ?></p>
 						</div>
 					</header>
 
 					<?php
 					/* One cell of the review grid: tinted icon, label, pencil (edit) on one line; the value under them. */
-					$review_cell = static function ( string $key, string $label, string $icon, string $tone ) use ( $ico ): void {
+					$review_cell = static function ( string $key, string $label, string $icon, string $tone, int $edit_step ) use ( $ico ): void {
 						?>
 						<div class="mns-rv__cell mns-rv__cell--<?php echo esc_attr( $tone ); ?>">
 							<div class="mns-rv__cell-head">
 								<span class="mns-rv__cell-ico" aria-hidden="true"><?php echo $ico( $icon ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?></span>
 								<span class="mns-rv__cell-label"><?php echo esc_html( $label ); ?></span>
-								<button type="button" class="mns-rv__edit" data-mns-review-edit="1" data-mns-review-focus="<?php echo esc_attr( $key ); ?>" aria-label="<?php echo esc_attr( sprintf( /* translators: %s: row label */ __( 'ویرایش %s', 'medyar-nursing-services' ), $label ) ); ?>">
+								<button type="button" class="mns-rv__edit" data-mns-review-edit="<?php echo esc_attr( (string) $edit_step ); ?>" data-mns-review-focus="<?php echo esc_attr( $key ); ?>" aria-label="<?php echo esc_attr( sprintf( /* translators: %s: row label */ __( 'ویرایش %s', 'medyar-nursing-services' ), $label ) ); ?>">
 									<?php echo $ico( 'edit' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>
 								</button>
 							</div>
@@ -831,17 +906,17 @@ $new_on  = 'new' === $default_mode;
 							</div>
 						</div>
 						<div class="mns-rv__grid">
-							<?php $review_cell( 'patient', __( 'بیمار', 'medyar-nursing-services' ), 'user', 'blue' ); ?>
-							<?php $review_cell( 'time', __( 'زمان', 'medyar-nursing-services' ), 'calendar', 'amber' ); ?>
-							<?php $review_cell( 'address', __( 'آدرس', 'medyar-nursing-services' ), 'map-pin', 'green' ); ?>
-							<?php $review_cell( 'nurse', __( 'جنسیت پرستار', 'medyar-nursing-services' ), 'shield', 'violet' ); ?>
+							<?php $review_cell( 'patient', __( 'بیمار', 'medyar-nursing-services' ), 'user', 'blue', $review_edit_pt ); ?>
+							<?php $review_cell( 'time', __( 'زمان', 'medyar-nursing-services' ), 'calendar', 'amber', $review_edit_pt ); ?>
+							<?php $review_cell( 'address', __( 'آدرس', 'medyar-nursing-services' ), 'map-pin', 'green', $review_edit_pt ); ?>
+							<?php $review_cell( 'nurse', __( 'جنسیت پرستار', 'medyar-nursing-services' ), 'shield', 'violet', $review_edit_pt ); ?>
 						</div>
 						<div class="mns-rv__cell mns-rv__cell--teal mns-rv__cell--wide">
 							<div class="mns-rv__cell-head">
 								<span class="mns-rv__cell-ico" aria-hidden="true"><?php echo $ico( 'activity' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?></span>
 								<span class="mns-rv__cell-label"><?php echo esc_html__( 'جزئیات خدمت', 'medyar-nursing-services' ); ?></span>
 								<span class="mns-review__tags" data-mns-review-tags></span>
-								<button type="button" class="mns-rv__edit" data-mns-review-edit="2" aria-label="<?php echo esc_attr__( 'ویرایش جزئیات خدمت', 'medyar-nursing-services' ); ?>">
+								<button type="button" class="mns-rv__edit" data-mns-review-edit="<?php echo esc_attr( (string) $review_edit_svc ); ?>" aria-label="<?php echo esc_attr__( 'ویرایش جزئیات خدمت', 'medyar-nursing-services' ); ?>">
 									<?php echo $ico( 'edit' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>
 								</button>
 							</div>

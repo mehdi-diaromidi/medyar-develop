@@ -12,14 +12,18 @@ class MNS_Admin_Selftest {
 	public const PAGE = 'mns-selftest';
 
 	public static function boot(): void {
-		add_action( 'admin_menu', array( __CLASS__, 'menu' ) );
+		if ( ! class_exists( 'MNS_Admin_Dev_Hub', true ) || ! MNS_Admin_Dev_Hub::allowed() ) {
+			return;
+		}
+		add_action( 'admin_menu', array( __CLASS__, 'menu' ), 99 );
 		add_action( 'admin_post_mns_selftest_run', array( __CLASS__, 'handle' ) );
 	}
 
 	public static function menu(): void {
-		add_management_page(
-			__( 'MNS Self-test', 'medyar-nursing-services' ),
-			__( 'MNS Self-test', 'medyar-nursing-services' ),
+		add_submenu_page(
+			MNS_Admin_Menu::SLUG_DASHBOARD,
+			'MNS Self-test',
+			'MNS Self-test',
 			'manage_options',
 			self::PAGE,
 			array( __CLASS__, 'render' )
@@ -27,8 +31,8 @@ class MNS_Admin_Selftest {
 	}
 
 	public static function handle(): void {
-		if ( ! current_user_can( 'manage_options' ) ) {
-			wp_die( esc_html__( 'شما اجازهٔ این کار را ندارید.', 'medyar-nursing-services' ), '', array( 'response' => 403 ) );
+		if ( ! current_user_can( 'manage_options' ) || ! MNS_Admin_Dev_Hub::allowed() ) {
+			wp_die( 'یافت نشد', '', array( 'response' => 404 ) );
 		}
 		check_admin_referer( 'mns_selftest_run' );
 		// Supervisor fix: scenarios switch the current user; remember the admin so the report is stored under them.
@@ -37,10 +41,11 @@ class MNS_Admin_Selftest {
 		try {
 			// Long runs can hit the proxy time limit; allow running a group at a time.
 			$suites = array(
-				'core'   => array( 'AC-M0-*', 'AC-ELG-*', 'AC-A13-*', 'AC-M2-*', 'AC-M3-1', 'AC-M3-2' ),
-				'orders' => array( 'AC-M3-*', 'AC-ASG-*', 'AC-FIL-*' ),
-				'money'  => array( 'AC-M5-*', 'AC-M4-*', 'AC-M6-*' ),
+				'core'    => array( 'AC-M0-*', 'AC-ELG-*', 'AC-A13-*', 'AC-M2-*', 'AC-M3-1', 'AC-M3-2' ),
+				'orders'  => array( 'AC-M3-*', 'AC-ASG-*', 'AC-FIL-*' ),
+				'money'   => array( 'AC-M5-*', 'AC-M4-*', 'AC-M6-*' ),
 				'catalog' => array( 'AC-G-*' ),
+				'admin'   => array( 'AC-H-*', 'AC-I-*', 'AC-J-*', 'AC-K-*', 'AC-L-*' ),
 			);
 			$suite  = isset( $_POST['suite'] ) ? sanitize_key( wp_unslash( (string) $_POST['suite'] ) ) : 'all';
 			$result = MNS_Selftest::run( isset( $suites[ $suite ] ) ? $suites[ $suite ] : null );
@@ -67,13 +72,13 @@ class MNS_Admin_Selftest {
 		}
 		wp_set_current_user( $admin_id );
 		set_transient( 'mns_selftest_flash_' . $admin_id, $result, 300 );
-		wp_safe_redirect( admin_url( 'tools.php?page=' . self::PAGE ) );
+		wp_safe_redirect( admin_url( 'admin.php?page=' . self::PAGE ) );
 		exit;
 	}
 
 	public static function render(): void {
-		if ( ! current_user_can( 'manage_options' ) ) {
-			wp_die( esc_html__( 'شما اجازهٔ این کار را ندارید.', 'medyar-nursing-services' ) );
+		if ( ! current_user_can( 'manage_options' ) || ! MNS_Admin_Dev_Hub::allowed() ) {
+			wp_die( 'یافت نشد', '', array( 'response' => 404 ) );
 		}
 
 		$flash = get_transient( 'mns_selftest_flash_' . get_current_user_id() );
@@ -99,7 +104,7 @@ class MNS_Admin_Selftest {
 		echo '<input type="hidden" name="action" value="mns_selftest_run" />';
 		submit_button( __( 'اجرای همه', 'medyar-nursing-services' ) );
 		echo '<p>';
-		foreach ( array( 'core' => 'هسته', 'orders' => 'سفارش و تخصیص', 'money' => 'مالی', 'catalog' => 'کاتالوگ خدمات' ) as $suite_key => $suite_label ) {
+		foreach ( array( 'core' => 'هسته', 'orders' => 'سفارش و تخصیص', 'money' => 'مالی', 'catalog' => 'کاتالوگ خدمات', 'admin' => 'ادمین' ) as $suite_key => $suite_label ) {
 			echo '<button type="submit" name="suite" value="' . esc_attr( $suite_key ) . '" class="button">' . esc_html( 'فقط ' . $suite_label ) . '</button> ';
 		}
 		echo '</p>';

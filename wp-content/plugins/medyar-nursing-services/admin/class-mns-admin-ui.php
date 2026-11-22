@@ -1,6 +1,6 @@
 <?php
 /**
- * Shared admin UI helpers (ARP-standard shell).
+ * Shared admin UI helpers (ARP-standard shell + ops labels).
  */
 
 if ( ! defined( 'ABSPATH' ) ) {
@@ -11,29 +11,247 @@ class MNS_Admin_Ui {
 
 	/** Notice key => [type, message]. */
 	private const NOTICES = array(
-		'saved'               => array( 'success', 'تغییرات ذخیره شد.' ),
-		'assigned'            => array( 'success', 'پرستار تخصیص داده شد.' ),
-		'cancelled'           => array( 'success', 'سفارش لغو شد.' ),
-		'created'             => array( 'success', 'سفارش ثبت شد.' ),
-		'approved'            => array( 'success', 'پرستار تأیید شد.' ),
-		'rejected'            => array( 'success', 'درخواست رد شد.' ),
-		'suspended'           => array( 'success', 'پرستار تعلیق شد.' ),
-		'reinstated'          => array( 'success', 'تعلیق برداشته شد.' ),
-		'missing_fields'      => array( 'error', 'فیلدهای ضروری را کامل کنید.' ),
-		'not_found'           => array( 'error', 'مورد یافت نشد.' ),
-		'forbidden'           => array( 'error', 'دسترسی ندارید.' ),
-		'bad_state'           => array( 'error', 'این عملیات در وضعیت فعلی مجاز نیست.' ),
-		'error'               => array( 'error', 'خطایی رخ داد. دوباره تلاش کنید.' ),
-		'migrated'            => array( 'success', 'مهاجرت انجام شد.' ),
-		'reset_done'          => array( 'success', 'بازنشانی انجام شد.' ),
-		'wallet_unavailable'  => array( 'error', 'افزونه کیف پول فعال نیست.' ),
-		'invoice_issued'      => array( 'success', 'فاکتور صادر شد.' ),
-		'payment_recorded'    => array( 'success', 'پرداخت ثبت شد.' ),
-		'started'             => array( 'success', 'خدمت شروع شد.' ),
-		'ended'               => array( 'success', 'خدمت پایان یافت.' ),
-		'step_unlocked'       => array( 'success', 'مرحله باز شد.' ),
-		'bulk_updated'        => array( 'success', '%d مورد به‌روزرسانی شد.' ),
+		'saved'              => array( 'success', 'تغییرات ذخیره شد.' ),
+		'assigned'           => array( 'success', 'پرستار تخصیص داده شد.' ),
+		'cancelled'          => array( 'success', 'سفارش لغو شد.' ),
+		'created'            => array( 'success', 'سفارش ثبت شد.' ),
+		'approved'           => array( 'success', 'پرستار تأیید شد.' ),
+		'rejected'           => array( 'success', 'درخواست رد شد.' ),
+		'suspended'          => array( 'success', 'پرستار تعلیق شد.' ),
+		'reinstated'         => array( 'success', 'تعلیق برداشته شد.' ),
+		'missing_fields'     => array( 'error', 'فیلدهای ضروری را کامل کنید.' ),
+		'not_found'          => array( 'error', 'مورد یافت نشد.' ),
+		'forbidden'          => array( 'error', 'دسترسی ندارید.' ),
+		'bad_state'          => array( 'error', 'این عملیات در وضعیت فعلی مجاز نیست.' ),
+		'error'              => array( 'error', 'خطایی رخ داد. دوباره تلاش کنید.' ),
+		'migrated'           => array( 'success', 'مهاجرت انجام شد.' ),
+		'reset_done'         => array( 'success', 'بازنشانی انجام شد.' ),
+		'wallet_unavailable' => array( 'error', 'افزونه کیف پول فعال نیست.' ),
+		'invoice_issued'     => array( 'success', 'فاکتور صادر شد.' ),
+		'payment_recorded'   => array( 'success', 'پرداخت ثبت شد.' ),
+		'started'            => array( 'success', 'خدمت شروع شد.' ),
+		'ended'              => array( 'success', 'خدمت پایان یافت.' ),
+		'step_unlocked'      => array( 'success', 'مرحله باز شد.' ),
+		'bulk_updated'       => array( 'success', '%d مورد به‌روزرسانی شد.' ),
+		'digest_sent'        => array( 'success', 'خلاصهٔ هشدار برای ادمین‌ها ارسال شد.' ),
+		'digest_empty'       => array( 'success', 'ارسال آزمایشی انجام شد (ممکن است گیرنده/محتوا خالی باشد).' ),
 	);
+
+	/** @var array<string,array{0:string,1:string}> */
+	private const STATUS_MAP = array(
+		'submitted'     => array( 'ثبت‌شده', '#0EA5E9' ),
+		'assigned'      => array( 'تخصیص‌یافته', '#0272B1' ),
+		'in_progress'   => array( 'در حال انجام', '#CA8A04' ),
+		'service_ended' => array( 'پایان خدمت', '#0F766E' ),
+		'needs_review'  => array( 'نیازمند بررسی', '#EA580C' ),
+		'completed'     => array( 'تکمیل‌شده', '#16A34A' ),
+		'cancelled'     => array( 'لغوشده', '#E11D48' ),
+		'invoiced'      => array( 'فاکتور شده', '#7C3AED' ),
+		'paid'          => array( 'پرداخت‌شده', '#059669' ),
+		'pending'       => array( 'در انتظار', '#0EA5E9' ),
+		'approved'      => array( 'تأییدشده', '#16A34A' ),
+		'rejected'      => array( 'ردشده', '#E11D48' ),
+		'suspended'     => array( 'تعلیق', '#EA580C' ),
+	);
+
+	/** Fallback only when settings slots are unavailable. */
+	private const SLOT_LABELS = array(
+		'4-8'   => '۴ تا ۸',
+		'8-12'  => '۸ تا ۱۲',
+		'12-16' => '۱۲ تا ۱۶',
+		'16-20' => '۱۶ تا ۲۰',
+		'20-24' => '۲۰ تا ۲۴',
+	);
+
+	private const GENDER_LABELS = array(
+		'female' => 'زن',
+		'male'   => 'مرد',
+		'any'    => 'فرقی ندارد',
+	);
+
+	private const SOURCE_LABELS = array(
+		'site'  => 'سایت',
+		'phone' => 'تلفنی',
+		'admin' => 'ادمین',
+		'demo'  => 'نمایشی (تست)',
+	);
+
+	private const PAY_METHOD_LABELS = array(
+		'cash'     => 'نقدی',
+		'card'     => 'کارت‌به‌کارت',
+		'zarinpal' => 'زرین‌پال',
+	);
+
+	/** @var array<string,array<string,string>> */
+	private const LABEL_MAP = array(
+		'order_action'  => array(
+			'create'       => 'ثبت سفارش',
+			'assign'       => 'تخصیص پرستار',
+			'reassign'     => 'تغییر پرستار',
+			'cancel'       => 'لغو',
+			'cancel_admin' => 'لغو توسط ادمین',
+			'start'        => 'شروع خدمت',
+			'end'          => 'پایان خدمت',
+			'needs_review' => 'نیازمند بررسی',
+			'complete'     => 'تکمیل',
+			'invoice'      => 'صدور فاکتور',
+			'pay'          => 'ثبت پرداخت',
+			'note'         => 'یادداشت',
+			'unlock'       => 'باز کردن مرحله',
+			'edit'         => 'ویرایش',
+		),
+		'order_status'  => array(
+			'submitted'     => 'ثبت‌شده',
+			'assigned'      => 'تخصیص‌یافته',
+			'in_progress'   => 'در حال انجام',
+			'service_ended' => 'پایان خدمت',
+			'needs_review'  => 'نیازمند بررسی',
+			'completed'     => 'تکمیل‌شده',
+			'cancelled'     => 'لغوشده',
+			'invoiced'      => 'فاکتور شده',
+			'paid'          => 'پرداخت‌شده',
+		),
+		'essential_key' => array(
+			'serum_type'   => 'نوع سرم',
+			'drug_name'    => 'نام دارو',
+			'dose'         => 'دوز',
+			'rx_later'     => 'نسخه بعداً ارسال می‌شود',
+			'notes'        => 'توضیحات',
+			'allergy'      => 'حساسیت دارویی',
+			'allergy_name' => 'نام دارو/حساسیت',
+			'vein_access'  => 'وضعیت رگ‌گیری',
+			'rx_file_id'   => 'تصویر نسخه',
+		),
+		'essential_value' => array(
+			'no'      => 'ندارد',
+			'yes'     => 'دارد',
+			'unknown' => 'نمی‌دانم',
+			'normal'  => 'معمولی',
+			'hard'    => 'دشوار',
+			'1'       => 'بله',
+			'0'       => 'خیر',
+		),
+		'gender'        => array(
+			'female' => 'زن',
+			'male'   => 'مرد',
+			'any'    => 'فرقی ندارد',
+		),
+		'source'        => array(
+			'site'  => 'سایت',
+			'phone' => 'تلفنی',
+			'admin' => 'ادمین',
+			'demo'  => 'نمایشی (تست)',
+		),
+		'pay_method'    => array(
+			'cash'     => 'نقدی',
+			'card'     => 'کارت‌به‌کارت',
+			'zarinpal' => 'زرین‌پال',
+			'manual'   => 'دستی',
+		),
+		'step'          => array(
+			'checklist' => 'چک‌لیست',
+			'drug'      => 'دارو',
+			'report'    => 'گزارش',
+		),
+		'audit_action'  => array(
+			'service_save'              => 'ذخیره خدمت',
+			'service_create'            => 'ساخت خدمت',
+			'service_toggle'            => 'تغییر وضعیت خدمت',
+			'service_sort'              => 'مرتب‌سازی خدمت',
+			'service_checklist_confirm' => 'تأیید چک‌لیست',
+			'category_rename'           => 'تغییر نام دسته',
+			'category_deactivate'       => 'غیرفعال‌کردن دسته',
+			'settings_save'             => 'ذخیره تنظیمات',
+			'assign'                    => 'تخصیص',
+			'reassign'                  => 'تغییر پرستار',
+			'cancel'                    => 'لغو',
+			'invoice'                   => 'صدور فاکتور',
+			'pay'                       => 'ثبت پرداخت',
+			'note'                      => 'یادداشت',
+			'approve'                   => 'تأیید',
+			'reject'                    => 'رد',
+			'suspend'                   => 'تعلیق',
+			'edit'                      => 'ویرایش',
+		),
+		'audit_entity'  => array(
+			'order'             => 'سفارش',
+			'nurse'             => 'پرستار',
+			'service'           => 'خدمت',
+			'invoice'           => 'فاکتور',
+			'setting'           => 'تنظیمات',
+			'service_category'  => 'دسته خدمت',
+			'patient'           => 'بیمار',
+		),
+		'field'         => array(
+			'active'               => 'فعال',
+			'name'                 => 'نام',
+			'amount'               => 'مبلغ',
+			'status'               => 'وضعیت',
+			'method'               => 'روش',
+			'tracking'             => 'پیگیری',
+			'code'                 => 'کد پیگیری',
+			'nurse_share'          => 'سهم پرستار',
+			'checklist_draft'      => 'چک‌لیست پیش‌نویس',
+			'price_from'           => 'قیمت از',
+			'price_to'             => 'قیمت تا',
+			'category_label'       => 'برچسب دسته',
+			'sort'                 => 'ترتیب',
+			'requires_rx'          => 'نیاز به نسخه',
+			'manual_assign'        => 'تخصیص دستی',
+			'changed'              => 'کلیدهای تغییرکرده',
+			'saved'                => 'ذخیره‌شده',
+			'skipped'              => 'ردشده',
+			'detail'               => 'جزئیات',
+			'snapshot_keys'        => 'کلیدهای قبلی',
+			'n'                    => 'تعداد',
+			'label'                => 'برچسب',
+			'order'                => 'ترتیب شناسه‌ها',
+			'invoice_id'           => 'شناسه فاکتور',
+			'nurse_user_id'        => 'پرستار',
+			'account_user_id'      => 'حساب مشتری',
+			'patient_id'           => 'بیمار',
+			'order_id'             => 'سفارش',
+			'force'                => 'تخصیص اجباری',
+			'force_reason'         => 'دلیل اجبار',
+			'source'               => 'منبع',
+			'reason'               => 'دلیل',
+			'note'                 => 'یادداشت',
+			'phone'                => 'موبایل',
+			'service_id'           => 'خدمت',
+			'service_date'         => 'تاریخ خدمت',
+			'slot_id'              => 'بازه زمانی',
+		),
+		'value'         => array(
+			'phone'    => 'تلفنی',
+			'cash'     => 'نقدی',
+			'card'     => 'کارت‌به‌کارت',
+			'zarinpal' => 'زرین‌پال',
+			'site'     => 'سایت',
+			'admin'    => 'ادمین',
+			'demo'     => 'نمایشی',
+			'true'     => 'بله',
+			'false'    => 'خیر',
+			'1'        => 'بله',
+			'0'        => 'خیر',
+		),
+		'step_state'    => array(
+			'locked'    => 'قفل',
+			'open'      => 'باز',
+			'done'      => 'انجام‌شده',
+			'skipped'   => 'ردشده',
+			'pending'   => 'در انتظار',
+			'completed' => 'تکمیل‌شده',
+		),
+		'cancel_fault'  => array(
+			'patient' => 'بیمار',
+			'nurse'   => 'پرستار',
+			'system'  => 'سیستم / پشتیبانی',
+			'other'   => 'سایر',
+		),
+	);
+
+	/** @var array<string,string>|null */
+	private static $old_input = null;
 
 	/**
 	 * @param array<string,scalar> $args Query args.
@@ -50,8 +268,89 @@ class MNS_Admin_Ui {
 		exit;
 	}
 
+	/**
+	 * Inline error + preserve POST input via user transient (no wp_die).
+	 *
+	 * @param array<string,scalar>     $args      Extra redirect query args.
+	 * @param array<string,mixed>|null $old_input Posted values to restore.
+	 */
+	public static function fail( string $page, string $message, array $args = array(), $old_input = null ): void {
+		$uid = get_current_user_id();
+		set_transient(
+			'mns_admin_fail_' . $uid,
+			array(
+				'message' => sanitize_text_field( $message ),
+				'input'   => is_array( $old_input ) ? self::sanitize_old_input( $old_input ) : array(),
+			),
+			300
+		);
+		wp_safe_redirect( self::url( $page, array_merge( $args, array( 'mns_fail' => 1 ) ) ) );
+		exit;
+	}
+
+	/**
+	 * @param array<string,mixed> $input Raw.
+	 * @return array<string,string>
+	 */
+	private static function sanitize_old_input( array $input ): array {
+		$out = array();
+		foreach ( $input as $k => $v ) {
+			$key = sanitize_key( (string) $k );
+			if ( '' === $key ) {
+				continue;
+			}
+			if ( is_array( $v ) ) {
+				$out[ $key ] = wp_json_encode( $v );
+			} else {
+				$out[ $key ] = sanitize_text_field( (string) $v );
+			}
+		}
+		return $out;
+	}
+
+	/**
+	 * Previously posted value after fail(), else default.
+	 *
+	 * @param mixed $default Default.
+	 * @return mixed
+	 */
+	public static function old( string $name, $default = '' ) {
+		self::ensure_old_loaded();
+		$key = sanitize_key( $name );
+		if ( is_array( self::$old_input ) && array_key_exists( $key, self::$old_input ) ) {
+			return self::$old_input[ $key ];
+		}
+		return $default;
+	}
+
+	private static function ensure_old_loaded(): void {
+		if ( null !== self::$old_input ) {
+			return;
+		}
+		self::$old_input = array();
+		$flash           = get_transient( 'mns_admin_fail_' . get_current_user_id() );
+		if ( is_array( $flash ) && isset( $flash['input'] ) && is_array( $flash['input'] ) ) {
+			self::$old_input = $flash['input'];
+		}
+	}
+
 	public static function notices(): void {
 		echo '<div class="mns-notices" aria-live="polite">';
+
+		$uid   = get_current_user_id();
+		$flash = get_transient( 'mns_admin_fail_' . $uid );
+		if ( is_array( $flash ) ) {
+			delete_transient( 'mns_admin_fail_' . $uid );
+			self::$old_input = isset( $flash['input'] ) && is_array( $flash['input'] ) ? $flash['input'] : array();
+			$msg             = isset( $flash['message'] ) ? (string) $flash['message'] : '';
+			if ( '' !== $msg ) {
+				printf(
+					'<div class="notice notice-error inline is-dismissible"><p>%s</p></div>',
+					esc_html( class_exists( 'MNS_Format', true ) ? MNS_Format::digits( $msg ) : $msg )
+				);
+			}
+		}
+
 		$key = isset( $_GET['mns_notice'] ) ? sanitize_key( wp_unslash( $_GET['mns_notice'] ) ) : ''; // phpcs:ignore WordPress.Security.NonceVerification
 		if ( isset( self::NOTICES[ $key ] ) ) {
 			list( $type, $message ) = self::NOTICES[ $key ];
@@ -64,7 +363,105 @@ class MNS_Admin_Ui {
 				esc_html( class_exists( 'MNS_Format', true ) ? MNS_Format::digits( $message ) : $message )
 			);
 		}
+
+		self::maybe_foreign_notices_toggle();
 		echo '</div>';
+	}
+
+	/**
+	 * On mns-* screens strip third-party admin_notices unless ?mns_show_notices=1.
+	 */
+	public static function boot_notice_guard(): void {
+		add_action( 'current_screen', array( __CLASS__, 'strip_foreign_notices' ), 1 );
+	}
+
+	public static function strip_foreign_notices(): void {
+		if ( ! is_admin() ) {
+			return;
+		}
+		$page = isset( $_GET['page'] ) ? sanitize_key( wp_unslash( $_GET['page'] ) ) : ''; // phpcs:ignore WordPress.Security.NonceVerification.Recommended
+		if ( '' === $page || 0 !== strpos( $page, 'mns-' ) ) {
+			return;
+		}
+		if ( ! empty( $_GET['mns_show_notices'] ) ) { // phpcs:ignore WordPress.Security.NonceVerification.Recommended
+			return;
+		}
+		remove_all_actions( 'admin_notices' );
+		remove_all_actions( 'all_admin_notices' );
+		add_action( 'admin_notices', array( __CLASS__, 'render_suppressed_notices_hint' ), 1 );
+	}
+
+	public static function render_suppressed_notices_hint(): void {
+		$page = isset( $_GET['page'] ) ? sanitize_key( wp_unslash( $_GET['page'] ) ) : ''; // phpcs:ignore WordPress.Security.NonceVerification.Recommended
+		if ( '' === $page ) {
+			return;
+		}
+		$args = array( 'mns_show_notices' => 1 );
+		foreach ( array( 'action', 'id', 'tab', 'status', 's' ) as $k ) {
+			if ( isset( $_GET[ $k ] ) ) { // phpcs:ignore WordPress.Security.NonceVerification.Recommended
+				$args[ $k ] = sanitize_text_field( wp_unslash( (string) $_GET[ $k ] ) ); // phpcs:ignore WordPress.Security.NonceVerification.Recommended
+			}
+		}
+		printf(
+			'<p class="mns-sys-notices-toggle"><a href="%s">%s</a></p>',
+			esc_url( self::url( $page, $args ) ),
+			esc_html__( 'نمایش اعلان‌های سیستم', 'medyar-nursing-services' )
+		);
+	}
+
+	private static function maybe_foreign_notices_toggle(): void {
+		// Hint is printed via admin_notices when stripped; nothing extra here.
+	}
+
+	/**
+	 * Central label dictionary — never echo raw keys to operators.
+	 */
+	public static function label( string $group, string $key ): string {
+		$group = sanitize_key( $group );
+		$key   = (string) $key;
+		if ( isset( self::LABEL_MAP[ $group ][ $key ] ) ) {
+			return self::LABEL_MAP[ $group ][ $key ];
+		}
+		if ( 'order_status' === $group ) {
+			return self::status_label( $key );
+		}
+		if ( 'gender' === $group ) {
+			return self::gender_label( $key );
+		}
+		if ( 'source' === $group ) {
+			return self::source_label( $key );
+		}
+		if ( 'pay_method' === $group ) {
+			return self::pay_method_label( $key );
+		}
+		if ( 'order_action' === $group && isset( self::LABEL_MAP['audit_action'][ $key ] ) ) {
+			return self::LABEL_MAP['audit_action'][ $key ];
+		}
+		if ( '' === $key ) {
+			return '—';
+		}
+		// Cross-lookup common maps before fallback (Q-15: never show bare "—").
+		foreach ( array( 'audit_action', 'audit_entity', 'field', 'order_action', 'essential_key' ) as $g ) {
+			if ( $g !== $group && isset( self::LABEL_MAP[ $g ][ $key ] ) ) {
+				return self::LABEL_MAP[ $g ][ $key ];
+			}
+		}
+		if ( class_exists( 'MNS_Log', true ) ) {
+			MNS_Log::info( 'admin_label_unknown', array( 'group' => $group, 'key' => $key ) );
+		}
+		return self::humanize_key( $key );
+	}
+
+	/**
+	 * Neutral Persian-ish fallback for unknown technical keys (Q-15).
+	 */
+	public static function humanize_key( string $key ): string {
+		$key = trim( $key );
+		if ( '' === $key ) {
+			return '—';
+		}
+		$pretty = str_replace( array( '_', '-' ), ' ', $key );
+		return $pretty;
 	}
 
 	/**
@@ -100,58 +497,507 @@ class MNS_Admin_Ui {
 		);
 	}
 
+	public static function status_label( string $status ): string {
+		return self::STATUS_MAP[ $status ][0] ?? ( $status ? $status : '—' );
+	}
+
+	public static function status_color( string $status ): string {
+		return self::STATUS_MAP[ $status ][1] ?? '#64748B';
+	}
+
 	public static function status_badge( string $status ): string {
-		$map = array(
-			'submitted'     => array( 'ثبت‌شده', '#0EA5E9' ),
-			'assigned'      => array( 'تخصیص‌یافته', '#0272B1' ),
-			'in_progress'   => array( 'در حال انجام', '#CA8A04' ),
-			'service_ended' => array( 'پایان خدمت', '#0F766E' ),
-			'needs_review'  => array( 'نیازمند بررسی', '#EA580C' ),
-			'completed'     => array( 'تکمیل‌شده', '#16A34A' ),
-			'cancelled'     => array( 'لغوشده', '#E11D48' ),
-			'invoiced'      => array( 'فاکتور شده', '#7C3AED' ),
-			'paid'          => array( 'پرداخت‌شده', '#059669' ),
-			'pending'       => array( 'در انتظار', '#0EA5E9' ),
-			'approved'      => array( 'تأییدشده', '#16A34A' ),
-			'rejected'      => array( 'ردشده', '#E11D48' ),
-			'suspended'     => array( 'تعلیق', '#EA580C' ),
-		);
-		$row = $map[ $status ] ?? array( $status ? $status : '—', '#64748B' );
-		return self::badge( $row[0], $row[1] );
+		return self::badge( self::status_label( $status ), self::status_color( $status ) );
+	}
+
+	/**
+	 * @return array<string,string>
+	 */
+	public static function status_options( bool $with_empty = true ): array {
+		$out = $with_empty ? array( '' => 'همه وضعیت‌ها' ) : array();
+		foreach ( array( 'submitted', 'assigned', 'in_progress', 'service_ended', 'needs_review', 'completed', 'cancelled', 'invoiced', 'paid' ) as $k ) {
+			$out[ $k ] = self::status_label( $k );
+		}
+		return $out;
+	}
+
+	/**
+	 * @return array<string,string>
+	 */
+	public static function nurse_status_options( bool $with_empty = true ): array {
+		$out = $with_empty ? array( '' => 'همه وضعیت‌ها' ) : array();
+		foreach ( array( 'pending', 'approved', 'rejected', 'suspended' ) as $k ) {
+			$out[ $k ] = self::status_label( $k );
+		}
+		return $out;
+	}
+
+	public static function slot_label( string $slot ): string {
+		$opts = self::slot_options();
+		if ( isset( $opts[ $slot ] ) ) {
+			return $opts[ $slot ];
+		}
+		return self::SLOT_LABELS[ $slot ] ?? ( $slot ? '—' : '—' );
+	}
+
+	/**
+	 * Open slots from settings (id => human label like «۴ تا ۸»).
+	 *
+	 * @return array<string,string>
+	 */
+	public static function slot_options(): array {
+		$out = array();
+		if ( class_exists( 'MNS_Settings', true ) ) {
+			$slots = MNS_Settings::get( 'slots' );
+			if ( is_array( $slots ) ) {
+				foreach ( $slots as $row ) {
+					if ( ! is_array( $row ) ) {
+						continue;
+					}
+					$id = isset( $row['id'] ) ? (string) $row['id'] : '';
+					if ( '' === $id ) {
+						continue;
+					}
+					if ( ! empty( $row['closed'] ) ) {
+						continue;
+					}
+					$start = isset( $row['start_hour'] ) ? (int) $row['start_hour'] : 0;
+					$end   = isset( $row['end_hour'] ) ? (int) $row['end_hour'] : 0;
+					$out[ $id ] = self::fa_n( $start ) . ' تا ' . self::fa_n( $end );
+				}
+			}
+		}
+		return $out ? $out : self::SLOT_LABELS;
+	}
+
+	public static function gender_label( string $g ): string {
+		return self::GENDER_LABELS[ $g ] ?? ( $g ? '—' : '—' );
+	}
+
+	public static function source_label( string $s ): string {
+		if ( isset( self::LABEL_MAP['source'][ $s ] ) ) {
+			return self::LABEL_MAP['source'][ $s ];
+		}
+		if ( '' !== $s && class_exists( 'MNS_Log', true ) ) {
+			MNS_Log::info( 'admin_source_unknown', array( 'source' => $s ) );
+		}
+		return '—';
+	}
+
+	public static function pay_method_label( string $m ): string {
+		return self::PAY_METHOD_LABELS[ $m ] ?? ( $m ? '—' : '—' );
+	}
+
+	public static function province_name( string $code ): string {
+		if ( ! class_exists( 'MNS_Locations', true ) ) {
+			return $code ? '—' : '—';
+		}
+		$p = MNS_Locations::province( $code );
+		return $p ? (string) $p['name'] : ( $code ? '—' : '—' );
+	}
+
+	public static function area_label( string $prov, $city, $district = 0 ): string {
+		$prov = strtoupper( (string) $prov );
+		$city_id = is_numeric( $city ) ? (int) $city : 0;
+		$city_name = '';
+		if ( class_exists( 'MNS_Locations', true ) ) {
+			if ( $city_id > 0 ) {
+				$city_name = MNS_Locations::city_name( $prov, $city_id );
+			} elseif ( is_string( $city ) && '' !== $city ) {
+				$city_name = $city;
+			}
+		}
+		$pname = self::province_name( $prov );
+		$parts = array();
+		if ( '—' !== $pname && '' !== $pname ) {
+			$parts[] = $pname;
+		}
+		if ( '' !== $city_name && '*' !== $city_name && $city_name !== $pname ) {
+			$parts[] = $city_name;
+		}
+		$dist_no = (int) $district;
+		if ( $dist_no > 0 ) {
+			$dist_lab = '';
+			if ( '' !== $city_name && class_exists( 'MNS_Locations', true ) ) {
+				$dists = MNS_Locations::districts_for( $prov, $city_name );
+				if ( is_array( $dists ) && isset( $dists[ $dist_no - 1 ] ) ) {
+					$dist_lab = (string) $dists[ $dist_no - 1 ];
+				}
+			}
+			if ( '' === $dist_lab ) {
+				$dist_lab = 'منطقهٔ ' . ( class_exists( 'MNS_Format', true ) ? MNS_Format::digits( (string) $dist_no ) : (string) $dist_no );
+			} elseif ( class_exists( 'MNS_Format', true ) ) {
+				$dist_lab = MNS_Format::digits( $dist_lab );
+			}
+			$parts[] = $dist_lab;
+		}
+		return $parts ? implode( ' · ', $parts ) : '—';
+	}
+
+	/**
+	 * Parse a UTC mysql datetime into site timezone (Tehran).
+	 */
+	public static function from_utc( string $mysql ): ?DateTimeImmutable {
+		$mysql = trim( $mysql );
+		if ( '' === $mysql || 0 === strpos( $mysql, '0000' ) ) {
+			return null;
+		}
+		try {
+			$utc = new DateTimeImmutable( $mysql, new DateTimeZone( 'UTC' ) );
+			return $utc->setTimezone( wp_timezone() );
+		} catch ( \Exception $e ) {
+			return null;
+		}
+	}
+
+	/**
+	 * Local calendar day (service_date) — no timezone conversion.
+	 */
+	public static function service_day( ?string $ymd ): string {
+		if ( ! $ymd || 0 === strpos( $ymd, '0000' ) ) {
+			return '—';
+		}
+		$ymd = substr( $ymd, 0, 10 );
+		if ( class_exists( 'MNS_Format', true ) ) {
+			$out = MNS_Format::jdate( $ymd . ' 12:00:00' );
+			return $out ? $out : '—';
+		}
+		return $ymd;
+	}
+
+	public static function jdate( ?string $mysql, bool $with_time = false ): string {
+		return self::date( $mysql, $with_time );
+	}
+
+	public static function rel( string $mysql ): string {
+		return self::ago( $mysql );
 	}
 
 	public static function money( $amount ): string {
 		if ( null === $amount || '' === $amount ) {
 			return '—';
 		}
-		$n = (float) $amount;
+		$n   = (float) $amount;
 		$fmt = number_format_i18n( $n, 0 );
 		$fmt = class_exists( 'MNS_Format', true ) ? MNS_Format::digits( $fmt ) : $fmt;
 		return $fmt . ' تومان';
+	}
+
+	/**
+	 * Phone / national id / order code — Persian digits, never number_format.
+	 */
+	public static function phone( $raw ): string {
+		$raw = trim( (string) $raw );
+		if ( '' === $raw ) {
+			return '—';
+		}
+		// Never number_format — strip grouping commas / Persian separators first.
+		$digits = preg_replace( '/\D+/', '', strtr( $raw, array( '٬' => '', ',' => '', ' ' => '' ) ) );
+		if ( ! is_string( $digits ) || '' === $digits ) {
+			return '—';
+		}
+		if ( class_exists( 'MNS_Format', true ) ) {
+			if ( 11 === strlen( $digits ) ) {
+				return MNS_Format::mobile( $digits );
+			}
+			return MNS_Format::digits( $digits );
+		}
+		return $digits;
+	}
+
+	/**
+	 * Prefer real patient name over mns_* test logins.
+	 */
+	public static function display_person_name( string $preferred, string $fallback = '' ): string {
+		$preferred = trim( $preferred );
+		$fallback  = trim( $fallback );
+		if ( $preferred && 0 !== strpos( $preferred, 'mns_' ) ) {
+			return $preferred;
+		}
+		if ( $fallback && 0 !== strpos( $fallback, 'mns_' ) ) {
+			return $fallback;
+		}
+		return $preferred ? $preferred : ( $fallback ? $fallback : '—' );
+	}
+
+	/**
+	 * Parse filter input (Gregorian Y-m-d or Jalali yyyy/mm/dd) to local service day Y-m-d.
+	 */
+	public static function parse_service_date_filter( string $raw ): string {
+		$raw = trim( $raw );
+		if ( '' === $raw ) {
+			return '';
+		}
+		if ( preg_match( '/^\d{4}-\d{2}-\d{2}$/', $raw ) ) {
+			return $raw;
+		}
+		$latin = strtr(
+			$raw,
+			array(
+				'۰' => '0',
+				'۱' => '1',
+				'۲' => '2',
+				'۳' => '3',
+				'۴' => '4',
+				'۵' => '5',
+				'۶' => '6',
+				'۷' => '7',
+				'۸' => '8',
+				'۹' => '9',
+			)
+		);
+		if ( preg_match( '#^(\d{4})/(\d{1,2})/(\d{1,2})$#', $latin, $m ) ) {
+			$jy = (int) $m[1];
+			$jm = (int) $m[2];
+			$jd = (int) $m[3];
+			if ( $jy >= 1300 && $jy <= 1500 && $jm >= 1 && $jm <= 12 && $jd >= 1 && $jd <= 31 && class_exists( 'MNS_Format', true ) ) {
+				$g = MNS_Format::j2g( $jy, $jm, $jd );
+				return sprintf( '%04d-%02d-%02d', $g[0], $g[1], $g[2] );
+			}
+		}
+		return '';
+	}
+
+	/**
+	 * Jalali yyyy/mm/dd for filter display (from stored Y-m-d).
+	 */
+	public static function jalali_ymd_input( string $ymd ): string {
+		$ymd = substr( trim( $ymd ), 0, 10 );
+		if ( ! preg_match( '/^\d{4}-\d{2}-\d{2}$/', $ymd ) || ! class_exists( 'MNS_Format', true ) ) {
+			return $ymd;
+		}
+		$parts = explode( '-', $ymd );
+		$j     = MNS_Format::g2j( (int) $parts[0], (int) $parts[1], (int) $parts[2] );
+		$out   = sprintf( '%04d/%02d/%02d', $j[0], $j[1], $j[2] );
+		return MNS_Format::digits( $out );
+	}
+
+	/**
+	 * @param array<string,mixed>|null $service Service row.
+	 */
+	public static function essential_key_label( string $key, $service = null ): string {
+		if ( is_array( $service ) && ! empty( $service['config']['order_fields'] ) && is_array( $service['config']['order_fields'] ) ) {
+			$of = $service['config']['order_fields'];
+			if ( isset( $of[ $key ] ) && is_array( $of[ $key ] ) && ! empty( $of[ $key ]['label'] ) ) {
+				return (string) $of[ $key ]['label'];
+			}
+		}
+		$lab = self::label( 'essential_key', $key );
+		return '—' !== $lab ? $lab : $key;
+	}
+
+	/**
+	 * @param array<string,mixed>|null $service Service row.
+	 */
+	public static function essential_value_display( string $key, $value, $service = null ): string {
+		if ( 'rx_file_id' === $key ) {
+			$fid = (int) $value;
+			if ( $fid <= 0 ) {
+				return '—';
+			}
+			$url = class_exists( 'MNS_REST', true ) ? rest_url( MNS_REST::NS . '/files/' . $fid ) : '';
+			if ( '' === $url ) {
+				return '—';
+			}
+			return '<a href="' . esc_url( $url ) . '" target="_blank" rel="noopener noreferrer">مشاهدهٔ نسخه</a>';
+		}
+		$sval = is_scalar( $value ) ? trim( (string) $value ) : '';
+		if ( '' === $sval ) {
+			return '—';
+		}
+		$mapped = self::label( 'essential_value', $sval );
+		if ( '—' !== $mapped ) {
+			return $mapped;
+		}
+		if ( is_array( $service ) && ! empty( $service['config']['order_fields'][ $key ] ) && is_array( $service['config']['order_fields'][ $key ] ) ) {
+			foreach ( $service['config']['order_fields'][ $key ] as $opt ) {
+				if ( is_array( $opt ) && isset( $opt['value'], $opt['label'] ) && (string) $opt['value'] === $sval ) {
+					return (string) $opt['label'];
+				}
+			}
+		}
+		return class_exists( 'MNS_Format', true ) ? MNS_Format::digits( $sval ) : $sval;
+	}
+
+	/**
+	 * Nurse name; show mobile when display_name looks like a system login (mns_*).
+	 */
+	/**
+	 * Iranian national ID checksum (null-safe).
+	 *
+	 * @param mixed $raw Digits.
+	 */
+	public static function national_id_valid( $raw ): bool {
+		$digits = preg_replace( '/\D+/', '', (string) $raw );
+		if ( ! is_string( $digits ) || 10 !== strlen( $digits ) ) {
+			return false;
+		}
+		if ( ! preg_match( '/^\d{10}$/', $digits ) ) {
+			return false;
+		}
+		if ( preg_match( '/^(\d)\1{9}$/', $digits ) ) {
+			return false;
+		}
+		$sum = 0;
+		for ( $i = 0; $i < 9; $i++ ) {
+			$sum += (int) $digits[ $i ] * ( 10 - $i );
+		}
+		$r = $sum % 11;
+		$check = $r < 2 ? $r : 11 - $r;
+		return (int) $digits[9] === $check;
+	}
+
+	/**
+	 * Display name for lists/headers. Login-like names (mns_*) → phone once (or پرستار #id).
+	 */
+	public static function nurse_display_name( int $user_id, string $name = '' ): string {
+		if ( '' === $name && $user_id > 0 ) {
+			$name = self::user_name( $user_id );
+		}
+		$loginish = ( '' !== $name && 0 === strpos( $name, 'mns_' ) );
+		if ( ! $loginish && $user_id > 0 ) {
+			$u = get_userdata( $user_id );
+			if ( $u && 0 === strpos( (string) $u->user_login, 'mns_' ) && ( $name === (string) $u->user_login || '' === $name ) ) {
+				$loginish = true;
+			}
+		}
+		if ( $loginish && $user_id > 0 ) {
+			$phone = self::user_phone( $user_id );
+			if ( '' !== $phone ) {
+				return self::phone( $phone );
+			}
+			return 'پرستار #' . $user_id;
+		}
+		return $name;
+	}
+
+	/**
+	 * @return string Raw phone or ''.
+	 */
+	public static function user_phone( int $user_id ): string {
+		if ( $user_id <= 0 ) {
+			return '';
+		}
+		if ( class_exists( '\DrPlus\Utils\User', false ) && is_callable( array( '\DrPlus\Utils\User', 'get_phone' ) ) ) {
+			$phone = (string) \DrPlus\Utils\User::get_phone( $user_id );
+			if ( '' !== $phone ) {
+				return $phone;
+			}
+		}
+		foreach ( array( 'drplus_mobile', 'mobile', 'billing_phone' ) as $mk ) {
+			$v = (string) get_user_meta( $user_id, $mk, true );
+			if ( '' !== $v ) {
+				return $v;
+			}
+		}
+		return '';
+	}
+
+	/**
+	 * @return array<string,string>
+	 */
+	public static function qualification_options(): array {
+		return array(
+			'diploma'   => 'دیپلم',
+			'assoc'     => 'کاردانی',
+			'associate' => 'کاردانی',
+			'bsc'       => 'کارشناسی',
+			'msc'       => 'کارشناسی ارشد',
+			'phd'       => 'دکتری',
+			'nurse'     => 'پرستار',
+			'bs_nurse'  => 'کارشناس پرستاری',
+			'ms_nurse'  => 'کارشناس ارشد پرستاری',
+			'midwife'   => 'ماما',
+			'aid'       => 'بهیار',
+			'paramedic' => 'پیراپزشک',
+			'other'     => 'سایر',
+		);
+	}
+
+	/**
+	 * @return array<string,string>
+	 */
+	public static function experience_options(): array {
+		return array(
+			'0-1'  => 'کمتر از ۱ سال',
+			'1-3'  => '۱ تا ۳ سال',
+			'3-5'  => '۳ تا ۵ سال',
+			'5-10' => '۵ تا ۱۰ سال',
+			'10+'  => 'بیش از ۱۰ سال',
+		);
+	}
+
+	/**
+	 * @param mixed $raw Raw key.
+	 */
+	public static function qualification_label( $raw ): string {
+		$key = sanitize_key( (string) $raw );
+		$opts = self::qualification_options();
+		return $opts[ $key ] ?? ( '' !== (string) $raw ? (string) $raw : '—' );
+	}
+
+	/**
+	 * @param mixed $raw Raw key.
+	 */
+	public static function experience_label( $raw ): string {
+		$key = (string) $raw;
+		$opts = self::experience_options();
+		return $opts[ $key ] ?? ( '' !== $key ? $key : '—' );
+	}
+
+	/**
+	 * Persian digits in WP admin list pagination (mns-* screens only).
+	 *
+	 * @param string $translated Translated.
+	 * @param string $text       Original.
+	 * @param string $domain     Text domain.
+	 */
+	public static function filter_gettext_digits( string $translated, string $text, string $domain ): string {
+		if ( ! is_admin() || ! class_exists( 'MNS_Format', true ) ) {
+			return $translated;
+		}
+		$page = isset( $_GET['page'] ) ? sanitize_key( wp_unslash( (string) $_GET['page'] ) ) : ''; // phpcs:ignore WordPress.Security.NonceVerification.Recommended
+		if ( '' === $page || 0 !== strpos( $page, 'mns-' ) ) {
+			return $translated;
+		}
+		if ( preg_match( '/\d/', $translated ) ) {
+			return MNS_Format::digits( $translated );
+		}
+		return $translated;
 	}
 
 	public static function date( ?string $datetime, bool $with_time = false ): string {
 		if ( ! $datetime || 0 === strpos( $datetime, '0000' ) ) {
 			return '—';
 		}
-		if ( class_exists( 'MNS_Format', true ) && method_exists( 'MNS_Format', 'jdate' ) ) {
-			$out = MNS_Format::jdate( $datetime );
-		} else {
-			$ts  = strtotime( $datetime );
-			$out = $ts ? wp_date( 'Y/m/d', $ts ) : $datetime;
+		// Date-only (YYYY-MM-DD) → service day (local), no UTC shift.
+		if ( preg_match( '/^\d{4}-\d{2}-\d{2}$/', $datetime ) ) {
+			return self::service_day( $datetime );
 		}
-		if ( $with_time && preg_match( '/\s(\d{2}:\d{2})/', $datetime, $m ) ) {
-			$out .= ' ' . $m[1];
+		$local = self::from_utc( $datetime );
+		if ( ! $local ) {
+			return '—';
 		}
-		return class_exists( 'MNS_Format', true ) ? MNS_Format::digits( (string) $out ) : (string) $out;
+		if ( class_exists( 'MNS_Format', true ) ) {
+			$out = MNS_Format::jdate( $local->getTimestamp() );
+			if ( $with_time ) {
+				$out .= ' ' . MNS_Format::digits( $local->format( 'H:i' ) );
+			}
+			return $out ? $out : '—';
+		}
+		$out = $local->format( 'Y/m/d' );
+		if ( $with_time ) {
+			$out .= ' ' . $local->format( 'H:i' );
+		}
+		return $out;
 	}
 
 	public static function ago( string $datetime ): string {
-		$ts = strtotime( get_gmt_from_date( $datetime ) . ' UTC' );
-		if ( ! $ts ) {
+		$local = self::from_utc( $datetime );
+		if ( ! $local ) {
 			return '';
 		}
-		$txt = sprintf( '%s پیش', human_time_diff( $ts ) );
+		$ts  = $local->getTimestamp();
+		$txt = sprintf( '%s پیش', human_time_diff( $ts, time() ) );
 		return class_exists( 'MNS_Format', true ) ? MNS_Format::digits( $txt ) : $txt;
 	}
 
@@ -165,11 +1011,76 @@ class MNS_Admin_Ui {
 		return class_exists( 'MNS_Format', true ) ? MNS_Format::digits( $s ) : $s;
 	}
 
+	public static function empty_state( string $message, string $icon = 'dashicons-yes-alt' ): void {
+		printf(
+			'<p class="mns-empty"><span class="dashicons %1$s" aria-hidden="true"></span> %2$s</p>',
+			esc_attr( $icon ),
+			esc_html( $message )
+		);
+	}
+
+	/**
+	 * Approved nurses for selects: [ ['id'=>, 'name'=>], ... ].
+	 *
+	 * @return array<int,array{id:int,name:string}>
+	 */
+	public static function approved_nurse_rows(): array {
+		static $cache = null;
+		if ( null !== $cache ) {
+			return $cache;
+		}
+		$cache = array();
+		if ( ! class_exists( 'MNS_DB', true ) || ! MNS_DB::table( 'nurses' ) ) {
+			return $cache;
+		}
+		global $wpdb;
+		$t    = MNS_DB::table( 'nurses' );
+		$rows = $wpdb->get_results(
+			"SELECT n.user_id AS id, u.display_name AS name FROM {$t} n INNER JOIN {$wpdb->users} u ON u.ID = n.user_id WHERE n.status = 'approved' ORDER BY u.display_name ASC LIMIT 500", // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+			ARRAY_A
+		);
+		if ( is_array( $rows ) ) {
+			foreach ( $rows as $r ) {
+				$cache[] = array(
+					'id'   => (int) $r['id'],
+					'name' => (string) $r['name'],
+				);
+			}
+		}
+		return $cache;
+	}
+
+	/**
+	 * Active services for selects.
+	 *
+	 * @return array<int,array{id:int,name:string}>
+	 */
+	public static function service_rows(): array {
+		if ( ! class_exists( 'MNS_Services', true ) ) {
+			return array();
+		}
+		$out = array();
+		foreach ( MNS_Services::list_active() as $row ) {
+			$out[] = array(
+				'id'   => (int) $row['id'],
+				'name' => (string) $row['name'],
+			);
+		}
+		return $out;
+	}
+
 	/**
 	 * @param array<int,array<string,mixed>> $rows id/name rows.
 	 */
-	public static function row_select( string $name, array $rows, int $selected, string $all_label ): void {
-		printf( '<label class="screen-reader-text" for="%1$s">%2$s</label><select name="%1$s" id="%1$s">', esc_attr( $name ), esc_html( $all_label ) );
+	public static function row_select( string $name, array $rows, int $selected, string $all_label, string $extra_class = '', string $html_id = '' ): void {
+		$id = '' !== $html_id ? $html_id : $name;
+		printf(
+			'<label class="screen-reader-text" for="%1$s">%2$s</label><select name="%3$s" id="%1$s"%4$s>',
+			esc_attr( $id ),
+			esc_html( $all_label ),
+			esc_attr( $name ),
+			$extra_class ? ' class="' . esc_attr( $extra_class ) . '"' : ''
+		);
 		printf( '<option value="0">%s</option>', esc_html( $all_label ) );
 		foreach ( $rows as $row ) {
 			printf(
@@ -180,6 +1091,87 @@ class MNS_Admin_Ui {
 			);
 		}
 		echo '</select>';
+	}
+
+	/**
+	 * @param array<string,string> $options value => label.
+	 */
+	public static function keyed_select( string $name, array $options, string $selected, string $extra_class = '', string $html_id = '' ): void {
+		$id = '' !== $html_id ? $html_id : $name;
+		printf(
+			'<select name="%1$s" id="%2$s"%3$s>',
+			esc_attr( $name ),
+			esc_attr( $id ),
+			$extra_class ? ' class="' . esc_attr( $extra_class ) . '"' : ''
+		);
+		foreach ( $options as $val => $lab ) {
+			printf(
+				'<option value="%1$s"%2$s>%3$s</option>',
+				esc_attr( (string) $val ),
+				selected( $selected, (string) $val, false ),
+				esc_html( $lab )
+			);
+		}
+		echo '</select>';
+	}
+
+	/**
+	 * Locations payload for cascading province/city/district selects.
+	 *
+	 * @return array<string,mixed>
+	 */
+	public static function locations_payload(): array {
+		if ( ! class_exists( 'MNS_Locations', true ) ) {
+			return array( 'provinces' => array() );
+		}
+		$raw_list = MNS_Locations::provinces();
+		if ( class_exists( 'Collator' ) ) {
+			$collator = new Collator( 'fa' );
+			usort(
+				$raw_list,
+				static function ( $a, $b ) use ( $collator ) {
+					return $collator->compare( (string) ( $a['name'] ?? '' ), (string) ( $b['name'] ?? '' ) );
+				}
+			);
+		}
+		$thr = array();
+		$rest = array();
+		foreach ( $raw_list as $p ) {
+			if ( 'THR' === strtoupper( (string) ( $p['code'] ?? '' ) ) ) {
+				$thr[] = $p;
+			} else {
+				$rest[] = $p;
+			}
+		}
+		$raw_list = array_merge( $thr, $rest );
+		$provs = array();
+		foreach ( $raw_list as $p ) {
+			$cities = array();
+			foreach ( $p['cities'] as $c ) {
+				$name = (string) $c['name'];
+				$dists = MNS_Locations::districts_for( (string) $p['code'], $name );
+				$dist_opts = array();
+				if ( is_array( $dists ) ) {
+					foreach ( $dists as $i => $lab ) {
+						$dist_opts[] = array(
+							'no'    => $i + 1,
+							'label' => $lab,
+						);
+					}
+				}
+				$cities[] = array(
+					'id'         => (int) $c['id'],
+					'name'       => $name,
+					'districts'  => $dist_opts,
+				);
+			}
+			$provs[] = array(
+				'code'   => (string) $p['code'],
+				'name'   => (string) $p['name'],
+				'cities' => $cities,
+			);
+		}
+		return array( 'provinces' => $provs );
 	}
 
 	/**
@@ -203,5 +1195,16 @@ class MNS_Admin_Ui {
 
 	public static function footer(): void {
 		echo '</div>';
+	}
+
+	/**
+	 * Flag chip for catalog / service lists.
+	 */
+	public static function flag_chip( string $label, string $tone = 'neutral' ): string {
+		return sprintf(
+			'<span class="mns-chip mns-chip--%1$s">%2$s</span>',
+			esc_attr( $tone ),
+			esc_html( $label )
+		);
 	}
 }

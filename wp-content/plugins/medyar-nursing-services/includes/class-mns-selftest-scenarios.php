@@ -33,6 +33,9 @@ class MNS_Selftest_Scenarios {
 		if ( class_exists( 'MNS_Selftest_Catalog', true ) ) {
 			MNS_Selftest_Catalog::register_all();
 		}
+		if ( class_exists( 'MNS_Selftest_Admin', true ) ) {
+			MNS_Selftest_Admin::register_all();
+		}
 	}
 
 	/**

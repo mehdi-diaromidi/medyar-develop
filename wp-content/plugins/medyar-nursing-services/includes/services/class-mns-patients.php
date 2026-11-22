@@ -9,6 +9,48 @@ if ( ! defined( 'ABSPATH' ) ) {
 
 class MNS_Patients {
 
+	public const META_GEO_PROV = 'mns_geo_prov';
+	public const META_GEO_CITY = 'mns_geo_city_id';
+	public const META_GEO_AREA = 'mns_geo_area';
+
+	/**
+	 * Last order location for the account (province / city / district label).
+	 *
+	 * @return array{prov:string,city_id:string,area:string}
+	 */
+	public static function get_saved_geo( int $owner_user_id ): array {
+		if ( $owner_user_id <= 0 ) {
+			return array(
+				'prov'    => '',
+				'city_id' => '',
+				'area'    => '',
+			);
+		}
+		return array(
+			'prov'    => strtoupper( sanitize_text_field( (string) get_user_meta( $owner_user_id, self::META_GEO_PROV, true ) ) ),
+			'city_id' => (string) absint( get_user_meta( $owner_user_id, self::META_GEO_CITY, true ) ),
+			'area'    => sanitize_text_field( (string) get_user_meta( $owner_user_id, self::META_GEO_AREA, true ) ),
+		);
+	}
+
+	/**
+	 * Persist account geo so the next order wizard can prefill.
+	 */
+	public static function save_geo( int $owner_user_id, string $prov, int $city_id, string $area = '' ): void {
+		if ( $owner_user_id <= 0 ) {
+			return;
+		}
+		$prov = strtoupper( sanitize_text_field( $prov ) );
+		$area = sanitize_text_field( $area );
+		$area = function_exists( 'mb_substr' ) ? mb_substr( $area, 0, 80 ) : substr( $area, 0, 80 );
+		if ( '' === $prov || $city_id <= 0 ) {
+			return;
+		}
+		update_user_meta( $owner_user_id, self::META_GEO_PROV, $prov );
+		update_user_meta( $owner_user_id, self::META_GEO_CITY, (string) $city_id );
+		update_user_meta( $owner_user_id, self::META_GEO_AREA, $area );
+	}
+
 	/**
 	 * Ensure "خودم" row exists for owner (R-PAT-1).
 	 *

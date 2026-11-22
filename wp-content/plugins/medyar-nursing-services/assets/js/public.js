@@ -645,7 +645,6 @@
 
 		var wizard = qs('[data-mns-owizard]');
 		var step = 1;
-		var maxStep = 3;
 		var availState = 'idle';
 		var availTimer = null;
 		var dateSlots = [];
@@ -686,6 +685,17 @@
 		}
 		var primaryCatSlug = form.getAttribute('data-mns-primary-cat') || '';
 		var catalogMode = form.getAttribute('data-mns-catalog') === '1' && categories.length > 0;
+		var maxStep = catalogMode ? 4 : 3;
+		var STEP = catalogMode
+			? { svc: 1, patient: 2, details: 3, review: 4, done: 5 }
+			: { svc: 0, patient: 1, details: 2, review: 3, done: 4 };
+		var savedGeo = null;
+		try {
+			savedGeo = JSON.parse(form.getAttribute('data-mns-saved-geo') || 'null');
+		} catch (eSavedGeo) {
+			savedGeo = null;
+		}
+		if (savedGeo && !savedGeo.prov) savedGeo = null;
 		var serviceMap = {};
 		categories.forEach(function (cat) {
 			(cat.services || []).forEach(function (s) {
@@ -738,6 +748,90 @@
 		var pickEdit = qs('[data-mns-pick-edit]', form);
 		var pickChange = qs('[data-mns-pick-change]', form);
 		var wizardReady = false;
+		var draftTimer = null;
+		var rxRestoredName = '';
+		var DRAFT_TTL_MS = 24 * 60 * 60 * 1000;
+
+		function draftStorageKey() {
+			var sid = ((qs('[data-mns-service-id]', form) || {}).value || '0').toString();
+			var cat = form.getAttribute('data-mns-primary-cat') || '';
+			var uid = verifiedPhone || form.getAttribute('data-mns-self-patient-id') || 'g';
+			return 'mns.ow.draft.v2.' + sid + '.' + cat + '.' + uid;
+		}
+
+		function readOrderDraft() {
+			try {
+				var raw = window.sessionStorage.getItem(draftStorageKey());
+				if (!raw) return null;
+				var d = JSON.parse(raw);
+				if (!d || !d.ts || Date.now() - d.ts > DRAFT_TTL_MS) {
+					window.sessionStorage.removeItem(draftStorageKey());
+					return null;
+				}
+				return d;
+			} catch (eDraft) {
+				return null;
+			}
+		}
+
+		function clearOrderDraft() {
+			try {
+				window.sessionStorage.removeItem(draftStorageKey());
+			} catch (eClear) {
+				/* ignore */
+			}
+		}
+
+		function collectOrderDraft() {
+			var svcIds = selectedSvcChecks().map(function (inp) {
+				return parseInt(inp.getAttribute('data-svc-id') || '0', 10);
+			}).filter(Boolean);
+			var newName = qs('input[name="new_patient_name"]', form);
+			var addr = qs('textarea[name="address"]', form);
+			var notesEl = qs('[data-mns-notes], textarea[name="notes"]', form);
+			return {
+				ts: Date.now(),
+				step: step,
+				patientMode: modeInput ? modeInput.value : '',
+				patientId: patientIdInput ? patientIdInput.value : '',
+				newPatientName: newName ? newName.value : '',
+				ageGroup: ageGroupInput ? ageGroupInput.value : '',
+				patientGender: patGenderInput ? patGenderInput.value : '',
+				phone: phoneInput ? phoneInput.value : '',
+				prov: provSelect ? provSelect.value : '',
+				cityId: citySelect ? citySelect.value : '',
+				area: areaKey(),
+				date: dateValue ? dateValue.value : '',
+				slot: timeValue ? timeValue.value : '',
+				nurseGender: genderInput ? genderInput.value : '',
+				address: addr ? addr.value : '',
+				svcIds: svcIds,
+				extraOpen: !!(extraCollapse && extraCollapse.classList.contains('is-open')),
+				serumType: serumTypeInput ? serumTypeInput.value : '',
+				serumQty: qtyInput ? qtyInput.value : '',
+				vein: veinInput ? veinInput.value : '',
+				allergy: allergyInput ? allergyInput.value : '',
+				allergyDetail: allergyDetail ? allergyDetail.value : '',
+				shiftNote: shiftNote ? shiftNote.value : '',
+				notes: notesEl ? notesEl.value : '',
+				rxFileId: rxFileId || 0,
+				rxName: rxRestoredName || ((rxInput && rxInput.files && rxInput.files[0] && rxInput.files[0].name) || '')
+			};
+		}
+
+		function saveOrderDraft() {
+			if (!wizardReady) return;
+			try {
+				window.sessionStorage.setItem(draftStorageKey(), JSON.stringify(collectOrderDraft()));
+			} catch (eSave) {
+				/* quota / private mode */
+			}
+		}
+
+		function scheduleSaveDraft() {
+			if (draftTimer) window.clearTimeout(draftTimer);
+			draftTimer = window.setTimeout(saveOrderDraft, 180);
+		}
 
 		function setChipGroup(rootSel, value, hiddenInput) {
 			var root = qs(rootSel, form);
@@ -858,11 +952,15 @@
 				grp.className = 'mns-ow-extra-group';
 				var title = document.createElement('p');
 				title.className = 'mns-ow-extra-group__title';
-				title.textContent = cat.label || cat.slug || '';
+				title.innerHTML =
+					'<span class="mns-ow-extra-group__name"></span><span class="mns-ow-extra-group__badge">اضافه</span>';
+				title.querySelector('.mns-ow-extra-group__name').textContent = cat.label || cat.slug || '';
 				grp.appendChild(title);
+				var list = document.createElement('div');
+				list.className = 'mns-ow-svc-list mns-ow-svc-list--nested';
 				(cat.services || []).forEach(function (s) {
 					var label = document.createElement('label');
-					label.className = 'mns-ow-svc-check';
+					label.className = 'mns-ow-svc-check mns-ow-svc-check--extra';
 					var inp = document.createElement('input');
 					inp.type = 'checkbox';
 					inp.setAttribute('data-mns-svc-check', '');
@@ -873,21 +971,25 @@
 					inp.setAttribute('data-requires-rx', s.requires_rx ? '1' : '0');
 					inp.setAttribute('data-manual', s.manual_assign ? '1' : '0');
 					inp.addEventListener('change', updateSvcPrice);
-					var txt = document.createElement('span');
-					txt.className = 'mns-ow-svc-check__text';
-					txt.innerHTML =
-						'<strong>' +
-						(s.name || '') +
-						'</strong><small>از ' +
-						fmtMoney(s.price_from || 0) +
-						' تا ' +
-						fmtMoney(s.price_to || 0) +
-						' تومان</small><span class="mns-ow-svc-check__tag">مورد اضافه</span>';
+					var body = document.createElement('span');
+					body.className = 'mns-ow-svc-check__body';
+					var name = document.createElement('span');
+					name.className = 'mns-ow-svc-check__name';
+					name.textContent = s.name || '';
+					var price = document.createElement('span');
+					price.className = 'mns-ow-svc-check__price';
+					price.textContent =
+						'از ' + fmtMoney(s.price_from || 0) + ' تا ' + fmtMoney(s.price_to || 0) + ' تومان';
+					body.appendChild(name);
+					body.appendChild(price);
 					label.appendChild(inp);
-					label.appendChild(txt);
-					grp.appendChild(label);
+					label.appendChild(body);
+					list.appendChild(label);
 				});
-				if (grp.children.length > 1) extraRoot.appendChild(grp);
+				if (list.children.length) {
+					grp.appendChild(list);
+					extraRoot.appendChild(grp);
+				}
 			});
 		}
 
@@ -947,14 +1049,14 @@
 				if (li) li.classList.toggle('is-filled', el.textContent.trim() !== 'در مرحله بعد' && el.textContent.trim() !== '');
 			});
 			if (elDetail && elDetailRow) {
-				var showDetail = step >= 2 && (catalogMode ? selectedSvcChecks().length > 0 : serumTypeInput && serumTypeInput.value);
+				var showDetail = step >= STEP.details && (catalogMode ? selectedSvcChecks().length > 0 : serumTypeInput && serumTypeInput.value);
 				if (showDetail) elDetail.textContent = serviceDetailSummary();
 				elDetailRow.hidden = !showDetail;
 				elDetailRow.classList.toggle('is-hidden', !showDetail);
 			}
 			if (factors) {
-				factors.hidden = step < 2;
-				factors.classList.toggle('is-hidden', step < 2);
+				factors.hidden = step < STEP.patient;
+				factors.classList.toggle('is-hidden', step < STEP.patient);
 			}
 			var otpPhone = qs('[data-mns-otp-phone]', form);
 			var phone = qs('input[name="phone"]', form);
@@ -988,8 +1090,8 @@
 			});
 			setWizardStep(step);
 			updateSideSummary();
-			if (step === 2) syncRxTag();
-			if (step === 3) fillReview();
+			if (step === STEP.details) syncRxTag();
+			if (step === STEP.review) fillReview();
 			syncMobileBar();
 			if (wizardReady) {
 				var target = focusSel ? qs(focusSel, form) : null;
@@ -1000,6 +1102,7 @@
 					var focusable = target.matches('button, input, select, textarea') ? target : qs('button:not([disabled]), input, select, textarea', target);
 					if (focusable) focusable.focus({ preventScroll: true });
 				}
+				scheduleSaveDraft();
 			}
 		}
 
@@ -1013,7 +1116,7 @@
 			} catch (eLead) {
 				leads = {};
 			}
-			var leadKey = n === 4 ? 'done' : n;
+			var leadKey = n >= STEP.done ? 'done' : n;
 			if (leadEl && leads[leadKey]) leadEl.textContent = leads[leadKey];
 		}
 
@@ -1050,7 +1153,8 @@
 			});
 		}
 
-		function fail(msg, target) {
+		function fail(msg, target, opts) {
+			opts = opts || {};
 			if (!target) {
 				showNoticeNear(form, msg, true);
 				return false;
@@ -1063,8 +1167,62 @@
 			err.textContent = msg;
 			if (host.parentElement && /mns-form-row--2/.test(host.parentElement.className)) host.appendChild(err);
 			else host.insertAdjacentElement('afterend', err);
-			host.scrollIntoView({ behavior: 'smooth', block: 'center' });
-			if (target.matches('input, textarea')) target.focus({ preventScroll: true });
+			if (!opts.noScroll) {
+				host.scrollIntoView({ behavior: 'smooth', block: 'center' });
+			}
+			if (!opts.noFocus && target.matches && target.matches('input, textarea')) {
+				target.focus({ preventScroll: true });
+			}
+			return false;
+		}
+
+		function availTargetForReason(code) {
+			if (code === 'geo') {
+				if (areaNeeded() && areaSelect && !areaSelect.disabled) return areaSelect;
+				if (citySelect && citySelect.value) return citySelect;
+				return provSelect;
+			}
+			if (code === 'gender') return qs('[data-mns-nurse-gender-cards]', form);
+			if (code === 'schedule' || code === 'capacity') {
+				return timeValue || dateInput || qs('[data-mns-datetime-wrap]', form);
+			}
+			return qs('[data-mns-datetime-wrap]', form) || citySelect || provSelect;
+		}
+
+		/** Geo maps to province + city (and area when the city uses districts). */
+		function availTargetsForReason(code) {
+			if (code === 'geo') {
+				var targets = [];
+				if (provSelect) targets.push(provSelect);
+				if (citySelect && citySelect.value) targets.push(citySelect);
+				if (areaNeeded() && areaSelect && !areaSelect.disabled) targets.push(areaSelect);
+				return targets.length ? targets : [availTargetForReason(code)];
+			}
+			return [availTargetForReason(code)];
+		}
+
+		/** Place availability diagnose messages under the related control (small field error). */
+		function showAvailFieldErrors(res) {
+			hideNotice();
+			var reasons = res && res.reasons && res.reasons.length ? res.reasons : null;
+			if (!reasons) {
+				reasons = [
+					{
+						code: '',
+						message:
+							(res && res.message) ||
+							'پرستار برای این انتخاب موجود نیست.'
+					}
+				];
+			}
+			var first = true;
+			reasons.forEach(function (r) {
+				if (!r || !r.message) return;
+				availTargetsForReason(r.code).forEach(function (target) {
+					fail(r.message, target, { noScroll: !first, noFocus: true });
+					first = false;
+				});
+			});
 			return false;
 		}
 
@@ -1076,7 +1234,14 @@
 		function validateStep(n) {
 			hideNotice();
 			clearFlags();
-			if (n === 1) {
+			if (catalogMode && n === STEP.svc) {
+				if (!selectedSvcChecks().length) return fail('حداقل یک زیرخدمت را انتخاب کنید.', qs('[data-mns-primary-svcs]', form));
+				if (isManualSelection() && shiftNote && shiftWrap && !shiftWrap.hidden && !shiftNote.value.trim()) {
+					return fail('مدت یا شیفت را بنویسید.', shiftNote);
+				}
+				return true;
+			}
+			if (n === STEP.patient) {
 				var mode = modeInput ? modeInput.value : 'self';
 				if (mode === 'new') {
 					var nm = qs('input[name="new_patient_name"]', form);
@@ -1087,10 +1252,7 @@
 				if (mode === 'saved' && (!patientIdInput || !patientIdInput.value)) return failPick('بیمار را انتخاب کنید.', qs('[data-mns-patient-cards]', form));
 				var phone = qs('input[name="phone"]', form);
 				if (!phone || !phone.value || phone.value.replace(/\s/g, '').length < 11) return failPick('شماره تماس معتبر وارد کنید.', phone);
-				if (availState === 'red' && !(catalogMode && isManualSelection())) {
-					if (availGenderBox) availGenderBox.scrollIntoView({ behavior: 'smooth', block: 'center' });
-					return false;
-				}
+				/* Red availability is re-checked on Continue via gateStep1Availability (forced AJAX + reasons). */
 				if (!provSelect || !provSelect.value) return fail('استان را انتخاب کنید.', provSelect);
 				if (!citySelect || !citySelect.value) return fail('شهر را انتخاب کنید.', citySelect);
 				if (areaNeeded() && !areaKey()) return fail('منطقه را انتخاب کنید.', areaDcardWrap && !areaDcardWrap.hidden ? areaDcardWrap : areaSelect);
@@ -1112,8 +1274,10 @@
 				if (!genderInput || !genderInput.value) return fail('جنسیت پرستار را انتخاب کنید.', qs('[data-mns-nurse-gender-cards]', form));
 				var addr = qs('textarea[name="address"]', form) || qs('input[name="address"]', form);
 				if (!addr || !addr.value.trim()) return fail('آدرس را کامل‌تر بنویسید.', addr);
+				return true;
 			}
-			if (n === 2) return validateReview();
+			if (n === STEP.details) return validateReview(catalogMode);
+			if (n === STEP.review) return true;
 			return true;
 		}
 
@@ -1174,7 +1338,7 @@
 			qs('[data-step="plus"]', root).disabled = val >= max;
 			qs('[data-step="minus"]', root).disabled = val <= min;
 			updateSideSummary();
-			if (step === 3) fillReview();
+			if (step === STEP.review) fillReview();
 		}
 
 		function fmtMoney(n) {
@@ -1307,9 +1471,9 @@
 			return true;
 		}
 
-		function validateReview() {
+		function validateReview(skipSvcPick) {
 			if (catalogMode) {
-				if (!selectedSvcChecks().length) return fail('حداقل یک زیرخدمت را انتخاب کنید.', qs('[data-mns-primary-svcs]', form));
+				if (!skipSvcPick && !selectedSvcChecks().length) return fail('حداقل یک زیرخدمت را انتخاب کنید.', qs('[data-mns-primary-svcs]', form));
 				if (isRxRequired() && !hasRx()) return fail('برای یکی از خدمت‌های انتخاب‌شده عکس نسخه لازم است.', qs('[data-mns-upload]', form));
 				return true;
 			}
@@ -1436,7 +1600,7 @@
 			}
 			return parts.join('، ');
 		}
-		function renderTehranDistrictCard(names) {
+		function renderTehranDistrictCard(names, preferName) {
 			if (!areaDcardWrap) return;
 			areaDcardWrap.innerHTML = '';
 			areaDcardValue = '';
@@ -1489,6 +1653,7 @@
 			card.appendChild(chips);
 			areaDcardWrap.appendChild(card);
 			syncCount();
+			if (preferName && names.indexOf(preferName) !== -1) selectName(preferName);
 		}
 		function loadLocations(cb) {
 			if (locations) {
@@ -1496,7 +1661,10 @@
 				return;
 			}
 			var url = form.getAttribute('data-mns-locations');
-			if (!url) return;
+			if (!url) {
+				if (cb) cb();
+				return;
+			}
 			fetch(url)
 				.then(function (r) {
 					if (!r.ok) throw new Error('http');
@@ -1508,17 +1676,29 @@
 				})
 				.catch(function () {
 					if (citySelect) citySelect.innerHTML = '<option value="">فهرست شهرها بارگذاری نشد؛ صفحه را دوباره باز کنید</option>';
+					if (cb) cb();
 				});
 		}
-		function fillCities() {
-			if (!citySelect || !provSelect) return;
+		function fillCities(restore, done) {
+			if (!citySelect || !provSelect) {
+				if (done) done();
+				return;
+			}
 			var code = provSelect.value;
+			var preferCity = restore && restore.cityId != null ? String(restore.cityId) : '';
+			var preferArea = restore && restore.area ? String(restore.area) : '';
 			citySelect.innerHTML = '<option value="">' + (code ? 'در حال بارگذاری…' : 'ابتدا استان را انتخاب کنید') + '</option>';
 			citySelect.disabled = !code;
-			citySelect.dispatchEvent(new Event('change'));
-			if (!code) return;
+			if (!restore) citySelect.dispatchEvent(new Event('change'));
+			if (!code) {
+				if (done) done();
+				return;
+			}
 			loadLocations(function () {
-				if (provSelect.value !== code) return;
+				if (provSelect.value !== code) {
+					if (done) done();
+					return;
+				}
 				var prov = locations.provinces.filter(function (p) {
 					return p.code === code;
 				})[0];
@@ -1530,10 +1710,31 @@
 					citySelect.appendChild(opt);
 				});
 				citySelect.disabled = false;
+				if (preferCity) {
+					citySelect.value = preferCity;
+					if (!citySelect.value) {
+						/* Fallback: match by city label when id drifted. */
+						Array.prototype.some.call(citySelect.options, function (opt) {
+							if (opt.textContent.trim() === preferCity) {
+								citySelect.value = opt.value;
+								return true;
+							}
+							return false;
+						});
+					}
+				}
+				if (restore) {
+					fillAreas(preferArea);
+					citySelect.dataset.mnsSkipArea = '1';
+					citySelect.dispatchEvent(new Event('change', { bubbles: true }));
+					if (done) done();
+					return;
+				}
 				citySelect.dispatchEvent(new Event('change'));
+				if (done) done();
 			});
 		}
-		function fillAreas() {
+		function fillAreas(preferArea) {
 			if (!areaSelect || !citySelect) return;
 			var names = districtMap[(provSelect ? provSelect.value : '') + '|' + placeCity()] || null;
 			areaSelect.innerHTML = '<option value="">انتخاب کنید</option>';
@@ -1548,10 +1749,11 @@
 			if (areaSelectWrap) areaSelectWrap.hidden = tehran;
 			if (areaDcardWrap) {
 				areaDcardWrap.hidden = !tehran;
-				if (tehran) renderTehranDistrictCard(names);
+				if (tehran) renderTehranDistrictCard(names, preferArea || '');
 				else areaDcardWrap.innerHTML = '';
 			}
-			areaDcardValue = '';
+			if (!tehran) areaDcardValue = '';
+			if (!tehran && preferArea) areaSelect.value = preferArea;
 			areaSelect.required = !!names && !tehran;
 			areaSelect.dispatchEvent(new Event('change'));
 			scheduleAvailability();
@@ -1745,70 +1947,20 @@
 			initJalaliPicker();
 		}
 
-		/* Gender availability: shown right under the gender cards, so the message appears where the finger is. */
-		function renderGenderBlock(area, gender) {
-			if (!availGenderBox) return;
-			if (!area || !gender) {
+		/* Availability messages now surface on Continue (notice), not as an inline gender box. */
+		function hideAvailBox() {
+			if (availGenderBox) {
 				availGenderBox.hidden = true;
-				return;
+				availGenderBox.innerHTML = '';
 			}
-			var supportTel = form.getAttribute('data-mns-support-tel') || 'tel:02188607015';
-			availGenderBox.hidden = false;
-			availGenderBox.className = 'mns-avail mns-avail--red';
-			availGenderBox.innerHTML =
-				'<span class="mns-avail__ico" aria-hidden="true">' + AV_ICON.alert + '</span>' +
-				'<div class="mns-avail__body"><strong>برای ' + escHtml(area) + ' فعلاً ' + genderNurseLabel(gender) + ' نداریم</strong>' +
-				'<p>جنسیت را فقط خود بیمار می‌تواند تغییر دهد.</p>' +
-				'<div class="mns-avail__alts">' +
-				'<a class="mns-avail__call" href="' + escHtml(supportTel) + '">' + AV_ICON.phone + '<span>تماس با پشتیبانی</span></a>' +
-				'</div></div>';
 		}
 
-		function renderLiveAvail(state, message, alts) {
-			if (!availGenderBox) return;
-			var supportTel = form.getAttribute('data-mns-support-tel') || 'tel:02188607015';
-			if (state === 'green') {
-				availGenderBox.hidden = false;
-				availGenderBox.className = 'mns-avail mns-avail--yellow';
-				availGenderBox.innerHTML =
-					'<span class="mns-avail__ico" aria-hidden="true">' + AV_ICON.check + '</span>' +
-					'<div class="mns-avail__body"><strong>' + escHtml(message || 'پرستار برای این زمان موجود است.') + '</strong></div>';
-				return;
-			}
-			if (state === 'yellow') {
-				var chips = '';
-				(alts || []).forEach(function (a) {
-					if (!a) return;
-					chips +=
-						'<button type="button" class="mns-avail__alt" data-mns-avail-alt data-date="' +
-						escHtml(a.date || '') +
-						'" data-slot="' +
-						escHtml(a.slot || '') +
-						'">' +
-						escHtml(a.label || (a.date || '') + ' · ' + (a.slot || '')) +
-						'</button>';
-				});
-				availGenderBox.hidden = false;
-				availGenderBox.className = 'mns-avail mns-avail--yellow';
-				availGenderBox.innerHTML =
-					'<span class="mns-avail__ico" aria-hidden="true">' + AV_ICON.clock + '</span>' +
-					'<div class="mns-avail__body"><strong>' + escHtml(message || 'در این بازه پرستار نیست؛ زمان‌های نزدیک را ببینید.') + '</strong>' +
-					(chips ? '<div class="mns-avail__alts">' + chips + '</div>' : '') +
-					'</div>';
-				return;
-			}
-			if (state === 'red') {
-				availGenderBox.hidden = false;
-				availGenderBox.className = 'mns-avail mns-avail--red';
-				availGenderBox.innerHTML =
-					'<span class="mns-avail__ico" aria-hidden="true">' + AV_ICON.alert + '</span>' +
-					'<div class="mns-avail__body"><strong>' + escHtml(message || 'برای این منطقه یا جنسیت پرستار نداریم.') + '</strong>' +
-					'<div class="mns-avail__alts">' +
-					'<a class="mns-avail__call" href="' + escHtml(supportTel) + '">' + AV_ICON.phone + '<span>تماس با پشتیبانی</span></a>' +
-					'</div></div>';
-				return;
-			}
-			availGenderBox.hidden = true;
+		function renderGenderBlock() {
+			hideAvailBox();
+		}
+
+		function renderLiveAvail() {
+			hideAvailBox();
 		}
 
 		/* Tell the user which gender has no nurse in the chosen area before they commit to it. */
@@ -1823,28 +1975,15 @@
 		}
 
 		var availReqSeq = 0;
-		function runAvailability() {
+		var availGateBusy = false;
+
+		function availScopeParams() {
 			var live = form.getAttribute('data-mns-live') === '1';
 			var restBase = form.getAttribute('data-mns-rest-url') || (window.mnsPublic && window.mnsPublic.restUrl) || '';
 			var restNonce = form.getAttribute('data-mns-rest-nonce') || (window.mnsPublic && window.mnsPublic.restNonce) || '';
 			var area = areaKey();
 			var gender = genderInput ? genderInput.value : '';
-			if (!live || !restBase || !restNonce) {
-				var redMap = availability.red_area_gender || {};
-				var red = !!(area && gender && redMap[area] && redMap[area] === gender);
-				markGenderAvailability(area);
-				renderGenderBlock(red ? area : '', red ? gender : '');
-				availState = red ? 'red' : 'idle';
-				if (step1Next) step1Next.disabled = red;
-				return;
-			}
 			var cityId = citySelect && citySelect.value ? parseInt(citySelect.value, 10) : 0;
-			if (catalogMode && isManualSelection()) {
-				availState = 'manual';
-				if (availGenderBox) availGenderBox.hidden = true;
-				if (step1Next) step1Next.disabled = false;
-				return;
-			}
 			var areaVal = areaKey();
 			var districtNo = 0;
 			if (areaVal) {
@@ -1862,76 +2001,243 @@
 				})
 				.filter(Boolean);
 			if (!svcIds.length && svcId) svcIds = [parseInt(svcId, 10)];
-			if (!prov || !cityId || !date || !slot || !gender || !svcIds.length) {
-				availState = 'idle';
+			return {
+				live: live,
+				restBase: restBase,
+				restNonce: restNonce,
+				area: area,
+				gender: gender,
+				cityId: cityId,
+				districtNo: districtNo,
+				date: date,
+				slot: slot,
+				prov: prov,
+				svcId: svcId,
+				svcSlug: svcSlug,
+				svcIds: svcIds,
+				manual: catalogMode && isManualSelection()
+			};
+		}
+
+		function applyAvailResult(st, message, alts, reasons) {
+			availState = st || 'idle';
+			if (st === 'manual') {
 				if (availGenderBox) availGenderBox.hidden = true;
 				if (step1Next) step1Next.disabled = false;
 				return;
 			}
-			/* Instant local red from snapshot when ready (UX only; server A-13 still wins). */
-			if (snapReady && snapData && snapshotSaysRed(prov, cityId, districtNo, gender, date, slot, svcIds)) {
+			renderLiveAvail(st, message || '', alts || [], reasons || []);
+			/* Keep Continue enabled so a forced AJAX diagnose can still run on click. */
+			if (step1Next) step1Next.disabled = false;
+		}
+
+		/**
+		 * Live A-13 check. Returns a Promise resolving to {state, message, reasons, alt, ok}.
+		 * @param {{force?:boolean, skipSnapshot?:boolean}} opts
+		 */
+		function fetchAvailability(opts) {
+			opts = opts || {};
+			var p = availScopeParams();
+			if (!p.live || !p.restBase || !p.restNonce) {
+				var redMap = availability.red_area_gender || {};
+				var red = !!(p.area && p.gender && redMap[p.area] && redMap[p.area] === p.gender);
+				markGenderAvailability(p.area);
+				renderGenderBlock(red ? p.area : '', red ? p.gender : '');
+				availState = red ? 'red' : 'idle';
+				if (step1Next) step1Next.disabled = red;
+				return Promise.resolve({
+					ok: true,
+					state: availState,
+					message: red ? 'پرستار با جنسیت انتخابی شما موجود نیست.' : '',
+					reasons: red ? [{ code: 'gender', message: 'پرستار با جنسیت انتخابی شما موجود نیست.' }] : [],
+					alt: []
+				});
+			}
+			if (p.manual) {
+				availState = 'manual';
+				if (availGenderBox) availGenderBox.hidden = true;
+				if (step1Next) step1Next.disabled = false;
+				return Promise.resolve({ ok: true, state: 'manual', message: '', reasons: [], alt: [] });
+			}
+			if (!p.prov || !p.cityId || !p.date || !p.slot || !p.gender || !p.svcIds.length) {
+				availState = 'idle';
+				if (availGenderBox) availGenderBox.hidden = true;
+				if (step1Next) step1Next.disabled = false;
+				return Promise.resolve({ ok: true, state: 'idle', message: '', reasons: [], alt: [] });
+			}
+			/* Instant local red from snapshot flags when possible (UX only). Forced Continue always hits the server for reasons. */
+			if (
+				!opts.force &&
+				!opts.skipSnapshot &&
+				snapReady &&
+				snapData &&
+				snapshotSaysRed(p.prov, p.cityId, p.districtNo, p.gender, p.date, p.slot, p.svcIds)
+			) {
+				var snapReasons = snapshotDiagnoseReasons(p.prov, p.cityId, p.districtNo, p.gender);
+				var snapMsg =
+					(snapReasons[0] && snapReasons[0].message) ||
+					'برای این منطقه یا جنسیت پرستار نداریم. با پشتیبانی تماس بگیرید.';
 				availState = 'red';
-				renderLiveAvail('red', 'برای این منطقه یا جنسیت پرستار نداریم. با پشتیبانی تماس بگیرید.');
-				if (step1Next) step1Next.disabled = true;
-				return;
+				renderLiveAvail('red', snapMsg, [], snapReasons);
+				if (step1Next) step1Next.disabled = false;
+				return Promise.resolve({
+					ok: true,
+					state: 'red',
+					message: snapMsg,
+					reasons: snapReasons,
+					alt: []
+				});
 			}
 			var seq = ++availReqSeq;
 			var url =
-				restBase.replace(/\/$/, '') +
+				p.restBase.replace(/\/$/, '') +
 				'/availability/check?_envelope=1&service=' +
-				encodeURIComponent(svcSlug || svcId) +
+				encodeURIComponent(p.svcSlug || p.svcId) +
 				'&service_ids=' +
-				encodeURIComponent(svcIds.join(',')) +
+				encodeURIComponent(p.svcIds.join(',')) +
 				'&prov=' +
-				encodeURIComponent(prov) +
+				encodeURIComponent(p.prov) +
 				'&city_id=' +
-				encodeURIComponent(String(cityId)) +
+				encodeURIComponent(String(p.cityId)) +
 				'&district=' +
-				encodeURIComponent(String(districtNo)) +
+				encodeURIComponent(String(p.districtNo)) +
 				'&date=' +
-				encodeURIComponent(date) +
+				encodeURIComponent(p.date) +
 				'&slot=' +
-				encodeURIComponent(slot) +
+				encodeURIComponent(p.slot) +
 				'&gender=' +
-				encodeURIComponent(gender);
-			fetch(url, {
+				encodeURIComponent(p.gender);
+			return fetch(url, {
 				method: 'GET',
 				credentials: 'same-origin',
-				headers: { 'X-WP-Nonce': restNonce }
+				headers: { 'X-WP-Nonce': p.restNonce }
 			})
 				.then(function (r) {
 					return r.json();
 				})
 				.then(function (raw) {
 					var body = unwrapMns(raw);
-					if (seq !== availReqSeq) return;
+					if (seq !== availReqSeq && !opts.force) {
+						return { ok: false, stale: true, state: availState, message: '', reasons: [], alt: [] };
+					}
 					if (!body || !body.ok || !body.data) {
 						availState = 'soft';
-						renderLiveAvail('yellow', (body && body.error && body.error.message) || 'بررسی موجودی موقتاً ممکن نیست؛ می‌توانید ادامه دهید.');
+						var softMsg =
+							(body && body.error && body.error.message) ||
+							'بررسی موجودی موقتاً ممکن نیست؛ می‌توانید ادامه دهید.';
+						renderLiveAvail('yellow', softMsg);
 						if (step1Next) step1Next.disabled = false;
-						return;
+						return { ok: false, state: 'soft', message: softMsg, reasons: [], alt: [] };
 					}
 					var st = body.data.state || 'idle';
-					availState = st;
-					if (st === 'manual') {
-						if (availGenderBox) availGenderBox.hidden = true;
-						if (step1Next) step1Next.disabled = false;
-						return;
-					}
-					renderLiveAvail(st, body.data.message || '', body.data.alt || []);
-					if (step1Next) step1Next.disabled = st === 'red';
+					applyAvailResult(st, body.data.message || '', body.data.alt || [], body.data.reasons || []);
+					return {
+						ok: true,
+						state: st,
+						message: body.data.message || '',
+						reasons: body.data.reasons || [],
+						alt: body.data.alt || []
+					};
 				})
 				.catch(function () {
-					if (seq !== availReqSeq) return;
+					if (seq !== availReqSeq && !opts.force) {
+						return { ok: false, stale: true, state: availState, message: '', reasons: [], alt: [] };
+					}
 					availState = 'soft';
-					renderLiveAvail('yellow', 'بررسی موجودی موقتاً ممکن نیست؛ می‌توانید ادامه دهید.');
+					var softMsg = 'بررسی موجودی موقتاً ممکن نیست؛ می‌توانید ادامه دهید.';
+					renderLiveAvail('yellow', softMsg);
 					if (step1Next) step1Next.disabled = false;
+					return { ok: false, state: 'soft', message: softMsg, reasons: [], alt: [] };
 				});
+		}
+
+		function runAvailability() {
+			fetchAvailability({ force: false });
 		}
 
 		function scheduleAvailability() {
 			if (availTimer) window.clearTimeout(availTimer);
 			availTimer = window.setTimeout(runAvailability, 300);
+		}
+
+		function persistAccountGeo() {
+			var live = form.getAttribute('data-mns-live') === '1';
+			var restBase = form.getAttribute('data-mns-rest-url') || (window.mnsPublic && window.mnsPublic.restUrl) || '';
+			var restNonce = form.getAttribute('data-mns-rest-nonce') || (window.mnsPublic && window.mnsPublic.restNonce) || '';
+			if (!live || !restBase || !restNonce || !provSelect || !provSelect.value || !citySelect || !citySelect.value) return;
+			var cityId = parseInt(citySelect.value, 10);
+			if (isNaN(cityId) || cityId <= 0) return;
+			fetch(restBase.replace(/\/$/, '') + '/patient/geo?_envelope=1', {
+				method: 'POST',
+				credentials: 'same-origin',
+				headers: {
+					'Content-Type': 'application/json',
+					'X-WP-Nonce': restNonce
+				},
+				body: JSON.stringify({
+					prov: provSelect.value,
+					city_id: cityId,
+					area: areaKey()
+				})
+			}).catch(function () {
+				/* fire-and-forget */
+			});
+		}
+
+		function advanceFromPatientStep(nextStep) {
+			gateStep1Availability().then(function (ok) {
+				if (!ok) return;
+				persistAccountGeo();
+				goStep(nextStep != null ? nextStep : STEP.details);
+			});
+		}
+
+		function setStep1NextBusy(busy) {
+			availGateBusy = !!busy;
+			var btns = qsa('[data-mns-step-1-next]', form);
+			if (mobContinue && step === STEP.patient) btns.push(mobContinue);
+			btns.forEach(function (btn) {
+				if (!btn) return;
+				if (busy) {
+					btn.setAttribute('data-mns-avail-busy', '1');
+					btn.classList.add('is-loading');
+					btn.disabled = true;
+					btn.setAttribute('aria-busy', 'true');
+				} else {
+					btn.removeAttribute('data-mns-avail-busy');
+					btn.classList.remove('is-loading');
+					btn.disabled = false;
+					btn.removeAttribute('aria-busy');
+				}
+			});
+		}
+
+		/**
+		 * On Continue from step 1: force AJAX diagnose before advancing.
+		 * @returns {Promise<boolean>}
+		 */
+		function gateStep1Availability() {
+			if (catalogMode && isManualSelection()) {
+				return Promise.resolve(true);
+			}
+			var p = availScopeParams();
+			if (!p.live) {
+				return Promise.resolve(availState !== 'red');
+			}
+			setStep1NextBusy(true);
+			return fetchAvailability({ force: true, skipSnapshot: true })
+				.then(function (res) {
+					setStep1NextBusy(false);
+					if (!res) return false;
+					if (res.state === 'red') {
+						return showAvailFieldErrors(res);
+					}
+					return true;
+				})
+				.catch(function () {
+					setStep1NextBusy(false);
+					return true;
+				});
 		}
 
 		function dayOffsetFromToday(iso) {
@@ -1966,6 +2272,26 @@
 			var si = slots.indexOf(slot);
 			if (si < 0) return false;
 			return (parseInt(mask, 10) & (1 << si)) === 0;
+		}
+
+		/** Local reason hints from snapshot coverage flags (before live A-13 confirms). */
+		function snapshotDiagnoseReasons(prov, cityId, districtNo, gender) {
+			if (!snapData || !snapData.flags) return [];
+			var key = String(prov) + ':' + String(cityId) + ':' + String(districtNo);
+			var f = snapData.flags[key];
+			if (!f) {
+				if (snapData.flags_complete) {
+					return [{ code: 'geo', message: 'پرستار در موقعیت جغرافیایی شما موجود نیست.' }];
+				}
+				return [];
+			}
+			if (!f.any) {
+				return [{ code: 'geo', message: 'پرستار در موقعیت جغرافیایی شما موجود نیست.' }];
+			}
+			if (gender && !f[gender]) {
+				return [{ code: 'gender', message: 'پرستار با جنسیت انتخابی شما موجود نیست.' }];
+			}
+			return [{ code: 'schedule', message: 'در تاریخ و شیفت انتخابی پرستار موجود نیست.' }];
 		}
 
 		function fetchAvailabilitySnapshot() {
@@ -2009,27 +2335,7 @@
 			else window.addEventListener('load', start);
 		}
 
-		if (availGenderBox) {
-			availGenderBox.addEventListener('click', function (e) {
-				var btn = e.target.closest && e.target.closest('[data-mns-avail-alt]');
-				if (!btn) return;
-				e.preventDefault();
-				var d = btn.getAttribute('data-date') || '';
-				var s = btn.getAttribute('data-slot') || '';
-				if (d && dateValue) {
-					dateValue.value = d;
-					if (dateInput) {
-						dateInput.value = d;
-						dateInput.dispatchEvent(new Event('change', { bubbles: true }));
-					}
-				}
-				if (s && timeValue) {
-					timeValue.value = s;
-					timeValue.dispatchEvent(new Event('change', { bubbles: true }));
-				}
-				scheduleAvailability();
-			});
-		}
+		hideAvailBox();
 
 		/* Smooth expand/collapse: .mns-collapse animates grid rows 0fr <-> 1fr (see CSS); inert keeps hidden content out of tab order. */
 		function setCollapse(el, open) {
@@ -2107,6 +2413,7 @@ function selectPatientCard(card) {
 			setCollapse(qs('[data-mns-new-collapse]', form), mode === 'new');
 			updateSideSummary();
 			updatePick();
+			scheduleSaveDraft();
 		}
 
 		qsa('[data-mns-patient-card]', form).forEach(function (card) {
@@ -2156,6 +2463,7 @@ qsa('[data-mns-nurse-gender-cards] [data-value]', form).forEach(function (card) 
 				if (genderInput) genderInput.value = card.getAttribute('data-value') || '';
 				scheduleAvailability();
 				updateSideSummary();
+				scheduleSaveDraft();
 			});
 		});
 
@@ -2205,16 +2513,26 @@ qsa('[data-mns-nurse-gender-cards] [data-value]', form).forEach(function (card) 
 				rxUrl = '';
 			}
 			if (!has) return;
-			var f = rxInput.files[0];
+			var nameEl = qs('[data-mns-upload-name]', form);
+			var sizeEl = qs('[data-mns-upload-size]', form);
 			var thumb = qs('[data-mns-upload-thumb]', form);
+			var f = rxInput && rxInput.files && rxInput.files[0];
+			if (!f) {
+				/* Restored from draft: file_id is known, local File is not. */
+				if (nameEl) nameEl.textContent = rxRestoredName || 'نسخه آپلودشده';
+				if (sizeEl) sizeEl.textContent = '';
+				if (thumb) {
+					thumb.removeAttribute('src');
+					thumb.alt = nameEl ? nameEl.textContent : 'نسخه';
+				}
+				return;
+			}
 			try {
 				rxUrl = URL.createObjectURL(f);
 				if (thumb) thumb.src = rxUrl;
 			} catch (eUrl) {
 				/* ignore */
 			}
-			var nameEl = qs('[data-mns-upload-name]', form);
-			var sizeEl = qs('[data-mns-upload-size]', form);
 			if (nameEl) nameEl.textContent = f.name;
 			if (sizeEl) {
 				sizeEl.textContent = f.size >= 1048576
@@ -2375,7 +2693,7 @@ function genTrackCode() {
 			if (!confirm) return;
 			var doneCard = qs('[data-mns-done-card]');
 			if (doneCard) doneCard.hidden = false;
-			setWizardStep(4);
+			setWizardStep(STEP.done);
 			form.hidden = true;
 			form.classList.add('is-hidden');
 			var mobBar = qs('[data-mns-owizard-mob-bar]');
@@ -2384,6 +2702,7 @@ function genTrackCode() {
 			if (aside) aside.hidden = true;
 			var draftBanner = qs('[data-mns-order-draft-banner]');
 			if (draftBanner) draftBanner.hidden = true;
+			clearOrderDraft();
 			confirm.hidden = false;
 			confirm.classList.remove('is-hidden');
 			var codeEl = qs('[data-mns-confirm-code]', confirm);
@@ -2492,6 +2811,7 @@ function genTrackCode() {
 				prov: provSelect ? provSelect.value : '',
 				city_id: cityId,
 				district: districtNo,
+				area: areaVal,
 				address: (qs('textarea[name="address"]', form) || {}).value || '',
 				contact_phone: phoneInput ? phoneInput.value : '',
 				date: dateValue ? dateValue.value : '',
@@ -2541,20 +2861,44 @@ function genTrackCode() {
 				});
 		});
 
-		if (provSelect) provSelect.addEventListener('change', fillCities);
+		if (provSelect) {
+			provSelect.addEventListener('change', function () {
+				if (provSelect.dataset.mnsSkipCities === '1') {
+					delete provSelect.dataset.mnsSkipCities;
+					scheduleSaveDraft();
+					return;
+				}
+				fillCities();
+				scheduleSaveDraft();
+			});
+		}
 		loadLocations();
 		if (citySelect) {
-			citySelect.addEventListener('change', fillAreas);
+			citySelect.addEventListener('change', function () {
+				if (citySelect.dataset.mnsSkipArea === '1') {
+					delete citySelect.dataset.mnsSkipArea;
+					scheduleSaveDraft();
+					return;
+				}
+				fillAreas();
+				scheduleSaveDraft();
+			});
 			areaSelect &&
 				areaSelect.addEventListener('change', function () {
 					fillTimes();
 					scheduleAvailability();
+					scheduleSaveDraft();
 				});
 		}
 
 		qsa('[data-mns-step-next]', form).forEach(function (btn) {
 			btn.addEventListener('click', function () {
+				if (availGateBusy) return;
 				if (!validateStep(step)) return;
+				if (step === STEP.patient) {
+					advanceFromPatientStep(STEP.details);
+					return;
+				}
 				goStep(step + 1);
 			});
 		});
@@ -2567,8 +2911,14 @@ function genTrackCode() {
 			btn.addEventListener('click', function () {
 				var target = parseInt(btn.getAttribute('data-mns-step-goto'), 10);
 				if (target < step) goStep(target);
-				else if (target === step + 1 && validateStep(step)) goStep(target);
-				else if (target > step + 1) showNoticeNear(form, 'لطفاً مراحل را به ترتیب کامل کنید.', true);
+				else if (target === step + 1) {
+					if (!validateStep(step)) return;
+					if (step === STEP.patient) {
+						advanceFromPatientStep(target);
+						return;
+					}
+					goStep(target);
+				} else if (target > step + 1) showNoticeNear(form, 'لطفاً مراحل را به ترتیب کامل کنید.', true);
 			});
 		});
 
@@ -2582,9 +2932,14 @@ function genTrackCode() {
 		var mobContinue = qs('[data-mns-mob-continue]');
 		if (mobContinue) {
 			mobContinue.addEventListener('click', function () {
+				if (availGateBusy) return;
 				if (mobContinue.getAttribute('data-mns-mob-mode') === 'submit') {
 					form.requestSubmit ? form.requestSubmit() : form.dispatchEvent(new Event('submit', { cancelable: true }));
 				} else if (validateStep(step)) {
+					if (step === STEP.patient) {
+						advanceFromPatientStep(STEP.details);
+						return;
+					}
 					goStep(step + 1);
 				}
 			});
@@ -2593,33 +2948,150 @@ function genTrackCode() {
 		function onFormEdit() {
 			updatePick();
 			syncRxTag();
-			if (step === 3) fillReview();
+			if (step === STEP.review) fillReview();
+			scheduleSaveDraft();
 		}
 
 		form.addEventListener('input', function (e) {
 			if (e.target && e.target.matches('input, textarea, select')) onFormEdit();
 		});
 		form.addEventListener('change', function (e) {
-			if (e.target && e.target.matches('select')) onFormEdit();
+			if (e.target && e.target.matches('select, input[type="checkbox"], input[type="radio"]')) onFormEdit();
 		});
+
+		function applyDefaultPatient() {
+			var prepatient = form.getAttribute('data-mns-prepatient') || '';
+			if (prepatient && prepatient !== 'self') {
+				var pcard = qs('[data-mns-patient-card="saved"][data-value="' + prepatient + '"]', form);
+				if (pcard) selectPatientCard(pcard);
+			} else {
+				var selfCard = qs('[data-mns-patient-card="self"]', form);
+				if (selfCard && (!modeInput || modeInput.value === 'self')) selectPatientCard(selfCard);
+			}
+		}
+
+		function selectNurseGender(val) {
+			if (!val || !genderInput) return;
+			var card = qs('[data-mns-nurse-gender-cards] [data-value="' + val + '"]', form);
+			if (!card) {
+				genderInput.value = val;
+				return;
+			}
+			qsa('[data-mns-nurse-gender-cards] [data-value]', form).forEach(function (c) {
+				var on = c === card;
+				c.classList.toggle('is-selected', on);
+				c.setAttribute('aria-checked', on ? 'true' : 'false');
+			});
+			genderInput.value = val;
+		}
+
+		function restoreOrderDraft(d, done) {
+			if (!d) {
+				done(false);
+				return;
+			}
+			var newName = qs('input[name="new_patient_name"]', form);
+			var addr = qs('textarea[name="address"]', form);
+			var notesEl = qs('[data-mns-notes], textarea[name="notes"]', form);
+
+			if (d.patientMode === 'saved' && d.patientId) {
+				var savedCard = qs('[data-mns-patient-card="saved"][data-value="' + d.patientId + '"]', form);
+				if (savedCard) selectPatientCard(savedCard);
+			} else if (d.patientMode === 'new') {
+				var newCard = qs('[data-mns-patient-card="new"]', form);
+				if (newCard) selectPatientCard(newCard);
+			} else if (d.patientMode === 'self') {
+				var selfC = qs('[data-mns-patient-card="self"]', form);
+				if (selfC) selectPatientCard(selfC);
+			}
+			if (newName && d.newPatientName) newName.value = d.newPatientName;
+			if (d.ageGroup) setChipGroup('[data-mns-age-chips]', d.ageGroup, ageGroupInput);
+			if (d.patientGender) setChipGroup('[data-mns-patient-gender-chips]', d.patientGender, patGenderInput);
+			if (phoneInput && d.phone) phoneInput.value = d.phone;
+			if (addr && d.address != null) addr.value = d.address;
+			if (notesEl && d.notes != null) notesEl.value = d.notes;
+			if (shiftNote && d.shiftNote != null) shiftNote.value = d.shiftNote;
+			if (allergyDetail && d.allergyDetail != null) allergyDetail.value = d.allergyDetail;
+			if (d.vein) setChipGroup('[data-mns-vein-chips]', d.vein, veinInput);
+			if (d.allergy) setChipGroup('[data-mns-allergy-chips]', d.allergy, allergyInput);
+			if (serumTypeInput && d.serumType) {
+				serumTypeInput.value = d.serumType;
+				serumTypeInput.dispatchEvent(new Event('change', { bubbles: true }));
+			}
+			if (d.serumQty) setStepper('serum', parseInt(d.serumQty, 10) || 2);
+			if (d.svcIds && d.svcIds.length && catalogMode) {
+				var idSet = {};
+				d.svcIds.forEach(function (id) {
+					idSet[String(id)] = true;
+				});
+				qsa('[data-mns-svc-check]', form).forEach(function (inp) {
+					inp.checked = !!idSet[String(inp.getAttribute('data-svc-id') || '')];
+				});
+				var primOk = qsa('[data-mns-svc-check][data-is-extra="0"]:checked', form);
+				if (!primOk.length) {
+					var firstPrim = qs('[data-mns-svc-check][data-is-extra="0"]', form);
+					if (firstPrim) firstPrim.checked = true;
+				}
+				updateSvcPrice();
+			}
+			if (d.extraOpen && extraToggle && extraCollapse && !extraCollapse.classList.contains('is-open')) {
+				extraToggle.click();
+			}
+			if (d.rxFileId) {
+				rxFileId = parseInt(d.rxFileId, 10) || 0;
+				rxRestoredName = d.rxName || '';
+				showRx();
+			}
+			selectNurseGender(d.nurseGender || '');
+
+			function afterGeo() {
+				if (d.date) {
+					var day = dayById(d.date);
+					if (day) setDay(day, d.slot || '');
+				}
+				selectNurseGender(d.nurseGender || '');
+				syncAllergy();
+				syncRxTag();
+				syncManualUi();
+				updateSideSummary();
+				updatePick();
+				scheduleAvailability();
+				done(true);
+			}
+
+			var geoProv = d.prov || '';
+			var geoCityId = d.cityId || '';
+			var geoArea = d.area || '';
+			if (!geoProv && savedGeo && savedGeo.prov) {
+				geoProv = savedGeo.prov;
+				geoCityId = savedGeo.city_id != null ? savedGeo.city_id : '';
+				geoArea = savedGeo.area || '';
+			}
+			if (geoProv && provSelect) {
+				provSelect.value = geoProv;
+				provSelect.dataset.mnsSkipCities = '1';
+				provSelect.dispatchEvent(new Event('change', { bubbles: true }));
+				fillCities({ cityId: geoCityId, area: geoArea }, afterGeo);
+				return;
+			}
+			afterGeo();
+		}
+
+		function finishWizardBoot(startStep) {
+			goStep(Math.max(1, Math.min(maxStep, parseInt(startStep, 10) || 1)));
+			updateSideSummary();
+			updatePick();
+			syncMobileBar();
+			syncManualUi();
+			scheduleAvailability();
+			wizardReady = true;
+			scheduleSaveDraft();
+			scheduleSnapshotIdle();
+		}
 
 		setCollapse(pickEdit, !!(pickEdit && pickEdit.classList.contains('is-open')));
 		setCollapse(qs('[data-mns-new-collapse]', form), !!qs('[data-mns-new-collapse].is-open', form));
 		initDateTime();
-		goStep(1);
-		updateSideSummary();
-		updatePick();
-		syncMobileBar();
-		wizardReady = true;
-
-		var prepatient = form.getAttribute('data-mns-prepatient') || '';
-		if (prepatient && prepatient !== 'self') {
-			var pcard = qs('[data-mns-patient-card="saved"][data-value="' + prepatient + '"]', form);
-			if (pcard) selectPatientCard(pcard);
-		} else {
-			var selfCard = qs('[data-mns-patient-card="self"]', form);
-			if (selfCard && (!modeInput || modeInput.value === 'self')) selectPatientCard(selfCard);
-		}
 
 		/* Defaults (client decision): normal saline, 2 serums, normal vein, no allergy. */
 		if (veinInput && !veinInput.value) setChipGroup('[data-mns-vein-chips]', 'normal', veinInput);
@@ -2639,19 +3111,53 @@ function genTrackCode() {
 						}
 					}
 					updateSvcPrice();
+					scheduleSaveDraft();
 				});
 			});
 			updateSvcPrice();
 		}
 		if (extraToggle && extraCollapse) {
+			var extraWrap = qs('[data-mns-extra-wrap]', form);
+			var extraToggleLabel = qs('.mns-ow-extra-toggle__label', extraToggle);
 			extraToggle.addEventListener('click', function () {
 				var open = !extraCollapse.classList.contains('is-open');
 				setCollapse(extraCollapse, open);
 				extraToggle.setAttribute('aria-expanded', open ? 'true' : 'false');
+				if (extraWrap) extraWrap.classList.toggle('is-open', open);
+				if (extraToggleLabel) {
+					extraToggleLabel.textContent = open ? 'بستن خدمات دیگر' : 'افزودن خدمت دیگر';
+				}
+				scheduleSaveDraft();
 			});
 		}
-		syncManualUi();
-		scheduleSnapshotIdle();
+
+		function bootFromSavedGeo(done) {
+			if (!savedGeo || !savedGeo.prov || !provSelect) {
+				done();
+				return;
+			}
+			provSelect.value = savedGeo.prov;
+			provSelect.dataset.mnsSkipCities = '1';
+			provSelect.dispatchEvent(new Event('change', { bubbles: true }));
+			fillCities(
+				{ cityId: savedGeo.city_id != null ? savedGeo.city_id : '', area: savedGeo.area || '' },
+				function () {
+					done();
+				}
+			);
+		}
+
+		var savedDraft = readOrderDraft();
+		if (savedDraft) {
+			restoreOrderDraft(savedDraft, function (ok) {
+				finishWizardBoot(ok ? savedDraft.step : 1);
+			});
+		} else {
+			applyDefaultPatient();
+			bootFromSavedGeo(function () {
+				finishWizardBoot(1);
+			});
+		}
 	}
 
 	function initOrderViewCancel() {
@@ -3099,6 +3605,161 @@ function genTrackCode() {
 		initNurseSchedule();
 		initNurseProfile();
 		initAvailTabs();
+		initQuickOrder();
+	}
+
+	/* Patient dashboard "quick order": a short card (search + category row) and one full-catalog sheet.
+	   The sheet is moved to <body> so the panel shell cannot clip it; it slides up on phones, fades in as a dialog on wide screens. */
+	function initQuickOrder() {
+		var root = qs('[data-mns-qo]');
+		var sheet = qs('[data-mns-qo-sheet]');
+		if (!root || !sheet) return;
+		document.body.appendChild(sheet);
+
+		var panel = qs('.mns-qo-sheet__panel', sheet);
+		var input = qs('[data-mns-qo-q]', sheet);
+		var chips = qsa('[data-mns-qo-chip]', sheet);
+		var groups = qsa('[data-mns-qo-group]', sheet);
+		var rows = qsa('[data-mns-qo-row]', sheet);
+		var countEl = qs('[data-mns-qo-count]', sheet);
+		var emptyEl = qs('[data-mns-qo-empty]', sheet);
+		var listEl = qs('[data-mns-qo-list]', sheet);
+		var opener = null;
+		var closeTimer = 0;
+		var cat = '';
+
+		/* Persian-friendly matching: Arabic ي/ك, digits, half-spaces and diacritics must not make a search miss. */
+		function norm(s) {
+			return String(s || '')
+				.replace(/ي/g, 'ی')
+				.replace(/ك/g, 'ک')
+				.replace(/[٠-٩]/g, function (d) { return String(d.charCodeAt(0) - 0x0660); })
+				.replace(/[۰-۹]/g, function (d) { return String(d.charCodeAt(0) - 0x06F0); })
+				.replace(/[ً-ٰٟ‌‍‎‏]/g, '')
+				.toLowerCase()
+				.replace(/\s+/g, ' ')
+				.trim();
+		}
+		rows.forEach(function (row) {
+			row.__t = norm(row.getAttribute('data-text'));
+		});
+		function fa(n) {
+			try { return Number(n).toLocaleString('fa-IR'); } catch (e) { return String(n); }
+		}
+
+		function filter() {
+			var words = norm(input.value).split(' ').filter(Boolean);
+			var shown = 0;
+			groups.forEach(function (g) {
+				var inCat = !cat || g.getAttribute('data-mns-qo-group') === cat;
+				var any = false;
+				qsa('[data-mns-qo-row]', g).forEach(function (row) {
+					var ok = inCat && words.every(function (w) { return row.__t.indexOf(w) > -1; });
+					row.hidden = !ok;
+					if (ok) { any = true; shown++; }
+				});
+				g.hidden = !any;
+			});
+			if (emptyEl) emptyEl.hidden = shown > 0;
+			if (countEl) countEl.textContent = words.length && shown > 0 ? fa(shown) + ' ' + 'نتیجه' : '';
+			if (countEl) countEl.hidden = !(words.length && shown > 0);
+		}
+
+		function setCat(slug) {
+			cat = slug || '';
+			chips.forEach(function (c) {
+				var on = (c.getAttribute('data-mns-qo-chip') || '') === cat;
+				c.classList.toggle('is-active', on);
+				c.setAttribute('aria-pressed', on ? 'true' : 'false');
+				if (on && c.scrollIntoView) {
+					try { c.scrollIntoView({ block: 'nearest', inline: 'center' }); } catch (e) { /* older browsers */ }
+				}
+			});
+			filter();
+			if (listEl) listEl.scrollTop = 0;
+		}
+
+		function open(slug, focusSearch, from) {
+			window.clearTimeout(closeTimer);
+			opener = from || document.activeElement;
+			input.value = '';
+			setCat(slug);
+			sheet.hidden = false;
+			document.documentElement.classList.add('mns-qo-lock');
+			/* reflow so the transition runs from the closed position */
+			void sheet.offsetWidth;
+			sheet.classList.add('is-open');
+			window.setTimeout(function () {
+				if (focusSearch) input.focus();
+				else panel.focus({ preventScroll: true });
+			}, 60);
+		}
+		function close() {
+			if (sheet.hidden) return;
+			sheet.classList.remove('is-open');
+			document.documentElement.classList.remove('mns-qo-lock');
+			closeTimer = window.setTimeout(function () {
+				sheet.hidden = true;
+			}, 300);
+			if (opener && opener.focus) opener.focus({ preventScroll: true });
+		}
+
+		qsa('[data-mns-qo-open]', root).forEach(function (btn) {
+			btn.addEventListener('click', function () {
+				open('', btn.getAttribute('data-mns-qo-open') === 'search', btn);
+			});
+		});
+		qsa('[data-mns-qo-cat]', root).forEach(function (a) {
+			a.addEventListener('click', function (e) {
+				e.preventDefault();
+				open(a.getAttribute('data-mns-qo-cat'), false, a);
+			});
+		});
+		qsa('[data-mns-qo-close]', sheet).forEach(function (b) {
+			b.addEventListener('click', close);
+		});
+		chips.forEach(function (c) {
+			c.addEventListener('click', function () {
+				setCat(c.getAttribute('data-mns-qo-chip'));
+			});
+		});
+		input.addEventListener('input', function () {
+			/* typing searches everywhere, so a leftover category filter must not hide the answer */
+			if (cat) {
+				cat = '';
+				chips.forEach(function (c) {
+					var on = !(c.getAttribute('data-mns-qo-chip'));
+					c.classList.toggle('is-active', on);
+					c.setAttribute('aria-pressed', on ? 'true' : 'false');
+				});
+			}
+			filter();
+			if (listEl) listEl.scrollTop = 0;
+		});
+		sheet.addEventListener('keydown', function (e) {
+			if (e.key === 'Escape') {
+				e.preventDefault();
+				close();
+				return;
+			}
+			if (e.key !== 'Tab') return;
+			var f = qsa('button, a[href], input', panel).filter(function (el) {
+				return !el.disabled && el.offsetParent !== null;
+			});
+			if (!f.length) return;
+			var first = f[0];
+			var last = f[f.length - 1];
+			if (e.shiftKey && (document.activeElement === first || document.activeElement === panel)) {
+				e.preventDefault();
+				last.focus();
+			} else if (!e.shiftKey && document.activeElement === last) {
+				e.preventDefault();
+				first.focus();
+			}
+		});
+
+		filter();
+		if (window.location.hash === '#mns-all-services') open('', false, null);
 	}
 
 	function initAvailTabs() {
@@ -6005,12 +6666,14 @@ function genTrackCode() {
 					return d.orders.indexOf(s.id) > -1;
 				});
 				if (locked) anyLocked = true;
-				var chip = mk('button', 'mns-nvl__sl is-' + state + (locked ? ' is-locked' : ''));
+				var chip = mk('button', 'mns-nvl__sl' + (locked ? ' is-locked' : ' is-' + state));
 				chip.type = 'button';
-				chip.setAttribute('aria-pressed', state === 'on' ? 'true' : 'false');
-				var stText = locked ? 'سفارش دارد' : state === 'on' ? 'در دسترس' : state === 'off' ? 'نیستم' : 'متفاوت';
+				chip.disabled = !!locked;
+				chip.setAttribute('aria-pressed', locked ? 'true' : state === 'on' ? 'true' : 'false');
+				if (locked) chip.setAttribute('aria-disabled', 'true');
+				var stText = locked ? 'سفارش دارید' : state === 'on' ? 'در دسترس' : state === 'off' ? 'نیستم' : 'متفاوت';
 				chip.setAttribute('aria-label', s.name + '، ' + s.label + '، ' + stText);
-				chip.title = s.name;
+				chip.title = locked ? s.name + ' — قابل تغییر نیست' : s.name;
 				var top = mk('span', 'mns-nvl__sltop');
 				var ic = mk('span', 'mns-nvl__slic');
 				ic.setAttribute('aria-hidden', 'true');
@@ -6032,17 +6695,19 @@ function genTrackCode() {
 				}
 				chip.appendChild(top);
 				chip.appendChild(st);
-				chip.addEventListener('click', function () {
-					var target = state === 'on' ? 'off' : 'on';
-					sel.forEach(function (d) {
-						var list = cur[d.iso].slice();
-						var p = list.indexOf(s.id);
-						if (target === 'on' && p === -1) list.push(s.id);
-						if (target === 'off' && p > -1 && d.orders.indexOf(s.id) === -1) list.splice(p, 1);
-						cur[d.iso] = ordered(list);
+				if (!locked) {
+					chip.addEventListener('click', function () {
+						var target = state === 'on' ? 'off' : 'on';
+						sel.forEach(function (d) {
+							var list = cur[d.iso].slice();
+							var p = list.indexOf(s.id);
+							if (target === 'on' && p === -1) list.push(s.id);
+							if (target === 'off' && p > -1 && d.orders.indexOf(s.id) === -1) list.splice(p, 1);
+							cur[d.iso] = ordered(list);
+						});
+						afterEdit();
 					});
-					afterEdit();
-				});
+				}
 				slotsEl.appendChild(chip);
 			});
 			lockNote.hidden = !anyLocked;
@@ -6247,7 +6912,10 @@ function genTrackCode() {
 			update();
 		}
 
+		var animKey = null;
 		function renderSelected() {
+			var entering = animKey;
+			animKey = null;
 			var provSet = {};
 			var cities = 0;
 			sel.forEach(function (s) {
@@ -6256,6 +6924,8 @@ function genTrackCode() {
 			});
 			var np = Object.keys(provSet).length;
 			selH.textContent = sel.length ? 'مناطق فعالیت شما · ' + toFaDigits(np) + ' استان، ' + toFaDigits(cities) + ' شهر' : 'هنوز شهری اضافه نکرده‌اید.';
+			var tabCount = qs('[data-mns-rg-count]');
+			if (tabCount) tabCount.textContent = sel.length ? toFaDigits(cities) + ' شهر' : '';
 			groupsEl.innerHTML = '';
 			Object.keys(provSet).forEach(function (code) {
 				var g = mk('div', 'mns-nvl__grp');
@@ -6264,7 +6934,8 @@ function genTrackCode() {
 				sel.filter(function (s) {
 					return s.prov === code;
 				}).forEach(function (s) {
-					var chip = mk('span', 'mns-nvl__chip' + (s.city === '*' ? ' is-all' : ''));
+					var isNew = entering && keyOf(s.prov, s.city) === entering;
+					var chip = mk('span', 'mns-nvl__chip' + (s.city === '*' ? ' is-all' : '') + (isNew ? ' is-enter' : ''));
 					var label = s.city === '*' ? 'همهٔ شهرها' + (provCityCount(code) ? ' (' + toFaDigits(provCityCount(code)) + ')' : '') : s.city + (distMap[keyOf(s.prov, s.city)] && s.d.length ? ' · ' + toFaDigits(s.d.length) + ' منطقه' : '');
 					chip.appendChild(mk('span', '', label));
 					var x = mk('button', 'mns-nvl__chip-x');
@@ -6277,7 +6948,10 @@ function genTrackCode() {
 					chip.appendChild(x);
 					chips.appendChild(chip);
 					var dcard = s.city === '*' ? null : buildDistrictCard(s);
-					if (dcard) chips.appendChild(dcard);
+					if (dcard) {
+						if (isNew) dcard.classList.add('is-enter');
+						chips.appendChild(dcard);
+					}
 				});
 				g.appendChild(chips);
 				groupsEl.appendChild(g);
@@ -6449,6 +7123,7 @@ function genTrackCode() {
 				return;
 			}
 			sel.push({ prov: code, city: city, d: [] });
+			animKey = keyOf(code, city);
 			resetCity();
 			update();
 		});
@@ -6463,6 +7138,7 @@ function genTrackCode() {
 				return s.prov !== code;
 			});
 			sel.push({ prov: code, city: '*', d: [] });
+			animKey = keyOf(code, '*');
 			resetCity();
 			update();
 		});

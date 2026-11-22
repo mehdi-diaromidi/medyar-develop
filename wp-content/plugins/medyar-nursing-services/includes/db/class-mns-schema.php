@@ -12,7 +12,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 class MNS_Schema {
 
 	/** Latest schema version shipped by this plugin build. */
-	public const LATEST = 4;
+	public const LATEST = 6;
 
 	/**
 	 * CREATE TABLE statements for a schema version.
@@ -32,6 +32,12 @@ class MNS_Schema {
 		}
 		if ( 4 === $version ) {
 			return self::sql_v4();
+		}
+		if ( 5 === $version ) {
+			return self::sql_v5();
+		}
+		if ( 6 === $version ) {
+			return self::sql_v6();
 		}
 		return array();
 	}
@@ -76,6 +82,17 @@ class MNS_Schema {
 		if ( 4 === $version ) {
 			return array(
 				'order_items',
+			);
+		}
+		if ( 5 === $version ) {
+			return array(
+				'audit',
+				'notes',
+			);
+		}
+		if ( 6 === $version ) {
+			return array(
+				'demand_misses',
 			);
 		}
 		return array();
@@ -481,6 +498,74 @@ created_at datetime NOT NULL,
 PRIMARY KEY  (id),
 KEY order_id (order_id),
 KEY service_id (service_id)
+) {$cc};",
+		);
+	}
+
+	/**
+	 * Admin audit trail + internal notes (RUN-H / T-H.1).
+	 *
+	 * @return array<int,string>
+	 */
+	private static function sql_v5(): array {
+		$cc    = MNS_DB::charset_collate();
+		$audit = MNS_DB::table( 'audit' );
+		$notes = MNS_DB::table( 'notes' );
+
+		return array(
+			"CREATE TABLE {$audit} (
+id bigint(20) unsigned NOT NULL AUTO_INCREMENT,
+actor_user_id bigint(20) unsigned NOT NULL DEFAULT 0,
+action varchar(48) NOT NULL DEFAULT '',
+entity varchar(24) NOT NULL DEFAULT '',
+entity_id bigint(20) unsigned NOT NULL DEFAULT 0,
+`before` longtext,
+`after` longtext,
+ip varbinary(16) DEFAULT NULL,
+created_at datetime NOT NULL,
+PRIMARY KEY  (id),
+KEY actor_created (actor_user_id,created_at),
+KEY entity_lookup (entity,entity_id,created_at),
+KEY action_created (action,created_at)
+) {$cc};",
+			"CREATE TABLE {$notes} (
+id bigint(20) unsigned NOT NULL AUTO_INCREMENT,
+entity varchar(24) NOT NULL DEFAULT '',
+entity_id bigint(20) unsigned NOT NULL DEFAULT 0,
+user_id bigint(20) unsigned NOT NULL DEFAULT 0,
+note text NOT NULL,
+created_at datetime NOT NULL,
+PRIMARY KEY  (id),
+KEY entity_lookup (entity,entity_id,created_at),
+KEY user_id (user_id)
+) {$cc};",
+		);
+	}
+
+	/**
+	 * Demand misses counter for coverage map (RUN-I / T-I.4).
+	 *
+	 * @return array<int,string>
+	 */
+	private static function sql_v6(): array {
+		$cc = MNS_DB::charset_collate();
+		$t  = MNS_DB::table( 'demand_misses' );
+
+		return array(
+			"CREATE TABLE {$t} (
+id bigint(20) unsigned NOT NULL AUTO_INCREMENT,
+province_code varchar(8) NOT NULL DEFAULT '',
+city_id bigint(20) unsigned NOT NULL DEFAULT 0,
+district_no int(11) NOT NULL DEFAULT 0,
+slot_id varchar(16) NOT NULL DEFAULT '',
+gender_pref varchar(16) NOT NULL DEFAULT '',
+service_date date DEFAULT NULL,
+hits int(11) NOT NULL DEFAULT 1,
+last_at datetime NOT NULL,
+PRIMARY KEY  (id),
+UNIQUE KEY scope_day (province_code,city_id,district_no,slot_id,gender_pref,service_date),
+KEY last_at (last_at),
+KEY district_hits (province_code,city_id,district_no,hits)
 ) {$cc};",
 		);
 	}

@@ -18,6 +18,9 @@ class MNS_Backend_Nurses {
 		MNS_REST_Nurse::boot();
 		if ( is_admin() ) {
 			MNS_Admin_Nurses::boot();
+			if ( class_exists( 'MNS_Admin_Coverage', true ) ) {
+				MNS_Admin_Coverage::boot();
+			}
 		}
 	}
 }

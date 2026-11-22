@@ -33,6 +33,9 @@ class MNS_Demo_Data {
 		if ( ! is_array( $ids ) || empty( $ids ) ) {
 			return $ids;
 		}
+		if ( get_option( 'mns_demo_nurses_match' ) ) {
+			return $ids; // Test Center switch: demo nurses take part in availability and assignment.
+		}
 		$out = array();
 		foreach ( $ids as $id ) {
 			if ( '' === (string) get_user_meta( (int) $id, self::META, true ) ) {
@@ -378,6 +381,14 @@ class MNS_Demo_Data {
 			return array();
 		}
 		$pat = $pats[ mt_rand( 0, 9 ) < 7 ? 0 : count( $pats ) - 1 ];
+		if ( isset( $force['patient_id'] ) ) {
+			foreach ( $pats as $pp ) {
+				if ( (int) $pp['id'] === (int) $force['patient_id'] ) {
+					$pat = $pp;
+					break;
+				}
+			}
+		}
 
 		// Services: 1-3 sub-services of one category; sometimes one extra from another category.
 		$cats  = array_keys( $services );
@@ -658,6 +669,7 @@ class MNS_Demo_Data {
 			'method'     => isset( $method ) ? (string) $method : '',
 			'share'      => isset( $share_amount ) ? (int) $share_amount : 0,
 			'account'    => $account,
+			'nurse'      => $nurse_id,
 			'ended'      => (string) $ended,
 		);
 	}
@@ -867,6 +879,277 @@ class MNS_Demo_Data {
 			$wpdb->delete( $ot, array( 'id' => $oid ), array( '%d' ) );
 		}
 		$wpdb->delete( MNS_DB::table( 'notifications' ), array( 'user_id' => $uid ), array( '%d' ) );
+	}
+
+	/* ------------------------------------------------------------------ rich panel for one patient */
+
+	/**
+	 * @return array<int,array{id:int,name:string}>
+	 */
+	public static function patient_list(): array {
+		$out = array();
+		foreach ( self::user_ids( 'patient' ) as $uid ) {
+			$u = get_userdata( $uid );
+			if ( ! $u ) {
+				continue;
+			}
+			$out[] = array(
+				'id'   => $uid,
+				'name' => (string) $u->display_name . ' (' . (string) $u->user_login . ')',
+			);
+		}
+		return $out;
+	}
+
+	/**
+	 * Give one demo patient a full-looking panel: a live service today and visits in the coming days, an order still
+	 * waiting for a nurse, unpaid invoices (the orange "pay" cue), a service under review, paid and completed history,
+	 * open and answered surveys, loyalty stamps, recurring programs, cancelled orders and more people in "my patients".
+	 * Safe to run again: the earlier enrichment of the same patient is replaced.
+	 *
+	 * @return array<string,int>
+	 */
+	public static function enrich_patient( int $uid ): array {
+		global $wpdb;
+		if ( 'patient' !== (string) get_user_meta( $uid, self::META, true ) ) {
+			throw MNS_Error::validation( 'این بیمار نمایشی نیست.' );
+		}
+		if ( self::counts()['nurses'] < self::MIN_NURSES ) {
+			throw MNS_Error::validation( 'اول دکمهٔ «ساخت ۱۰۰ پرستار» را بزن تا سفارش‌ها به پرستارهای تستی وصل شوند.' );
+		}
+		$pt   = MNS_DB::table( 'patients' );
+		$self = $wpdb->get_row( $wpdb->prepare( "SELECT id, name, gender FROM {$pt} WHERE owner_user_id = %d AND kind = 'self' AND deleted_at IS NULL LIMIT 1", $uid ), ARRAY_A ); // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+		if ( ! is_array( $self ) ) {
+			throw MNS_Error::validation( 'پروندهٔ بیمار پیدا نشد.' );
+		}
+		self::clear_patient_enrichment( $uid );
+
+		// The people on this account: "me", the person that already exists, plus a mother and a child.
+		$other_id = (int) $wpdb->get_var( $wpdb->prepare( "SELECT id FROM {$pt} WHERE owner_user_id = %d AND kind = 'other' AND deleted_at IS NULL ORDER BY id ASC LIMIT 1", $uid ) ); // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+		$parts    = preg_split( '/\s+/u', trim( (string) $self['name'] ) );
+		$last     = is_array( $parts ) && count( $parts ) > 1 ? (string) end( $parts ) : 'رضایی';
+		$now      = MNS_Time::now_utc();
+		$added    = array();
+		foreach ( array( array( 'پروین ' . $last, 'adult', 'female' ), array( 'آرمان ' . $last, 'child', 'male' ) ) as $p ) {
+			$wpdb->insert(
+				$pt,
+				array(
+					'owner_user_id' => $uid,
+					'kind'          => 'other',
+					'name'          => $p[0],
+					'age_group'     => $p[1],
+					'gender'        => $p[2],
+					'created_at'    => $now,
+				)
+			);
+			$added[] = (int) $wpdb->insert_id;
+		}
+		update_user_meta( $uid, 'mns_demo_people', $added );
+		$who = array(
+			's' => (int) $self['id'],
+			'o' => $other_id > 0 ? $other_id : (int) $self['id'],
+			'm' => $added[0],
+			'c' => $added[1],
+		);
+
+		$services = array();
+		$first_svc = 0;
+		foreach ( MNS_Services::list_active() as $s ) {
+			if ( empty( $s['manual_assign'] ) ) {
+				$services[ (string) $s['category'] ][] = $s;
+				if ( 0 === $first_svc ) {
+					$first_svc = (int) $s['id'];
+				}
+			}
+		}
+		if ( empty( $services ) ) {
+			throw MNS_Error::server( 'کاتالوگ خدمات خالی است.' );
+		}
+		$nurses = self::nurse_ids_by_gender();
+		$thr    = (int) MNS_Locations::city_id( 'THR', 'تهران' );
+
+		$open  = self::open_slots();
+		$hour  = (int) ( new DateTimeImmutable( 'now', new DateTimeZone( MNS_Time::TZ ) ) )->format( 'G' );
+		$cur   = $open[0];
+		$later = array();
+		foreach ( $open as $sid ) {
+			$p = array_map( 'intval', explode( '-', $sid ) + array( 0, 0 ) );
+			if ( $p[0] <= $hour && $hour < $p[1] ) {
+				$cur = $sid;
+			}
+			if ( $p[0] > $hour ) {
+				$later[] = $sid;
+			}
+		}
+		$last_slot = $open[ count( $open ) - 1 ];
+		$second    = $open[ min( 1, count( $open ) - 1 ) ];
+
+		$spec   = array();
+		$spec[] = array( 'off' => 0, 'status' => 'in_progress', 'slot' => $cur, 'who' => 's' );
+		foreach ( array_slice( $later, 0, 1 ) as $sid ) {
+			$spec[] = array( 'off' => 0, 'status' => 'assigned', 'slot' => $sid, 'who' => 'm' );
+		}
+		$spec[] = array( 'off' => 1, 'status' => 'assigned', 'slot' => $open[0], 'who' => 's' );
+		$spec[] = array( 'off' => 2, 'status' => 'assigned', 'slot' => $second, 'who' => 'c' );
+		$spec[] = array( 'off' => 4, 'status' => 'assigned', 'slot' => $last_slot, 'who' => 'm' );
+		$spec[] = array( 'off' => 3, 'status' => 'submitted', 'slot' => $second, 'who' => 's' );
+		$spec[] = array( 'off' => -1, 'status' => 'service_ended', 'slot' => $open[0], 'who' => 's' );
+		$spec[] = array( 'off' => -2, 'status' => 'invoiced', 'slot' => $open[0], 'who' => 's' );
+		$spec[] = array( 'off' => -5, 'status' => 'invoiced', 'slot' => $last_slot, 'who' => 'm' );
+		$spec[] = array( 'off' => -3, 'status' => 'needs_review', 'slot' => $second, 'who' => 'c' );
+		$spec[] = array( 'off' => -7, 'status' => 'paid', 'slot' => $second, 'who' => 's' );
+		$cycle  = array( 's', 'm', 's', 'c', 's', 'o', 'm', 's', 'o', 's' );
+		foreach ( array( -6, -9, -13, -17, -22, -28, -35, -44, -52, -61 ) as $i => $off ) {
+			$spec[] = array( 'off' => $off, 'status' => 'completed', 'slot' => $open[ $i % count( $open ) ], 'who' => $cycle[ $i ] );
+		}
+		$spec[] = array( 'off' => -10, 'status' => 'cancelled', 'slot' => $open[0], 'who' => 's' );
+		$spec[] = array( 'off' => -30, 'status' => 'cancelled', 'slot' => $last_slot, 'who' => 'm' );
+
+		$made     = 0;
+		$surv_ok  = 0;
+		$surv_new = 0;
+		$done_n   = 0;
+		foreach ( $spec as $i => $sp ) {
+			$sp['patient_id'] = $who[ $sp['who'] ];
+			$sp['source']     = 'demo_p';
+			$sp['method']     = 'zarinpal';
+			$res              = self::make_order( 7000 + $i, array( $uid ), $services, $nurses, $thr, $sp );
+			if ( empty( $res ) ) {
+				continue;
+			}
+			++$made;
+			if ( 'completed' !== $res['status'] ) {
+				continue;
+			}
+			++$done_n;
+			$nurse_id = (int) $res['nurse'];
+			if ( $done_n <= 2 ) {
+				// The two latest finished services still wait for a rating.
+				MNS_Surveys::open_for_order( (int) $res['order_id'], $uid, $nurse_id );
+				++$surv_new;
+			} elseif ( $done_n <= 8 ) {
+				$when = '' !== $res['ended'] ? $res['ended'] : MNS_Time::now_utc();
+				$wpdb->insert(
+					MNS_DB::table( 'surveys' ),
+					array(
+						'order_id'        => (int) $res['order_id'],
+						'account_user_id' => $uid,
+						'nurse_user_id'   => $nurse_id > 0 ? $nurse_id : null,
+						'scores'          => wp_json_encode(
+							array(
+								'science' => ( $done_n % 3 ) ? 5 : 4,
+								'ethics'  => ( $done_n % 4 ) ? 5 : 4,
+								'order'   => ( $done_n % 5 ) ? 5 : 4,
+							)
+						),
+						'comment'         => self::pick( array( 'خیلی مهربان و دقیق بود.', 'سر ساعت آمد و کارش عالی بود.', 'ممنون از رفتار خوب و حرفه‌ای.', '' ) ),
+						'status'          => 'submitted',
+						'created_at'      => $when,
+						'submitted_at'    => $when,
+					)
+				);
+				++$surv_ok;
+			}
+		}
+
+		// Loyalty card: three of five stamps.
+		$wpdb->delete( MNS_DB::table( 'loyalty_stamps' ), array( 'account_user_id' => $uid ), array( '%d' ) );
+		$wpdb->insert(
+			MNS_DB::table( 'loyalty_stamps' ),
+			array(
+				'account_user_id' => $uid,
+				'filled'          => 3,
+				'required'        => 5,
+				'updated_at'      => $now,
+			)
+		);
+
+		// Recurring programs: one running, one paused.
+		$tz    = new DateTimeZone( MNS_Time::TZ );
+		$today = new DateTimeImmutable( 'today', $tz );
+		$plans = 0;
+		foreach (
+			array(
+				array( $who['m'], 'active', 'هر ۳ روز یک‌بار', 4, 2 ),
+				array( $who['c'], 'paused', 'هفته‌ای یک‌بار', 6, 5 ),
+			) as $pl
+		) {
+			$wpdb->insert(
+				MNS_DB::table( 'recurring_plans' ),
+				array(
+					'account_user_id' => $uid,
+					'patient_id'      => (int) $pl[0],
+					'service_id'      => $first_svc,
+					'status'          => (string) $pl[1],
+					'pattern'         => (string) $pl[2],
+					'remaining'       => (int) $pl[3],
+					'next_date'       => $today->modify( '+' . (int) $pl[4] . ' days' )->format( 'Y-m-d' ),
+					'meta'            => wp_json_encode( array( 'demo' => 1 ) ),
+					'created_at'      => $now,
+					'updated_at'      => $now,
+				)
+			);
+			++$plans;
+		}
+
+		return array(
+			'orders'  => $made,
+			'people'  => 2,
+			'open'    => $surv_new,
+			'done'    => $surv_ok,
+			'plans'   => $plans,
+		);
+	}
+
+	/**
+	 * Remove what enrich_patient() created earlier for this patient (orders marked source = demo_p, the added
+	 * people, the loyalty card and the recurring programs).
+	 */
+	private static function clear_patient_enrichment( int $uid ): void {
+		global $wpdb;
+		$ot   = MNS_DB::table( 'orders' );
+		$oids = $wpdb->get_col( $wpdb->prepare( "SELECT id FROM {$ot} WHERE account_user_id = %d AND source = 'demo_p'", $uid ) ); // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+		foreach ( (array) $oids as $oid ) {
+			$oid  = (int) $oid;
+			$iids = $wpdb->get_col( $wpdb->prepare( 'SELECT id FROM ' . MNS_DB::table( 'invoices' ) . ' WHERE order_id = %d', $oid ) ); // phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared
+			foreach ( (array) $iids as $iid ) {
+				$wpdb->delete( MNS_DB::table( 'payment_attempts' ), array( 'invoice_id' => (int) $iid ), array( '%d' ) );
+				$wpdb->delete( MNS_DB::table( 'payments' ), array( 'invoice_id' => (int) $iid ), array( '%d' ) );
+				$wpdb->delete( MNS_DB::table( 'invoices' ), array( 'id' => (int) $iid ), array( '%d' ) );
+			}
+			foreach ( array( 'order_items', 'order_log', 'order_edits', 'notifications', 'surveys' ) as $t ) {
+				$wpdb->delete( MNS_DB::table( $t ), array( 'order_id' => $oid ), array( '%d' ) );
+			}
+			$wpdb->delete( $ot, array( 'id' => $oid ), array( '%d' ) );
+		}
+		$people = get_user_meta( $uid, 'mns_demo_people', true );
+		if ( is_array( $people ) ) {
+			foreach ( $people as $pid ) {
+				$wpdb->delete( MNS_DB::table( 'patients' ), array( 'id' => (int) $pid, 'owner_user_id' => $uid ), array( '%d', '%d' ) );
+			}
+		}
+		delete_user_meta( $uid, 'mns_demo_people' );
+		$wpdb->delete( MNS_DB::table( 'loyalty_stamps' ), array( 'account_user_id' => $uid ), array( '%d' ) );
+		$wpdb->delete( MNS_DB::table( 'recurring_plans' ), array( 'account_user_id' => $uid ), array( '%d' ) );
+	}
+
+	/**
+	 * Approved demo nurses by gender.
+	 *
+	 * @return array{female:array<int,int>,male:array<int,int>}
+	 */
+	private static function nurse_ids_by_gender(): array {
+		global $wpdb;
+		$nurses = array(
+			'female' => array(),
+			'male'   => array(),
+		);
+		$rows   = $wpdb->get_results( 'SELECT n.user_id, n.gender FROM ' . MNS_DB::table( 'nurses' ) . " n INNER JOIN {$wpdb->usermeta} m ON m.user_id = n.user_id AND m.meta_key = '" . self::META . "' WHERE n.status = 'approved'", ARRAY_A ); // phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared
+		foreach ( (array) $rows as $r ) {
+			$g              = 'male' === $r['gender'] ? 'male' : 'female';
+			$nurses[ $g ][] = (int) $r['user_id'];
+		}
+		return $nurses;
 	}
 
 	/* ------------------------------------------------------------------ helpers */

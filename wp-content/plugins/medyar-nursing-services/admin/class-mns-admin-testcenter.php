@@ -15,7 +15,7 @@ class MNS_Admin_TestCenter {
 	public const PAGE = 'mns-testcenter';
 
 	public static function boot(): void {
-		if ( ! class_exists( 'MNS_E2E', true ) || ! MNS_E2E::host_allowed() ) {
+		if ( ! class_exists( 'MNS_Admin_Dev_Hub', true ) || ! MNS_Admin_Dev_Hub::allowed() ) {
 			return;
 		}
 		MNS_Demo_Data::boot();
@@ -57,8 +57,8 @@ class MNS_Admin_TestCenter {
 	/* ------------------------------------------------------------------ actions */
 
 	private static function guard(): void {
-		if ( ! current_user_can( 'manage_options' ) || ! MNS_E2E::host_allowed() ) {
-			wp_die( esc_html__( 'دسترسی ندارید.', 'medyar-nursing-services' ), '', array( 'response' => 403 ) );
+		if ( ! current_user_can( 'manage_options' ) || ! MNS_Admin_Dev_Hub::allowed() ) {
+			wp_die( 'یافت نشد', '', array( 'response' => 404 ) );
 		}
 		check_admin_referer( 'mns_tc' );
 	}
@@ -143,7 +143,7 @@ class MNS_Admin_TestCenter {
 	 * One batch of demo-data work. The page calls this in a loop and shows the progress.
 	 */
 	public static function ajax_demo(): void {
-		if ( ! current_user_can( 'manage_options' ) || ! MNS_E2E::host_allowed() ) {
+		if ( ! current_user_can( 'manage_options' ) || ! MNS_Admin_Dev_Hub::allowed() ) {
 			wp_send_json_error( array( 'message' => 'دسترسی ندارید.' ), 403 );
 		}
 		check_ajax_referer( 'mns_tc', 'nonce' );
@@ -162,6 +162,11 @@ class MNS_Admin_TestCenter {
 				case 'orders_delete':
 					$res = MNS_Demo_Data::delete_orders( 2 );
 					break;
+				case 'match_toggle':
+					$on = isset( $_POST['on'] ) && '1' === (string) wp_unslash( $_POST['on'] );
+					update_option( 'mns_demo_nurses_match', $on ? 1 : 0 );
+					$res = array( 'on' => $on );
+					break;
 				case 'nurse_list':
 					$res = MNS_Demo_Data::nurse_list();
 					break;
@@ -170,8 +175,16 @@ class MNS_Admin_TestCenter {
 					$res = MNS_Demo_Data::enrich_nurse( $uid );
 					break;
 				case 'nurse_link':
+				case 'patient_link':
 					$uid = isset( $_POST['uid'] ) ? absint( wp_unslash( (string) $_POST['uid'] ) ) : 0;
 					$res = array( 'url' => MNS_E2E::login_link_for_demo( $uid ) );
+					break;
+				case 'patient_list':
+					$res = MNS_Demo_Data::patient_list();
+					break;
+				case 'patient_enrich':
+					$uid = isset( $_POST['uid'] ) ? absint( wp_unslash( (string) $_POST['uid'] ) ) : 0;
+					$res = MNS_Demo_Data::enrich_patient( $uid );
 					break;
 				default:
 					$res = MNS_Demo_Data::counts();
@@ -272,7 +285,7 @@ class MNS_Admin_TestCenter {
 					array( 'a1', 'admin', 'خدمات (۱۰ دسته، ۴۴ زیرخدمت)', 'گروه‌بندی‌شده بر اساس دسته؛ قیمت از/تا و فلگ‌ها و چک‌لیست قابل ویرایش‌اند (چک‌لیست‌ها «پیش‌نویس»).', admin_url( 'admin.php?page=mns-services' ), 'خدمات' ),
 					array( 'a2', 'admin', 'عضویت پرستاران', 'فهرست درخواست‌ها؛ تأیید/رد/تعلیق فقط از وضعیت درست کار کند.', admin_url( 'admin.php?page=mns-nurses' ), 'پرستاران' ),
 					array( 'a3', 'admin', 'تنظیمات', 'تخصیص خودکار/دستی، ظرفیت بازه و سایر تنظیمات.', admin_url( 'admin.php?page=mns-settings' ), 'تنظیمات' ),
-					array( 'a4', 'admin', 'تست‌های خودکار', 'روی هر ۴ گروه (هسته، سفارش، مالی، کاتالوگ) بزن: همه باید «PASS» و «FAIL=0» باشند.', admin_url( 'tools.php?page=mns-selftest' ), 'تست‌های خودکار' ),
+					array( 'a4', 'admin', 'تست‌های خودکار', 'روی هر ۴ گروه (هسته، سفارش، مالی، کاتالوگ) بزن: همه باید «PASS» و «FAIL=0» باشند.', admin_url( 'admin.php?page=mns-selftest' ), 'تست‌های خودکار' ),
 				),
 			),
 		);
@@ -290,7 +303,7 @@ class MNS_Admin_TestCenter {
 	/* ------------------------------------------------------------------ page */
 
 	public static function render(): void {
-		if ( ! current_user_can( 'manage_options' ) || ! MNS_E2E::host_allowed() ) {
+		if ( ! current_user_can( 'manage_options' ) || ! MNS_Admin_Dev_Hub::allowed() ) {
 			wp_die( esc_html__( 'دسترسی ندارید.', 'medyar-nursing-services' ) );
 		}
 		$flash = get_transient( 'mns_tc_flash_' . get_current_user_id() );
@@ -561,7 +574,8 @@ class MNS_Admin_TestCenter {
 						</div>
 					</div>
 				</div>
-				<div class="mns-tc__demo-box" style="margin-top:12px">
+				<label class="mns-tc__note" style="display:flex;gap:8px;align-items:center"><input type="checkbox" data-mns-demo-match <?php checked( (bool) get_option( 'mns_demo_nurses_match' ) ); ?> /> پرستارهای نمایشی در تخصیص، موجودی زمان و نقشهٔ پوشش شرکت کنند (برای دیدن ابزارهای ادمین با داده؛ پیش‌فرض خاموش)</label>
+				<div class="mns-tc__demo-box" style="margin-top:12px" data-mns-demo-who="nurse">
 					<h3>🔑 ورود به‌عنوان یکی از پرستارهای نمایشی</h3>
 					<div class="mns-tc__row">
 						<select data-mns-demo-pick style="min-width:260px;min-height:38px"><option value="">— اول پرستارها را بساز —</option></select>
@@ -573,6 +587,19 @@ class MNS_Admin_TestCenter {
 						<button type="button" class="mns-tc__btn" data-mns-demo-copy>کپی</button>
 					</div>
 					<p class="mns-tc__note">لینک یک‌بار مصرف است. آن را در <b>پنجرهٔ ناشناس</b> باز کن تا از حساب ادمین بیرون نیفتی.</p>
+				</div>
+				<div class="mns-tc__demo-box" style="margin-top:12px" data-mns-demo-who="patient">
+					<h3>🔑 ورود به‌عنوان یکی از بیمارهای نمایشی</h3>
+					<div class="mns-tc__row">
+						<select data-mns-demo-pick style="min-width:260px;min-height:38px"><option value="">— اول بیمارها را بساز —</option></select>
+						<button type="button" class="mns-tc__btn mns-tc__btn--primary" data-mns-demo-link>ساخت لینک ورود</button>
+						<button type="button" class="mns-tc__btn" data-mns-demo-enrich>غنی‌سازی پنل این بیمار</button>
+					</div>
+					<div class="mns-tc__link" data-mns-demo-linkbox hidden style="margin-top:10px">
+						<input type="text" readonly onclick="this.select();" data-mns-demo-linkurl />
+						<button type="button" class="mns-tc__btn" data-mns-demo-copy>کپی</button>
+					</div>
+					<p class="mns-tc__note">«غنی‌سازی» برای این بیمار سفارش در حال انجام و پیش‌رو، فاکتور پرداخت‌نشده، تاریخچهٔ پرداخت‌شده، نظرسنجی باز و ثبت‌شده، مهر وفاداری، خدمت دوره‌ای و دو بیمار دیگر می‌سازد. دوباره زدنش همان را از نو می‌سازد.</p>
 				</div>
 				<p class="mns-tc__note" data-mns-demo-msg>سفارش‌ها از ۷۵ روز قبل تا ۲ هفتهٔ آینده پخش می‌شوند، با وضعیت‌های متنوع (تکمیل‌شده، پرداخت‌شده، فاکتور، لغوشده، در انتظار، تخصیص‌یافته و …). برای ساخت سفارش‌ها ابتدا پرستارها را بساز.</p>
 			</section>
@@ -780,9 +807,6 @@ class MNS_Admin_TestCenter {
 				});
 			});
 			paintCounts();
-			var pick = box.querySelector('[data-mns-demo-pick]');
-			var linkBox = box.querySelector('[data-mns-demo-linkbox]');
-			var linkUrl = box.querySelector('[data-mns-demo-linkurl]');
 			function call(params) {
 				var body = new URLSearchParams();
 				body.set('action', 'mns_tc_demo');
@@ -793,36 +817,62 @@ class MNS_Admin_TestCenter {
 					return j.data;
 				});
 			}
-			function loadList() {
-				call({ op: 'nurse_list' }).then(function (list) {
-					pick.innerHTML = '';
-					var o = document.createElement('option');
-					o.value = '';
-					o.textContent = list.length ? '— یک پرستار انتخاب کن —' : '— اول پرستارها را بساز —';
-					pick.appendChild(o);
-					list.forEach(function (n) { var e = document.createElement('option'); e.value = n.id; e.textContent = n.name; pick.appendChild(e); });
-				}).catch(function () {});
-			}
-			box.querySelector('[data-mns-demo-link]').addEventListener('click', function () {
-				if (!pick.value) { say('اول یک پرستار انتخاب کن.', true); return; }
-				call({ op: 'nurse_link', uid: pick.value }).then(function (d) {
-					linkUrl.value = d.url; linkBox.hidden = false; linkUrl.select();
-					say('لینک ساخته شد؛ در پنجرهٔ ناشناس باز کن.');
-				}).catch(function (e) { say('⚠️ ' + e.message, true); });
+			/* One login/enrich box per kind of demo user ("nurse", "patient"): pick one, make a one-time link, fill the panel. */
+			var kinds = {
+				nurse: { one: 'پرستار', first: '— یک پرستار انتخاب کن —', empty: '— اول پرستارها را بساز —' },
+				patient: { one: 'بیمار', first: '— یک بیمار انتخاب کن —', empty: '— اول بیمارها را بساز —' }
+			};
+			var loaders = [];
+			var matchBox = box.querySelector('[data-mns-demo-match]');
+			if (matchBox) matchBox.addEventListener('change', function () {
+				call({ op: 'match_toggle', on: matchBox.checked ? '1' : '0' }).then(function () { say(matchBox.checked ? 'پرستارهای نمایشی حالا در تخصیص و موجودی شرکت می‌کنند.' : 'پرستارهای نمایشی از تخصیص و موجودی کنار رفتند.'); }).catch(function (x) { say('⚠️ ' + x.message, true); });
 			});
-			box.querySelector('[data-mns-demo-enrich]').addEventListener('click', function () {
-				if (!pick.value) { say('اول یک پرستار انتخاب کن.', true); return; }
-				say('در حال غنی‌سازی پنل …');
-				call({ op: 'nurse_enrich', uid: pick.value }).then(function (d) {
-					say('پنل پر شد: ' + fa(d.orders) + ' سفارش، ' + fa(d.surveys) + ' نظرسنجی، ' + fa(d.credited) + ' واریز به کیف پول ✅');
-				}).catch(function (e) { say('⚠️ ' + e.message, true); });
+			[].forEach.call(box.querySelectorAll('[data-mns-demo-who]'), function (sub) {
+				var who = sub.getAttribute('data-mns-demo-who');
+				var kind = kinds[who];
+				if (!kind) return;
+				var pick = sub.querySelector('[data-mns-demo-pick]');
+				var linkBox = sub.querySelector('[data-mns-demo-linkbox]');
+				var linkUrl = sub.querySelector('[data-mns-demo-linkurl]');
+				function loadList() {
+					call({ op: who + '_list' }).then(function (list) {
+						var keep = pick.value;
+						pick.innerHTML = '';
+						var o = document.createElement('option');
+						o.value = '';
+						o.textContent = list.length ? kind.first : kind.empty;
+						pick.appendChild(o);
+						list.forEach(function (n) { var e = document.createElement('option'); e.value = n.id; e.textContent = n.name; pick.appendChild(e); });
+						if (keep) pick.value = keep;
+					}).catch(function () {});
+				}
+				loaders.push(loadList);
+				sub.querySelector('[data-mns-demo-link]').addEventListener('click', function () {
+					if (!pick.value) { say('اول یک ' + kind.one + ' انتخاب کن.', true); return; }
+					call({ op: who + '_link', uid: pick.value }).then(function (d) {
+						linkUrl.value = d.url; linkBox.hidden = false; linkUrl.select();
+						say('لینک ساخته شد؛ در پنجرهٔ ناشناس باز کن.');
+					}).catch(function (e) { say('⚠️ ' + e.message, true); });
+				});
+				sub.querySelector('[data-mns-demo-enrich]').addEventListener('click', function () {
+					if (!pick.value) { say('اول یک ' + kind.one + ' انتخاب کن.', true); return; }
+					say('در حال غنی‌سازی پنل …');
+					call({ op: who + '_enrich', uid: pick.value }).then(function (d) {
+						if ('patient' === who) {
+							say('پنل پر شد: ' + fa(d.orders) + ' سفارش، ' + fa(d.people) + ' بیمار دیگر، ' + fa(d.open) + ' نظرسنجی باز و ' + fa(d.done) + ' ثبت‌شده، ' + fa(d.plans) + ' خدمت دوره‌ای ✅');
+						} else {
+							say('پنل پر شد: ' + fa(d.orders) + ' سفارش، ' + fa(d.surveys) + ' نظرسنجی، ' + fa(d.credited) + ' واریز به کیف پول ✅');
+						}
+					}).catch(function (e) { say('⚠️ ' + e.message, true); });
+				});
+				sub.querySelector('[data-mns-demo-copy]').addEventListener('click', function () {
+					linkUrl.select();
+					if (navigator.clipboard && navigator.clipboard.writeText) { navigator.clipboard.writeText(linkUrl.value); } else { document.execCommand('copy'); }
+				});
 			});
-			box.querySelector('[data-mns-demo-copy]').addEventListener('click', function () {
-				linkUrl.select();
-				if (navigator.clipboard && navigator.clipboard.writeText) { navigator.clipboard.writeText(linkUrl.value); } else { document.execCommand('copy'); }
-			});
-			box.addEventListener('click', function (e) { if (e.target.closest('[data-mns-demo]')) { setTimeout(function () { var t = setInterval(function () { if (!busy) { clearInterval(t); loadList(); } }, 800); }, 300); } });
-			loadList();
+			function loadAll() { loaders.forEach(function (f) { f(); }); }
+			box.addEventListener('click', function (e) { if (e.target.closest('[data-mns-demo]')) { setTimeout(function () { var t = setInterval(function () { if (!busy) { clearInterval(t); loadAll(); } }, 800); }, 300); } });
+			loadAll();
 		})();
 		</script>
 		<?php

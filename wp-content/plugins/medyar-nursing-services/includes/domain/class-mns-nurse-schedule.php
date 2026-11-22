@@ -321,6 +321,13 @@ class MNS_Nurse_Schedule {
 			throw MNS_Error::server();
 		}
 
+		/**
+		 * After nurse day/slot schedule overrides are persisted (post-commit).
+		 *
+		 * @param int $nurse_user_id Nurse WP user id.
+		 */
+		do_action( 'mns_nurse_schedule_saved', $nurse_user_id );
+
 		return array( 'ok' => true );
 	}
 

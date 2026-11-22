@@ -313,6 +313,7 @@ class MNS_UI {
 				'report'       => __( 'گزارش پایان مراجعه', 'medyar-nursing-services' ),
 				'drug'         => __( 'مرحلهٔ دارو', 'medyar-nursing-services' ),
 				'availability' => __( 'برنامه و دسترسی', 'medyar-nursing-services' ),
+				'finance'      => __( 'مالی', 'medyar-nursing-services' ),
 				'ratings'      => __( 'امتیازهای من', 'medyar-nursing-services' ),
 				'profile'      => __( 'پروفایل', 'medyar-nursing-services' ),
 				'ui-kit'       => __( 'کیت کامپوننت‌ها', 'medyar-nursing-services' ),

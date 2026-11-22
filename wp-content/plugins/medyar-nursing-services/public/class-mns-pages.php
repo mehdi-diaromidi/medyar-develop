@@ -62,6 +62,7 @@ class MNS_Pages {
 			'report',
 			'drug',
 			'availability',
+			'finance',
 			'ratings',
 			'profile',
 		);

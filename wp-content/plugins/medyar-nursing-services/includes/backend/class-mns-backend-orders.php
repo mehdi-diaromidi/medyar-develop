@@ -43,11 +43,18 @@ class MNS_Backend_Orders {
 			class_exists( 'MNS_Admin_Monitor', true );
 			class_exists( 'MNS_Admin_Manual', true );
 			class_exists( 'MNS_Admin_Finance', true );
+			class_exists( 'MNS_Admin_Patients', true );
+			class_exists( 'MNS_Admin_Accounts', true );
+			class_exists( 'MNS_Admin_Search', true );
+			class_exists( 'MNS_Admin_Dev_Hub', true );
 			class_exists( 'MNS_Export_Csv', true );
 			MNS_Admin_Orders::boot();
 			MNS_Admin_Monitor::boot();
 			MNS_Admin_Manual::boot();
 			MNS_Admin_Finance::boot();
+			MNS_Admin_Patients::boot();
+			MNS_Admin_Search::boot();
+			MNS_Admin_Dev_Hub::boot();
 			MNS_Export_Csv::boot();
 			if ( class_exists( 'MNS_Migrations', true ) && MNS_Migrations::tables_ready() ) {
 				MNS_Services_Seed::ensure_slice1();

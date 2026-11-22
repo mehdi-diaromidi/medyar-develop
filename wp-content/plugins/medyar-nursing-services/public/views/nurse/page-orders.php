@@ -196,9 +196,10 @@ $cells_for = static function ( array $it ) use ( $status_label, $today_ymd ): ar
 	}
 	return array(
 		'code'       => (string) ( $it['tracking'] ?? '' ),
-		'service'    => (string) ( $it['service'] ?? '' ),
+		/* The row names the kind of service (its category); the exact service is on the order page. */
+		'service'    => (string) ( '' !== (string) ( $it['category'] ?? '' ) ? $it['category'] : ( $it['service'] ?? '' ) ),
+		'icon'       => (string) ( ! empty( $it['cat_icon'] ) ? $it['cat_icon'] : MNS_Services::category_icon_for_label( (string) ( $it['category'] ?? $it['service'] ?? '' ) ) ),
 		'patient'    => (string) ( $it['patient'] ?? '' ),
-		'area'       => (string) ( $it['area'] ?? '' ),
 		'when_long'  => trim( $rel . ' · ' . (string) ( $it['time'] ?? '' ), ' ·' ),
 		'when_short' => trim( $rel . ' ' . (string) ( $it['time'] ?? '' ) ),
 		'status'     => $status,
@@ -232,17 +233,6 @@ $render_amount = static function ( array $it, string $tag ): void {
 	<?php
 };
 
-/** Area cell (the nurse's counterpart of the patient page's "nurse" column). */
-$render_area = static function ( array $c, string $tag ): void {
-	$tag = 'td' === $tag ? 'td' : 'div';
-	?>
-	<<?php echo $tag; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- whitelisted. ?> class="mns-order__nurse">
-		<span class="mns-order__avatar" aria-hidden="true"><?php echo mns_icon( 'map-pin' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?></span>
-		<span class="mns-order__nurse-name"><?php echo esc_html( $c['area'] ); ?></span>
-	</<?php echo $tag; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>>
-	<?php
-};
-
 $render_status = static function ( array $c, string $tag ): void {
 	$tag = 'td' === $tag ? 'td' : 'div';
 	?>
@@ -255,9 +245,19 @@ $render_status = static function ( array $c, string $tag ): void {
 	<?php
 };
 
+/** The category icon tile in front of a row title. */
+$render_cat_icon = static function ( array $c ): void {
+	if ( '' === (string) ( $c['icon'] ?? '' ) ) {
+		return;
+	}
+	?>
+	<span class="mns-order__cat-ico" aria-hidden="true"><?php echo mns_icon( (string) $c['icon'] ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?></span>
+	<?php
+};
+
 $row_attrs = static function ( array $it ): string {
 	$group    = in_array( (string) $it['status'], array( 'paid', 'completed' ), true ) ? 'completed' : (string) $it['status'];
-	$haystack = mb_strtolower( (string) ( $it['patient'] ?? '' ) . ' ' . (string) ( $it['service'] ?? '' ) . ' ' . (string) ( $it['area'] ?? '' ) . ' ' . (string) ( $it['tracking'] ?? '' ) );
+	$haystack = mb_strtolower( (string) ( $it['patient'] ?? '' ) . ' ' . (string) ( $it['service'] ?? '' ) . ' ' . (string) ( $it['category'] ?? '' ) . ' ' . (string) ( $it['tracking'] ?? '' ) );
 	return sprintf(
 		' data-mns-nord-row data-id="%1$s" data-tab="%2$s" data-status="%3$s" data-month="%4$s" data-recurring="%5$s" data-share="%6$s" data-text="%7$s" data-href="%8$s"',
 		esc_attr( (string) $it['id'] ),
@@ -278,7 +278,7 @@ $row_attrs = static function ( array $it ): string {
  * @param string              $group action|active|history.
  * @param string              $prefix Menu id prefix.
  */
-$render_li = static function ( array $it, string $group, string $prefix ) use ( $cells_for, $actions_for, $render_amount, $render_area, $render_status, $row_attrs ): void {
+$render_li = static function ( array $it, string $group, string $prefix ) use ( $cells_for, $actions_for, $render_amount, $render_status, $render_cat_icon, $row_attrs ): void {
 	$c = $cells_for( $it );
 	?>
 	<li class="mns-order mns-order--<?php echo esc_attr( $group ); ?>"<?php echo $row_attrs( $it ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>>
@@ -289,7 +289,7 @@ $render_li = static function ( array $it, string $group, string $prefix ) use ( 
 			</button>
 		</div>
 		<div class="mns-order__service">
-			<a class="mns-order__title" href="<?php echo esc_url( $c['url'] ); ?>"><?php echo esc_html( $c['service'] ); ?></a>
+			<a class="mns-order__title" href="<?php echo esc_url( $c['url'] ); ?>"><?php $render_cat_icon( $c ); ?><span class="mns-order__title-text"><?php echo esc_html( $c['service'] ); ?></span></a>
 		</div>
 		<div class="mns-order__tags">
 			<span class="mns-order__patient"><?php echo esc_html( $c['patient'] ); ?></span>
@@ -302,7 +302,6 @@ $render_li = static function ( array $it, string $group, string $prefix ) use ( 
 			<span class="mns-order__when-short"><?php echo esc_html( $c['when_short'] ); ?></span>
 			<span class="mns-order__when-long"><?php echo esc_html( $c['when_long'] ); ?></span>
 		</div>
-		<?php $render_area( $c, 'div' ); ?>
 		<?php $render_status( $c, 'div' ); ?>
 		<?php $render_amount( $it, 'div' ); ?>
 		<?php MNS_UI::partial( 'order-actions', array( 'row' => $it, 'resolved' => $actions_for( $it ), 'menu_id' => $prefix . sanitize_html_class( $c['code'] ) ) ); ?>
@@ -311,7 +310,7 @@ $render_li = static function ( array $it, string $group, string $prefix ) use ( 
 };
 
 /** Table row of the history card. */
-$render_tr = static function ( array $it ) use ( $cells_for, $actions_for, $render_amount, $render_area, $render_status, $row_attrs ): void {
+$render_tr = static function ( array $it ) use ( $cells_for, $actions_for, $render_amount, $render_status, $render_cat_icon, $row_attrs ): void {
 	$c = $cells_for( $it );
 	?>
 	<tr class="arp-table__row mns-otable__row"<?php echo $row_attrs( $it ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>>
@@ -319,7 +318,7 @@ $render_tr = static function ( array $it ) use ( $cells_for, $actions_for, $rend
 			<span class="mns-order__code-text" dir="ltr"><?php echo esc_html( MNS_Format::digits( $c['code'] ) ); ?></span>
 		</td>
 		<td class="arp-table__name">
-			<a class="mns-order__title" href="<?php echo esc_url( $c['url'] ); ?>"><?php echo esc_html( $c['service'] ); ?></a>
+			<a class="mns-order__title" href="<?php echo esc_url( $c['url'] ); ?>"><?php $render_cat_icon( $c ); ?><span class="mns-order__title-text"><?php echo esc_html( $c['service'] ); ?></span></a>
 			<span class="mns-otable__when"><?php echo esc_html( $c['when_long'] ); ?></span>
 		</td>
 		<td>
@@ -328,7 +327,6 @@ $render_tr = static function ( array $it ) use ( $cells_for, $actions_for, $rend
 				<span class="mns-otable__when"><?php echo esc_html( $c['session'] ); ?></span>
 			<?php endif; ?>
 		</td>
-		<?php $render_area( $c, 'td' ); ?>
 		<?php $render_status( $c, 'td' ); ?>
 		<?php $render_amount( $it, 'td' ); ?>
 		<td class="mns-otable__actions">
@@ -344,7 +342,6 @@ $list_head = static function (): void {
 		<span><?php echo esc_html__( 'کد پیگیری', 'medyar-nursing-services' ); ?></span>
 		<span><?php echo esc_html__( 'خدمت', 'medyar-nursing-services' ); ?></span>
 		<span><?php echo esc_html__( 'بیمار', 'medyar-nursing-services' ); ?></span>
-		<span><?php echo esc_html__( 'منطقه', 'medyar-nursing-services' ); ?></span>
 		<span><?php echo esc_html__( 'وضعیت', 'medyar-nursing-services' ); ?></span>
 		<span><?php echo esc_html__( 'سهم شما', 'medyar-nursing-services' ); ?></span>
 		<span><?php echo esc_html__( 'اقدام', 'medyar-nursing-services' ); ?></span>
@@ -594,7 +591,6 @@ $no_orders = empty( $items );
 								<th><?php echo esc_html__( 'کد پیگیری', 'medyar-nursing-services' ); ?></th>
 								<th><?php echo esc_html__( 'خدمت', 'medyar-nursing-services' ); ?></th>
 								<th><?php echo esc_html__( 'بیمار', 'medyar-nursing-services' ); ?></th>
-								<th><?php echo esc_html__( 'منطقه', 'medyar-nursing-services' ); ?></th>
 								<th><?php echo esc_html__( 'وضعیت', 'medyar-nursing-services' ); ?></th>
 								<th class="arp-table__amount"><?php echo esc_html__( 'سهم شما', 'medyar-nursing-services' ); ?></th>
 								<th><?php echo esc_html__( 'اقدام', 'medyar-nursing-services' ); ?></th>

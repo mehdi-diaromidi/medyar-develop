@@ -361,14 +361,18 @@ $after_end = in_array( $status, array( 'service_ended', 'invoiced', 'paid', 'com
 	<div class="mns-form-notice mns-notice" data-mns-notice hidden tabindex="-1"></div>
 
 	<section class="mns-card mns-nview__head" aria-labelledby="mns-nv-title">
+		<?php /* Same head as the dashboard "now" card: status badge, then the time as a bar chip. */ ?>
 		<div class="mns-nview__head-top">
-			<span class="mns-nview__slot"><?php echo esc_html( $slot ); ?></span>
-			<span class="mns-ostatus mns-ostatus--<?php echo esc_attr( $status ); ?>">
-				<span class="mns-ostatus__dot" aria-hidden="true"></span>
-				<span class="mns-ostatus__label"><?php echo esc_html( (string) $status_info['label'] ); ?></span>
-			</span>
+			<?php MNS_UI::status_badge( $status ); ?>
+			<span class="mns-nview__slotbar<?php echo in_array( $status, array( 'in_progress', 'medication' ), true ) ? ' is-live' : ''; ?>"><?php echo esc_html( $slot ); ?></span>
 		</div>
-		<h1 class="mns-nview__title" id="mns-nv-title"><?php echo esc_html( (string) ( $d['service'] ?? '' ) ); ?></h1>
+		<h1 class="mns-nview__title" id="mns-nv-title">
+			<?php $head_ico = ! empty( $d['cat_icon'] ) ? (string) $d['cat_icon'] : MNS_Services::category_icon_for_label( (string) ( $d['service'] ?? '' ) ); ?>
+			<?php if ( '' !== $head_ico ) : ?>
+				<span class="mns-nview__cat-ico" aria-hidden="true"><?php echo mns_icon( $head_ico ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?></span>
+			<?php endif; ?>
+			<span class="mns-nview__title-text"><?php echo esc_html( (string) ( $d['service'] ?? '' ) ); ?></span>
+		</h1>
 		<div class="mns-nview__tags">
 			<?php if ( '' !== $session_tag ) : ?>
 				<span class="mns-nview__tag"><?php echo esc_html( $session_tag ); ?></span>
