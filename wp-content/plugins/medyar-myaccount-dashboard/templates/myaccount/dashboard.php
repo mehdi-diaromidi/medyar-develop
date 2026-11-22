@@ -132,6 +132,10 @@ $quick_access_map = [
 		'desc' => 'درخواست یا مدیریت پنل متخصص',
 		'icon' => 'stethoscope',
 	],
+	'nurse-panel'          => [
+		'desc' => 'درخواست پنل پرستار برای ارائهٔ خدمات پرستاری در منزل',
+		'icon' => 'stethoscope',
+	],
 	'faraz-panel'          => [
 		'desc' => 'ورود به پنل کاربری اختصاصی',
 		'icon' => 'element-3',

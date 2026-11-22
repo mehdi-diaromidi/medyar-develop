@@ -37,6 +37,8 @@
 		return '<circle cx="' + x + '" cy="' + y + '" r="2.6" fill="currentColor" />';
 	}
 	var MNS_SLOT_ICONS = {
+		'0-4':
+			'<path d="M19 14.6A7.4 7.4 0 1 1 9.4 5a5.9 5.9 0 0 0 9.6 9.6z" fill="currentColor" /><path d="M18 3v2.6M16.7 4.3h2.6M21 8v1.8M20.1 8.9h1.8" />',
 		'4-8': MNS_SLOT_SKY + mnsSlotSunAt(4.6, 15.6),
 		'8-12': MNS_SLOT_SKY + mnsSlotSunAt(8.1, 10.8),
 		'12-16': MNS_SLOT_SKY + mnsSlotSunAt(15.9, 10.8),
@@ -3606,6 +3608,415 @@ function genTrackCode() {
 		initNurseProfile();
 		initAvailTabs();
 		initQuickOrder();
+		initNurseApply();
+	}
+
+	/* "My account → درخواست پنل پرستار": two tabs (info + documents, then schedule + regions) in one form.
+	   The schedule is "these days × these time slots"; regions are cities (a whole province too), with districts where a city has them. */
+	function initNurseApply() {
+		var root = qs('[data-mns-na]');
+		var form = root ? qs('[data-mns-na-form]', root) : null;
+		if (!root || !form) return;
+		var cfg = {};
+		try {
+			cfg = JSON.parse(root.getAttribute('data-config') || '{}') || {};
+		} catch (e) {
+			cfg = {};
+		}
+		function fa(n) {
+			try { return Number(n).toLocaleString('fa-IR'); } catch (e) { return String(n); }
+		}
+		var tabs = qsa('[data-mns-na-tab]', root);
+		var panels = qsa('[data-mns-na-panel]', root);
+		var nextBtn = qs('[data-mns-na-next]', root);
+		var backBtn = qs('[data-mns-na-back]', root);
+		var submitBtn = qs('[data-mns-na-submit]', root);
+		var formErr = qs('[data-mns-na-err="form"]', root);
+		var current = 1;
+
+		function setErr(name, text) {
+			var el = qs('[data-mns-na-err="' + name + '"]', root);
+			if (el) el.textContent = text || '';
+		}
+		function show(n, focusTop) {
+			current = n;
+			tabs.forEach(function (t) {
+				var on = Number(t.getAttribute('data-mns-na-tab')) === n;
+				t.classList.toggle('is-active', on);
+				t.setAttribute('aria-selected', on ? 'true' : 'false');
+			});
+			panels.forEach(function (p) {
+				p.hidden = Number(p.getAttribute('data-mns-na-panel')) !== n;
+			});
+			nextBtn.hidden = n !== 1;
+			submitBtn.hidden = n !== 2;
+			backBtn.hidden = n !== 2;
+			setErr('form', '');
+			if (n === 2) loadLocations(function () { renderPicked(); });
+			if (focusTop) {
+				var card = qs('.mns-na__tabs', root);
+				if (card && card.scrollIntoView) card.scrollIntoView({ behavior: 'smooth', block: 'start' });
+			}
+		}
+
+		/* ---------- tab 1: required fields, documents, military card ---------- */
+		var gender = qs('[data-mns-na-gender]', root);
+		var military = qs('[data-mns-na-male]', root);
+		function syncMilitary() {
+			if (military) military.hidden = !gender || gender.value !== 'male';
+		}
+		if (gender) {
+			gender.addEventListener('change', syncMilitary);
+			syncMilitary();
+		}
+		qsa('.mns-na__file input[type="file"]', root).forEach(function (inp) {
+			inp.addEventListener('change', function () {
+				var name = qs('[data-mns-na-file-name]', inp.closest('.mns-na__file'));
+				var f = inp.files && inp.files[0];
+				if (name) name.textContent = f ? f.name : 'فایلی انتخاب نشده';
+				inp.closest('.mns-na__file').classList.toggle('is-filled', !!f);
+				inp.closest('.mns-na__file').classList.remove('is-invalid');
+			});
+		});
+		qsa('input, select, textarea', form).forEach(function (el) {
+			el.addEventListener('input', function () {
+				var box = el.closest('.mns-field-block');
+				if (box) box.classList.remove('is-invalid');
+			});
+			el.addEventListener('change', function () {
+				var box = el.closest('.mns-field-block');
+				if (box) box.classList.remove('is-invalid');
+			});
+		});
+
+		function validNationalId(v) {
+			v = String(v || '').replace(/\D+/g, '');
+			if (!/^\d{10}$/.test(v) || /^(\d)\1{9}$/.test(v)) return false;
+			var sum = 0;
+			for (var i = 0; i < 9; i++) sum += Number(v.charAt(i)) * (10 - i);
+			var r = sum % 11;
+			var c = Number(v.charAt(9));
+			return (r < 2 && c === r) || (r >= 2 && c === 11 - r);
+		}
+		function validateTab1() {
+			var bad = [];
+			qsa('input[required], select[required], textarea[required]', qs('[data-mns-na-panel="1"]', root)).forEach(function (el) {
+				if (el.type === 'checkbox') {
+					if (!el.checked) bad.push(el.closest('.mns-na__check') || el);
+					return;
+				}
+				if (!String(el.value || '').trim()) bad.push(el.closest('.mns-field-block') || el);
+			});
+			var nid = qs('input[name="national_id"]', form);
+			if (nid && nid.value.trim() && !validNationalId(nid.value)) bad.push(nid.closest('.mns-field-block'));
+			qsa('.mns-na__file input[data-required]', form).forEach(function (inp) {
+				if (!(inp.files && inp.files[0])) bad.push(inp.closest('.mns-na__file'));
+			});
+			if (military && !military.hidden) {
+				var mi = qs('input[type="file"]', military);
+				if (mi && !(mi.files && mi.files[0])) bad.push(military);
+			}
+			qsa('.is-invalid', root).forEach(function (el) { el.classList.remove('is-invalid'); });
+			bad.forEach(function (el) { if (el) el.classList.add('is-invalid'); });
+			if (bad.length) {
+				var first = bad[0];
+				if (first && first.scrollIntoView) first.scrollIntoView({ behavior: 'smooth', block: 'center' });
+				setErr('form', 'موارد مشخص‌شده را تکمیل کنید (کد ملی ۱۰ رقم معتبر و همهٔ مدارک الزامی است).');
+				return false;
+			}
+			setErr('form', '');
+			return true;
+		}
+		tabs.forEach(function (t) {
+			t.addEventListener('click', function () {
+				var n = Number(t.getAttribute('data-mns-na-tab'));
+				if (n === 2 && !validateTab1()) return;
+				show(n, true);
+			});
+		});
+		nextBtn.addEventListener('click', function () {
+			if (validateTab1()) show(2, true);
+		});
+		backBtn.addEventListener('click', function () { show(1, true); });
+
+		/* ---------- tab 2: weekly schedule ---------- */
+		var days = cfg.days || [];
+		var slots = cfg.slots || [];
+		var daysEl = qs('[data-mns-na-days]', root);
+		var slotsEl = qs('[data-mns-na-slots]', root);
+		var sumEl = qs('[data-mns-na-sum]', root);
+		var selDays = {};
+		var selSlots = {};
+		var weekInit = cfg.week || {};
+		Object.keys(weekInit).forEach(function (wd) {
+			var list = weekInit[wd] || [];
+			if (list.length) selDays[wd] = true;
+			list.forEach(function (sid) { selSlots[sid] = true; });
+		});
+		function chip(label, sub, on) {
+			var b = document.createElement('button');
+			b.type = 'button';
+			b.className = 'mns-na__chip' + (on ? ' is-on' : '');
+			b.setAttribute('aria-pressed', on ? 'true' : 'false');
+			b.innerHTML = '<b></b>' + (sub ? '<small></small>' : '');
+			b.firstChild.textContent = label;
+			if (sub) b.lastChild.textContent = sub;
+			return b;
+		}
+		function paintWeek() {
+			daysEl.innerHTML = '';
+			days.forEach(function (name, i) {
+				var b = chip(name, '', !!selDays[i]);
+				b.addEventListener('click', function () { selDays[i] = !selDays[i]; if (!selDays[i]) delete selDays[i]; setErr('week', ''); paintWeek(); });
+				daysEl.appendChild(b);
+			});
+			slotsEl.innerHTML = '';
+			slots.forEach(function (s) {
+				var b = chip(s.name || s.range, s.name ? s.range : '', !!selSlots[s.id]);
+				b.addEventListener('click', function () { selSlots[s.id] = !selSlots[s.id]; if (!selSlots[s.id]) delete selSlots[s.id]; setErr('week', ''); paintWeek(); });
+				slotsEl.appendChild(b);
+			});
+			var d = Object.keys(selDays).length;
+			var s2 = Object.keys(selSlots).length;
+			sumEl.textContent = d && s2 ? fa(d) + ' روز × ' + fa(s2) + ' بازه = ' + fa(d * s2) + ' بازهٔ کاری در هفته' : '';
+		}
+		qsa('[data-mns-na-all]', root).forEach(function (btn) {
+			btn.addEventListener('click', function () {
+				var kind = btn.getAttribute('data-mns-na-all');
+				if (kind === 'days') {
+					var all = Object.keys(selDays).length === days.length;
+					selDays = {};
+					if (!all) days.forEach(function (n, i) { selDays[i] = true; });
+				} else {
+					var allS = Object.keys(selSlots).length === slots.length;
+					selSlots = {};
+					if (!allS) slots.forEach(function (s) { selSlots[s.id] = true; });
+				}
+				setErr('week', '');
+				paintWeek();
+			});
+		});
+		paintWeek();
+
+		/* ---------- tab 2: regions ---------- */
+		var provSel = qs('[data-mns-na-prov]', root);
+		var citySel = qs('[data-mns-na-city]', root);
+		var pickedEl = qs('[data-mns-na-picked]', root);
+		var data = null;
+		var provByCode = {};
+		var picked = []; /* {prov, city (name | '*'), districts:[int]} */
+		var initDone = false;
+		function loadLocations(cb) {
+			if (data) { cb(); return; }
+			fetch(cfg.locationsUrl)
+				.then(function (r) { if (!r.ok) throw new Error('http'); return r.json(); })
+				.then(function (d) {
+					data = d;
+					(d.provinces || []).forEach(function (p) { provByCode[p.code] = p; });
+					if (!initDone) {
+						initDone = true;
+						(cfg.regions || []).forEach(function (r) {
+							var p = provByCode[r.prov];
+							if (!p) return;
+							if (!r.city_id) { picked.push({ prov: r.prov, city: '*', districts: [] }); return; }
+							var idx = (p.ids || []).indexOf(String(r.city_id));
+							if (idx > -1) picked.push({ prov: r.prov, city: p.cities[idx], districts: (r.districts || []).slice() });
+						});
+					}
+					cb();
+				})
+				.catch(function () {
+					setErr('add', 'فهرست شهرها بارگذاری نشد؛ صفحه را دوباره باز کنید.');
+				});
+		}
+		function provName(code) {
+			var p = (cfg.provinces || []).filter(function (x) { return x.code === code; })[0];
+			return p ? p.name : code;
+		}
+		function districtsOf(prov, city) {
+			var key = prov + '|' + city;
+			return (cfg.districts && cfg.districts[key]) || null;
+		}
+		function find(prov, city) {
+			for (var i = 0; i < picked.length; i++) if (picked[i].prov === prov && picked[i].city === city) return i;
+			return -1;
+		}
+		var TRASH = '<svg class="mns-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M3 6h18M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/></svg>';
+		function renderPicked() {
+			pickedEl.innerHTML = '';
+			if (!picked.length) {
+				var none = document.createElement('p');
+				none.className = 'mns-na__none';
+				none.textContent = 'هنوز شهری اضافه نشده است.';
+				pickedEl.appendChild(none);
+				return;
+			}
+			picked.forEach(function (it, i) {
+				var card = document.createElement('div');
+				card.className = 'mns-na__city';
+				var head = document.createElement('div');
+				head.className = 'mns-na__city-head';
+				var title = document.createElement('span');
+				title.className = 'mns-na__city-title';
+				title.textContent = it.city === '*' ? 'همهٔ شهرهای ' + provName(it.prov) : it.city;
+				var sub = document.createElement('small');
+				sub.textContent = it.city === '*' ? '' : provName(it.prov);
+				var del = document.createElement('button');
+				del.type = 'button';
+				del.className = 'mns-na__del';
+				del.setAttribute('aria-label', 'حذف');
+				del.innerHTML = TRASH;
+				del.addEventListener('click', function () { picked.splice(i, 1); setErr('regions', ''); renderPicked(); });
+				var tw = document.createElement('span');
+				tw.className = 'mns-na__city-text';
+				tw.appendChild(title);
+				if (sub.textContent) tw.appendChild(sub);
+				head.appendChild(tw);
+				head.appendChild(del);
+				card.appendChild(head);
+				var labels = it.city === '*' ? null : districtsOf(it.prov, it.city);
+				if (labels) {
+					var box = document.createElement('div');
+					box.className = 'mns-na__dist';
+					var hint = document.createElement('p');
+					hint.textContent = 'منطقه‌هایی را که می‌توانید پوشش دهید انتخاب کنید.';
+					box.appendChild(hint);
+					var grid = document.createElement('div');
+					grid.className = 'mns-na__dist-grid';
+					var allB = document.createElement('button');
+					allB.type = 'button';
+					allB.className = 'mns-na__chip mns-na__chip--sm' + (it.districts.length === labels.length ? ' is-on' : '');
+					allB.innerHTML = '<b>همه</b>';
+					allB.addEventListener('click', function () {
+						it.districts = it.districts.length === labels.length ? [] : labels.map(function (l, k) { return k + 1; });
+						setErr('regions', '');
+						renderPicked();
+					});
+					grid.appendChild(allB);
+					labels.forEach(function (lab, k) {
+						var n = k + 1;
+						var on = it.districts.indexOf(n) > -1;
+						var b = document.createElement('button');
+						b.type = 'button';
+						b.className = 'mns-na__chip mns-na__chip--sm' + (on ? ' is-on' : '');
+						b.setAttribute('aria-pressed', on ? 'true' : 'false');
+						b.innerHTML = '<b></b>';
+						b.firstChild.textContent = fa(n);
+						b.title = lab;
+						b.addEventListener('click', function () {
+							var at = it.districts.indexOf(n);
+							if (at > -1) it.districts.splice(at, 1); else it.districts.push(n);
+							it.districts.sort(function (a, c) { return a - c; });
+							setErr('regions', '');
+							renderPicked();
+						});
+						grid.appendChild(b);
+					});
+					box.appendChild(grid);
+					card.appendChild(box);
+				}
+				pickedEl.appendChild(card);
+			});
+		}
+		provSel.addEventListener('change', function () {
+			setErr('add', '');
+			var code = provSel.value;
+			citySel.innerHTML = '<option value="">' + (code ? 'در حال بارگذاری…' : 'ابتدا استان را انتخاب کنید') + '</option>';
+			citySel.disabled = !code;
+			citySel.dispatchEvent(new Event('change'));
+			if (!code) return;
+			loadLocations(function () {
+				if (provSel.value !== code || !provByCode[code]) return;
+				citySel.innerHTML = '<option value="">انتخاب کنید</option>';
+				provByCode[code].cities.forEach(function (name) {
+					var o = document.createElement('option');
+					o.value = name;
+					o.textContent = name;
+					citySel.appendChild(o);
+				});
+				citySel.disabled = false;
+				citySel.dispatchEvent(new Event('change'));
+			});
+		});
+		qs('[data-mns-na-add]', root).addEventListener('click', function () {
+			setErr('add', '');
+			var code = provSel.value;
+			var city = citySel.value;
+			if (!code) { setErr('add', 'اول استان را انتخاب کنید.'); return; }
+			if (!city) { setErr('add', 'شهر را انتخاب کنید.'); return; }
+			if (find(code, '*') > -1) { setErr('add', 'همهٔ شهرهای این استان قبلاً اضافه شده است.'); return; }
+			if (find(code, city) > -1) { setErr('add', 'این شهر قبلاً اضافه شده است.'); return; }
+			picked.push({ prov: code, city: city, districts: [] });
+			setErr('regions', '');
+			renderPicked();
+			citySel.value = '';
+			citySel.dispatchEvent(new Event('change'));
+		});
+		qs('[data-mns-na-addall]', root).addEventListener('click', function () {
+			setErr('add', '');
+			var code = provSel.value;
+			if (!code) { setErr('add', 'اول استان را انتخاب کنید.'); return; }
+			if (find(code, '*') > -1) { setErr('add', 'همهٔ شهرهای این استان قبلاً اضافه شده است.'); return; }
+			picked = picked.filter(function (p) { return p.prov !== code; });
+			picked.push({ prov: code, city: '*', districts: [] });
+			setErr('regions', '');
+			renderPicked();
+		});
+
+		/* ---------- submit ---------- */
+		form.addEventListener('submit', function (e) {
+			if (current !== 2) {
+				e.preventDefault();
+				if (validateTab1()) show(2, true);
+				return;
+			}
+			var ok = true;
+			if (!Object.keys(selDays).length || !Object.keys(selSlots).length) {
+				setErr('week', 'حداقل یک روز و یک بازهٔ ساعتی انتخاب کنید.');
+				ok = false;
+			}
+			if (!picked.length) {
+				setErr('regions', 'حداقل یک شهر اضافه کنید.');
+				ok = false;
+			} else {
+				var needs = picked.filter(function (it) { return it.city !== '*' && districtsOf(it.prov, it.city) && !it.districts.length; });
+				if (needs.length) {
+					setErr('regions', 'برای ' + needs[0].city + ' حداقل یک منطقه انتخاب کنید.');
+					ok = false;
+				}
+			}
+			if (!data && picked.length) {
+				setErr('regions', 'فهرست شهرها هنوز بارگذاری نشده است؛ چند لحظه بعد دوباره تلاش کنید.');
+				ok = false;
+			}
+			if (!ok) {
+				e.preventDefault();
+				return;
+			}
+			var week = {};
+			Object.keys(selDays).forEach(function (wd) {
+				week[wd] = slots.filter(function (s) { return selSlots[s.id]; }).map(function (s) { return s.id; });
+			});
+			var regions = picked.map(function (it) {
+				var p = provByCode[it.prov];
+				var id = 0;
+				if (it.city !== '*') {
+					var idx = p ? p.cities.indexOf(it.city) : -1;
+					id = idx > -1 ? Number(p.ids[idx]) : 0;
+				}
+				return { prov: it.prov, city_id: id, districts: it.districts };
+			});
+			qs('[data-mns-na-week]', root).value = JSON.stringify(week);
+			qs('[data-mns-na-regions]', root).value = JSON.stringify(regions);
+			submitBtn.disabled = true;
+			submitBtn.classList.add('is-loading');
+		});
+
+		show(cfg.startTab === 2 ? 2 : 1, false);
+		if (cfg.errField) {
+			var bad = qs('[data-field="' + cfg.errField + '"]', root);
+			if (bad) bad.classList.add('is-invalid');
+		}
 	}
 
 	/* Patient dashboard "quick order": a short card (search + category row) and one full-catalog sheet.
@@ -6637,6 +7048,7 @@ function genTrackCode() {
 			return '<circle cx="' + x + '" cy="' + y + '" r="2.6" fill="currentColor" />';
 		};
 		var slotIcons = {
+			'0-4': '<path d="M19 14.6A7.4 7.4 0 1 1 9.4 5a5.9 5.9 0 0 0 9.6 9.6z" fill="currentColor" /><path d="M18 3v2.6M16.7 4.3h2.6M21 8v1.8M20.1 8.9h1.8" />',
 			'4-8': skyBase + sunAt(4.6, 15.6),
 			'8-12': skyBase + sunAt(8.1, 10.8),
 			'12-16': skyBase + sunAt(15.9, 10.8),

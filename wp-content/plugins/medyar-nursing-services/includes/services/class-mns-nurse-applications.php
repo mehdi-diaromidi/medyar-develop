@@ -179,6 +179,140 @@ class MNS_Nurse_Applications {
 		return $row;
 	}
 
+	/**
+	 * Ids of the bookable (open) time slots from the settings, in order.
+	 *
+	 * @return array<int,string>
+	 */
+	public static function open_slot_ids(): array {
+		$slots = MNS_Settings::get( 'slots' );
+		if ( ! is_array( $slots ) ) {
+			$slots = MNS_Settings::default_slots();
+		}
+		$out = array();
+		foreach ( $slots as $s ) {
+			if ( is_array( $s ) && empty( $s['closed'] ) && ! empty( $s['id'] ) ) {
+				$out[] = (string) $s['id'];
+			}
+		}
+		return $out;
+	}
+
+	/**
+	 * Check the schedule and the regions picked on the application form.
+	 *
+	 * Week: JSON object {"0":["8-12","12-16"],…} (0 = Saturday … 6 = Friday). Regions: JSON list of {prov, city_id, districts}.
+	 * Both are required: without a day and a place the nurse could never receive an order.
+	 *
+	 * @return array{week:array<int,array<int,string>>,regions:array<int,array<string,mixed>>}
+	 * @throws MNS_Error When something is missing or invalid.
+	 */
+	public static function normalize_availability( string $week_json, string $regions_json ): array {
+		$raw_week = json_decode( $week_json, true );
+		$open     = self::open_slot_ids();
+		$week     = array();
+		$any      = false;
+		if ( is_array( $raw_week ) ) {
+			foreach ( $raw_week as $wd => $list ) {
+				$wd = (int) $wd;
+				if ( $wd < 0 || $wd > 6 || ! is_array( $list ) ) {
+					continue;
+				}
+				$keep = array();
+				foreach ( $list as $sid ) {
+					$sid = (string) $sid;
+					if ( in_array( $sid, $open, true ) ) {
+						$keep[ $sid ] = $sid;
+					}
+				}
+				if ( $keep ) {
+					$week[ $wd ] = array_values( $keep );
+					$any         = true;
+				}
+			}
+		}
+		if ( ! $any ) {
+			throw MNS_Error::validation( 'حداقل یک روز و یک بازهٔ ساعتی برای کار انتخاب کنید.', 'week' );
+		}
+
+		$raw_regions = json_decode( $regions_json, true );
+		$regions     = array();
+		if ( is_array( $raw_regions ) ) {
+			foreach ( $raw_regions as $item ) {
+				if ( ! is_array( $item ) ) {
+					continue;
+				}
+				$prov    = isset( $item['prov'] ) ? strtoupper( sanitize_text_field( (string) $item['prov'] ) ) : '';
+				$city_id = isset( $item['city_id'] ) ? (int) $item['city_id'] : -1;
+				if ( ! preg_match( '/^[A-Z]{3}$/', $prov ) || $city_id < 0 || ! MNS_Locations::is_valid_city( $prov, $city_id ) ) {
+					throw MNS_Error::validation( 'یکی از شهرهای انتخاب‌شده نامعتبر است.', 'regions' );
+				}
+				$dists = array();
+				foreach ( (array) ( $item['districts'] ?? array() ) as $d ) {
+					if ( (int) $d > 0 ) {
+						$dists[] = (int) $d;
+					}
+				}
+				$dists = array_values( array_unique( $dists ) );
+				sort( $dists );
+				if ( $city_id > 0 ) {
+					$has_districts = null !== MNS_Locations::districts_for( $prov, MNS_Locations::city_name( $prov, $city_id ) );
+					if ( $has_districts && ! $dists ) {
+						throw MNS_Error::validation( 'برای شهرِ دارای منطقه، حداقل یک منطقه انتخاب کنید.', 'regions' );
+					}
+					if ( ! $has_districts ) {
+						$dists = array();
+					}
+				} else {
+					$dists = array();
+				}
+				$regions[] = array(
+					'prov'      => $prov,
+					'city_id'   => $city_id,
+					'districts' => $dists,
+				);
+			}
+		}
+		if ( ! $regions ) {
+			throw MNS_Error::validation( 'حداقل یک شهر برای کار انتخاب کنید.', 'regions' );
+		}
+
+		return array(
+			'week'    => $week,
+			'regions' => $regions,
+		);
+	}
+
+	/**
+	 * Store the base week pattern and the regions (the nurse can change both later from her panel).
+	 *
+	 * @param array<int,array<int,string>>   $week    Weekday (0 = Saturday) → slot ids.
+	 * @param array<int,array<string,mixed>> $regions Regions as returned by normalize_availability().
+	 */
+	public static function save_availability( int $user_id, array $week, array $regions ): void {
+		global $wpdb;
+		$table = MNS_DB::table( 'nurse_week' );
+		$wpdb->delete( $table, array( 'nurse_id' => $user_id ), array( '%d' ) );
+		foreach ( $week as $wd => $slots ) {
+			foreach ( $slots as $sid ) {
+				$wpdb->insert(
+					$table,
+					array(
+						'nurse_id' => $user_id,
+						'weekday'  => (int) $wd,
+						'slot_id'  => (string) $sid,
+					),
+					array( '%d', '%d', '%s' )
+				);
+			}
+		}
+		try {
+			MNS_Nurse_Regions::save_regions( $user_id, $regions );
+		} catch ( \Throwable $e ) {
+			MNS_Log::error( 'nurse_apply_regions_failed', array( 'err' => $e->getMessage() ) );
+		}
+	}
+
 	public static function approve( int $user_id, int $admin_id ): void {
 		self::set_status( $user_id, 'approved', $admin_id, '', array( 'pending' ) );
 		$user = new WP_User( $user_id );

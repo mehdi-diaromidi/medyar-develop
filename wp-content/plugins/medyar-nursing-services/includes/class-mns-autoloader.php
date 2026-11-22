@@ -100,6 +100,7 @@ class MNS_Autoloader {
 		'MNS_REST_Nurse'       => 'includes/rest/class-mns-rest-nurse.php',
 		'MNS_REST_Patient'     => 'includes/rest/class-mns-rest-patient.php',
 		'MNS_Nurse_Signup'     => 'public/class-mns-nurse-signup.php',
+		'MNS_Nurse_MyAccount'  => 'public/class-mns-nurse-myaccount.php',
 		'MNS_Settings'         => 'includes/class-mns-settings.php',
 		'MNS_Error'            => 'includes/class-mns-error.php',
 		'MNS_Log'              => 'includes/class-mns-log.php',

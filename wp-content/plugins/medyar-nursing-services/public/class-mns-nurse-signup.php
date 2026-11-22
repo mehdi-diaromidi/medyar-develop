@@ -1,6 +1,7 @@
 <?php
 /**
- * Nurse signup page + apply handler + auth role switch (T-1.2).
+ * Nurse application: the form lives in "My account" (MNS_Nurse_MyAccount); this class handles the submit
+ * and keeps the old /nursing-nurse-signup/ address working by sending people to the new place.
  */
 
 if ( ! defined( 'ABSPATH' ) ) {
@@ -13,26 +14,39 @@ class MNS_Nurse_Signup {
 		add_action( 'template_redirect', array( __CLASS__, 'maybe_gate' ) );
 		add_action( 'admin_post_mns_nurse_apply', array( __CLASS__, 'handle_apply' ) );
 		add_action( 'admin_post_nopriv_mns_nurse_apply', array( __CLASS__, 'handle_apply_guest' ) );
-		add_action( 'drplus/auth/form/start', array( __CLASS__, 'auth_role_switch' ) );
 	}
 
+	/**
+	 * Where the application form is (My account → "درخواست پنل پرستار").
+	 */
+	public static function form_url(): string {
+		return class_exists( 'MNS_Nurse_MyAccount', true ) ? MNS_Nurse_MyAccount::url() : home_url( '/my-account/' );
+	}
+
+	/**
+	 * The old signup page address: guests log in first, everybody then lands on the new form.
+	 */
 	public static function maybe_gate(): void {
 		if ( ! is_page() ) {
 			return;
 		}
 		$tpl = get_page_template_slug();
 		if ( 'mns-nurse-signup.php' !== $tpl && false === strpos( (string) $tpl, 'mns-nurse-signup' ) ) {
-			// Also match by page slug /nursing-nurse-signup/
 			global $post;
 			if ( ! $post || 'nursing-nurse-signup' !== $post->post_name ) {
 				return;
 			}
 		}
-		MNS_Nurse_Access::gate_signup();
+		if ( ! is_user_logged_in() ) {
+			wp_safe_redirect( MNS_Nurse_Access::login_url( self::form_url() ) );
+			exit;
+		}
+		wp_safe_redirect( self::form_url() );
+		exit;
 	}
 
 	public static function handle_apply_guest(): void {
-		wp_safe_redirect( MNS_Nurse_Access::login_url( home_url( '/nursing-nurse-signup/' ) ) );
+		wp_safe_redirect( MNS_Nurse_Access::login_url( self::form_url() ) );
 		exit;
 	}
 
@@ -44,17 +58,19 @@ class MNS_Nurse_Signup {
 
 		$user_id = get_current_user_id();
 		$data    = array(
-			'first_name'       => isset( $_POST['first_name'] ) ? sanitize_text_field( wp_unslash( $_POST['first_name'] ) ) : '',
-			'last_name'        => isset( $_POST['last_name'] ) ? sanitize_text_field( wp_unslash( $_POST['last_name'] ) ) : '',
-			'gender'           => isset( $_POST['gender'] ) ? sanitize_key( wp_unslash( $_POST['gender'] ) ) : '',
-			'national_id'      => isset( $_POST['national_id'] ) ? sanitize_text_field( wp_unslash( $_POST['national_id'] ) ) : '',
-			'license_no'       => isset( $_POST['license_no'] ) ? sanitize_text_field( wp_unslash( $_POST['license_no'] ) ) : '',
-			'qualification'    => isset( $_POST['qualification'] ) ? sanitize_text_field( wp_unslash( $_POST['qualification'] ) ) : '',
-			'experience'       => isset( $_POST['experience'] ) ? sanitize_text_field( wp_unslash( $_POST['experience'] ) ) : '',
-			'workplace'        => isset( $_POST['workplace'] ) ? sanitize_text_field( wp_unslash( $_POST['workplace'] ) ) : '',
-			'about'            => isset( $_POST['about'] ) ? sanitize_text_field( wp_unslash( $_POST['about'] ) ) : '',
-			'accept_contract'  => ! empty( $_POST['accept_contract'] ) ? 1 : 0,
+			'first_name'      => isset( $_POST['first_name'] ) ? sanitize_text_field( wp_unslash( $_POST['first_name'] ) ) : '',
+			'last_name'       => isset( $_POST['last_name'] ) ? sanitize_text_field( wp_unslash( $_POST['last_name'] ) ) : '',
+			'gender'          => isset( $_POST['gender'] ) ? sanitize_key( wp_unslash( $_POST['gender'] ) ) : '',
+			'national_id'     => isset( $_POST['national_id'] ) ? sanitize_text_field( wp_unslash( $_POST['national_id'] ) ) : '',
+			'license_no'      => isset( $_POST['license_no'] ) ? sanitize_text_field( wp_unslash( $_POST['license_no'] ) ) : '',
+			'qualification'   => isset( $_POST['qualification'] ) ? sanitize_text_field( wp_unslash( $_POST['qualification'] ) ) : '',
+			'experience'      => isset( $_POST['experience'] ) ? sanitize_text_field( wp_unslash( $_POST['experience'] ) ) : '',
+			'workplace'       => isset( $_POST['workplace'] ) ? sanitize_text_field( wp_unslash( $_POST['workplace'] ) ) : '',
+			'about'           => isset( $_POST['about'] ) ? sanitize_text_field( wp_unslash( $_POST['about'] ) ) : '',
+			'accept_contract' => ! empty( $_POST['accept_contract'] ) ? 1 : 0,
 		);
+		$week_json    = isset( $_POST['week'] ) ? (string) wp_unslash( $_POST['week'] ) : ''; // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- decoded and validated below.
+		$regions_json = isset( $_POST['regions'] ) ? (string) wp_unslash( $_POST['regions'] ) : ''; // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- decoded and validated below.
 
 		$files = array();
 		foreach ( array( 'national_card', 'military_card', 'license_card', 'profile_photo' ) as $kind ) {
@@ -64,37 +80,40 @@ class MNS_Nurse_Signup {
 		}
 
 		try {
+			// The schedule and regions are checked first so a bad pick never leaves a half-saved application.
+			$avail = MNS_Nurse_Applications::normalize_availability( $week_json, $regions_json );
 			MNS_Nurse_Applications::apply( $user_id, $data, $files );
-			wp_safe_redirect( add_query_arg( 'mns_state', 'pending', home_url( '/nursing-nurse-signup/' ) ) );
+			MNS_Nurse_Applications::save_availability( $user_id, $avail['week'], $avail['regions'] );
+			wp_safe_redirect( add_query_arg( 'mns_sent', '1', self::form_url() ) );
 			exit;
 		} catch ( MNS_Error $e ) {
-			$args = array(
-				'mns_err'   => $e->error_code(),
-				'mns_field' => $e->field() ? $e->field() : '',
-			);
-			// Keep posted scalars in transient briefly.
-			set_transient( 'mns_nurse_apply_form_' . $user_id, $data, 300 );
-			wp_safe_redirect( add_query_arg( $args, home_url( '/nursing-nurse-signup/' ) ) );
+			self::remember_failure( $user_id, $data, $week_json, $regions_json, $e->getMessage(), (string) $e->field() );
+			wp_safe_redirect( self::form_url() );
 			exit;
 		} catch ( \Throwable $e ) {
 			MNS_Log::error( 'nurse_apply_failed', array( 'err' => $e->getMessage() ) );
-			wp_safe_redirect( add_query_arg( 'mns_err', 'ERR_SERVER', home_url( '/nursing-nurse-signup/' ) ) );
+			self::remember_failure( $user_id, $data, $week_json, $regions_json, 'ثبت درخواست ممکن نشد. دوباره تلاش کنید.', '' );
+			wp_safe_redirect( self::form_url() );
 			exit;
 		}
 	}
 
 	/**
-	 * Auth role switch on Doctor Plus login form.
+	 * Keep what was typed (not the files) and the reason for a few minutes so the form can show it again.
+	 *
+	 * @param array<string,mixed> $data Posted scalars.
 	 */
-	public static function auth_role_switch(): void {
-		if ( empty( $_GET['login'] ) ) { // phpcs:ignore WordPress.Security.NonceVerification.Recommended
-			return;
-		}
-		$patient = home_url( '/nursing-patient-panel/' );
-		$nurse   = home_url( '/nursing-nurse-signup/' );
-		echo '<div class="mns-auth-switch" style="display:flex;gap:12px;margin:12px 0;justify-content:center;">';
-		echo '<a class="mns-auth-switch__link" href="' . esc_url( add_query_arg( array( 'login' => '1', 'redirect_to' => $patient ), home_url( '/' ) ) ) . '">' . esc_html__( 'ورود کاربر', 'medyar-nursing-services' ) . '</a>';
-		echo '<a class="mns-auth-switch__link" href="' . esc_url( add_query_arg( array( 'login' => '1', 'redirect_to' => $nurse ), home_url( '/' ) ) ) . '">' . esc_html__( 'ورود پرستار', 'medyar-nursing-services' ) . '</a>';
-		echo '</div>';
+	private static function remember_failure( int $user_id, array $data, string $week_json, string $regions_json, string $message, string $field ): void {
+		set_transient(
+			'mns_nurse_apply_form_' . $user_id,
+			array(
+				'data'    => $data,
+				'week'    => $week_json,
+				'regions' => $regions_json,
+				'message' => $message,
+				'field'   => $field,
+			),
+			600
+		);
 	}
 }

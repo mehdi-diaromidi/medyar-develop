@@ -102,6 +102,25 @@ class MNS_Assets {
 	}
 
 	/**
+	 * Only the affiliate plugin's stylesheet (cards, step list, header) for pages that borrow its form look,
+	 * like the nurse application in "My account". Without the ARP plugin nothing is added.
+	 */
+	public static function enqueue_arp_css(): void {
+		if ( ! defined( 'ARP_PLUGIN_URL' ) || ! defined( 'ARP_PLUGIN_DIR' ) ) {
+			return;
+		}
+		$css_path = ARP_PLUGIN_DIR . 'assets/css/public.css';
+		if ( ! is_readable( $css_path ) ) {
+			return;
+		}
+		wp_enqueue_style( 'arp-public', ARP_PLUGIN_URL . 'assets/css/public.css', array(), (string) filemtime( $css_path ) );
+		global $wp_styles;
+		if ( isset( $wp_styles->registered[ self::HANDLE_PUBLIC ] ) && ! in_array( 'arp-public', (array) $wp_styles->registered[ self::HANDLE_PUBLIC ]->deps, true ) ) {
+			$wp_styles->registered[ self::HANDLE_PUBLIC ]->deps[] = 'arp-public';
+		}
+	}
+
+	/**
 	 * «My orders» reuses the affiliate panel's filter form, table and pager
 	 * (`.arp-refs-filters`, `.arp-table`, `.arp-refs-pager`) with its CSS + JS
 	 * (Jalali pickers, custom selects, auto-submit). Without the ARP plugin the
