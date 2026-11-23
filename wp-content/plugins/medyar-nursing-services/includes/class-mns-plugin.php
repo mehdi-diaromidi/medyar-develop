@@ -21,6 +21,7 @@ class MNS_Plugin {
 
 	public function init(): void {
 		MNS_Activator::maybe_upgrade();
+		MNS_Settings::migrate_night_slot();
 		MNS_Roles::register();
 
 		add_action( 'init', array( $this, 'load_textdomain' ), 0 );

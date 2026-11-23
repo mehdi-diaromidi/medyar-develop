@@ -106,9 +106,27 @@ class MNS_Nurse_Orders_Api {
 		if ( in_array( $status, array( 'service_ended', 'needs_review' ), true ) ) {
 			$st = json_decode( (string) ( $row['steps'] ?? '' ), true );
 			$st = is_array( $st ) ? $st : array();
-			if ( 'done' !== ( $st['checklist'] ?? '' ) ) {
+			$cl_state = is_array( $st['checklist'] ?? null ) ? (string) ( $st['checklist']['state'] ?? '' ) : (string) ( $st['checklist'] ?? '' );
+			$dr_state = is_array( $st['drug'] ?? null ) ? (string) ( $st['drug']['state'] ?? '' ) : (string) ( $st['drug'] ?? '' );
+			if ( 'done' !== $cl_state ) {
 				$item['next'] = 'چک‌لیست';
-			} elseif ( 'na' !== ( $st['drug'] ?? 'na' ) && 'done' !== ( $st['drug'] ?? '' ) ) {
+				if ( class_exists( 'MNS_Checklist', true ) && class_exists( 'MNS_Order_Items', true ) ) {
+					$oid_n = (int) ( $row['id'] ?? 0 );
+					$prog_d = 0;
+					$prog_t = 0;
+					foreach ( MNS_Order_Items::checklist_groups( $oid_n ) as $g ) {
+						$sid = (string) (int) ( $g['service_id'] ?? 0 );
+						$vals = array();
+						if ( is_array( $st['checklist']['by_service'][ $sid ]['values'] ?? null ) ) {
+							$vals = $st['checklist']['by_service'][ $sid ]['values'];
+						}
+						$p = MNS_Checklist::required_progress( (array) ( $g['steps'] ?? array() ), $vals, (string) ( $row['status'] ?? '' ) );
+						$prog_d += (int) $p['done'];
+						$prog_t += (int) $p['total'];
+					}
+					$item['checklist_progress'] = array( 'done' => $prog_d, 'total' => $prog_t );
+				}
+			} elseif ( 'na' !== $dr_state && 'done' !== $dr_state ) {
 				$item['next'] = 'مرحله دارو';
 			} else {
 				$item['next'] = 'گزارش';
@@ -248,6 +266,36 @@ class MNS_Nurse_Orders_Api {
 					$steps[ $sk ]['state'] = 'todo';
 				}
 			}
+		}
+		// UI cards use submitted; Execution stores final as done.
+		foreach ( array( 'checklist', 'drug', 'report' ) as $sk ) {
+			if ( ( $steps[ $sk ]['state'] ?? '' ) === 'done' ) {
+				$steps[ $sk ]['state'] = 'submitted';
+			}
+		}
+		// Attach required progress onto checklist step for the meter.
+		if ( class_exists( 'MNS_Checklist', true ) && class_exists( 'MNS_Order_Items', true ) ) {
+			$oid_v  = self::id_by_code( $code );
+			$prog_d = 0;
+			$prog_t = 0;
+			$by_svc = isset( $steps['checklist']['by_service'] ) && is_array( $steps['checklist']['by_service'] )
+				? $steps['checklist']['by_service']
+				: array();
+			$tpl    = isset( $steps['checklist']['tpl'] ) && is_array( $steps['checklist']['tpl'] )
+				? $steps['checklist']['tpl']
+				: array();
+			foreach ( MNS_Order_Items::checklist_groups( $oid_v ) as $g ) {
+				$sid  = (string) (int) ( $g['service_id'] ?? 0 );
+				$vals = isset( $by_svc[ $sid ]['values'] ) && is_array( $by_svc[ $sid ]['values'] ) ? $by_svc[ $sid ]['values'] : array();
+				$use  = isset( $tpl[ $sid ]['steps'] ) && is_array( $tpl[ $sid ]['steps'] )
+					? $tpl[ $sid ]['steps']
+					: (array) ( $g['steps'] ?? array() );
+				$p    = MNS_Checklist::required_progress( $use, $vals, $status );
+				$prog_d += (int) $p['done'];
+				$prog_t += (int) $p['total'];
+			}
+			$steps['checklist']['done']  = $prog_d;
+			$steps['checklist']['total'] = $prog_t;
 		}
 		return array(
 			'status'            => $status,

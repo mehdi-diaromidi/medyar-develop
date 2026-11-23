@@ -99,7 +99,7 @@ class MNS_Nurse_Applications {
 				global $wpdb;
 
 				$file_ids = array();
-				$need = array( 'national_card', 'license_card', 'profile_photo' );
+				$need = array( 'national_card', 'license_card' );
 				if ( 'male' === $gender ) {
 					$need[] = 'military_card';
 				}
@@ -129,7 +129,7 @@ class MNS_Nurse_Applications {
 					'workplace'               => sanitize_text_field( (string) $data['workplace'] ),
 					'about'                   => isset( $data['about'] ) ? sanitize_text_field( (string) $data['about'] ) : '',
 					'accepting'               => 1,
-					'profile_photo_file_id'   => $file_ids['profile_photo'],
+					'profile_photo_file_id'   => $file_ids['profile_photo'] ?? null,
 					'photo_approved'          => 0,
 					'contract_version_id'     => (int) $contract['id'],
 					'contract_accepted_at'    => $now,

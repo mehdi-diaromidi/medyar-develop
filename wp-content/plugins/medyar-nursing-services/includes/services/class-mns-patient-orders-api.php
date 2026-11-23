@@ -93,9 +93,7 @@ class MNS_Patient_Orders_Api {
 			$u = get_userdata( (int) $row['nurse_user_id'] );
 			$nurse_name = $u ? $u->display_name : '';
 			$nr = MNS_Nurse_Access::nurse_row( (int) $row['nurse_user_id'] );
-			if ( $nr && ! empty( $nr['photo_approved'] ) && ! empty( $nr['profile_photo_file_id'] ) ) {
-				$nurse_photo = rest_url( MNS_REST::NS . '/files/' . (int) $nr['profile_photo_file_id'] );
-			}
+			$nurse_photo = MNS_Nurse_Avatar::for_user( (int) $row['nurse_user_id'] );
 		}
 		$status = (string) $row['status'];
 		return array(

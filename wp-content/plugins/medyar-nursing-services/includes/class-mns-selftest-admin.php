@@ -53,6 +53,13 @@ class MNS_Selftest_Admin {
 		MNS_Selftest::register( 'AC-L-4', 'dev tools gate + hub pages', array( __CLASS__, 'ac_l_4' ) );
 		MNS_Selftest::register( 'AC-L-5', 'menu slug order constants', array( __CLASS__, 'ac_l_5' ) );
 		MNS_Selftest::register( 'AC-L-6', 'ops digest collect + dedupe fingerprint', array( __CLASS__, 'ac_l_6' ) );
+		MNS_Selftest::register( 'AC-M-1', 'checklist from_legacy + resolve modes', array( __CLASS__, 'ac_m_1' ) );
+		MNS_Selftest::register( 'AC-M-2', 'checklist validate_template rejects bad', array( __CLASS__, 'ac_m_2' ) );
+		MNS_Selftest::register( 'AC-M-3', 'checklist key stability merge_keys', array( __CLASS__, 'ac_m_3' ) );
+		MNS_Selftest::register( 'AC-M-4', 'validate_answers required/range/ended lock', array( __CLASS__, 'ac_m_4' ) );
+		MNS_Selftest::register( 'AC-M-5', 'builtin templates present + category default', array( __CLASS__, 'ac_m_5' ) );
+		MNS_Selftest::register( 'AC-M-6', 'checklist progress two services + unknown keys ignored', array( __CLASS__, 'ac_m_6' ) );
+		MNS_Selftest::register( 'AC-M-7', 'checklist answer display labels from tpl snapshot', array( __CLASS__, 'ac_m_7' ) );
 	}
 
 	/**
@@ -1176,5 +1183,324 @@ class MNS_Selftest_Admin {
 			return array( 'ok' => false, 'detail' => 'fp_short' );
 		}
 		return array( 'ok' => true, 'detail' => 'digest_shape total=' . (int) $pack['total'] );
+	}
+
+	/**
+	 * @return array{ok:bool,detail:string}
+	 */
+	public static function ac_m_1(): array {
+		if ( ! class_exists( 'MNS_Checklist', true ) ) {
+			return array( 'ok' => false, 'detail' => 'missing' );
+		}
+		$leg = MNS_Checklist::from_legacy( array( 'بند الف', 'بند ب' ) );
+		if ( count( $leg ) !== 1 || count( $leg[0]['fields'] ?? array() ) !== 2 ) {
+			return array( 'ok' => false, 'detail' => 'legacy_shape' );
+		}
+		$svc_legacy = array(
+			'id'        => 1,
+			'category'  => 'other',
+			'checklist' => array( 'یک', 'دو' ),
+			'config'    => array(),
+		);
+		$r1 = MNS_Checklist::resolve( $svc_legacy );
+		if ( empty( $r1['steps'] ) || 'legacy' !== ( $r1['mode'] ?? '' ) ) {
+			return array( 'ok' => false, 'detail' => 'resolve_legacy=' . (string) ( $r1['mode'] ?? '' ) );
+		}
+		$svc_builtin = array(
+			'id'        => 2,
+			'category'  => 'inj_serum',
+			'checklist' => array(
+				'v'       => 2,
+				'mode'    => 'builtin',
+				'builtin' => 'serum_therapy',
+			),
+			'config'    => array(),
+		);
+		$r2 = MNS_Checklist::resolve( $svc_builtin );
+		if ( empty( $r2['steps'] ) || 'builtin' !== ( $r2['mode'] ?? '' ) ) {
+			return array( 'ok' => false, 'detail' => 'resolve_builtin' );
+		}
+		$svc_empty = array( 'id' => 3, 'category' => 'wound', 'checklist' => array(), 'config' => array() );
+		$r3        = MNS_Checklist::resolve( $svc_empty );
+		if ( empty( $r3['steps'] ) ) {
+			return array( 'ok' => false, 'detail' => 'category_default_empty' );
+		}
+		return array( 'ok' => true, 'detail' => 'resolve_ok' );
+	}
+
+	/**
+	 * @return array{ok:bool,detail:string}
+	 */
+	public static function ac_m_2(): array {
+		try {
+			MNS_Checklist::validate_template(
+				array(
+					'mode'  => 'custom',
+					'steps' => array(),
+				)
+			);
+			return array( 'ok' => false, 'detail' => 'empty_accepted' );
+		} catch ( MNS_Error $e ) {
+			// expected.
+		}
+		try {
+			MNS_Checklist::validate_template(
+				array(
+					'mode'  => 'custom',
+					'steps' => array(
+						array(
+							'title'  => 'س',
+							'fields' => array(
+								array( 'type' => 'choice', 'label' => 'گزینه', 'options' => array( 'تنها' ) ),
+							),
+						),
+					),
+				)
+			);
+			return array( 'ok' => false, 'detail' => 'one_option_accepted' );
+		} catch ( MNS_Error $e ) {
+			// expected.
+		}
+		$ok = MNS_Checklist::validate_template(
+			array(
+				'mode'  => 'custom',
+				'steps' => array(
+					array(
+						'title'  => 'بخش یک',
+						'fields' => array(
+							array( 'type' => 'check', 'label' => 'تأیید', 'required' => true ),
+						),
+					),
+				),
+			)
+		);
+		if ( empty( $ok['steps'][0]['fields'][0]['key'] ) ) {
+			return array( 'ok' => false, 'detail' => 'no_auto_key' );
+		}
+		return array( 'ok' => true, 'detail' => 'validate_template_ok' );
+	}
+
+	/**
+	 * @return array{ok:bool,detail:string}
+	 */
+	public static function ac_m_3(): array {
+		$prev = array(
+			'v'     => 2,
+			'mode'  => 'custom',
+			'steps' => array(
+				array(
+					'key'    => 's_keep',
+					'title'  => 'بخش',
+					'fields' => array(
+						array( 'key' => 'f_keep', 'type' => 'check', 'label' => 'تیک' ),
+					),
+				),
+			),
+		);
+		$incoming = array(
+			'mode'  => 'custom',
+			'steps' => array(
+				array(
+					'title'  => 'بخش',
+					'fields' => array(
+						array( 'type' => 'check', 'label' => 'تیک' ),
+						array( 'type' => 'text', 'label' => 'جدید', 'max_len' => 50 ),
+					),
+				),
+			),
+		);
+		$merged = MNS_Checklist::merge_keys( $incoming, $prev );
+		$merged = MNS_Checklist::validate_template( $merged );
+		$keys   = array();
+		foreach ( $merged['steps'][0]['fields'] as $f ) {
+			$keys[] = $f['key'];
+		}
+		if ( ! in_array( 'f_keep', $keys, true ) ) {
+			return array( 'ok' => false, 'detail' => 'key_lost' );
+		}
+		if ( 2 !== count( $keys ) ) {
+			return array( 'ok' => false, 'detail' => 'count=' . count( $keys ) );
+		}
+		return array( 'ok' => true, 'detail' => 'keys_stable' );
+	}
+
+	/**
+	 * @return array{ok:bool,detail:string}
+	 */
+	public static function ac_m_4(): array {
+		$steps = array(
+			array(
+				'key'    => 's1',
+				'title'  => 'عادی',
+				'needs'  => '',
+				'fields' => array(
+					array( 'key' => 'f_req', 'type' => 'check', 'label' => 'الزامی', 'required' => true ),
+					array( 'key' => 'f_n', 'type' => 'number', 'label' => 'عدد', 'required' => true, 'min' => 0, 'max' => 10, 'warn_min' => 2, 'warn_max' => 8 ),
+				),
+			),
+			array(
+				'key'    => 's2',
+				'title'  => 'پایان',
+				'needs'  => 'ended',
+				'fields' => array(
+					array( 'key' => 'f_end', 'type' => 'check', 'label' => 'بعد از پایان', 'required' => true ),
+				),
+			),
+		);
+		$bad = MNS_Checklist::validate_answers( $steps, array(), 'in_progress', true );
+		if ( $bad['ok'] || empty( $bad['errors']['f_req'] ) ) {
+			return array( 'ok' => false, 'detail' => 'required_not_enforced' );
+		}
+		$locked = MNS_Checklist::validate_answers( $steps, array( 'f_end' => '1', 'f_req' => '1', 'f_n' => '5' ), 'in_progress', true );
+		if ( empty( $locked['errors']['f_end'] ) ) {
+			return array( 'ok' => false, 'detail' => 'ended_not_locked' );
+		}
+		$range = MNS_Checklist::validate_answers( $steps, array( 'f_req' => '1', 'f_n' => '99' ), 'in_progress', false );
+		if ( empty( $range['errors']['f_n'] ) ) {
+			return array( 'ok' => false, 'detail' => 'max_not_enforced' );
+		}
+		$ok = MNS_Checklist::validate_answers(
+			$steps,
+			array( 'f_req' => '1', 'f_n' => '5', 'f_end' => '1' ),
+			'service_ended',
+			true,
+			array( 'f_n' => true )
+		);
+		if ( ! $ok['ok'] ) {
+			return array( 'ok' => false, 'detail' => 'should_pass' );
+		}
+		$prog = MNS_Checklist::required_progress( $steps, array( 'f_req' => '1', 'f_n' => '5' ), 'in_progress' );
+		if ( 2 !== (int) $prog['total'] || 2 !== (int) $prog['done'] ) {
+			return array( 'ok' => false, 'detail' => 'progress' );
+		}
+		return array( 'ok' => true, 'detail' => 'answers_ok' );
+	}
+
+	/**
+	 * @return array{ok:bool,detail:string}
+	 */
+	public static function ac_m_5(): array {
+		$all = MNS_Checklist_Templates::all();
+		$need = array( 'serum_therapy', 'injection', 'wound_dressing', 'urinary_catheter', 'tube_stoma', 'vitals_monitoring', 'post_discharge', 'hourly_shift', 'respiratory', 'patient_education', 'generic' );
+		foreach ( $need as $id ) {
+			if ( empty( $all[ $id ]['steps'] ) ) {
+				return array( 'ok' => false, 'detail' => 'missing_' . $id );
+			}
+		}
+		if ( 'serum_therapy' !== MNS_Checklist_Templates::default_for_category( 'inj_serum' ) ) {
+			return array( 'ok' => false, 'detail' => 'default_map' );
+		}
+		return array( 'ok' => true, 'detail' => 'templates=' . count( $all ) );
+	}
+
+	/**
+	 * @return array{ok:bool,detail:string}
+	 */
+	public static function ac_m_6(): array {
+		$steps_a = array(
+			array(
+				'key'    => 'a',
+				'title'  => 'A',
+				'fields' => array(
+					array( 'key' => 'a1', 'type' => 'check', 'label' => 'A1', 'required' => true ),
+				),
+			),
+		);
+		$steps_b = array(
+			array(
+				'key'    => 'b',
+				'title'  => 'B',
+				'fields' => array(
+					array( 'key' => 'b1', 'type' => 'check', 'label' => 'B1', 'required' => true ),
+					array(
+						'key'      => 'b2',
+						'type'     => 'number',
+						'label'    => 'B2',
+						'required' => true,
+						'min'      => 0,
+						'max'      => 10,
+					),
+				),
+			),
+		);
+		$p1 = MNS_Checklist::required_progress( $steps_a, array( 'a1' => '1' ), 'service_ended' );
+		$p2 = MNS_Checklist::required_progress( $steps_b, array( 'b1' => '1' ), 'service_ended' );
+		if ( 1 !== (int) $p1['done'] || 1 !== (int) $p1['total'] ) {
+			return array( 'ok' => false, 'detail' => 'svc_a' );
+		}
+		if ( 1 !== (int) $p2['done'] || 2 !== (int) $p2['total'] ) {
+			return array( 'ok' => false, 'detail' => 'svc_b_partial' );
+		}
+		$ended_lock = MNS_Checklist::validate_answers(
+			array(
+				array(
+					'key'    => 'end',
+					'needs'  => 'ended',
+					'title'  => 'E',
+					'fields' => array( array( 'key' => 'e1', 'type' => 'check', 'label' => 'E', 'required' => true ) ),
+				),
+			),
+			array( 'e1' => '1' ),
+			'in_progress',
+			true
+		);
+		if ( $ended_lock['ok'] ) {
+			return array( 'ok' => false, 'detail' => 'ended_should_block' );
+		}
+		// Unknown keys: validate_answers should not require them; only known keys matter.
+		$ok = MNS_Checklist::validate_answers( $steps_a, array( 'a1' => '1', 'ghost' => 'x' ), 'in_progress', true );
+		if ( ! $ok['ok'] ) {
+			return array( 'ok' => false, 'detail' => 'ghost_broke' );
+		}
+		return array( 'ok' => true, 'detail' => 'progress_two_ok' );
+	}
+
+	/**
+	 * @return array{ok:bool,detail:string}
+	 */
+	public static function ac_m_7(): array {
+		if ( ! method_exists( 'MNS_Admin_Monitor', 'format_checklist_answers_for_test' ) ) {
+			// Smoke: ensure monitor class still exposes execution renderer.
+			if ( ! class_exists( 'MNS_Admin_Monitor', true ) ) {
+				return array( 'ok' => false, 'detail' => 'no_monitor' );
+			}
+		}
+		$block = array(
+			'state'      => 'done',
+			'notes'      => 'n1',
+			'tpl'        => array(
+				'9' => array(
+					'v'     => 2,
+					'mode'  => 'custom',
+					'steps' => array(
+						array(
+							'key'    => 's1',
+							'title'  => 'بخش نمونه',
+							'fields' => array(
+								array( 'key' => 'f1', 'type' => 'check', 'label' => 'برچسب اسنپ‌شات', 'required' => true ),
+								array( 'key' => 'f2', 'type' => 'number', 'label' => 'عدد', 'unit' => 'mmHg' ),
+							),
+						),
+					),
+				),
+			),
+			'by_service' => array(
+				'9' => array(
+					'values'   => array( 'f1' => '1', 'f2' => '120' ),
+					'warn_ack' => array( 'f2' => true ),
+				),
+			),
+		);
+		$ref  = new ReflectionClass( 'MNS_Admin_Monitor' );
+		$m    = $ref->getMethod( 'execution_step_html' );
+		$m->setAccessible( true );
+		$html = (string) $m->invoke( null, 'checklist', $block );
+		if ( false === strpos( $html, 'برچسب اسنپ‌شات' ) || false === strpos( $html, 'عدد تأییدشده با هشدار' ) ) {
+			return array( 'ok' => false, 'detail' => 'labels_missing' );
+		}
+		if ( false === strpos( $html, '120' ) || false === strpos( $html, 'mmHg' ) ) {
+			return array( 'ok' => false, 'detail' => 'value_missing' );
+		}
+		return array( 'ok' => true, 'detail' => 'snapshot_labels_ok' );
 	}
 }

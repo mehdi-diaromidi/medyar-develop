@@ -395,7 +395,7 @@ class MNS_Settings {
 	}
 
 	/**
-	 * Default six 4-hour slots (S-SLOTS).
+	 * Default six 4-hour slots (S-SLOTS); the 0–4 night shift is open.
 	 *
 	 * @return array<int,array<string,mixed>>
 	 */
@@ -405,8 +405,8 @@ class MNS_Settings {
 				'id'         => '0-4',
 				'start_hour' => 0,
 				'end_hour'   => 4,
-				'name'       => 'بسته',
-				'closed'     => true,
+				'name'       => 'بامداد',
+				'closed'     => false,
 			),
 			array(
 				'id'         => '4-8',
@@ -444,6 +444,34 @@ class MNS_Settings {
 				'closed'     => false,
 			),
 		);
+	}
+
+	/**
+	 * One-time: open the 0–4 night shift on sites that stored the old default (closed, named «بسته»).
+	 * Runs once (flag option); an admin who closes the slot afterwards keeps it closed.
+	 */
+	public static function migrate_night_slot(): void {
+		if ( get_option( 'mns_night_slot_opened' ) ) {
+			return;
+		}
+		$stored = get_option( self::OPTION, array() );
+		if ( is_array( $stored ) && isset( $stored['slots'] ) && is_array( $stored['slots'] ) ) {
+			$changed = false;
+			foreach ( $stored['slots'] as $i => $slot ) {
+				if ( is_array( $slot ) && '0-4' === (string) ( $slot['id'] ?? '' ) && ! empty( $slot['closed'] ) && in_array( (string) ( $slot['name'] ?? '' ), array( '', 'بسته' ), true ) ) {
+					$stored['slots'][ $i ]['closed'] = false;
+					$stored['slots'][ $i ]['name']   = 'بامداد';
+					$changed                         = true;
+				}
+			}
+			if ( $changed ) {
+				update_option( self::OPTION, $stored, false );
+				if ( class_exists( 'MNS_Admin_Coverage', true ) ) {
+					MNS_Admin_Coverage::bump_cache();
+				}
+			}
+		}
+		update_option( 'mns_night_slot_opened', 1, false );
 	}
 
 	/**

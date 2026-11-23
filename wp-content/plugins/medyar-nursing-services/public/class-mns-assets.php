@@ -169,10 +169,11 @@ class MNS_Assets {
 			self::asset_ver( 'assets/css/admin.css' )
 		);
 
+		wp_enqueue_script( 'jquery-ui-sortable' );
 		wp_enqueue_script(
 			self::HANDLE_ADMIN,
 			MNS_PLUGIN_URL . 'assets/js/admin.js',
-			array(),
+			array( 'jquery', 'jquery-ui-sortable' ),
 			self::asset_ver( 'assets/js/admin.js' ),
 			true
 		);

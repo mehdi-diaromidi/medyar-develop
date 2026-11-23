@@ -18,46 +18,24 @@ MNS_UI::boot_icons();
 $use_real = MNS_Nurse_Access::is_real_panel_user( 'nurse' );
 $code_q   = isset( $_GET['mns_order'] ) ? sanitize_text_field( wp_unslash( $_GET['mns_order'] ) ) : ''; // phpcs:ignore WordPress.Security.NonceVerification.Recommended
 if ( $use_real ) {
-	echo '<div class="mns-preview-banner" role="status">' . esc_html__( 'چک‌لیست سفارش از دادهٔ زنده بارگذاری می‌شود؛ فرم کامل در مسیر خدمت فعال است.', 'medyar-nursing-services' ) . '</div>';
-	if ( '' !== $code_q && class_exists( 'MNS_Nurse_Orders_Api', true ) && class_exists( 'MNS_Execution', true ) ) {
-		try {
-			$ord = MNS_Nurse_Orders_Api::get_for( get_current_user_id(), $code_q );
-			global $wpdb;
-			$oid = (int) $wpdb->get_var( $wpdb->prepare( 'SELECT id FROM ' . MNS_DB::table( 'orders' ) . ' WHERE code = %s', $code_q ) ); // phpcs:ignore WordPress.DB.PreparedSQL
-			$steps = $oid ? MNS_Execution::steps_for( $oid ) : MNS_Execution::empty_steps();
-			$groups = isset( $ord['checklist_groups'] ) && is_array( $ord['checklist_groups'] ) ? $ord['checklist_groups'] : array();
-			echo '<div class="mns-cl-live">';
-			echo '<h2 class="mns-section-title">' . esc_html( (string) ( $ord['service'] ?? __( 'چک‌لیست', 'medyar-nursing-services' ) ) ) . '</h2>';
-			echo '<p class="mns-lead">' . esc_html(
-				sprintf(
-					/* translators: status */
-					__( 'وضعیت مرحله: %s', 'medyar-nursing-services' ),
-					(string) ( $steps['checklist']['state'] ?? 'locked' )
-				)
-			) . '</p>';
-			foreach ( $groups as $g ) {
-				$gname = (string) ( $g['name'] ?? '' );
-				if ( ! empty( $g['is_extra'] ) ) {
-					$gname .= ' — ' . __( 'مورد اضافه', 'medyar-nursing-services' );
-				}
-				echo '<section class="mns-cl-group"><h3 class="mns-cl-group__title">' . esc_html( $gname ) . '</h3><ul class="mns-cl-group__list">';
-				foreach ( (array) ( $g['items'] ?? array() ) as $item ) {
-					echo '<li>' . esc_html( (string) $item ) . '</li>';
-				}
-				echo '</ul></section>';
-			}
-			echo '</div>';
-		} catch ( \Throwable $e ) {
-			MNS_UI::partial( 'not-found', array( 'panel' => 'nurse' ) );
-		}
-	} else {
+	if ( '' === $code_q || ! class_exists( 'MNS_Nurse_Orders_Api', true ) || ! class_exists( 'MNS_Execution', true ) ) {
 		MNS_UI::empty_state(
 			array(
-				'title' => __( 'چک‌لیست', 'medyar-nursing-services' ),
-				'text'  => __( 'سفارشی انتخاب نشده است.', 'medyar-nursing-services' ),
+				'title' => 'چک‌لیست',
+				'text'  => 'سفارشی انتخاب نشده است.',
 				'icon'  => 'list',
 			)
 		);
+		return;
+	}
+	try {
+		$ord      = MNS_Nurse_Orders_Api::get_for( get_current_user_id(), $code_q );
+		global $wpdb;
+		$oid      = (int) $wpdb->get_var( $wpdb->prepare( 'SELECT id FROM ' . MNS_DB::table( 'orders' ) . ' WHERE code = %s', $code_q ) ); // phpcs:ignore WordPress.DB.PreparedSQL
+		$steps_db = $oid ? MNS_Execution::steps_for( $oid ) : MNS_Execution::empty_steps();
+		require __DIR__ . '/partials/checklist-live.php';
+	} catch ( \Throwable $e ) {
+		MNS_UI::partial( 'not-found', array( 'panel' => 'nurse' ) );
 	}
 	return;
 }

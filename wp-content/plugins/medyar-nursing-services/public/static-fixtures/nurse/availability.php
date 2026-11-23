@@ -36,7 +36,7 @@ for ( $i = 1; $i <= 22; $i++ ) {
 return array(
 	'slots'         => array(
 		/* id, hours, name; `closed` = no nurse works in that slot (also closed for patients). */
-		array( 'id' => '0-4', 'label' => '۰:۰۰ – ۴:۰۰', 'name' => 'بامداد', 'closed' => true ),
+		array( 'id' => '0-4', 'label' => '۰:۰۰ – ۴:۰۰', 'name' => 'بامداد' ),
 		array( 'id' => '4-8', 'label' => '۴:۰۰ – ۸:۰۰', 'name' => 'صبح زود' ),
 		array( 'id' => '8-12', 'label' => '۸:۰۰ – ۱۲:۰۰', 'name' => 'صبح' ),
 		array( 'id' => '12-16', 'label' => '۱۲:۰۰ – ۱۶:۰۰', 'name' => 'ظهر' ),

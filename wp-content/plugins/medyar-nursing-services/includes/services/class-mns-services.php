@@ -280,13 +280,32 @@ class MNS_Services {
 		if ( array_key_exists( 'checklist', $data ) ) {
 			$items = $data['checklist'];
 			if ( is_string( $items ) ) {
-				$lines = preg_split( '/\r\n|\r|\n/', $items );
-				$items = array();
-				if ( is_array( $lines ) ) {
-					foreach ( $lines as $line ) {
-						$line = trim( (string) $line );
-						if ( '' !== $line ) {
-							$items[] = sanitize_text_field( $line );
+				$trim = trim( $items );
+				if ( '' !== $trim && ( '{' === $trim[0] || '[' === $trim[0] ) ) {
+					$decoded = json_decode( $trim, true );
+					if ( JSON_ERROR_NONE === json_last_error() && is_array( $decoded ) ) {
+						$items = $decoded;
+					} else {
+						$lines = preg_split( '/\r\n|\r|\n/', $items );
+						$items = array();
+						if ( is_array( $lines ) ) {
+							foreach ( $lines as $line ) {
+								$line = trim( (string) $line );
+								if ( '' !== $line ) {
+									$items[] = sanitize_text_field( $line );
+								}
+							}
+						}
+					}
+				} else {
+					$lines = preg_split( '/\r\n|\r|\n/', $items );
+					$items = array();
+					if ( is_array( $lines ) ) {
+						foreach ( $lines as $line ) {
+							$line = trim( (string) $line );
+							if ( '' !== $line ) {
+								$items[] = sanitize_text_field( $line );
+							}
 						}
 					}
 				}
@@ -294,8 +313,28 @@ class MNS_Services {
 			if ( ! is_array( $items ) ) {
 				throw MNS_Error::validation( 'چک‌لیست نامعتبر است.', 'checklist' );
 			}
-			$fields['checklist'] = wp_json_encode( array_values( $items ) );
-			$formats[]           = '%s';
+			// v2 structured template.
+			if ( isset( $items['v'] ) || isset( $items['mode'] ) || isset( $items['steps'] ) || isset( $items['builtin'] ) ) {
+				if ( ! class_exists( 'MNS_Checklist', true ) ) {
+					throw MNS_Error::validation( 'موتور چک‌لیست در دسترس نیست.', 'checklist' );
+				}
+				$prev = is_array( $existing['checklist'] ?? null ) ? $existing['checklist'] : array();
+				$items = MNS_Checklist::merge_keys( $items, $prev );
+				$items = MNS_Checklist::validate_template( $items, $existing );
+				$fields['checklist'] = wp_json_encode( $items );
+			} elseif ( array() === $items || ( class_exists( 'MNS_Checklist', true ) && MNS_Checklist::is_legacy_string_list( $items ) ) ) {
+				$clean = array();
+				foreach ( $items as $line ) {
+					$line = sanitize_text_field( (string) $line );
+					if ( '' !== $line ) {
+						$clean[] = $line;
+					}
+				}
+				$fields['checklist'] = wp_json_encode( array_values( $clean ) );
+			} else {
+				throw MNS_Error::validation( 'چک‌لیست نامعتبر است.', 'checklist' );
+			}
+			$formats[] = '%s';
 		}
 		if ( array_key_exists( 'config', $data ) ) {
 			$cfg = $data['config'];

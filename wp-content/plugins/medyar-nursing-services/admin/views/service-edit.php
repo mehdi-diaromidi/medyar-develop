@@ -21,7 +21,7 @@ $tabs     = array(
 	'checklist' => 'چک‌لیست',
 	'fields'    => 'فیلدهای فرم سفارش',
 	'preview'   => 'پیش‌نمایش',
-	'advanced'  => 'پیشرفته (JSON)',
+	'advanced'  => 'خروجی/ورودی قالب',
 );
 if ( ! isset( $tabs[ $tab ] ) ) {
 	$tab = 'basics';
@@ -86,14 +86,13 @@ if ( 'pricing' === $tab ) {
 	if ( ! empty( $edit['checklist_draft'] ) ) {
 		echo '<input type="hidden" name="checklist_draft" value="1" />';
 	}
-	foreach ( (array) $cl as $line ) {
-		echo '<input type="hidden" name="checklist_items[]" value="' . esc_attr( (string) $line ) . '" />';
-	}
+	echo '<input type="hidden" name="checklist_json" value="' . esc_attr( (string) wp_json_encode( $cl, JSON_UNESCAPED_UNICODE ) ) . '" />';
 }
 
 if ( 'checklist' === $tab ) {
 	echo '<input type="hidden" name="name" value="' . esc_attr( (string) ( $edit['name'] ?? '' ) ) . '" />';
 	echo '<input type="hidden" name="category_label" value="' . esc_attr( (string) ( $edit['category_label'] ?? '' ) ) . '" />';
+	echo '<input type="hidden" name="edit_tab" value="checklist" />';
 	if ( ! empty( $edit['active'] ) ) {
 		echo '<input type="hidden" name="active" value="1" />';
 	}
@@ -104,24 +103,9 @@ if ( 'checklist' === $tab ) {
 	}
 	echo '<input type="hidden" name="price_from" value="' . esc_attr( (string) (int) ( $edit['price_from'] ?? 0 ) ) . '" />';
 	echo '<input type="hidden" name="price_to" value="' . esc_attr( (string) (int) ( $edit['price_to'] ?? 0 ) ) . '" />';
-
-	$draft = ! empty( $edit['checklist_draft'] );
-	echo '<p class="mns-lead">بندهای چک‌لیست را مرتب کنید. شمارنده: <strong data-mns-cl-count>' . esc_html( MNS_Admin_Ui::fa_n( count( $cl ) ) ) . '</strong>';
-	if ( $draft ) {
-		echo ' ' . MNS_Admin_Ui::flag_chip( 'پیش‌نویس', 'neutral' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
-	}
-	echo '</p>';
-	echo '<ul class="mns-cl-editor" data-mns-cl-editor>';
-	foreach ( $cl as $i => $line ) {
-		echo '<li class="mns-cl-editor__row"><span class="dashicons dashicons-menu mns-cl-handle" aria-hidden="true"></span>';
-		echo '<input type="text" name="checklist_items[]" value="' . esc_attr( (string) $line ) . '" class="regular-text" />';
-		echo '<button type="button" class="button-link-delete" data-mns-cl-remove aria-label="حذف">حذف</button></li>';
-	}
-	echo '</ul>';
-	echo '<p><button type="button" class="button" data-mns-cl-add>افزودن بند</button></p>';
-	if ( $draft ) {
-		echo '<input type="hidden" name="checklist_draft" value="1" />';
-		echo '<p><button type="submit" name="confirm_checklist" value="1" class="button button-primary" data-mns-confirm="چک‌لیست تأیید و از حالت پیش‌نویس خارج شود؟">تأیید چک‌لیست</button></p>';
+	$view = MNS_PLUGIN_DIR . 'admin/views/service-checklist-builder.php';
+	if ( is_readable( $view ) ) {
+		require $view;
 	}
 }
 
@@ -138,9 +122,7 @@ if ( 'fields' === $tab ) {
 	}
 	echo '<input type="hidden" name="price_from" value="' . esc_attr( (string) (int) ( $edit['price_from'] ?? 0 ) ) . '" />';
 	echo '<input type="hidden" name="price_to" value="' . esc_attr( (string) (int) ( $edit['price_to'] ?? 0 ) ) . '" />';
-	foreach ( (array) $cl as $line ) {
-		echo '<input type="hidden" name="checklist_items[]" value="' . esc_attr( (string) $line ) . '" />';
-	}
+	echo '<input type="hidden" name="checklist_json" value="' . esc_attr( (string) wp_json_encode( $cl, JSON_UNESCAPED_UNICODE ) ) . '" />';
 	echo '<p class="description">هر فهرست: یک گزینه در هر خط. بدون JSON خام.</p>';
 	$keys = array_unique( array_merge( array( 'serum_types', 'rx_types', 'vein_access', 'allergy' ), array_keys( $of ) ) );
 	echo '<table class="form-table" role="presentation"><tbody>';
@@ -170,20 +152,27 @@ if ( 'fields' === $tab ) {
 }
 
 if ( 'preview' === $tab ) {
+	$resolved = class_exists( 'MNS_Checklist', true ) ? MNS_Checklist::resolve( $edit ) : array( 'steps' => array(), 'items' => array(), 'mode' => '' );
 	echo '<div class="mns-svc-preview">';
 	echo '<div class="mns-svc-preview__card"><h3>نمای بیمار</h3>';
 	echo '<strong>' . esc_html( (string) ( $edit['name'] ?? '' ) ) . '</strong>';
 	echo '<p>' . esc_html( MNS_Admin_Ui::money( $edit['price_from'] ?? 0 ) ) . ' – ' . esc_html( MNS_Admin_Ui::money( $edit['price_to'] ?? 0 ) ) . '</p>';
 	echo '<p class="mns-muted">' . esc_html( (string) ( $edit['category_label'] ?? '' ) ) . '</p></div>';
-	echo '<div class="mns-svc-preview__card"><h3>نمای پرستار — چک‌لیست</h3><ol>';
-	if ( $cl ) {
-		foreach ( $cl as $line ) {
-			echo '<li>' . esc_html( (string) $line ) . '</li>';
+	echo '<div class="mns-svc-preview__card"><h3>نمای پرستار — چک‌لیست</h3>';
+	echo '<p class="mns-muted">' . esc_html( class_exists( 'MNS_Checklist', true ) ? MNS_Checklist::mode_label( $edit ) : '' ) . '</p>';
+	if ( ! empty( $resolved['steps'] ) ) {
+		foreach ( $resolved['steps'] as $st ) {
+			echo '<h4>' . esc_html( (string) ( $st['title'] ?? '' ) ) . '</h4><ul>';
+			foreach ( (array) ( $st['fields'] ?? array() ) as $f ) {
+				$req = ! empty( $f['required'] ) ? ' *' : '';
+				echo '<li>' . esc_html( (string) ( $f['label'] ?? '' ) . $req ) . ' <span class="mns-muted">(' . esc_html( (string) ( $f['type'] ?? '' ) ) . ')</span></li>';
+			}
+			echo '</ul>';
 		}
 	} else {
-		echo '<li class="mns-muted">بندی ثبت نشده.</li>';
+		echo '<p class="mns-muted">چک‌لیستی تعریف نشده.</p>';
 	}
-	echo '</ol></div></div>';
+	echo '</div></div>';
 	echo '<p class="description">پیش‌نمایش فقط‌خواندنی است؛ برای ذخیره به تب دیگر بروید.</p>';
 }
 
@@ -200,11 +189,13 @@ if ( 'advanced' === $tab ) {
 	}
 	echo '<input type="hidden" name="price_from" value="' . esc_attr( (string) (int) ( $edit['price_from'] ?? 0 ) ) . '" />';
 	echo '<input type="hidden" name="price_to" value="' . esc_attr( (string) (int) ( $edit['price_to'] ?? 0 ) ) . '" />';
-	foreach ( (array) $cl as $line ) {
-		echo '<input type="hidden" name="checklist_items[]" value="' . esc_attr( (string) $line ) . '" />';
-	}
-	echo '<details open class="mns-advanced"><summary>پیکربندی JSON</summary>';
-	echo '<textarea name="config" rows="14" class="large-text code" dir="ltr">' . esc_textarea( (string) $cfg_json ) . '</textarea>';
+	echo '<input type="hidden" name="edit_tab" value="advanced" />';
+	$cl_json = wp_json_encode( $cl, JSON_UNESCAPED_UNICODE | JSON_PRETTY_PRINT );
+	echo '<details open class="mns-advanced"><summary>قالب چک‌لیست (JSON)</summary>';
+	echo '<textarea name="checklist_json" rows="16" class="large-text code" dir="ltr">' . esc_textarea( (string) $cl_json ) . '</textarea>';
+	echo '<p class="description">قالب v2 یا فهرست رشتهٔ قدیمی. پس از ذخیره اعتبارسنجی می‌شود.</p></details>';
+	echo '<details class="mns-advanced"><summary>پیکربندی سفارش (JSON)</summary>';
+	echo '<textarea name="config" rows="10" class="large-text code" dir="ltr">' . esc_textarea( (string) $cfg_json ) . '</textarea>';
 	echo '<p class="description">در صورت JSON نامعتبر، ذخیره رد می‌شود و مقدار قبلی می‌ماند.</p></details>';
 }
 

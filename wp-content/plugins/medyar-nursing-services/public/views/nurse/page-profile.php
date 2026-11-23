@@ -58,7 +58,7 @@ $qual_opts  = is_array( $p['qualification_options'] ?? null ) ? $p['qualificatio
 $qual_label = (string) ( $qual_opts[ $qual ] ?? $qual );
 $exp_opts   = is_array( $p['experience_options'] ?? null ) ? $p['experience_options'] : array();
 $support    = (string) ( $p['support_tel'] ?? '' );
-$avatar_url = MNS_PLUGIN_URL . 'assets/img/profile/man-avatar.webp';
+$avatar_url = MNS_Nurse_Avatar::default_url( (string) ( ( MNS_Nurse_Access::nurse_row( get_current_user_id() ) ?: array() )['gender'] ?? '' ) );
 
 /** Inline icons, the same set as the affiliate panel's profile page. */
 $svg = static function ( string $name ): string {

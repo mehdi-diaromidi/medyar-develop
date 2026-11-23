@@ -46,13 +46,12 @@ $val = static function ( string $key, string $fallback = '' ) use ( $typed, $row
 };
 $first  = isset( $typed['first_name'] ) ? (string) $typed['first_name'] : (string) $user->first_name;
 $last   = isset( $typed['last_name'] ) ? (string) $typed['last_name'] : (string) $user->last_name;
+$full   = trim( $first . ' ' . $last );
 $mobile = '';
 if ( class_exists( '\DrPlus\Utils\User' ) && is_callable( array( '\DrPlus\Utils\User', 'get_phone' ) ) ) {
 	$mobile = (string) \DrPlus\Utils\User::get_phone( $uid );
 }
 $contract = class_exists( 'MNS_Contract' ) ? MNS_Contract::active() : null;
-$panel    = MNS_Pages::panel_url( 'nurse', 'dashboard' );
-$avail    = MNS_Pages::panel_url( 'nurse', 'availability' );
 $support  = MNS_UI::support_tel_href();
 
 /* Schedule and regions: typed JSON, else what is stored, else empty. */
@@ -111,6 +110,7 @@ $config = array(
 	'regions'      => $regions_init,
 	'startTab'     => $err_tab,
 	'errField'     => $err_fld,
+	'errMsg'       => $err_msg,
 );
 
 $steps = array(
@@ -120,12 +120,13 @@ $steps = array(
 	array( 'check-circle', __( 'دریافت سفارش', 'medyar-nursing-services' ), __( 'پس از تأیید، هر زمان برنامه و مناطق را از پنل ویرایش کنید.', 'medyar-nursing-services' ) ),
 );
 
+/* Same options/labels as nurse profile «مدرک پرستاری». */
 $quals = array(
-	'diploma' => 'دیپلم',
-	'assoc'   => 'کاردانی',
-	'bsc'     => 'کارشناسی',
-	'msc'     => 'کارشناسی ارشد',
-	'phd'     => 'دکتری',
+	'diploma' => 'بهیار / کمک‌پرستار',
+	'assoc'   => 'کاردانی پرستاری',
+	'bsc'     => 'کارشناس پرستاری',
+	'msc'     => 'کارشناس ارشد پرستاری',
+	'phd'     => 'دکترای پرستاری',
 );
 $exps  = array(
 	'0-1' => 'کمتر از ۱ سال',
@@ -134,6 +135,53 @@ $exps  = array(
 	'5-10' => '۵ تا ۱۰ سال',
 	'10+' => 'بیش از ۱۰ سال',
 );
+
+/* Same pattern as affiliate-referral signup-pending / signup-already: status replaces the form. */
+if ( 'pending' === $state ) :
+	?>
+<section class="arp-submit arp-signup arp-signup--pending mns-na" dir="rtl">
+	<header class="arp-refs__head">
+		<div class="arp-refs__intro">
+			<h1 class="arp-refs__title">
+				<span class="drplus-simple-icon-wrap icon-has-bg arp-refs__title-icon" aria-hidden="true">
+					<i class="drplus-icon-clock drplus-simple-icon"></i>
+				</span>
+				<span class="arp-refs__title-text"><?php echo esc_html__( 'درخواست در صف بررسی', 'medyar-nursing-services' ); ?></span>
+			</h1>
+			<p class="arp-refs__lead"><?php echo $sent
+				? esc_html__( 'درخواست شما ثبت شد و در صف بررسی قرار گرفت. نتیجه از طریق پیامک اطلاع‌رسانی می‌شود.', 'medyar-nursing-services' )
+				: esc_html__( 'درخواست شما برای دسترسی به پنل پرستار ثبت شده و در صف بررسی ادمین قرار دارد. نتیجه از طریق پیامک اطلاع‌رسانی می‌شود.', 'medyar-nursing-services' ); ?></p>
+		</div>
+	</header>
+	<div class="arp-notice" role="status"><?php echo esc_html__( 'لطفاً تا اعلام نتیجه صبور باشید. نیازی به ارسال مجدد درخواست نیست.', 'medyar-nursing-services' ); ?></div>
+</section>
+	<?php
+	return;
+endif;
+
+/* Approved status is redirected to the nurse panel in MNS_Nurse_MyAccount::maybe_redirect(). */
+
+if ( 'suspended' === $state ) :
+	?>
+<section class="arp-submit arp-signup arp-signup--rejected mns-na" dir="rtl">
+	<header class="arp-refs__head">
+		<div class="arp-refs__intro">
+			<h1 class="arp-refs__title">
+				<span class="drplus-simple-icon-wrap icon-has-bg arp-refs__title-icon" aria-hidden="true">
+					<i class="drplus-icon-warning drplus-simple-icon"></i>
+				</span>
+				<span class="arp-refs__title-text"><?php echo esc_html__( 'حساب پرستاری موقتاً غیرفعال است', 'medyar-nursing-services' ); ?></span>
+			</h1>
+			<p class="arp-refs__lead"><?php echo esc_html__( 'برای پیگیری با پشتیبانی تماس بگیرید.', 'medyar-nursing-services' ); ?></p>
+		</div>
+	</header>
+	<div class="mns-na__status-actions">
+		<a class="arp-submit-btn mns-na__btn" href="<?php echo esc_url( $support ); ?>"><?php echo esc_html__( 'تماس با پشتیبانی', 'medyar-nursing-services' ); ?></a>
+	</div>
+</section>
+	<?php
+	return;
+endif;
 ?>
 <section class="arp-submit arp-signup mns-na" dir="rtl" data-mns-na data-config="<?php echo esc_attr( (string) wp_json_encode( $config ) ); ?>">
 
@@ -149,48 +197,18 @@ $exps  = array(
 		</div>
 	</header>
 
-	<?php if ( $sent && 'pending' === $state ) : ?>
-		<div class="arp-notice" role="status"><?php echo esc_html__( 'درخواست شما ثبت شد. نتیجهٔ بررسی را پیامک می‌کنیم.', 'medyar-nursing-services' ); ?></div>
+	<?php if ( 'rejected' === $status ) : ?>
+		<div class="arp-notice arp-notice--error" role="alert">
+			<?php echo esc_html__( 'درخواست قبلی شما تأیید نشد.', 'medyar-nursing-services' ); ?>
+			<?php if ( $row && ! empty( $row['reject_note'] ) ) : ?>
+				<br /><strong><?php echo esc_html__( 'توضیح:', 'medyar-nursing-services' ); ?></strong> <?php echo esc_html( (string) $row['reject_note'] ); ?>
+			<?php endif; ?>
+			<br /><?php echo esc_html__( 'در صورت تمایل می‌توانید دوباره فرم زیر را تکمیل و ارسال کنید.', 'medyar-nursing-services' ); ?>
+		</div>
 	<?php endif; ?>
-
-	<?php if ( 'pending' === $state ) : ?>
-		<div class="arp-submit-card mns-na__status">
-			<div class="arp-submit-card__head"><h2 class="arp-submit-card__title"><?php echo esc_html__( 'درخواست شما در حال بررسی است', 'medyar-nursing-services' ); ?></h2></div>
-			<p class="mns-na__status-text"><?php echo esc_html__( 'همکاران مدیار اطلاعات و مدارک شما را بررسی می‌کنند. پس از تأیید، پنل پرستار فعال می‌شود و می‌توانید برنامه و مناطق را هر زمان ویرایش کنید.', 'medyar-nursing-services' ); ?></p>
-			<ul class="mns-na__facts">
-				<?php if ( $row && ! empty( $row['applied_at'] ) ) : ?>
-					<li><span><?php echo esc_html__( 'ثبت درخواست', 'medyar-nursing-services' ); ?></span><b><?php echo esc_html( MNS_Format::human( (string) $row['applied_at'] ) ); ?></b></li>
-				<?php endif; ?>
-				<li><span><?php echo esc_html__( 'مناطق انتخاب‌شده', 'medyar-nursing-services' ); ?></span><b><?php echo esc_html( MNS_Format::digits( (string) count( $regions_init ) ) ); ?></b></li>
-				<li><span><?php echo esc_html__( 'بازه‌های کاری هفته', 'medyar-nursing-services' ); ?></span><b><?php echo esc_html( MNS_Format::digits( (string) array_sum( array_map( 'count', $week_init ) ) ) ); ?></b></li>
-			</ul>
-		</div>
-	<?php elseif ( 'approved' === $state ) : ?>
-		<div class="arp-submit-card mns-na__status">
-			<div class="arp-submit-card__head"><h2 class="arp-submit-card__title"><?php echo esc_html__( 'پنل پرستار شما فعال است', 'medyar-nursing-services' ); ?></h2></div>
-			<p class="mns-na__status-text"><?php echo esc_html__( 'سفارش‌ها، برنامه، مناطق و کیف پول را از پنل پرستار ببینید.', 'medyar-nursing-services' ); ?></p>
-			<div class="mns-na__status-actions">
-				<a class="arp-submit-btn mns-na__btn" href="<?php echo esc_url( $panel ); ?>"><?php echo esc_html__( 'ورود به پنل پرستار', 'medyar-nursing-services' ); ?></a>
-				<a class="mns-na__btn mns-na__btn--ghost" href="<?php echo esc_url( $avail ); ?>"><?php echo esc_html__( 'ویرایش برنامه و مناطق', 'medyar-nursing-services' ); ?></a>
-			</div>
-		</div>
-	<?php elseif ( 'suspended' === $state ) : ?>
-		<div class="arp-submit-card mns-na__status">
-			<div class="arp-submit-card__head"><h2 class="arp-submit-card__title"><?php echo esc_html__( 'حساب پرستاری موقتاً غیرفعال است', 'medyar-nursing-services' ); ?></h2></div>
-			<p class="mns-na__status-text"><?php echo esc_html__( 'برای پیگیری با پشتیبانی تماس بگیرید.', 'medyar-nursing-services' ); ?></p>
-			<div class="mns-na__status-actions"><a class="arp-submit-btn mns-na__btn" href="<?php echo esc_url( $support ); ?>"><?php echo esc_html__( 'تماس با پشتیبانی', 'medyar-nursing-services' ); ?></a></div>
-		</div>
-	<?php else : ?>
-		<?php if ( 'rejected' === $status ) : ?>
-			<div class="arp-notice arp-notice--error" role="alert">
-				<?php echo esc_html__( 'درخواست قبلی شما تأیید نشد.', 'medyar-nursing-services' ); ?>
-				<?php echo $row && ! empty( $row['reject_note'] ) ? esc_html( ' ' . (string) $row['reject_note'] ) : ''; ?>
-				<?php echo esc_html__( 'می‌توانید اطلاعات را اصلاح و دوباره ارسال کنید.', 'medyar-nursing-services' ); ?>
-			</div>
-		<?php endif; ?>
-		<?php if ( '' !== $err_msg ) : ?>
-			<div class="arp-notice arp-notice--error" role="alert" data-mns-na-error><?php echo esc_html( $err_msg ); ?></div>
-		<?php endif; ?>
+	<?php if ( '' !== $err_msg && '' === $err_fld ) : ?>
+		<div class="arp-notice arp-notice--error" role="alert" data-mns-na-error><?php echo esc_html( $err_msg ); ?></div>
+	<?php endif; ?>
 
 		<div class="arp-submit__grid">
 			<div class="arp-submit-card arp-submit-card--form">
@@ -215,20 +233,22 @@ $exps  = array(
 
 					<div class="mns-na__panel" role="tabpanel" id="mns-na-panel-1" aria-labelledby="mns-na-tab-1" data-mns-na-panel="1">
 						<div class="mns-na__row">
-							<label class="mns-field-block" data-field="first_name">
-								<span class="mns-field-block__label"><?php echo esc_html__( 'نام', 'medyar-nursing-services' ); ?><span class="mns-req" aria-hidden="true">*</span></span>
+							<label class="mns-field-block" data-field="full_name">
+								<span class="mns-field-block__label"><?php echo esc_html__( 'نام و نام خانوادگی', 'medyar-nursing-services' ); ?><span class="mns-req" aria-hidden="true">*</span></span>
 								<span class="mns-field-block__control">
 									<span class="mns-field-block__lead-ico" aria-hidden="true"><?php echo mns_icon( 'user' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?></span>
-									<input type="text" name="first_name" required maxlength="60" autocomplete="given-name" value="<?php echo esc_attr( $first ); ?>" />
+									<input type="text" name="full_name" required maxlength="120" autocomplete="name" value="<?php echo esc_attr( $full ); ?>" />
 								</span>
+								<span class="mns-na__err" data-mns-na-err="full_name" role="alert"></span>
 							</label>
-							<label class="mns-field-block" data-field="last_name">
-								<span class="mns-field-block__label"><?php echo esc_html__( 'نام خانوادگی', 'medyar-nursing-services' ); ?><span class="mns-req" aria-hidden="true">*</span></span>
-								<span class="mns-field-block__control">
-									<span class="mns-field-block__lead-ico" aria-hidden="true"><?php echo mns_icon( 'user' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?></span>
-									<input type="text" name="last_name" required maxlength="60" autocomplete="family-name" value="<?php echo esc_attr( $last ); ?>" />
+							<div class="mns-field-block" data-field="gender" role="radiogroup" aria-label="<?php echo esc_attr__( 'جنسیت', 'medyar-nursing-services' ); ?>">
+								<span class="mns-field-block__label"><?php echo esc_html__( 'جنسیت', 'medyar-nursing-services' ); ?><span class="mns-req" aria-hidden="true">*</span></span>
+								<span class="mns-field-block__control mns-na__gender">
+									<label class="mns-na__opt"><input type="radio" name="gender" value="female" <?php checked( $val( 'gender' ), 'female' ); ?> /><span><?php echo esc_html__( 'زن', 'medyar-nursing-services' ); ?></span></label>
+									<label class="mns-na__opt"><input type="radio" name="gender" value="male" <?php checked( $val( 'gender' ), 'male' ); ?> /><span><?php echo esc_html__( 'مرد', 'medyar-nursing-services' ); ?></span></label>
 								</span>
-							</label>
+								<span class="mns-na__err" data-mns-na-err="gender" role="alert"></span>
+							</div>
 						</div>
 						<div class="mns-na__row">
 							<label class="mns-field-block">
@@ -238,40 +258,28 @@ $exps  = array(
 									<input type="text" value="<?php echo esc_attr( $mobile ); ?>" dir="ltr" disabled />
 								</span>
 							</label>
-							<label class="mns-field-block" data-field="gender">
-								<span class="mns-field-block__label"><?php echo esc_html__( 'جنسیت', 'medyar-nursing-services' ); ?><span class="mns-req" aria-hidden="true">*</span></span>
-								<span class="mns-field-block__control mns-field-block__control--select">
-									<span class="mns-field-block__lead-ico" aria-hidden="true"><?php echo mns_icon( 'user' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?></span>
-									<select name="gender" required class="mns-select-native" data-mns-select data-mns-na-gender>
-										<option value=""><?php echo esc_html__( 'انتخاب کنید', 'medyar-nursing-services' ); ?></option>
-										<option value="female" <?php selected( $val( 'gender' ), 'female' ); ?>><?php echo esc_html__( 'زن', 'medyar-nursing-services' ); ?></option>
-										<option value="male" <?php selected( $val( 'gender' ), 'male' ); ?>><?php echo esc_html__( 'مرد', 'medyar-nursing-services' ); ?></option>
-									</select>
-									<span class="mns-field-block__chevron" aria-hidden="true"><?php echo mns_icon( 'chevron-down' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?></span>
-								</span>
-							</label>
-						</div>
-						<div class="mns-na__row">
 							<label class="mns-field-block" data-field="national_id">
 								<span class="mns-field-block__label"><?php echo esc_html__( 'کد ملی', 'medyar-nursing-services' ); ?><span class="mns-req" aria-hidden="true">*</span></span>
 								<span class="mns-field-block__control">
 									<span class="mns-field-block__lead-ico" aria-hidden="true"><?php echo mns_icon( 'shield' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?></span>
 									<input type="text" name="national_id" required maxlength="10" inputmode="numeric" dir="ltr" value="<?php echo esc_attr( $val( 'national_id' ) ); ?>" />
 								</span>
+								<span class="mns-na__err" data-mns-na-err="national_id" role="alert"></span>
 							</label>
+						</div>
+						<div class="mns-na__row">
 							<label class="mns-field-block" data-field="license_no">
 								<span class="mns-field-block__label"><?php echo esc_html__( 'شماره نظام پرستاری', 'medyar-nursing-services' ); ?><span class="mns-req" aria-hidden="true">*</span></span>
 								<span class="mns-field-block__control">
 									<span class="mns-field-block__lead-ico" aria-hidden="true"><?php echo mns_icon( 'file-text' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?></span>
 									<input type="text" name="license_no" required maxlength="32" inputmode="numeric" dir="ltr" value="<?php echo esc_attr( $val( 'license_no' ) ); ?>" />
 								</span>
+								<span class="mns-na__err" data-mns-na-err="license_no" role="alert"></span>
 							</label>
-						</div>
-						<div class="mns-na__row">
 							<label class="mns-field-block" data-field="qualification">
-								<span class="mns-field-block__label"><?php echo esc_html__( 'مدرک تحصیلی', 'medyar-nursing-services' ); ?><span class="mns-req" aria-hidden="true">*</span></span>
+								<span class="mns-field-block__label"><?php echo esc_html__( 'مدرک پرستاری', 'medyar-nursing-services' ); ?><span class="mns-req" aria-hidden="true">*</span></span>
 								<span class="mns-field-block__control mns-field-block__control--select">
-									<span class="mns-field-block__lead-ico" aria-hidden="true"><?php echo mns_icon( 'doc-list' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?></span>
+									<span class="mns-field-block__lead-ico" aria-hidden="true"><?php echo mns_icon( 'cap' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?></span>
 									<select name="qualification" required class="mns-select-native" data-mns-select>
 										<option value=""><?php echo esc_html__( 'انتخاب کنید', 'medyar-nursing-services' ); ?></option>
 										<?php foreach ( $quals as $k => $lab ) : ?>
@@ -280,7 +288,10 @@ $exps  = array(
 									</select>
 									<span class="mns-field-block__chevron" aria-hidden="true"><?php echo mns_icon( 'chevron-down' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?></span>
 								</span>
+								<span class="mns-na__err" data-mns-na-err="qualification" role="alert"></span>
 							</label>
+						</div>
+						<div class="mns-na__row">
 							<label class="mns-field-block" data-field="experience">
 								<span class="mns-field-block__label"><?php echo esc_html__( 'سابقهٔ کار', 'medyar-nursing-services' ); ?><span class="mns-req" aria-hidden="true">*</span></span>
 								<span class="mns-field-block__control mns-field-block__control--select">
@@ -293,15 +304,17 @@ $exps  = array(
 									</select>
 									<span class="mns-field-block__chevron" aria-hidden="true"><?php echo mns_icon( 'chevron-down' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?></span>
 								</span>
+								<span class="mns-na__err" data-mns-na-err="experience" role="alert"></span>
 							</label>
-						</div>
 						<label class="mns-field-block" data-field="workplace">
 							<span class="mns-field-block__label"><?php echo esc_html__( 'محل کار فعلی', 'medyar-nursing-services' ); ?><span class="mns-req" aria-hidden="true">*</span></span>
 							<span class="mns-field-block__control">
 								<span class="mns-field-block__lead-ico" aria-hidden="true"><?php echo mns_icon( 'home' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?></span>
 								<input type="text" name="workplace" required maxlength="120" value="<?php echo esc_attr( $val( 'workplace' ) ); ?>" />
 							</span>
+							<span class="mns-na__err" data-mns-na-err="workplace" role="alert"></span>
 						</label>
+						</div>
 
 						<div class="mns-na__files">
 							<p class="mns-na__subhead"><?php echo esc_html__( 'مدارک', 'medyar-nursing-services' ); ?> <span><?php echo esc_html__( 'JPG، PNG، WEBP یا PDF؛ فقط برای بررسی مدیار استفاده می‌شود', 'medyar-nursing-services' ); ?></span></p>
@@ -309,20 +322,22 @@ $exps  = array(
 							$files_def = array(
 								array( 'national_card', __( 'کارت ملی', 'medyar-nursing-services' ), true, 'camera', '.jpg,.jpeg,.png,.webp,.pdf', '' ),
 								array( 'license_card', __( 'کارت نظام پرستاری', 'medyar-nursing-services' ), true, 'camera', '.jpg,.jpeg,.png,.webp,.pdf', '' ),
-								array( 'profile_photo', __( 'عکس پروفایل', 'medyar-nursing-services' ), true, 'user', '.jpg,.jpeg,.png,.webp', '' ),
 								array( 'military_card', __( 'کارت پایان خدمت یا معافیت', 'medyar-nursing-services' ), false, 'file', '.jpg,.jpeg,.png,.webp,.pdf', 'male' ),
 							);
 							foreach ( $files_def as $fd ) :
 								?>
-								<label class="mns-na__file" data-field="<?php echo esc_attr( $fd[0] ); ?>"<?php echo 'male' === $fd[5] ? ' data-mns-na-male hidden' : ''; ?>>
-									<span class="mns-na__file-ico" aria-hidden="true"><?php echo mns_icon( $fd[3] ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?></span>
-									<span class="mns-na__file-text">
-										<b><?php echo esc_html( $fd[1] ); ?><?php echo $fd[2] ? '<span class="mns-req" aria-hidden="true">*</span>' : ''; ?></b>
-										<small data-mns-na-file-name><?php echo esc_html__( 'فایلی انتخاب نشده', 'medyar-nursing-services' ); ?></small>
-									</span>
-									<span class="mns-na__file-btn"><?php echo esc_html__( 'انتخاب فایل', 'medyar-nursing-services' ); ?></span>
-									<input type="file" name="<?php echo esc_attr( $fd[0] ); ?>" accept="<?php echo esc_attr( $fd[4] ); ?>" <?php echo $fd[2] ? 'data-required' : ''; ?> />
-								</label>
+								<div class="mns-na__file-wrap" data-field="<?php echo esc_attr( $fd[0] ); ?>"<?php echo 'male' === $fd[5] ? ' data-mns-na-male hidden' : ''; ?>>
+									<label class="mns-na__file">
+										<span class="mns-na__file-ico" aria-hidden="true"><?php echo mns_icon( $fd[3] ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?></span>
+										<span class="mns-na__file-text">
+											<b><?php echo esc_html( $fd[1] ); ?><?php echo $fd[2] ? '<span class="mns-req" aria-hidden="true">*</span>' : ''; ?></b>
+											<small data-mns-na-file-name><?php echo esc_html__( 'فایلی انتخاب نشده', 'medyar-nursing-services' ); ?></small>
+										</span>
+										<span class="mns-na__file-btn"><?php echo esc_html__( 'انتخاب فایل', 'medyar-nursing-services' ); ?></span>
+										<input type="file" name="<?php echo esc_attr( $fd[0] ); ?>" accept="<?php echo esc_attr( $fd[4] ); ?>" <?php echo $fd[2] ? 'data-required' : ''; ?> />
+									</label>
+									<span class="mns-na__err" data-mns-na-err="<?php echo esc_attr( $fd[0] ); ?>" role="alert"></span>
+								</div>
 							<?php endforeach; ?>
 						</div>
 
@@ -341,60 +356,79 @@ $exps  = array(
 							<label class="mns-na__check" data-field="accept_contract">
 								<input type="checkbox" name="accept_contract" value="1" required />
 								<span><?php echo esc_html__( 'متن قرارداد را مطالعه کرده‌ام و می‌پذیرم', 'medyar-nursing-services' ); ?></span>
+								<span class="mns-na__err" data-mns-na-err="accept_contract" role="alert"></span>
 							</label>
 						<?php endif; ?>
 					</div>
 
 					<div class="mns-na__panel" role="tabpanel" id="mns-na-panel-2" aria-labelledby="mns-na-tab-2" data-mns-na-panel="2" hidden>
+						<span hidden data-mns-na-x><?php echo mns_icon( 'x' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?></span>
+						<span hidden data-mns-na-check-all><?php echo mns_icon( 'check' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?></span>
+						<span hidden data-mns-na-clear-all><?php echo mns_icon( 'x' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?></span>
+
 						<div class="mns-na__section" data-field="week">
 							<h3 class="mns-na__h"><span class="mns-na__h-ico" aria-hidden="true"><?php echo mns_icon( 'calendar' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?></span><?php echo esc_html__( 'برنامهٔ دسترسی', 'medyar-nursing-services' ); ?></h3>
 							<p class="mns-na__hint"><?php echo esc_html__( 'روزها و بازه‌های ساعتی که معمولاً می‌توانید سفارش بگیرید را انتخاب کنید.', 'medyar-nursing-services' ); ?></p>
 							<div class="mns-na__group">
-								<div class="mns-na__group-head"><b><?php echo esc_html__( 'روزهای هفته', 'medyar-nursing-services' ); ?></b><button type="button" class="mns-na__link" data-mns-na-all="days"><?php echo esc_html__( 'همه', 'medyar-nursing-services' ); ?></button></div>
+								<div class="mns-na__group-head"><b><?php echo esc_html__( 'روزهای هفته', 'medyar-nursing-services' ); ?></b><button type="button" class="mns-na__link" data-mns-na-all="days"><?php echo esc_html__( 'انتخاب همه', 'medyar-nursing-services' ); ?></button></div>
 								<div class="mns-na__chips" data-mns-na-days role="group" aria-label="<?php echo esc_attr__( 'روزهای هفته', 'medyar-nursing-services' ); ?>"></div>
 							</div>
 							<div class="mns-na__group">
-								<div class="mns-na__group-head"><b><?php echo esc_html__( 'بازه‌های ساعتی', 'medyar-nursing-services' ); ?></b><button type="button" class="mns-na__link" data-mns-na-all="slots"><?php echo esc_html__( 'همه', 'medyar-nursing-services' ); ?></button></div>
-								<div class="mns-na__chips mns-na__chips--slots" data-mns-na-slots role="group" aria-label="<?php echo esc_attr__( 'بازه‌های ساعتی', 'medyar-nursing-services' ); ?>"></div>
+								<div class="mns-na__group-head"><b><?php echo esc_html__( 'بازه‌های ساعتی', 'medyar-nursing-services' ); ?></b><button type="button" class="mns-na__link" data-mns-na-all="slots"><?php echo esc_html__( 'انتخاب همه', 'medyar-nursing-services' ); ?></button></div>
+								<div class="mns-ncl mns-nvl">
+									<div class="mns-nvl__slots" data-mns-na-slots role="group" aria-label="<?php echo esc_attr__( 'بازه‌های ساعتی', 'medyar-nursing-services' ); ?>"></div>
+								</div>
 							</div>
 							<p class="mns-na__sum" data-mns-na-sum role="status" aria-live="polite"></p>
 							<p class="mns-na__err" data-mns-na-err="week" role="alert"></p>
 						</div>
 
-						<div class="mns-na__section" data-field="regions" data-mns-na-rg>
+						<div class="mns-na__section mns-ncl mns-nvl" data-field="regions" data-mns-na-rg>
 							<h3 class="mns-na__h"><span class="mns-na__h-ico" aria-hidden="true"><?php echo mns_icon( 'map-pin' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?></span><?php echo esc_html__( 'مناطق قابل پوشش', 'medyar-nursing-services' ); ?></h3>
 							<p class="mns-na__hint"><?php echo esc_html__( 'شهرهایی را که می‌توانید برای خدمت به آن‌ها بروید اضافه کنید.', 'medyar-nursing-services' ); ?></p>
-							<div class="mns-na__row">
-								<label class="mns-field-block">
-									<span class="mns-field-block__label"><?php echo esc_html__( 'استان', 'medyar-nursing-services' ); ?></span>
-									<span class="mns-field-block__control mns-field-block__control--select">
-										<span class="mns-field-block__lead-ico" aria-hidden="true"><?php echo mns_icon( 'map-pin' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?></span>
-										<select class="mns-select-native" data-mns-select data-mns-na-prov>
-											<option value=""><?php echo esc_html__( 'انتخاب کنید', 'medyar-nursing-services' ); ?></option>
-											<?php foreach ( $prov_list as $p ) : ?>
-												<option value="<?php echo esc_attr( $p['code'] ); ?>"><?php echo esc_html( $p['name'] ); ?></option>
-											<?php endforeach; ?>
-										</select>
-										<span class="mns-field-block__chevron" aria-hidden="true"><?php echo mns_icon( 'chevron-down' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?></span>
-									</span>
-								</label>
-								<label class="mns-field-block">
-									<span class="mns-field-block__label"><?php echo esc_html__( 'شهر', 'medyar-nursing-services' ); ?></span>
-									<span class="mns-field-block__control mns-field-block__control--select">
-										<span class="mns-field-block__lead-ico" aria-hidden="true"><?php echo mns_icon( 'search' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?></span>
-										<select class="mns-select-native" data-mns-select data-mns-na-city disabled>
-											<option value=""><?php echo esc_html__( 'ابتدا استان را انتخاب کنید', 'medyar-nursing-services' ); ?></option>
-										</select>
-										<span class="mns-field-block__chevron" aria-hidden="true"><?php echo mns_icon( 'chevron-down' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?></span>
-									</span>
-								</label>
+							<div class="mns-nvl__addbox">
+								<div class="mns-form-row--2">
+									<label class="mns-field-block">
+										<span class="mns-field-block__label"><?php echo esc_html__( 'استان', 'medyar-nursing-services' ); ?><span class="mns-field-block__opt"><?php echo esc_html__( 'جستجو کنید', 'medyar-nursing-services' ); ?></span></span>
+										<span class="mns-field-block__control mns-field-block__control--select">
+											<span class="mns-field-block__lead-ico" aria-hidden="true"><?php echo mns_icon( 'map-pin' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?></span>
+											<select class="mns-select-native" data-mns-select data-mns-na-prov>
+												<option value=""><?php echo esc_html__( 'انتخاب کنید', 'medyar-nursing-services' ); ?></option>
+												<?php foreach ( $prov_list as $p ) : ?>
+													<option value="<?php echo esc_attr( $p['code'] ); ?>"><?php echo esc_html( $p['name'] ); ?></option>
+												<?php endforeach; ?>
+											</select>
+											<span class="mns-field-block__chevron" aria-hidden="true"><?php echo mns_icon( 'chevron-down' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?></span>
+										</span>
+									</label>
+									<label class="mns-field-block">
+										<span class="mns-field-block__label"><?php echo esc_html__( 'شهر', 'medyar-nursing-services' ); ?><span class="mns-field-block__opt"><?php echo esc_html__( 'جستجو کنید', 'medyar-nursing-services' ); ?></span></span>
+										<span class="mns-field-block__control mns-field-block__control--select">
+											<span class="mns-field-block__lead-ico" aria-hidden="true"><?php echo mns_icon( 'search' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?></span>
+											<select class="mns-select-native" data-mns-select data-mns-na-city disabled>
+												<option value=""><?php echo esc_html__( 'ابتدا استان را انتخاب کنید', 'medyar-nursing-services' ); ?></option>
+											</select>
+											<span class="mns-field-block__chevron" aria-hidden="true"><?php echo mns_icon( 'chevron-down' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?></span>
+										</span>
+									</label>
+								</div>
+								<div class="mns-na__draft" data-mns-na-draft></div>
+								<div class="mns-nvl__addrow">
+									<button type="button" class="mns-nvl__btn is-primary" data-mns-na-add>
+										<span class="mns-nvl__btn-ico" aria-hidden="true"><?php echo mns_icon( 'plus' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?></span>
+										<span data-mns-na-add-label><?php echo esc_html__( 'افزودن شهر', 'medyar-nursing-services' ); ?></span>
+									</button>
+									<button type="button" class="mns-nvl__btn" data-mns-na-addall>
+										<span class="mns-nvl__btn-ico" aria-hidden="true"><?php echo mns_icon( 'grid' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?></span>
+										<span><?php echo esc_html__( 'افزودن همهٔ شهرهای این استان', 'medyar-nursing-services' ); ?></span>
+									</button>
+								</div>
+								<p class="mns-na__err" data-mns-na-err="add" role="alert"></p>
 							</div>
-							<div class="mns-na__addrow">
-								<button type="button" class="mns-na__btn mns-na__btn--soft" data-mns-na-add><span aria-hidden="true"><?php echo mns_icon( 'plus' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?></span><?php echo esc_html__( 'افزودن شهر', 'medyar-nursing-services' ); ?></button>
-								<button type="button" class="mns-na__btn mns-na__btn--ghost" data-mns-na-addall><?php echo esc_html__( 'همهٔ شهرهای این استان', 'medyar-nursing-services' ); ?></button>
+							<div class="mns-nvl__sel" data-mns-na-picked>
+								<p class="mns-nvl__sel-h" data-mns-na-sel-h><?php echo esc_html__( 'هنوز شهری اضافه نکرده‌اید.', 'medyar-nursing-services' ); ?></p>
+								<div class="mns-nvl__groups" data-mns-na-groups></div>
 							</div>
-							<p class="mns-na__err" data-mns-na-err="add" role="alert"></p>
-							<div class="mns-na__picked" data-mns-na-picked></div>
 							<p class="mns-na__err" data-mns-na-err="regions" role="alert"></p>
 						</div>
 
@@ -404,7 +438,6 @@ $exps  = array(
 						</div>
 					</div>
 
-					<p class="mns-na__err mns-na__err--form" data-mns-na-err="form" role="alert"></p>
 					<div class="arp-submit-form__foot mns-na__foot">
 						<button type="button" class="mns-na__btn mns-na__btn--ghost" data-mns-na-back hidden><?php echo esc_html__( 'مرحلهٔ قبل', 'medyar-nursing-services' ); ?></button>
 						<button type="button" class="arp-submit-btn mns-na__go" data-mns-na-next><?php echo esc_html__( 'ادامه: برنامه و مناطق', 'medyar-nursing-services' ); ?></button>
@@ -430,5 +463,4 @@ $exps  = array(
 				</ol>
 			</aside>
 		</div>
-	<?php endif; ?>
 </section>

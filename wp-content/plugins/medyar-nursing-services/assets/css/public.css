@@ -403,6 +403,12 @@
 	display: none;
 }
 
+/* Exit links (wallet / Medyar account): always show the outward arrow on the trailing side. */
+.mns-dash__nav li.mns-dash__nav-exit .mns-dash__nav-arrow {
+	opacity: 1;
+	visibility: visible;
+}
+
 .mns-dash__nav-badge {
 	display: inline-flex;
 	align-items: center;
@@ -21096,6 +21102,9 @@ a.mns-nvl__link {
 	position: relative;
 	display: inline-block;
 	line-height: 0;
+	/* Keep star fill LTR so the clipped overlay sits exactly on the empty row (RTL pages mis-align otherwise). */
+	direction: ltr;
+	unicode-bidi: isolate;
 }
 .mns-nrt .mns-nrt__stars-row {
 	display: inline-flex;
@@ -21104,15 +21113,21 @@ a.mns-nvl__link {
 }
 .mns-nrt .mns-nrt__stars-fill {
 	position: absolute;
-	inset: 0 0 0 auto;
+	inset: 0 auto 0 0;
 	overflow: hidden;
 	white-space: nowrap;
+	pointer-events: none;
 }
 .mns-nrt .mns-nrt__stars-fill .mns-nrt__stars-row {
+	/* Keep the full 5-star width; the fill box clips it — never shrink to the % width. */
+	position: absolute;
+	left: 0;
+	top: 0;
 	color: #f5a524;
 }
 .mns-nrt .mns-nrt__stars svg {
 	display: block;
+	flex: 0 0 26px;
 	width: 26px;
 	height: 26px;
 	fill: currentColor;
@@ -22908,7 +22923,10 @@ a.mns-nvl__link {
 	}
 }
 
-/* regions: selected list first; add city is a compact app-style card */
+/* regions: add box first (with draft), then selected list — same order as nurse-apply */
+.mns-nvl .mns-nvl__sel {
+	margin-top: 16px;
+}
 .mns-nvl .mns-nvl__sel-h {
 	font-size: 1rem;
 	font-weight: 700;
@@ -22918,16 +22936,25 @@ a.mns-nvl__link {
 	display: flex;
 	flex-direction: column;
 	gap: 12px;
-	margin-top: 4px;
+	margin-top: 0;
 	padding: 14px;
 	border: 1px solid #e4e9ee;
 	border-radius: 14px;
 	background: #f7f9fb;
 }
+.mns-nvl .mns-nvl__draft:empty {
+	display: none;
+}
+.mns-nvl .mns-nvl__draft:not(:empty) {
+	margin-top: 4px;
+}
+.mns-nvl .mns-nvl__draft .mns-nvl__dcard {
+	margin-top: 0;
+}
 .mns-nvl .mns-nvl__addbox .mns-form-row--2 {
 	display: grid;
 	grid-template-columns: repeat(2, minmax(0, 1fr));
-	gap: 10px;
+	gap: 14px;
 	margin: 0;
 }
 .mns-nvl .mns-nvl__addbox .mns-nvl__addrow {
@@ -22935,7 +22962,7 @@ a.mns-nvl__link {
 	flex-direction: row;
 	flex-wrap: nowrap;
 	align-items: stretch;
-	gap: 8px;
+	gap: 14px;
 }
 .mns-nvl .mns-nvl__addbox .mns-ncl__reason {
 	margin: 0;
@@ -22969,9 +22996,13 @@ a.mns-nvl__link {
 	border-color: #025f94;
 	background: #025f94;
 }
+.mns-nvl .mns-nvl__addrow .mns-nvl__btn {
+	border-radius: 16px;
+	min-height: 50px;
+}
 .mns-nvl .mns-nvl__addrow .mns-nvl__btn:not(.is-primary),
 .mns-nvl .mns-nvl__addrow .mns-nvl__btn:not(.is-primary):hover {
-	min-height: 44px;
+	min-height: 50px;
 	padding: 0 12px;
 	border: 1px solid #c5ccd4;
 	background: #fff;
@@ -24313,7 +24344,16 @@ html.mns-qo-lock {
 	border-color: #9fd6b8;
 	background: #f4fbf7;
 }
-.mns-na .mns-na__file.is-invalid {
+.mns-na .mns-na__file-wrap {
+	display: flex;
+	flex-direction: column;
+	gap: 6px;
+}
+.mns-na .mns-na__file-wrap[hidden] {
+	display: none;
+}
+.mns-na .mns-na__file.is-invalid,
+.mns-na .mns-na__file-wrap.is-invalid .mns-na__file {
 	border-color: var(--mns-danger, #d60043);
 	background: #fff7f9;
 }
@@ -24371,8 +24411,9 @@ html.mns-qo-lock {
 }
 .mns-na .mns-na__check {
 	display: flex;
+	flex-wrap: wrap;
 	align-items: center;
-	gap: 10px;
+	gap: 8px 10px;
 	margin: 10px 0 4px;
 	padding: 4px 2px;
 	font-size: 0.875rem;
@@ -24395,13 +24436,103 @@ html.mns-qo-lock {
 /* tab 2: schedule and regions */
 .mns-na .mns-na__section {
 	margin-bottom: 16px;
-	padding: 16px;
+	padding: 18px;
 	border: 1px solid var(--mns-border, #e6e6e6);
-	border-radius: 14px;
-	background: #fff;
+	border-radius: 16px;
+	background: #fbfcfd;
 }
 .mns-na .mns-na__section.is-invalid {
 	border-color: var(--mns-danger, #d60043);
+	background: #fff8fa;
+}
+.mns-na .mns-na__section .mns-nvl__sel {
+	margin-top: 14px;
+}
+.mns-na .mns-na__section .mns-nvl__slots {
+	grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+@media (min-width: 720px) {
+	.mns-na .mns-na__section .mns-nvl__slots {
+		grid-template-columns: repeat(3, minmax(0, 1fr));
+	}
+}
+.mns-na .mns-na__section .mns-nvl__sl {
+	min-height: 72px;
+	align-items: stretch;
+	justify-content: center; /* vertical center of chip content */
+	gap: 6px;
+	padding: 12px 10px;
+	text-align: start;
+}
+.mns-na .mns-na__section .mns-nvl__sltop {
+	display: flex;
+	flex-direction: row;
+	align-items: center; /* icon + hours on the same vertical midpoint */
+	justify-content: flex-start; /* RTL: packs to the right */
+	width: 100%;
+	margin: 0;
+}
+.mns-na .mns-na__section .mns-nvl__sltop small {
+	display: inline-flex;
+	align-items: center;
+	line-height: 1;
+	unicode-bidi: isolate;
+}
+.mns-na .mns-na__section .mns-nvl__slic {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	line-height: 0;
+}
+.mns-na .mns-na__section .mns-nvl__sl b {
+	display: block;
+	width: 100%;
+	font-size: 0.8125rem;
+	font-weight: 700;
+	text-align: start;
+	line-height: 1.3;
+}
+/* Unselected shifts: soft gray (not the availability red "off" tone). */
+.mns-na .mns-nvl__sl.is-off,
+.mns-na .mns-nvl__sl.is-off:hover {
+	--bg: #f1f3f5;
+	--bd: #e2e6eb;
+	--fg: #7a8490;
+}
+.mns-na .mns-nvl__sl.is-off::before {
+	background: #c5ccd4;
+}
+.mns-na .mns-nvl__sl.is-on,
+.mns-na .mns-nvl__sl.is-on:hover {
+	--bg: #eef9f2;
+	--bd: #b4dcc4;
+	--fg: #145c36;
+}
+.mns-na .mns-nvl__sl.is-on::before {
+	background: #55b585;
+}
+/* Add-city row: same radius/gap as province/city controls. */
+.mns-na .mns-nvl__addbox .mns-form-row--2 {
+	gap: 14px;
+}
+.mns-na .mns-na__draft:empty,
+.mns-na .mns-nvl__draft:empty {
+	display: none;
+}
+.mns-na .mns-na__draft:not(:empty),
+.mns-na .mns-nvl__draft:not(:empty) {
+	margin-top: 4px;
+}
+.mns-na .mns-nvl__addbox .mns-nvl__addrow {
+	gap: 14px;
+}
+.mns-na .mns-nvl__addrow .mns-nvl__btn {
+	border-radius: 16px;
+	min-height: 50px;
+}
+.mns-na .mns-nvl__chips > .mns-nvl__dcard {
+	flex: 0 0 100%;
+	width: 100%;
 }
 .mns-na .mns-na__h {
 	display: flex;
@@ -24530,13 +24661,26 @@ html.mns-qo-lock {
 .mns-na .mns-na__sum:empty {
 	display: none;
 }
+.mns-na .mns-field-block {
+	display: flex;
+	flex-direction: column;
+	align-items: stretch;
+}
 .mns-na .mns-na__err {
+	display: block;
 	margin: 6px 0 0;
-	font-size: 0.8125rem;
-	line-height: 1.7;
+	font-size: 0.75rem;
+	line-height: 1.6;
 	color: var(--mns-danger, #d60043);
 }
 .mns-na .mns-na__err:empty {
+	display: none;
+}
+.mns-na .mns-na__check .mns-na__err {
+	flex: 1 0 100%;
+	margin-top: 0;
+}
+.mns-na .mns-na__err--form {
 	display: none;
 }
 .mns-na .mns-na__addrow {
@@ -24701,9 +24845,6 @@ html.mns-qo-lock {
 	width: 20px;
 	height: 20px;
 }
-.mns-na .mns-na__err--form {
-	margin: 8px 0 0;
-}
 .mns-na .mns-na__foot {
 	gap: 10px;
 	margin-top: 8px;
@@ -24763,12 +24904,8 @@ html.mns-qo-lock {
 	width: auto;
 	min-width: 200px;
 }
-.mns-na .mns-na__chips--slots {
-	display: grid;
-	grid-template-columns: repeat(auto-fill, minmax(104px, 1fr));
-}
-.mns-na .mns-na__chips--slots .mns-na__chip {
-	min-width: 0;
+.mns-na .mns-na__group .mns-ncl.mns-nvl {
+	margin: 0;
 }
 @media (max-width: 520px) {
 	.mns-na .mns-na__tab {
@@ -24787,4 +24924,269 @@ html.mns-qo-lock {
 	.mns-na .mns-na__foot .mns-na__btn {
 		width: 100%;
 	}
+}
+
+/* ====== .mns-na: fields exactly as in the affiliate plugin's membership form (.arp-field-block) ======= */
+.mns-na .mns-na__panel {
+	display: flex;
+	flex-direction: column;
+	gap: 14px;
+}
+.mns-na .mns-na__panel[hidden] {
+	display: none;
+}
+.mns-na .mns-field-block {
+	gap: 8px;
+	margin: 0;
+}
+.mns-na .mns-na__row {
+	gap: 14px;
+	margin: 0;
+}
+@media (max-width: 640px) {
+	.mns-na .mns-na__row {
+		gap: 14px;
+	}
+	.mns-na .mns-na__row > .mns-field-block {
+		margin-bottom: 0;
+	}
+}
+.mns-na .mns-field-block__label {
+	display: inline-flex;
+	align-items: center;
+	gap: 4px;
+	font-size: 0.875rem;
+	font-weight: 400;
+	line-height: 1.5;
+	color: var(--mns-text, #383838);
+}
+.mns-na .mns-req {
+	margin-inline-start: 4px;
+	font-size: 1.125rem;
+	font-weight: 600;
+	line-height: 1;
+	color: var(--mns-primary, #0272b1);
+}
+.mns-na .mns-field-block__opt {
+	font-size: 0.8125rem;
+	color: var(--mns-muted-strong, #747474);
+}
+.mns-na .mns-field-block__lead-ico {
+	display: inline-flex;
+	flex: 0 0 18px;
+	align-items: center;
+	justify-content: center;
+	width: 18px;
+	height: 18px;
+	color: var(--mns-primary, #0272b1);
+	pointer-events: none;
+}
+.mns-na .mns-field-block__lead-ico .mns-icon,
+.mns-na .mns-field-block__lead-ico svg {
+	display: block;
+	width: 18px;
+	height: 18px;
+}
+.mns-na .mns-field-block__control--select .mns-field-block__lead-ico {
+	order: 1;
+}
+.mns-na .mns-field-block__control--select .mns-select {
+	order: 2;
+	flex: 1;
+	min-width: 0;
+}
+.mns-na .mns-field-block__control--select .mns-field-block__chevron {
+	order: 3;
+	display: inline-flex;
+	flex: 0 0 18px;
+	width: 18px;
+	height: 18px;
+	margin-inline-start: auto;
+	color: var(--mns-muted-strong, #747474);
+	pointer-events: none;
+}
+.mns-na .mns-field-block__chevron .mns-icon,
+.mns-na .mns-field-block__chevron svg {
+	display: block;
+	width: 18px;
+	height: 18px;
+}
+.mns-na .mns-field-block__control input::placeholder {
+	color: #a3a0a0;
+	font-size: 0.8125rem;
+}
+.mns-na .mns-field-block.is-invalid .mns-field-block__label {
+	color: var(--mns-danger, #d60043);
+}
+.mns-na .mns-field-block__control--area {
+	align-items: stretch;
+	min-height: 0;
+	padding: 12px 16px;
+}
+.mns-na .mns-field-block__control--area textarea {
+	min-height: 96px !important;
+	resize: vertical;
+}
+
+/* documents: the same dashed field as the affiliate upload */
+.mns-na .mns-na__file {
+	border: 1px dashed #c9d5de;
+	border-radius: 12px;
+	background: #f8fafc;
+	margin-bottom: 8px;
+}
+.mns-na .mns-na__file:hover {
+	border-color: var(--mns-primary, #0272b1);
+}
+.mns-na .mns-na__file.is-filled {
+	border-style: solid;
+	border-color: var(--mns-primary, #0272b1);
+	background: #f8fafc;
+}
+.mns-na .mns-na__file-ico {
+	background: transparent;
+	width: 24px;
+	height: 24px;
+	flex: 0 0 24px;
+}
+.mns-na .mns-na__subhead {
+	margin: 4px 0 8px;
+	font-size: 0.875rem;
+	font-weight: 400;
+	color: var(--mns-text, #383838);
+}
+.mns-na .mns-na__subhead span {
+	margin-top: 2px;
+	font-size: 0.8rem;
+	line-height: 1.6;
+}
+.mns-na .mns-na__contract,
+.mns-na .mns-na__check {
+	margin: 0;
+}
+.mns-na .mns-na__panel > .mns-field-block,
+.mns-na .mns-na__row > .mns-field-block {
+	margin-bottom: 0;
+}
+
+/* T-M.3 live checklist */
+.mns-ncl--live .mns-ncl__svc { margin: 0 0 1rem; border: 1px solid rgba(0,0,0,.08); border-radius: 12px; padding: .5rem .75rem 1rem; }
+.mns-ncl--live .mns-ncl__svc-sum { cursor: pointer; font-weight: 600; font-size: 1rem; padding: .5rem 0; list-style: none; }
+.mns-ncl--live .mns-ncl__svc-sum::-webkit-details-marker { display: none; }
+.mns-ncl--live .mns-ncl__dirty { color: #b45309; font-size: .875rem; margin: .25rem 0 0; }
+.mns-ncl--live .mns-ncl__actions { display: flex; flex-wrap: wrap; gap: .75rem; margin-top: 1.25rem; }
+.mns-ncl--live .mns-ncl__status { min-height: 1.25rem; font-size: .875rem; margin-top: .5rem; }
+.mns-ncl--live .mns-ncl__normal-row { margin: .75rem 0 0; }
+.mns-ncl--live .mns-ncl__input { width: 100%; max-width: 100%; box-sizing: border-box; }
+.mns-ncl--live .mns-ncl__notes { margin-top: 1rem; }
+.mns-ncl--live .mns-ncl__notes textarea { width: 100%; box-sizing: border-box; }
+@media (max-width: 400px) {
+	.mns-ncl--live { overflow-x: hidden; }
+	.mns-ncl--live .mns-ncl__actions { flex-direction: column; }
+}
+.mns-na .mns-field-block__control {
+	box-sizing: border-box;
+	position: relative;
+}
+.mns-na .mns-field-block__control input,
+.mns-na .mns-field-block__control select,
+.mns-na .mns-field-block__control textarea {
+	line-height: 1.5 !important;
+}
+.mns-na .mns-select__trigger {
+	border-radius: 0;
+	line-height: 1.5;
+}
+
+/* name + gender: gender as two tick boxes (one choice) in a control like the inputs */
+.mns-na .mns-na__row:first-child {
+	grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr);
+}
+@media (max-width: 640px) {
+	.mns-na .mns-na__row:first-child {
+		grid-template-columns: minmax(0, 1fr);
+	}
+}
+.mns-na .mns-na__gender {
+	gap: 20px;
+}
+.mns-na .mns-na__opt {
+	position: relative;
+	display: inline-flex;
+	align-items: center;
+	margin: 0;
+	font-size: 0.875rem;
+	color: var(--mns-text, #383838);
+	cursor: pointer;
+}
+/* Hide native radio (its circle was showing behind the custom tick). Paint the box on the label text. */
+.mns-na .mns-na__opt input[type="radio"] {
+	position: absolute !important;
+	inset-inline-start: 0 !important;
+	inset-block-start: 50% !important;
+	width: 20px !important;
+	height: 20px !important;
+	margin: 0 !important;
+	padding: 0 !important;
+	border: 0 !important;
+	border-radius: 0 !important;
+	opacity: 0 !important;
+	appearance: none !important;
+	-webkit-appearance: none !important;
+	background: transparent !important;
+	transform: translateY(-50%);
+	cursor: pointer;
+	z-index: 1;
+}
+.mns-na .mns-na__opt span {
+	display: inline-flex;
+	align-items: center;
+	gap: 8px;
+	line-height: 1.25;
+}
+.mns-na .mns-na__opt span::before {
+	content: "";
+	flex: 0 0 20px;
+	box-sizing: border-box;
+	width: 20px;
+	height: 20px;
+	border: 1.5px solid #c9d5de;
+	border-radius: 6px;
+	background-color: #fff;
+	background-position: center;
+	background-repeat: no-repeat;
+	background-size: 14px 14px;
+	transition: border-color 0.15s ease, background-color 0.15s ease;
+}
+.mns-na .mns-na__opt input[type="radio"]:checked + span::before {
+	border-color: var(--mns-primary, #0272b1);
+	background-color: var(--mns-primary, #0272b1);
+	background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='3.2' stroke-linecap='round' stroke-linejoin='round'><path d='M5 12.5l4.5 4.5L19 7.5'/></svg>");
+}
+.mns-na .mns-na__opt input[type="radio"]:focus-visible + span::before {
+	box-shadow: 0 0 0 3px rgba(2, 114, 177, 0.25);
+}
+
+/* Match form card height; pin the illustration to the bottom (cover would stretch/crop it). */
+.mns-na .arp-submit__grid {
+	align-items: stretch;
+}
+.mns-na .arp-submit-card--form,
+.mns-na .arp-submit-card--how {
+	align-self: stretch;
+	height: auto;
+	min-height: 0;
+}
+.mns-na .arp-submit-card--how {
+	background-size: 100% auto;
+	background-position: center bottom;
+	background-repeat: no-repeat;
+}
+.mns-na .arp-submit-card--how .arp-how-steps {
+	flex: 0 0 auto;
+}
+
+/* gender: no focus ring on the whole control (only on the tick via :focus-visible above) */
+.mns-na .mns-field-block__control:focus-within {
+	box-shadow: none;
 }

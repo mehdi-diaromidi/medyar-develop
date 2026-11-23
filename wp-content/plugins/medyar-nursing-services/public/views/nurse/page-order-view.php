@@ -307,7 +307,9 @@ $render_step = static function ( string $key, string $icon, string $desc ) use (
 			<p class="mns-nview__step-meta">
 				<?php
 				/* translators: 1: done, 2: total */
-				echo esc_html( sprintf( __( '%1$s از %2$s مورد الزامی · ذخیره شد %3$s', 'medyar-nursing-services' ), MNS_Format::digits( (string) (int) $st['done'] ), MNS_Format::digits( (string) (int) $st['total'] ), MNS_Format::digits( '۲۱:۴۲' ) ) );
+				$done_n  = (int) ( $st['done'] ?? 0 );
+				$total_n = (int) ( $st['total'] ?? 0 );
+				echo esc_html( sprintf( '%1$s از %2$s مورد الزامی', MNS_Format::digits( (string) $done_n ), MNS_Format::digits( (string) $total_n ) ) );
 				?>
 			</p>
 		<?php endif; ?>

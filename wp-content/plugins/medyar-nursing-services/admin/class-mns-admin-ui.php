@@ -56,6 +56,7 @@ class MNS_Admin_Ui {
 
 	/** Fallback only when settings slots are unavailable. */
 	private const SLOT_LABELS = array(
+		'0-4'   => '۰ تا ۴',
 		'4-8'   => '۴ تا ۸',
 		'8-12'  => '۸ تا ۱۲',
 		'12-16' => '۱۲ تا ۱۶',

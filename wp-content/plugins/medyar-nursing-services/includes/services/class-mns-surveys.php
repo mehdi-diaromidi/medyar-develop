@@ -79,4 +79,79 @@ class MNS_Surveys {
 		);
 		return (int) $wpdb->insert_id;
 	}
+
+	/**
+	 * Nurse "My ratings" bundle (P-32): averages only — never patient comments.
+	 *
+	 * @return array{
+	 *   overall:float,science:float,ethics:float,order:float,
+	 *   sample:int,services:int,badge_threshold:float,badge_min_sample:int
+	 * }
+	 */
+	public static function ratings_for_nurse( int $nurse_user_id ): array {
+		$threshold = (float) MNS_Settings::get( 'badge_threshold' );
+		$min       = (int) MNS_Settings::get( 'badge_min_surveys' );
+		$out       = array(
+			'overall'          => 0.0,
+			'science'          => 0.0,
+			'ethics'           => 0.0,
+			'order'            => 0.0,
+			'sample'           => 0,
+			'services'         => 0,
+			'badge_threshold'  => $threshold > 0 ? $threshold : 4.8,
+			'badge_min_sample' => $min > 0 ? $min : 5,
+		);
+		if ( $nurse_user_id <= 0 || ! MNS_Migrations::tables_ready() ) {
+			return $out;
+		}
+
+		global $wpdb;
+		$sv    = MNS_DB::table( 'surveys' );
+		$ot    = MNS_DB::table( 'orders' );
+		$srows = $wpdb->get_col(
+			$wpdb->prepare(
+				"SELECT scores FROM {$sv} WHERE nurse_user_id = %d AND status = 'submitted' AND scores IS NOT NULL", // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+				$nurse_user_id
+			)
+		);
+		$axes = array( 'science' => array(), 'ethics' => array(), 'order' => array() );
+		$sum  = 0.0;
+		$cnt  = 0;
+		foreach ( (array) $srows as $json ) {
+			$sc = json_decode( (string) $json, true );
+			if ( ! is_array( $sc ) ) {
+				continue;
+			}
+			$vals = array();
+			foreach ( array( 'science', 'ethics', 'order' ) as $k ) {
+				if ( isset( $sc[ $k ] ) ) {
+					$v            = (float) $sc[ $k ];
+					$axes[ $k ][] = $v;
+					$vals[]       = $v;
+				}
+			}
+			if ( empty( $vals ) ) {
+				continue;
+			}
+			$sum += array_sum( $vals ) / count( $vals );
+			++$cnt;
+		}
+		$out['sample'] = $cnt;
+		if ( $cnt > 0 ) {
+			$out['overall'] = round( $sum / $cnt, 1 );
+			foreach ( $axes as $k => $vals ) {
+				$out[ $k ] = $vals ? round( array_sum( $vals ) / count( $vals ), 1 ) : 0.0;
+			}
+		}
+
+		$done = "'service_ended','needs_review','invoiced','paid','completed'";
+		$out['services'] = (int) $wpdb->get_var(
+			$wpdb->prepare(
+				"SELECT COUNT(*) FROM {$ot} WHERE nurse_user_id = %d AND status IN ({$done})", // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+				$nurse_user_id
+			)
+		);
+
+		return $out;
+	}
 }

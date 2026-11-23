@@ -500,9 +500,9 @@ if ( 'orders' === $tab ) {
 	MNS_Admin_Ui::keyed_select( 'ostatus', MNS_Admin_Ui::status_options( true ), $ostatus, 'mns-autosubmit' );
 	submit_button( 'فیلتر', '', 'filter_action', false );
 	echo '</form>';
-	echo '<table class="widefat striped"><thead><tr><th>کد</th><th>خدمت</th><th>زمان</th><th>وضعیت</th></tr></thead><tbody>';
+	echo '<table class="widefat striped"><thead><tr><th>کد</th><th>خدمت</th><th>زمان</th><th>وضعیت</th><th>چک‌لیست</th></tr></thead><tbody>';
 	if ( empty( $orows ) ) {
-		echo '<tr><td colspan="4">سفارشی یافت نشد.</td></tr>';
+		echo '<tr><td colspan="5">سفارشی یافت نشد.</td></tr>';
 	}
 	foreach ( $orows as $o ) {
 		$url = MNS_Admin_Ui::url(
@@ -512,11 +512,15 @@ if ( 'orders' === $tab ) {
 				'id'     => (int) ( $o['id'] ?? 0 ),
 			)
 		);
+		$st_raw = json_decode( (string) ( $o['steps'] ?? '' ), true );
+		$cl_st  = is_array( $st_raw['checklist'] ?? null ) ? (string) ( $st_raw['checklist']['state'] ?? '' ) : '';
+		$cl_lab = '' === $cl_st ? '—' : MNS_Admin_Ui::label( 'step_state', $cl_st );
 		echo '<tr>';
 		echo '<td><a href="' . esc_url( $url ) . '" dir="ltr">' . esc_html( (string) ( $o['code'] ?? '' ) ) . '</a></td>';
 		echo '<td>' . esc_html( (string) ( $o['service_name'] ?? '' ) ) . '</td>';
 		echo '<td>' . esc_html( MNS_Admin_Ui::service_day( (string) ( $o['service_date'] ?? '' ) ) . ' · ' . MNS_Admin_Ui::slot_label( (string) ( $o['slot_id'] ?? '' ) ) ) . '</td>';
 		echo '<td>' . MNS_Admin_Ui::status_badge( (string) ( $o['status'] ?? '' ) ) . '</td>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
+		echo '<td><a href="' . esc_url( $url ) . '#اجرای-خدمت">' . esc_html( $cl_lab ) . '</a></td>';
 		echo '</tr>';
 	}
 	echo '</tbody></table>';

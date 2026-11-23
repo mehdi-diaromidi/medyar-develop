@@ -36,3 +36,10 @@
 - 01:10 RUN-L DONE
 - 01:15 Q-16 — audit field/value FA + money؛ A-16
 - 01:25 Q-17 polish — age/kind FA، کد فارسی، جستجوی بدون خالی، LAUNCH تست؛ A-17؛ RUN-L DONE
+- 01:40 T-M.1 تمام شد — MNS_Checklist + Templates، v2 ذخیره، AC-M-1…5
+- 02:10 T-M.2 تمام شد — سازندهٔ چک‌لیست ادمین (سه حالت + JSON)
+- 02:40 T-M.3 تمام شد — فرم زندهٔ پرستار + REST draft/final + AC-M-6
+- 02:55 T-M.4 تمام شد — نمایش اسنپ‌شات در رصد + unlock با دلیل + AC-M-7
+- 03:05 T-M.5 تمام شد — بررسی/اصلاح مفروضات ۰–۴
+- 03:10 RUN-M DONE
+- 03:25 Q-19: دیپلوی+تست develop؛ self-test 51/0؛ جریان پرستار ۹۲۱۹۸؛ اصلاح legacy required + order-view meter؛ RUN-M DONE

@@ -134,7 +134,7 @@ $quick_access_map = [
 	],
 	'nurse-panel'          => [
 		'desc' => 'درخواست پنل پرستار برای ارائهٔ خدمات پرستاری در منزل',
-		'icon' => 'stethoscope',
+		'icon' => 'mns-nurse', // SVG mask, defined by medyar-nursing-services (MNS_Nurse_MyAccount::icon_styles()).
 	],
 	'faraz-panel'          => [
 		'desc' => 'ورود به پنل کاربری اختصاصی',

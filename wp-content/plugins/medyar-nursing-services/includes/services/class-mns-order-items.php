@@ -134,16 +134,20 @@ class MNS_Order_Items {
 	/**
 	 * Merged checklist grouped by subservice for nurse execution UI.
 	 *
-	 * @return array<int,array{service_id:int,name:string,items:array<int,string>}>
+	 * @return array<int,array{service_id:int,name:string,items:array<int,string>,steps:array}>
 	 */
 	public static function checklist_groups( int $order_id ): array {
 		$groups = array();
 		foreach ( self::for_order( $order_id ) as $item ) {
+			$svc = MNS_Services::get( (int) $item['service_id'] );
+			$res = ( $svc && class_exists( 'MNS_Checklist', true ) ) ? MNS_Checklist::resolve( $svc ) : array( 'steps' => array(), 'items' => array() );
 			$groups[] = array(
 				'service_id' => (int) $item['service_id'],
 				'name'       => (string) $item['name'],
 				'is_extra'   => ! empty( $item['is_extra'] ),
-				'items'      => array_values( (array) $item['checklist'] ),
+				'items'      => array_values( (array) ( $res['items'] ?? array() ) ),
+				'steps'      => isset( $res['steps'] ) && is_array( $res['steps'] ) ? $res['steps'] : array(),
+				'mode'       => (string) ( $res['mode'] ?? '' ),
 			);
 		}
 		if ( empty( $groups ) ) {
@@ -154,11 +158,14 @@ class MNS_Order_Items {
 			);
 			$svc = $sid ? MNS_Services::get( $sid ) : null;
 			if ( $svc ) {
+				$res = class_exists( 'MNS_Checklist', true ) ? MNS_Checklist::resolve( $svc ) : array( 'steps' => array(), 'items' => array() );
 				$groups[] = array(
 					'service_id' => (int) $svc['id'],
 					'name'       => (string) $svc['name'],
 					'is_extra'   => false,
-					'items'      => array_values( (array) ( $svc['checklist'] ?? array() ) ),
+					'items'      => array_values( (array) ( $res['items'] ?? array() ) ),
+					'steps'      => isset( $res['steps'] ) && is_array( $res['steps'] ) ? $res['steps'] : array(),
+					'mode'       => (string) ( $res['mode'] ?? '' ),
 				);
 			}
 		}

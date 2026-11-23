@@ -1112,5 +1112,322 @@
 		} );
 	} )();
 
+	/* T-M.2 checklist builder */
+	( function initChecklistBuilder() {
+		var root = document.querySelector( '[data-mns-cl-builder]' );
+		if ( ! root ) {
+			return;
+		}
+		var jsonInput = document.getElementById( 'mns-cl-json' );
+		var stepsHost = root.querySelector( '[data-mns-cl-steps]' );
+		var stepTpl = document.getElementById( 'mns-cl-step-tpl' );
+		var fieldTpl = document.getElementById( 'mns-cl-field-tpl' );
+		var dirtyEl = root.querySelector( '[data-mns-cl-dirty]' );
+		var typeLabels = {};
+		var templates = {};
+		try { typeLabels = JSON.parse( root.getAttribute( 'data-type-labels' ) || '{}' ); } catch ( e1 ) {}
+		try { templates = JSON.parse( root.getAttribute( 'data-templates' ) || '{}' ); } catch ( e2 ) {}
+		var state = { v: 2, mode: 'none', builtin: '', steps: [] };
+		try { state = JSON.parse( jsonInput.value || '{}' ); } catch ( e3 ) {}
+		if ( ! state.steps ) { state.steps = []; }
+		var dirty = false;
+
+		function markDirty() {
+			dirty = true;
+			if ( dirtyEl ) { dirtyEl.hidden = false; }
+			syncJson();
+			counts();
+		}
+		function syncJson() {
+			if ( jsonInput ) {
+				jsonInput.value = JSON.stringify( state );
+			}
+		}
+		function counts() {
+			var sc = root.querySelector( '[data-mns-cl-step-count]' );
+			var fc = root.querySelector( '[data-mns-cl-field-count]' );
+			var fn = 0;
+			( state.steps || [] ).forEach( function ( s ) { fn += ( s.fields || [] ).length; } );
+			if ( sc ) { sc.textContent = String( ( state.steps || [] ).length ); }
+			if ( fc ) { fc.textContent = String( fn ); }
+		}
+		function slug( prefix ) {
+			return prefix + '_' + Math.random().toString( 16 ).slice( 2, 6 );
+		}
+		function setMode( mode ) {
+			state.mode = mode;
+			each( '[data-mns-cl-panel]', function ( p ) {
+				p.hidden = p.getAttribute( 'data-mns-cl-panel' ) !== mode;
+			} );
+			if ( mode === 'builtin' ) {
+				var sel = root.querySelector( '[data-mns-cl-builtin]' );
+				state.builtin = sel ? sel.value : state.builtin;
+				renderBuiltinPreview();
+			}
+			markDirty();
+		}
+		function renderBuiltinPreview() {
+			var box = root.querySelector( '[data-mns-cl-builtin-preview]' );
+			var id = state.builtin || ( root.querySelector( '[data-mns-cl-builtin]' ) || {} ).value;
+			var tpl = templates[ id ];
+			if ( ! box ) { return; }
+			if ( ! tpl ) { box.innerHTML = ''; return; }
+			var html = '<p><strong>' + ( tpl.label || '' ) + '</strong>' + ( tpl.note ? ' <span class="mns-muted">(' + tpl.note + ')</span>' : '' ) + '</p>';
+			( tpl.steps || [] ).forEach( function ( st ) {
+				html += '<h4>' + ( st.title || '' ) + '</h4><ul>';
+				( st.fields || [] ).forEach( function ( f ) {
+					html += '<li>' + ( f.label || '' ) + ' <span class="mns-muted">(' + ( typeLabels[ f.type ] || f.type || '' ) + ')</span></li>';
+				} );
+				html += '</ul>';
+			} );
+			box.innerHTML = html;
+		}
+		function collectFromDom() {
+			if ( state.mode !== 'custom' || ! stepsHost ) { return; }
+			var steps = [];
+			Array.prototype.forEach.call( stepsHost.querySelectorAll( '[data-mns-cl-step]' ), function ( stepEl ) {
+				var fields = [];
+				Array.prototype.forEach.call( stepEl.querySelectorAll( '[data-mns-cl-field]' ), function ( fEl ) {
+					var type = ( fEl.querySelector( '[data-cl="type"]' ) || {} ).value || 'check';
+					var row = {
+						key: ( fEl.querySelector( '[data-cl="key"]' ) || {} ).value || slug( 'f' ),
+						type: type,
+						label: ( fEl.querySelector( '[data-cl="label"]' ) || {} ).value || '',
+						help: ( fEl.querySelector( '[data-cl="help"]' ) || {} ).value || '',
+						required: !!( fEl.querySelector( '[data-cl="required"]' ) || {} ).checked
+					};
+					if ( type === 'choice' || type === 'multi' ) {
+						var opts = ( ( fEl.querySelector( '[data-cl="options"]' ) || {} ).value || '' ).split( /\n+/ ).map( function ( s ) { return s.trim(); } ).filter( Boolean );
+						row.options = opts;
+						if ( type === 'choice' ) {
+							row.normal = ( fEl.querySelector( '[data-cl="normal"]' ) || {} ).value || '';
+						}
+					}
+					if ( type === 'number' ) {
+						row.unit = ( fEl.querySelector( '[data-cl="unit"]' ) || {} ).value || '';
+						[ 'min', 'max', 'warn_min', 'warn_max' ].forEach( function ( k ) {
+							var v = ( fEl.querySelector( '[data-cl="' + k + '"]' ) || {} ).value;
+							row[ k ] = v === '' || v == null ? null : Number( v );
+						} );
+					}
+					if ( type === 'text' || type === 'note' ) {
+						row.max_len = Number( ( fEl.querySelector( '[data-cl="max_len"]' ) || {} ).value || 200 );
+					}
+					var pf = ( fEl.querySelector( '[data-cl="prefill"]' ) || {} ).value || '';
+					row.prefill = pf || null;
+					fields.push( row );
+				} );
+				var needsEnded = !!( stepEl.querySelector( '[data-cl="needs_ended"]' ) || {} ).checked;
+				steps.push( {
+					key: ( stepEl.querySelector( '[data-cl="key"]' ) || {} ).value || slug( 's' ),
+					title: ( stepEl.querySelector( '[data-cl="title"]' ) || {} ).value || '',
+					hint: ( stepEl.querySelector( '[data-cl="hint"]' ) || {} ).value || '',
+					needs: needsEnded ? 'ended' : '',
+					locked_hint: ( stepEl.querySelector( '[data-cl="locked_hint"]' ) || {} ).value || '',
+					fields: fields
+				} );
+			} );
+			state.steps = steps;
+		}
+		function refreshFieldUi( fEl ) {
+			var type = ( fEl.querySelector( '[data-cl="type"]' ) || {} ).value || 'check';
+			var label = ( fEl.querySelector( '[data-cl="label"]' ) || {} ).value || 'فیلد';
+			var sumL = fEl.querySelector( '[data-cl-sum-label]' );
+			var sumT = fEl.querySelector( '[data-cl-sum-type]' );
+			var sumR = fEl.querySelector( '[data-cl-sum-req]' );
+			if ( sumL ) { sumL.textContent = label; }
+			if ( sumT ) { sumT.textContent = typeLabels[ type ] || type; }
+			if ( sumR ) { sumR.hidden = !( fEl.querySelector( '[data-cl="required"]' ) || {} ).checked; }
+			Array.prototype.forEach.call( fEl.querySelectorAll( '[data-cl-box]' ), function ( box ) {
+				var kind = box.getAttribute( 'data-cl-box' );
+				if ( kind === 'options' ) { box.hidden = !( type === 'choice' || type === 'multi' ); }
+				else if ( kind === 'number' ) { box.hidden = type !== 'number'; }
+				else if ( kind === 'text' ) { box.hidden = !( type === 'text' || type === 'note' ); }
+				else if ( kind === 'normal' ) { box.hidden = type !== 'choice'; }
+			} );
+			if ( type === 'choice' ) {
+				var opts = ( ( fEl.querySelector( '[data-cl="options"]' ) || {} ).value || '' ).split( /\n+/ ).map( function ( s ) { return s.trim(); } ).filter( Boolean );
+				var sel = fEl.querySelector( '[data-cl="normal"]' );
+				if ( sel ) {
+					var cur = sel.value;
+					sel.innerHTML = '<option value="">—</option>' + opts.map( function ( o ) {
+						return '<option value="' + o.replace( /"/g, '&quot;' ) + '"' + ( o === cur ? ' selected' : '' ) + '>' + o + '</option>';
+					} ).join( '' );
+				}
+			}
+		}
+		function bindField( fEl, data ) {
+			data = data || {};
+			( fEl.querySelector( '[data-cl="key"]' ) || {} ).value = data.key || slug( 'f' );
+			( fEl.querySelector( '[data-cl="type"]' ) || {} ).value = data.type || 'check';
+			( fEl.querySelector( '[data-cl="label"]' ) || {} ).value = data.label || '';
+			( fEl.querySelector( '[data-cl="help"]' ) || {} ).value = data.help || '';
+			( fEl.querySelector( '[data-cl="required"]' ) || {} ).checked = !!data.required;
+			( fEl.querySelector( '[data-cl="options"]' ) || {} ).value = ( data.options || [] ).join( '\n' );
+			( fEl.querySelector( '[data-cl="unit"]' ) || {} ).value = data.unit || '';
+			[ 'min', 'max', 'warn_min', 'warn_max' ].forEach( function ( k ) {
+				var el = fEl.querySelector( '[data-cl="' + k + '"]' );
+				if ( el ) { el.value = data[ k ] == null ? '' : data[ k ]; }
+			} );
+			( fEl.querySelector( '[data-cl="max_len"]' ) || {} ).value = data.max_len || 200;
+			( fEl.querySelector( '[data-cl="prefill"]' ) || {} ).value = data.prefill || '';
+			refreshFieldUi( fEl );
+			if ( data.normal ) {
+				var n = fEl.querySelector( '[data-cl="normal"]' );
+				if ( n ) { n.value = data.normal; }
+			}
+			fEl.addEventListener( 'input', function () { refreshFieldUi( fEl ); markDirty(); collectFromDom(); } );
+			fEl.addEventListener( 'change', function () { refreshFieldUi( fEl ); markDirty(); collectFromDom(); } );
+			var del = fEl.querySelector( '[data-mns-cl-del-field]' );
+			if ( del ) {
+				del.addEventListener( 'click', function ( e ) {
+					e.preventDefault();
+					e.stopPropagation();
+					if ( window.confirm( 'این فیلد حذف شود؟' ) ) {
+						fEl.remove();
+						markDirty();
+						collectFromDom();
+					}
+				} );
+			}
+			var dup = fEl.querySelector( '[data-mns-cl-field-dup]' );
+			if ( dup ) {
+				dup.addEventListener( 'click', function ( e ) {
+					e.preventDefault();
+					e.stopPropagation();
+					collectFromDom();
+					var host = fEl.parentNode;
+					var cloneData = null;
+					Array.prototype.forEach.call( host.querySelectorAll( '[data-mns-cl-field]' ), function ( el, i ) {
+						if ( el === fEl ) {
+							var stepIdx = Array.prototype.indexOf.call( stepsHost.querySelectorAll( '[data-mns-cl-step]' ), fEl.closest( '[data-mns-cl-step]' ) );
+							cloneData = JSON.parse( JSON.stringify( ( state.steps[ stepIdx ] || {} ).fields[ i ] || {} ) );
+							cloneData.key = slug( 'f' );
+						}
+					} );
+					if ( cloneData ) {
+						var node = fieldTpl.content.firstElementChild.cloneNode( true );
+						host.insertBefore( node, fEl.nextSibling );
+						bindField( node, cloneData );
+						markDirty();
+						collectFromDom();
+					}
+				} );
+			}
+		}
+		function bindStep( stepEl, data ) {
+			data = data || {};
+			( stepEl.querySelector( '[data-cl="key"]' ) || {} ).value = data.key || slug( 's' );
+			( stepEl.querySelector( '[data-cl="title"]' ) || {} ).value = data.title || '';
+			( stepEl.querySelector( '[data-cl="hint"]' ) || {} ).value = data.hint || '';
+			( stepEl.querySelector( '[data-cl="needs_ended"]' ) || {} ).checked = data.needs === 'ended';
+			( stepEl.querySelector( '[data-cl="locked_hint"]' ) || {} ).value = data.locked_hint || 'بعد از پایان خدمت باز می‌شود';
+			var fieldsHost = stepEl.querySelector( '[data-mns-cl-fields]' );
+			( data.fields || [] ).forEach( function ( f ) {
+				var node = fieldTpl.content.firstElementChild.cloneNode( true );
+				fieldsHost.appendChild( node );
+				bindField( node, f );
+			} );
+			stepEl.querySelector( '[data-mns-cl-add-field]' ).addEventListener( 'click', function ( e ) {
+				e.preventDefault();
+				var node = fieldTpl.content.firstElementChild.cloneNode( true );
+				fieldsHost.appendChild( node );
+				bindField( node, { type: 'check', label: '' } );
+				markDirty();
+				collectFromDom();
+			} );
+			stepEl.querySelector( '[data-mns-cl-del-step]' ).addEventListener( 'click', function ( e ) {
+				e.preventDefault();
+				if ( window.confirm( 'این بخش حذف شود؟' ) ) {
+					stepEl.remove();
+					markDirty();
+					collectFromDom();
+				}
+			} );
+			stepEl.addEventListener( 'input', function () { markDirty(); collectFromDom(); } );
+			stepEl.addEventListener( 'change', function () { markDirty(); collectFromDom(); } );
+			if ( window.jQuery && jQuery.fn.sortable ) {
+				jQuery( fieldsHost ).sortable( { handle: '.mns-cl-handle', update: function () { markDirty(); collectFromDom(); } } );
+			}
+		}
+		function renderSteps() {
+			if ( ! stepsHost || ! stepTpl ) { return; }
+			stepsHost.innerHTML = '';
+			( state.steps || [] ).forEach( function ( st ) {
+				var node = stepTpl.content.firstElementChild.cloneNode( true );
+				stepsHost.appendChild( node );
+				bindStep( node, st );
+			} );
+			if ( window.jQuery && jQuery.fn.sortable ) {
+				jQuery( stepsHost ).sortable( { handle: '.mns-clb__step-head .mns-cl-handle', update: function () { markDirty(); collectFromDom(); } } );
+			}
+			counts();
+		}
+
+		each( 'input[name="cl_mode_ui"]', function ( r ) {
+			r.addEventListener( 'change', function () { setMode( r.value ); } );
+		} );
+		var bsel = root.querySelector( '[data-mns-cl-builtin]' );
+		if ( bsel ) {
+			bsel.addEventListener( 'change', function () {
+				state.builtin = bsel.value;
+				renderBuiltinPreview();
+				markDirty();
+			} );
+		}
+		var copyBtn = root.querySelector( '[data-mns-cl-copy-builtin]' );
+		if ( copyBtn ) {
+			copyBtn.addEventListener( 'click', function ( e ) {
+				e.preventDefault();
+				var id = ( root.querySelector( '[data-mns-cl-builtin]' ) || {} ).value;
+				var tpl = templates[ id ];
+				if ( ! tpl ) { return; }
+				state.mode = 'custom';
+				state.builtin = '';
+				state.steps = JSON.parse( JSON.stringify( tpl.steps || [] ) );
+				var radio = root.querySelector( 'input[name="cl_mode_ui"][value="custom"]' );
+				if ( radio ) { radio.checked = true; }
+				setMode( 'custom' );
+				renderSteps();
+			} );
+		}
+		var addStep = root.querySelector( '[data-mns-cl-add-step]' );
+		if ( addStep ) {
+			addStep.addEventListener( 'click', function ( e ) {
+				e.preventDefault();
+				state.steps.push( { key: slug( 's' ), title: '', hint: '', needs: '', fields: [] } );
+				renderSteps();
+				markDirty();
+			} );
+		}
+		var form = root.closest( 'form' );
+		if ( form ) {
+			form.addEventListener( 'submit', function () {
+				collectFromDom();
+				if ( state.mode === 'none' ) {
+					state = { v: 2, mode: 'none', steps: [] };
+				}
+				if ( state.mode === 'builtin' ) {
+					state = { v: 2, mode: 'builtin', builtin: state.builtin || ( bsel && bsel.value ) || '' };
+				}
+				syncJson();
+				dirty = false;
+			} );
+		}
+		window.addEventListener( 'beforeunload', function ( e ) {
+			if ( dirty ) {
+				e.preventDefault();
+				e.returnValue = '';
+			}
+		} );
+
+		// Init panels.
+		var checked = root.querySelector( 'input[name="cl_mode_ui"]:checked' );
+		setMode( ( checked && checked.value ) || state.mode || 'none' );
+		if ( state.mode === 'custom' ) { renderSteps(); }
+		else { counts(); syncJson(); dirty = false; if ( dirtyEl ) dirtyEl.hidden = true; }
+		renderBuiltinPreview();
+	} )();
+
 	window.MNSAdmin = window.MNSAdmin || cfg;
 } )();

@@ -127,6 +127,15 @@ class MNS_REST_Nurse {
 				'permission_callback' => array( __CLASS__, 'perm_approved' ),
 			)
 		);
+		register_rest_route(
+			MNS_REST::NS,
+			'/nurse/ratings',
+			array(
+				'methods'             => 'GET',
+				'callback'            => array( __CLASS__, 'get_ratings' ),
+				'permission_callback' => array( __CLASS__, 'perm_approved' ),
+			)
+		);
 	}
 
 	/**
@@ -158,10 +167,7 @@ class MNS_REST_Nurse {
 		if ( class_exists( '\DrPlus\Utils\User' ) && is_callable( array( '\DrPlus\Utils\User', 'get_phone' ) ) ) {
 			$mobile = (string) \DrPlus\Utils\User::get_phone( $uid );
 		}
-		$avatar = null;
-		if ( $row && ! empty( $row['profile_photo_file_id'] ) && ! empty( $row['photo_approved'] ) ) {
-			$avatar = rest_url( MNS_REST::NS . '/files/' . (int) $row['profile_photo_file_id'] );
-		}
+		$avatar = MNS_Nurse_Avatar::for_user( $uid );
 		$data = array(
 			'status'        => $row ? (string) $row['status'] : 'none',
 			'display_name'  => $user ? $user->display_name : '',
@@ -347,6 +353,17 @@ class MNS_REST_Nurse {
 	public static function get_availability( $request ) {
 		$uid = get_current_user_id();
 		return MNS_REST::success( MNS_Nurse_Schedule::availability_bundle( $uid ), $request );
+	}
+
+	/**
+	 * Nurse ratings averages (P-32) — no patient comments.
+	 *
+	 * @param WP_REST_Request $request Request.
+	 * @return WP_REST_Response
+	 */
+	public static function get_ratings( $request ) {
+		$uid = get_current_user_id();
+		return MNS_REST::success( MNS_Surveys::ratings_for_nurse( $uid ), $request );
 	}
 
 	/**

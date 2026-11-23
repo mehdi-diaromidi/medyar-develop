@@ -896,3 +896,16 @@
 .mns-global-search__group { margin:0 0 10px; }
 .mns-global-search__group ul { margin:4px 0 0; padding:0 1.1em; }
 .mns-patient-360 .mns-notes-list { margin:12px 0 0; padding:0 1.1em; }
+
+/* T-M.2 checklist builder */
+.mns-clb { max-width:920px; }
+.mns-clb__modes { display:flex; flex-wrap:wrap; gap:12px 20px; margin:0 0 16px; border:0; padding:0; }
+.mns-clb__dirty { color:#b32d2e; margin-inline-start:8px; font-weight:600; }
+.mns-clb__step { background:#fff; border:1px solid #dcdcde; border-radius:8px; padding:12px; margin:0 0 12px; }
+.mns-clb__step-head { display:flex; align-items:center; gap:8px; margin:0 0 8px; }
+.mns-clb__field { border:1px solid #e2e4e7; border-radius:8px; padding:8px 10px; margin:0 0 8px; background:#fcfcfc; }
+.mns-clb__field summary { display:flex; align-items:center; gap:8px; cursor:pointer; list-style:none; }
+.mns-clb__field summary::-webkit-details-marker { display:none; }
+.mns-clb__readonly { background:#f6f7f7; border-radius:8px; padding:12px; }
+.mns-clb__apply { margin:8px 0; padding:0 1.2em; max-height:180px; overflow:auto; }
+.mns-flag-chip { display:inline-block; padding:1px 8px; border-radius:8px; background:#eef2f7; font-size:12px; }

@@ -45,7 +45,7 @@ class MNS_Admin_Selftest {
 				'orders'  => array( 'AC-M3-*', 'AC-ASG-*', 'AC-FIL-*' ),
 				'money'   => array( 'AC-M5-*', 'AC-M4-*', 'AC-M6-*' ),
 				'catalog' => array( 'AC-G-*' ),
-				'admin'   => array( 'AC-H-*', 'AC-I-*', 'AC-J-*', 'AC-K-*', 'AC-L-*' ),
+				'admin'   => array( 'AC-H-*', 'AC-I-*', 'AC-J-*', 'AC-K-*', 'AC-L-*', 'AC-M-*' ),
 			);
 			$suite  = isset( $_POST['suite'] ) ? sanitize_key( wp_unslash( (string) $_POST['suite'] ) ) : 'all';
 			$result = MNS_Selftest::run( isset( $suites[ $suite ] ) ? $suites[ $suite ] : null );

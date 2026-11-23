@@ -699,7 +699,7 @@ class MNS_Selftest_Scenarios {
 			$wpdb->delete( MNS_DB::table( 'nurse_day_slots' ), array( 'nurse_id' => $uid ), array( '%d' ) );
 			// Force today all off via day_slots for every open slot.
 			$today = MNS_Time::today_tehran();
-			foreach ( array( '4-8', '8-12', '12-16', '16-20', '20-24' ) as $slot ) {
+			foreach ( array( '0-4', '4-8', '8-12', '12-16', '16-20', '20-24' ) as $slot ) {
 				$wpdb->replace(
 					MNS_DB::table( 'nurse_day_slots' ),
 					array(
@@ -827,8 +827,19 @@ class MNS_Selftest_Scenarios {
 	 */
 	public static function ac_a13_4(): array {
 		$today = MNS_Time::today_tehran();
-		if ( ! MNS_Time::slot_closed( '0-4' ) ) {
+		// The 0–4 night shift is open by default now; assert the closed path on a temporary configuration.
+		$orig = get_option( MNS_Settings::OPTION, array() );
+		$slots = MNS_Settings::default_slots();
+		$slots[0]['closed'] = true;
+		MNS_Settings::set( 'slots', $slots );
+		$closed = MNS_Time::slot_closed( '0-4' );
+		update_option( MNS_Settings::OPTION, $orig, false );
+		if ( ! $closed ) {
 			return array( 'ok' => false, 'detail' => '0-4_not_closed' );
+		}
+		$def = MNS_Settings::default_slots();
+		if ( ! empty( $def[0]['closed'] ) ) {
+			return array( 'ok' => false, 'detail' => '0-4_default_not_open' );
 		}
 		// Simulate API validation logic.
 		if ( MNS_Time::slot_start_ts( $today, '4-8' ) >= time() ) {

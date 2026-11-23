@@ -337,7 +337,7 @@ if ( isset( $_GET['mns_tab'] ) ) {
 		</div>
 	</section>
 
-	<?php /* 3) Regions. */ ?>
+	<?php /* 3) Regions — same chrome/order as nurse-apply: add box (+ draft districts) then selected list. */ ?>
 	<section
 		class="mns-nvl__panel-wrap"
 		role="tabpanel"
@@ -349,13 +349,6 @@ if ( isset( $_GET['mns_tab'] ) ) {
 	>
 		<p class="mns-nvl__tab-hint"><?php echo esc_html( $tabs['regions']['hint'] ); ?></p>
 		<div class="mns-ncl__body" data-mns-rg>
-			<div class="mns-nvl__sel" data-mns-rg-sel>
-				<p class="mns-nvl__sel-h" data-mns-rg-sel-h></p>
-				<div class="mns-nvl__groups" data-mns-rg-groups></div>
-			</div>
-
-			<div class="mns-nvl__districts" data-mns-rg-districts></div>
-
 			<div class="mns-nvl__addbox">
 				<div class="mns-form-row--2">
 					<label class="mns-field-block">
@@ -382,10 +375,11 @@ if ( isset( $_GET['mns_tab'] ) ) {
 						</span>
 					</label>
 				</div>
+				<div class="mns-nvl__draft" data-mns-rg-draft></div>
 				<div class="mns-nvl__addrow">
 					<button type="button" class="mns-nvl__btn is-primary" data-mns-rg-add>
 						<span class="mns-nvl__btn-ico" aria-hidden="true"><?php echo mns_icon( 'plus' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?></span>
-						<span><?php echo esc_html__( 'افزودن شهر', 'medyar-nursing-services' ); ?></span>
+						<span data-mns-rg-add-label><?php echo esc_html__( 'افزودن شهر', 'medyar-nursing-services' ); ?></span>
 					</button>
 					<button type="button" class="mns-nvl__btn" data-mns-rg-addall>
 						<span class="mns-nvl__btn-ico" aria-hidden="true"><?php echo mns_icon( 'grid' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?></span>
@@ -393,6 +387,11 @@ if ( isset( $_GET['mns_tab'] ) ) {
 					</button>
 				</div>
 				<p class="mns-ncl__reason" data-mns-rg-addreason role="alert"></p>
+			</div>
+
+			<div class="mns-nvl__sel" data-mns-rg-sel>
+				<p class="mns-nvl__sel-h" data-mns-rg-sel-h><?php echo esc_html__( 'هنوز شهری اضافه نکرده‌اید.', 'medyar-nursing-services' ); ?></p>
+				<div class="mns-nvl__groups" data-mns-rg-groups></div>
 			</div>
 
 			<div class="mns-nrp__banner is-review" data-mns-rg-none hidden><span aria-hidden="true"><?php echo mns_icon( 'info' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?></span><span><?php echo esc_html__( 'تا منطقه‌ای اضافه نکنید، سفارش جدید نمی‌گیرید.', 'medyar-nursing-services' ); ?></span></div>

@@ -13,6 +13,20 @@
 - OTP سایت (`drplus_otp`): ثبت‌نام/ورود بیمار و پرستار از همین است («ثبت‌نام و لاگین سایت اوکی است»)؛ فقط تعیین نقش پرستار بعد از ثبت‌نام اضافه می‌شود.
 - متخصصان قدیمی (`subtitle = پرستار`) و فرم گرویتی #6 («پرستاری در منزل» قدیمی، پیامک ادمین از `Lab_Admin_Sms_Settings`) سیستم **قبلی**اند؛ تکلیف‌شان با MNS باز است.
 
+### نقاط اتصال به قالب (بدون ویرایش فایل قالب)
+
+دکمهٔ «درخواست پنل پرستار / پنل پرستار» در پاپ‌اور حساب هدر (`ul.account-items.header-account-items.header-popover`، فایل قالب `templates/header/template-header-action-account_btn.php`) **بدون دست زدن به فایل‌های قالب** اضافه شده؛ قالب خودش فیلتر دارد:
+
+| چه | کجا | چطور |
+|---|---|---|
+| آیتم پاپ‌اور هدر | `MNS_Nurse_MyAccount::header_account_item()` | فیلتر `drplus/account_menu_items` (همان که ARP برای «ورود به پنل طرح همکاران» دارد)؛ کلید `nurse` ⇒ `li.account-item.account-nurse`؛ قبل از «خروج از حساب» درج می‌شود؛ فقط کاربر واردشده |
+| متن آیتم | `MNS_Nurse_MyAccount::label()` | بسته به وضعیت: «درخواست پنل پرستار» / «وضعیت درخواست پرستار» / «پنل پرستار»؛ لینک به `/my-account/nurse-panel/` |
+| آیکن SVG | `assets/img/nurse-panel.svg` (شبکهٔ ۲۴، خط ۱٫۵، `currentColor`) | قالب فقط کلاس آیکن‌فونت می‌گیرد، پس SVG به‌صورت **CSS mask** روی کلاس `drplus-icon-mns-nurse` می‌نشیند (`MNS_Nurse_MyAccount::icon_styles()`، استایل درون‌خطی با data-URI) تا رنگ متن را بگیرد؛ ۱۸px مثل بقیهٔ آیکن‌ها |
+| منوی کناری my-account | همان استایل، انتخابگر `.woocommerce-MyAccount-navigation-link--nurse-panel a > i:first-child::before` | جایگزین آیکن پیش‌فرض قالب |
+| کارت پیشخوان my-account | `medyar-myaccount-dashboard/templates/myaccount/dashboard.php` — `$quick_access_map['nurse-panel']` با `'icon' => 'mns-nurse'` | کلاس خروجی می‌شود `drplus-icon-mns-nurse` |
+
+اگر روزی قالب به‌روز یا عوض شد: فقط وجود فیلتر `drplus/account_menu_items` و کلاس‌های `account-item-icon` / `account-{key}` را بررسی کن. تغییر فایل خود قالب لازم نیست؛ اگر ناچار شدی، همین‌جا ثبت کن.
+
 ## ۲. affiliate-referral (ARP) — مرجع UI
 
 MNS از کیت UI آن استفاده می‌کند (در صفحات orders، invoices، invoice-view؛ بدون ARP به select/تاریخ بومی برمی‌گردد):

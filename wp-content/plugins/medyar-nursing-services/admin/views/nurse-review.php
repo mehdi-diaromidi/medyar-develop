@@ -42,7 +42,7 @@ foreach ( $docs_need as $k ) {
 $has_id   = ! empty( $files['national_card'] );
 $has_lic  = ! empty( $files['license'] ) || ! empty( $files['license_card'] );
 $has_photo = ! empty( $files['photo'] ) || ! empty( $files['profile_photo'] ) || ! empty( $row['profile_photo_file_id'] );
-$docs_ok  = $has_id && $has_lic && $has_photo;
+$docs_ok  = $has_id && $has_lic; // the profile photo is optional: nurses without one get the default avatar.
 
 $checks = array(
 	array( 'کد ملی معتبر (چک‌سام)', $nid_ok ),

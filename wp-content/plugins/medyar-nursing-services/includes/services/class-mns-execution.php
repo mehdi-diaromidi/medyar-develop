@@ -77,11 +77,17 @@ class MNS_Execution {
 					$clean[ $list_key ] = map_deep( $data[ $list_key ], 'sanitize_textarea_field' );
 				}
 			}
-			// RUN-G: multi-subservice checklist needs more headroom (was 20KB; now 48KB).
-			if ( strlen( (string) wp_json_encode( $clean ) ) > 48000 ) {
+			if ( isset( $data['notes'] ) ) {
+				$clean['notes'] = sanitize_textarea_field( (string) $data['notes'] );
+			}
+			// RUN-M: structured checklist + tpl snapshots need more headroom (48KB → 96KB).
+			if ( strlen( (string) wp_json_encode( $clean ) ) > 96000 ) {
 				throw MNS_Error::validation( 'حجم اطلاعات مرحله بیش از حد مجاز است.' );
 			}
 			$data = $clean;
+			if ( 'checklist' === $step && class_exists( 'MNS_Checklist', true ) ) {
+				$data = self::enrich_checklist_payload( $order_id, $order, $steps['checklist'] ?? array(), $data );
+			}
 		}
 		$steps[ $step ] = array_merge( is_array( $steps[ $step ] ) ? $steps[ $step ] : array(), $data );
 		if ( empty( $steps[ $step ]['state'] ) ) {
@@ -110,5 +116,95 @@ class MNS_Execution {
 			$actor,
 			'admin'
 		);
+	}
+
+	/**
+	 * Server-side validate answers + snapshot templates on first save per service.
+	 *
+	 * @param array<string,mixed> $order Order row.
+	 * @param array<string,mixed> $prev  Previous checklist step.
+	 * @param array<string,mixed> $data  Incoming clean payload.
+	 * @return array<string,mixed>
+	 * @throws MNS_Error On validation failure.
+	 */
+	private static function enrich_checklist_payload( int $order_id, array $order, array $prev, array $data ): array {
+		$final   = isset( $data['state'] ) && 'done' === (string) $data['state'];
+		$status  = (string) ( $order['status'] ?? '' );
+		$prev_st = (string) ( $prev['state'] ?? '' );
+		if ( 'done' === $prev_st && $final ) {
+			throw MNS_Error::bad_state( 'چک‌لیست ثبت نهایی شده و قفل است.' );
+		}
+		if ( 'done' === $prev_st && ! $final ) {
+			throw MNS_Error::bad_state( 'چک‌لیست ثبت نهایی شده؛ برای ویرایش باز کردن ادمین لازم است.' );
+		}
+
+		$by_service = isset( $data['by_service'] ) && is_array( $data['by_service'] ) ? $data['by_service'] : array();
+		$tpl_store  = isset( $prev['tpl'] ) && is_array( $prev['tpl'] ) ? $prev['tpl'] : array();
+		$groups     = class_exists( 'MNS_Order_Items', true ) ? MNS_Order_Items::checklist_groups( $order_id ) : array();
+		$cleaned_by = array();
+
+		foreach ( $groups as $g ) {
+			$sid   = (string) (int) ( $g['service_id'] ?? 0 );
+			$steps = isset( $g['steps'] ) && is_array( $g['steps'] ) ? $g['steps'] : array();
+			if ( ! isset( $tpl_store[ $sid ] ) && $steps ) {
+				$tpl_store[ $sid ] = array(
+					'v'     => 2,
+					'mode'  => (string) ( $g['mode'] ?? 'custom' ),
+					'steps' => $steps,
+				);
+			}
+			$use_steps = isset( $tpl_store[ $sid ]['steps'] ) && is_array( $tpl_store[ $sid ]['steps'] )
+				? $tpl_store[ $sid ]['steps']
+				: $steps;
+
+			$entry  = isset( $by_service[ $sid ] ) && is_array( $by_service[ $sid ] ) ? $by_service[ $sid ] : array();
+			$values = isset( $entry['values'] ) && is_array( $entry['values'] ) ? $entry['values'] : array();
+			$ack    = isset( $entry['warn_ack'] ) && is_array( $entry['warn_ack'] ) ? $entry['warn_ack'] : array();
+
+			// Keep only known field keys.
+			$allowed = array();
+			foreach ( $use_steps as $st ) {
+				foreach ( (array) ( $st['fields'] ?? array() ) as $f ) {
+					if ( ! empty( $f['key'] ) ) {
+						$allowed[ (string) $f['key'] ] = true;
+					}
+				}
+			}
+			$filtered = array();
+			foreach ( $values as $k => $v ) {
+				if ( isset( $allowed[ (string) $k ] ) ) {
+					$filtered[ (string) $k ] = $v;
+				}
+			}
+
+			$check = MNS_Checklist::validate_answers( $use_steps, $filtered, $status, $final, $ack );
+			if ( ! $check['ok'] ) {
+				$first = reset( $check['errors'] );
+				throw MNS_Error::validation( is_string( $first ) ? $first : 'چک‌لیست ناقص است.', 'checklist' );
+			}
+
+			$cleaned_by[ $sid ] = array(
+				'values'    => $filtered,
+				'warn_ack'  => $check['warnings'] ? array_fill_keys( array_keys( $check['warnings'] ), true ) : $ack,
+				'saved_at'  => class_exists( 'MNS_Time', true ) ? MNS_Time::now_utc() : gmdate( 'Y-m-d H:i:s' ),
+			);
+		}
+
+		if ( $final ) {
+			// All required across groups.
+			foreach ( $groups as $g ) {
+				$sid       = (string) (int) ( $g['service_id'] ?? 0 );
+				$use_steps = isset( $tpl_store[ $sid ]['steps'] ) ? $tpl_store[ $sid ]['steps'] : ( $g['steps'] ?? array() );
+				$vals      = $cleaned_by[ $sid ]['values'] ?? array();
+				$prog      = MNS_Checklist::required_progress( is_array( $use_steps ) ? $use_steps : array(), $vals, $status );
+				if ( $prog['total'] > 0 && $prog['done'] < $prog['total'] ) {
+					throw MNS_Error::validation( 'همهٔ موارد الزامی باید تکمیل شوند.', 'checklist' );
+				}
+			}
+		}
+
+		$data['by_service'] = $cleaned_by;
+		$data['tpl']        = $tpl_store;
+		return $data;
 	}
 }

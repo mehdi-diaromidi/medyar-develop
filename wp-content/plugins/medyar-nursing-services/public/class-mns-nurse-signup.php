@@ -57,9 +57,13 @@ class MNS_Nurse_Signup {
 		check_admin_referer( 'mns_nurse_apply' );
 
 		$user_id = get_current_user_id();
+		// One "full name" input: the first word is the first name, the rest the last name.
+		$full_name  = isset( $_POST['full_name'] ) ? trim( preg_replace( '/\s+/u', ' ', sanitize_text_field( wp_unslash( $_POST['full_name'] ) ) ) ) : '';
+		$name_split = '' === $full_name ? array() : explode( ' ', $full_name, 2 );
+		$name_parts = array( (string) ( $name_split[0] ?? '' ), (string) ( $name_split[1] ?? '' ) );
 		$data    = array(
-			'first_name'      => isset( $_POST['first_name'] ) ? sanitize_text_field( wp_unslash( $_POST['first_name'] ) ) : '',
-			'last_name'       => isset( $_POST['last_name'] ) ? sanitize_text_field( wp_unslash( $_POST['last_name'] ) ) : '',
+			'first_name'      => $name_parts[0],
+			'last_name'       => $name_parts[1],
 			'gender'          => isset( $_POST['gender'] ) ? sanitize_key( wp_unslash( $_POST['gender'] ) ) : '',
 			'national_id'     => isset( $_POST['national_id'] ) ? sanitize_text_field( wp_unslash( $_POST['national_id'] ) ) : '',
 			'license_no'      => isset( $_POST['license_no'] ) ? sanitize_text_field( wp_unslash( $_POST['license_no'] ) ) : '',
@@ -73,7 +77,7 @@ class MNS_Nurse_Signup {
 		$regions_json = isset( $_POST['regions'] ) ? (string) wp_unslash( $_POST['regions'] ) : ''; // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- decoded and validated below.
 
 		$files = array();
-		foreach ( array( 'national_card', 'military_card', 'license_card', 'profile_photo' ) as $kind ) {
+		foreach ( array( 'national_card', 'military_card', 'license_card' ) as $kind ) {
 			if ( ! empty( $_FILES[ $kind ] ) && is_array( $_FILES[ $kind ] ) ) {
 				$files[ $kind ] = $_FILES[ $kind ]; // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- validated in MNS_Files.
 			}
@@ -87,11 +91,20 @@ class MNS_Nurse_Signup {
 			wp_safe_redirect( add_query_arg( 'mns_sent', '1', self::form_url() ) );
 			exit;
 		} catch ( MNS_Error $e ) {
+			// Same as affiliate signup: an already-queued application lands on the pending screen, not the form.
+			if ( in_array( MNS_Nurse_Access::status( $user_id ), array( 'pending', 'approved', 'suspended' ), true ) ) {
+				wp_safe_redirect( add_query_arg( 'mns_sent', '1', self::form_url() ) );
+				exit;
+			}
 			self::remember_failure( $user_id, $data, $week_json, $regions_json, $e->getMessage(), (string) $e->field() );
 			wp_safe_redirect( self::form_url() );
 			exit;
 		} catch ( \Throwable $e ) {
 			MNS_Log::error( 'nurse_apply_failed', array( 'err' => $e->getMessage() ) );
+			if ( in_array( MNS_Nurse_Access::status( $user_id ), array( 'pending', 'approved', 'suspended' ), true ) ) {
+				wp_safe_redirect( add_query_arg( 'mns_sent', '1', self::form_url() ) );
+				exit;
+			}
 			self::remember_failure( $user_id, $data, $week_json, $regions_json, 'ثبت درخواست ممکن نشد. دوباره تلاش کنید.', '' );
 			wp_safe_redirect( self::form_url() );
 			exit;

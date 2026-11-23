@@ -449,11 +449,13 @@ class MNS_Admin_Monitor {
 										<td><?php echo esc_html( MNS_Admin_Ui::label( 'step', $step_key ) ); ?></td>
 										<td><?php echo MNS_Admin_Ui::flag_chip( MNS_Admin_Ui::label( 'step_state', $st ), 'locked' === $st ? 'neutral' : 'ok' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?></td>
 										<td>
-											<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>" class="mns-inline-form">
+											<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>" class="mns-inline-form mns-unlock-form">
 												<?php wp_nonce_field( 'mns_monitor_unlock' ); ?>
 												<input type="hidden" name="action" value="mns_monitor_unlock" />
 												<input type="hidden" name="order_id" value="<?php echo esc_attr( (string) $id ); ?>" />
 												<input type="hidden" name="step" value="<?php echo esc_attr( $step_key ); ?>" />
+												<label class="screen-reader-text" for="mns-unlock-<?php echo esc_attr( $step_key ); ?>">دلیل باز کردن</label>
+												<input type="text" id="mns-unlock-<?php echo esc_attr( $step_key ); ?>" name="unlock_reason" class="regular-text" placeholder="دلیل باز کردن" required maxlength="200" />
 												<?php submit_button( 'باز کردن', 'secondary', 'submit', false, array( 'data-mns-confirm' => 'این مرحله برای پرستار باز شود؟' ) ); ?>
 											</form>
 										</td>
@@ -791,9 +793,71 @@ class MNS_Admin_Monitor {
 			return '';
 		}
 		$out = '';
+		if ( 'checklist' === $step_key && ! empty( $block['by_service'] ) && is_array( $block['by_service'] ) ) {
+			$tpl = isset( $block['tpl'] ) && is_array( $block['tpl'] ) ? $block['tpl'] : array();
+			$out .= '<p class="mns-muted">وضعیت: ' . esc_html( MNS_Admin_Ui::label( 'step_state', $state ) ) . '</p>';
+			if ( ! empty( $block['notes'] ) ) {
+				$out .= '<p><strong>یادداشت پرستار:</strong> ' . esc_html( (string) $block['notes'] ) . '</p>';
+			}
+			foreach ( $block['by_service'] as $sid => $entry ) {
+				if ( ! is_array( $entry ) ) {
+					continue;
+				}
+				$sid_s  = (string) $sid;
+				$values = isset( $entry['values'] ) && is_array( $entry['values'] ) ? $entry['values'] : array();
+				$acks   = isset( $entry['warn_ack'] ) && is_array( $entry['warn_ack'] ) ? $entry['warn_ack'] : array();
+				$steps  = isset( $tpl[ $sid_s ]['steps'] ) && is_array( $tpl[ $sid_s ]['steps'] ) ? $tpl[ $sid_s ]['steps'] : array();
+				$svc    = class_exists( 'MNS_Services', true ) ? MNS_Services::get( (int) $sid_s ) : null;
+				$title  = $svc ? (string) ( $svc['name'] ?? $sid_s ) : $sid_s;
+				$out   .= '<div class="mns-cl-ans"><h4>' . esc_html( $title ) . '</h4>';
+				if ( ! $steps && $values ) {
+					$out .= '<ul class="mns-plain-list">';
+					foreach ( $values as $vk => $vv ) {
+						$out .= '<li><span class="mns-muted">' . esc_html( (string) $vk ) . ':</span> ' . esc_html( is_array( $vv ) ? implode( '، ', array_map( 'strval', $vv ) ) : (string) $vv ) . '</li>';
+					}
+					$out .= '</ul></div>';
+					continue;
+				}
+				foreach ( $steps as $st ) {
+					if ( ! is_array( $st ) ) {
+						continue;
+					}
+					$out .= '<p><strong>' . esc_html( (string) ( $st['title'] ?? '' ) ) . '</strong></p><ul class="mns-plain-list">';
+					foreach ( (array) ( $st['fields'] ?? array() ) as $f ) {
+						if ( ! is_array( $f ) || empty( $f['key'] ) ) {
+							continue;
+						}
+						$fkey = (string) $f['key'];
+						$flab = (string) ( $f['label'] ?? $fkey );
+						$raw  = $values[ $fkey ] ?? null;
+						if ( null === $raw || '' === $raw || array() === $raw ) {
+							$disp = '—';
+						} elseif ( is_array( $raw ) ) {
+							$disp = implode( '، ', array_map( 'strval', $raw ) );
+						} elseif ( 'check' === (string) ( $f['type'] ?? '' ) ) {
+							$disp = ( '1' === (string) $raw || 'yes' === (string) $raw ) ? 'تأیید' : (string) $raw;
+						} else {
+							$disp = (string) $raw;
+							if ( ! empty( $f['unit'] ) && '' !== $disp ) {
+								$disp .= ' ' . (string) $f['unit'];
+							}
+						}
+						$flag = ! empty( $acks[ $fkey ] ) ? ' <span class="mns-flag-chip mns-flag-chip--neutral">عدد تأییدشده با هشدار</span>' : '';
+						$out .= '<li>' . esc_html( $flab ) . ': <strong>' . esc_html( $disp ) . '</strong>' . $flag . '</li>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
+					}
+					$out .= '</ul>';
+				}
+				$out .= '</div>';
+			}
+			return $out;
+		}
 		if ( ! empty( $block['by_service'] ) && is_array( $block['by_service'] ) ) {
 			foreach ( $block['by_service'] as $svc_name => $group ) {
 				if ( ! is_array( $group ) ) {
+					continue;
+				}
+				// Legacy flat list shape (pre–T-M).
+				if ( isset( $group['values'] ) ) {
 					continue;
 				}
 				$out .= '<p><strong>' . esc_html( (string) $svc_name ) . '</strong></p><ul class="mns-plain-list">';
@@ -1441,13 +1505,27 @@ class MNS_Admin_Monitor {
 
 	public static function handle_unlock(): void {
 		self::guard_post( 'mns_monitor_unlock' );
-		$oid  = isset( $_POST['order_id'] ) ? (int) $_POST['order_id'] : 0;
-		$step = isset( $_POST['step'] ) ? sanitize_key( wp_unslash( (string) $_POST['step'] ) ) : '';
-		$back = self::detail_back( $oid );
+		$oid    = isset( $_POST['order_id'] ) ? (int) $_POST['order_id'] : 0;
+		$step   = isset( $_POST['step'] ) ? sanitize_key( wp_unslash( (string) $_POST['step'] ) ) : '';
+		$reason = isset( $_POST['unlock_reason'] ) ? sanitize_text_field( wp_unslash( (string) $_POST['unlock_reason'] ) ) : '';
+		$back   = self::detail_back( $oid );
+		if ( '' === $reason ) {
+			MNS_Admin_Ui::fail( MNS_Admin_Menu::SLUG_MONITOR, 'برای باز کردن مرحله، دلیل را وارد کنید.', $back, wp_unslash( $_POST ) );
+			return;
+		}
 		try {
 			MNS_Execution::unlock( $oid, $step, get_current_user_id() );
 			if ( class_exists( 'MNS_Audit', true ) ) {
-				MNS_Audit::log( 'unlock', 'order', $oid, null, array( 'step' => $step ) );
+				MNS_Audit::log(
+					'unlock',
+					'order',
+					$oid,
+					null,
+					array(
+						'step'   => $step,
+						'reason' => $reason,
+					)
+				);
 			}
 			MNS_Admin_Ui::redirect( MNS_Admin_Menu::SLUG_MONITOR, 'step_unlocked', $back );
 		} catch ( MNS_Error $e ) {

@@ -56,9 +56,18 @@ class MNS_Admin_Services {
 			check_admin_referer( 'mns_service_save' );
 			$id   = isset( $_POST['service_id'] ) ? (int) $_POST['service_id'] : 0;
 			$before = MNS_Services::get( $id );
-			$checklist = isset( $_POST['checklist_items'] ) && is_array( $_POST['checklist_items'] )
-				? array_map( 'sanitize_text_field', wp_unslash( $_POST['checklist_items'] ) )
-				: ( isset( $_POST['checklist'] ) ? wp_unslash( (string) $_POST['checklist'] ) : array() );
+			$checklist = null;
+			if ( isset( $_POST['checklist_json'] ) && '' !== trim( (string) wp_unslash( $_POST['checklist_json'] ) ) ) {
+				$decoded = json_decode( (string) wp_unslash( $_POST['checklist_json'] ), true );
+				if ( JSON_ERROR_NONE !== json_last_error() || ! is_array( $decoded ) ) {
+					throw MNS_Error::validation( 'قالب چک‌لیست نامعتبر است.', 'checklist' );
+				}
+				$checklist = $decoded;
+			} elseif ( isset( $_POST['checklist_items'] ) && is_array( $_POST['checklist_items'] ) ) {
+				$checklist = array_map( 'sanitize_text_field', wp_unslash( $_POST['checklist_items'] ) );
+			} elseif ( isset( $_POST['checklist'] ) ) {
+				$checklist = wp_unslash( (string) $_POST['checklist'] );
+			}
 			$config_raw = isset( $_POST['config'] ) ? wp_unslash( (string) $_POST['config'] ) : '';
 			$config     = array();
 			if ( '' !== trim( $config_raw ) ) {
@@ -98,8 +107,23 @@ class MNS_Admin_Services {
 				$payload['needs_explicit_nurse'] = ! empty( $_POST['needs_explicit_nurse'] );
 				$payload['manual_assign']        = ! empty( $_POST['manual_assign'] );
 			}
-			if ( isset( $_POST['checklist_items'] ) || isset( $_POST['checklist'] ) ) {
+			if ( null !== $checklist ) {
 				$payload['checklist'] = $checklist;
+			}
+			if ( ! empty( $_POST['checklist_copy_from'] ) ) {
+				$src = MNS_Services::get( (int) $_POST['checklist_copy_from'] );
+				if ( $src && class_exists( 'MNS_Checklist', true ) ) {
+					$res = MNS_Checklist::resolve( $src );
+					$payload['checklist'] = array(
+						'v'     => 2,
+						'mode'  => 'custom',
+						'steps' => $res['steps'] ?? array(),
+					);
+					$payload['checklist_draft'] = true;
+				}
+			}
+			if ( ! empty( $_POST['checklist_apply_ids'] ) && is_array( $_POST['checklist_apply_ids'] ) && null !== $checklist ) {
+				// Applied after save of current service.
 			}
 			if ( $confirm_cl || isset( $_POST['checklist_draft'] ) || ! empty( $_POST['flags_section'] ) ) {
 				$payload['checklist_draft'] = $draft;
@@ -112,11 +136,40 @@ class MNS_Admin_Services {
 			}
 			$fresh = MNS_Services::update_admin( $id, $payload );
 			if ( class_exists( 'MNS_Audit', true ) ) {
-				$action = $confirm_cl ? 'service_checklist_confirm' : 'service_save';
+				$action = $confirm_cl ? 'service_checklist_confirm' : ( isset( $payload['checklist'] ) ? 'service_checklist_save' : 'service_save' );
 				MNS_Audit::log( $action, 'service', $id, $before, $fresh );
 			}
+			// Apply checklist template to sibling services (same category preferred).
+			if ( ! empty( $_POST['checklist_apply_ids'] ) && is_array( $_POST['checklist_apply_ids'] ) && isset( $payload['checklist'] ) ) {
+				$tpl = is_array( $fresh['checklist'] ?? null ) ? $fresh['checklist'] : $payload['checklist'];
+				foreach ( $_POST['checklist_apply_ids'] as $oid ) {
+					$oid = (int) $oid;
+					if ( $oid <= 0 || $oid === $id ) {
+						continue;
+					}
+					try {
+						$ob = MNS_Services::get( $oid );
+						$nf = MNS_Services::update_admin(
+							$oid,
+							array(
+								'checklist'       => $tpl,
+								'checklist_draft' => true,
+							)
+						);
+						if ( class_exists( 'MNS_Audit', true ) ) {
+							MNS_Audit::log( 'service_checklist_save', 'service', $oid, $ob, $nf );
+						}
+					} catch ( \Throwable $e ) { // phpcs:ignore Generic.CodeAnalysis.EmptyStatement.DetectedCatch
+					}
+				}
+			}
 			$msg = $confirm_cl ? 'checklist_confirmed' : 'saved';
-			MNS_Admin_Ui::redirect( self::SLUG, $msg, array( 'edit' => $id ) );
+			$tab = isset( $_POST['edit_tab'] ) ? sanitize_key( wp_unslash( (string) $_POST['edit_tab'] ) ) : '';
+			$args = array( 'edit' => $id );
+			if ( $tab ) {
+				$args['tab'] = $tab;
+			}
+			MNS_Admin_Ui::redirect( self::SLUG, $msg, $args );
 		} catch ( MNS_Error $e ) {
 			MNS_Admin_Ui::fail( self::SLUG, $e->getMessage(), array( 'edit' => isset( $_POST['service_id'] ) ? (int) $_POST['service_id'] : 0 ), wp_unslash( $_POST ) );
 		} catch ( \Throwable $e ) {
@@ -499,6 +552,9 @@ class MNS_Admin_Services {
 		$id  = (int) ( $row['id'] ?? 0 );
 		$url = MNS_Admin_Ui::url( self::SLUG, array( 'edit' => $id ) );
 		$chips = '';
+		if ( class_exists( 'MNS_Checklist', true ) ) {
+			$chips .= '<span class="mns-flag-wrap">' . MNS_Admin_Ui::flag_chip( MNS_Checklist::mode_label( $row ), 'info' ) . '</span>';
+		}
 		foreach ( self::FLAG_META as $k => $meta ) {
 			if ( empty( $row[ $k ] ) ) {
 				continue;

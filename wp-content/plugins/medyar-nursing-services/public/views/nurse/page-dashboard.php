@@ -943,12 +943,15 @@ $render_confirm = static function ( string $id, string $question, string $yes, s
 	<?php if ( ! $is_new && ( ! empty( $wallet ) || ! empty( $rating ) || ! empty( $month ) ) ) : ?>
 		<section class="mns-ndash__stats" aria-label="<?php echo esc_attr__( 'خلاصهٔ عملکرد', 'medyar-nursing-services' ); ?>">
 			<?php if ( ! empty( $wallet ) ) : ?>
-				<?php $pend_n = (int) ( $wallet['pending_orders'] ?? 0 ); ?>
+				<?php
+				$pend_n      = (int) ( $wallet['pending_orders'] ?? 0 );
+				$available_n = (int) ( $wallet['available'] ?? 0 );
+				?>
 				<div class="mns-ndash__stat mns-ndash__stat--wallet">
 					<span class="mns-ndash__stat-ico" aria-hidden="true"><?php echo mns_icon( 'wallet' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?></span>
 					<span class="mns-ndash__stat-body">
 						<span class="mns-ndash__stat-label"><?php echo esc_html__( 'قابل برداشت', 'medyar-nursing-services' ); ?></span>
-						<span class="mns-ndash__stat-value"><?php echo esc_html( MNS_Format::toman( $wallet['available'] ?? 0 ) ); ?></span>
+						<span class="mns-ndash__stat-value"><?php echo esc_html( MNS_Format::toman( $available_n ) ); ?></span>
 						<?php if ( $pend_n > 0 ) : ?>
 							<span class="mns-ndash__stat-note">
 								<?php
@@ -958,7 +961,9 @@ $render_confirm = static function ( string $id, string $question, string $yes, s
 							</span>
 						<?php endif; ?>
 					</span>
-					<a class="mns-ndash__stat-btn" href="<?php echo esc_url( $withdraw ); ?>" target="_blank" rel="noopener noreferrer"><?php echo esc_html__( 'برداشت', 'medyar-nursing-services' ); ?></a>
+					<?php if ( $available_n > 0 ) : ?>
+						<a class="mns-ndash__stat-btn" href="<?php echo esc_url( $withdraw ); ?>" target="_blank" rel="noopener noreferrer"><?php echo esc_html__( 'برداشت', 'medyar-nursing-services' ); ?></a>
+					<?php endif; ?>
 				</div>
 			<?php endif; ?>
 			<?php if ( ! empty( $rating ) ) : ?>

@@ -88,16 +88,38 @@ class MNS_Pages {
 	}
 
 	public static function panel_url( string $panel, string $page = 'dashboard' ): string {
-		$url = get_permalink();
-		if ( ! is_string( $url ) || '' === $url ) {
-			$url = home_url( '/' );
+		$panel = in_array( $panel, array( 'patient', 'nurse' ), true ) ? $panel : 'patient';
+		$slug  = 'nurse' === $panel ? 'nursing-nurse-panel' : 'nursing-patient-panel';
+		$base  = '';
+
+		// Always target the real panel page — never the current permalink (e.g. /nurse-panel/ apply page).
+		$wp_page = get_page_by_path( $slug );
+		if ( $wp_page instanceof WP_Post ) {
+			$link = get_permalink( $wp_page );
+			if ( is_string( $link ) && '' !== $link ) {
+				$base = $link;
+			}
 		}
+		if ( '' === $base ) {
+			$tpl  = function_exists( 'get_page_template_slug' ) ? (string) get_page_template_slug() : '';
+			$want = 'nurse' === $panel ? 'mns-nurse.php' : 'mns-patient.php';
+			if ( $want === $tpl ) {
+				$cur = get_permalink();
+				if ( is_string( $cur ) && '' !== $cur ) {
+					$base = $cur;
+				}
+			}
+		}
+		if ( '' === $base ) {
+			$base = home_url( '/' . $slug . '/' );
+		}
+
 		return add_query_arg(
 			array(
 				self::QV_PANEL => $panel,
 				self::QV_PAGE  => $page,
 			),
-			$url
+			$base
 		);
 	}
 

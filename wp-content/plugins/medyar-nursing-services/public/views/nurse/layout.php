@@ -51,6 +51,8 @@ if ( empty( $nav ) ) {
 }
 
 $arrow_icon_class = is_rtl() ? 'drplus-icon-square-arrow-right' : 'drplus-icon-square-arrow-left';
+/* Links that leave the nurse panel: arrow points outward (left in RTL). */
+$exit_arrow_class = is_rtl() ? 'drplus-icon-square-arrow-left' : 'drplus-icon-square-arrow-right';
 $header_icons     = defined( 'DRPLUS_URI' )
 	? DRPLUS_URI . '/assets/images/science-group-icons.svg'
 	: get_theme_file_uri( 'assets/images/science-group-icons.svg' );
@@ -59,6 +61,9 @@ $nav_active     = MNS_UI::nav_active( 'nurse', $page );
 $settlement_url = class_exists( 'MTW_MyAccount_UI' )
 	? MTW_MyAccount_UI::section_url( 'withdrawal' )
 	: ( trailingslashit( $account ) . 'wallet/?section=withdrawal' );
+$avatar_url     = class_exists( 'MNS_Nurse_Avatar' )
+	? MNS_Nurse_Avatar::for_user( (int) $user->ID )
+	: '';
 ?>
 <div class="mns-dash<?php echo $show_bottom ? ' mns-dash--has-bottom' : ''; ?>" dir="rtl" data-mns-panel="nurse" data-mns-page="<?php echo esc_attr( $page ); ?>">
 	<aside class="mns-dash__sidebar" data-mns-sidebar aria-label="<?php echo esc_attr__( 'منوی پنل پرستار', 'medyar-nursing-services' ); ?>">
@@ -68,7 +73,11 @@ $settlement_url = class_exists( 'MTW_MyAccount_UI' )
 			</button>
 			<span class="mns-dash__role-badge"><?php echo esc_html__( 'پنل پرستار', 'medyar-nursing-services' ); ?></span>
 			<div class="mns-dash__user-avatar" data-mns-avatar="side">
-				<span class="mns-dash__user-avatar-fallback" aria-hidden="true"><?php echo mns_icon( 'user' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?></span>
+				<?php if ( '' !== $avatar_url ) : ?>
+					<img src="<?php echo esc_url( $avatar_url ); ?>" alt="<?php echo esc_attr( $display ); ?>" width="64" height="64" loading="lazy" decoding="async" />
+				<?php else : ?>
+					<span class="mns-dash__user-avatar-fallback" aria-hidden="true"><?php echo mns_icon( 'user' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?></span>
+				<?php endif; ?>
 			</div>
 			<div class="mns-dash__user-name"><?php echo esc_html( $display ); ?></div>
 			<?php if ( '' !== $phone_ui ) : ?>
@@ -98,19 +107,19 @@ $settlement_url = class_exists( 'MTW_MyAccount_UI' )
 							</a>
 						</li>
 					<?php endforeach; ?>
-					<li>
+					<li class="mns-dash__nav-exit">
 						<a href="<?php echo esc_url( $settlement_url ); ?>" title="<?php echo esc_attr__( 'برداشت کیف پول', 'medyar-nursing-services' ); ?>" target="_blank" rel="noopener noreferrer">
 							<span class="mns-dash__nav-icon" aria-hidden="true"><?php echo mns_icon( 'wallet' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?></span>
 							<span class="mns-dash__nav-label"><?php echo esc_html__( 'برداشت کیف پول', 'medyar-nursing-services' ); ?></span>
-							<i class="mns-dash__nav-arrow <?php echo esc_attr( $arrow_icon_class ); ?>" aria-hidden="true"></i>
+							<i class="mns-dash__nav-arrow <?php echo esc_attr( $exit_arrow_class ); ?>" aria-hidden="true"></i>
 							<span class="screen-reader-text"><?php echo esc_html( MNS_Copy::t( 'label.external' ) ); ?></span>
 						</a>
 					</li>
-					<li>
+					<li class="mns-dash__nav-exit">
 						<a href="<?php echo esc_url( $account ); ?>" title="<?php echo esc_attr__( 'پنل مدیار (حساب کاربری)', 'medyar-nursing-services' ); ?>" target="_self">
 							<span class="mns-dash__nav-icon" aria-hidden="true"><?php echo mns_icon( 'grid' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?></span>
 							<span class="mns-dash__nav-label"><?php echo esc_html__( 'پنل مدیار', 'medyar-nursing-services' ); ?></span>
-							<i class="mns-dash__nav-arrow <?php echo esc_attr( $arrow_icon_class ); ?>" aria-hidden="true"></i>
+							<i class="mns-dash__nav-arrow <?php echo esc_attr( $exit_arrow_class ); ?>" aria-hidden="true"></i>
 						</a>
 					</li>
 					<li class="mns-dash__nav-logout">

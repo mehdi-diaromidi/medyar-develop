@@ -16,6 +16,7 @@ class MNS_Backend_Nurses {
 		MNS_Sms::boot();
 		MNS_Nurse_Signup::boot();
 		MNS_Nurse_MyAccount::boot();
+		MNS_Nurse_Avatar::boot();
 		MNS_REST_Nurse::boot();
 		if ( is_admin() ) {
 			MNS_Admin_Nurses::boot();
