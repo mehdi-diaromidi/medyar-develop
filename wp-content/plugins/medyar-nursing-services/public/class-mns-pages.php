@@ -21,7 +21,20 @@ class MNS_Pages {
 			'mns-nurse.php'    => __( 'MNS — پنل پرستار', 'medyar-nursing-services' ),
 			'mns-catalog.php'  => __( 'MNS — کاتالوگ خدمات پرستاری', 'medyar-nursing-services' ),
 			'mns-nurse-signup.php' => __( 'MNS — عضویت پرستار', 'medyar-nursing-services' ),
+			'mns-nurse-rules.php'  => __( 'قوانین همکاری به عنوان پرستار با مدیار', 'medyar-nursing-services' ),
 		);
+	}
+
+	/** Public address of the nurse collaboration rules page (the admin creates the page with this slug). */
+	public static function nurse_rules_url(): string {
+		$page = get_page_by_path( 'rules-nurse-collaboration' );
+		if ( $page instanceof WP_Post ) {
+			$link = get_permalink( $page );
+			if ( is_string( $link ) && '' !== $link ) {
+				return $link;
+			}
+		}
+		return home_url( '/Rules-Nurse-Collaboration/' );
 	}
 
 	public static function is_mns_template( string $slug ): bool {

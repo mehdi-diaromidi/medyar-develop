@@ -17,13 +17,15 @@ MNS_UI::boot_icons();
 
 $use_real = MNS_Nurse_Access::is_real_panel_user( 'nurse' );
 $code_q   = isset( $_GET['mns_order'] ) ? sanitize_text_field( wp_unslash( $_GET['mns_order'] ) ) : ''; // phpcs:ignore WordPress.Security.NonceVerification.Recommended
+// On the development site an admin sees the same live screen for a real order code (to review it without a nurse login).
+$use_real = $use_real || ( preg_match( '/^\d{5,6}$/', $code_q ) && current_user_can( 'manage_options' ) && MNS_Role_Switch::host_allowed() );
 if ( $use_real ) {
 	if ( '' === $code_q || ! class_exists( 'MNS_Nurse_Orders_Api', true ) || ! class_exists( 'MNS_Execution', true ) ) {
 		MNS_UI::empty_state(
 			array(
 				'title' => 'چک‌لیست',
 				'text'  => 'سفارشی انتخاب نشده است.',
-				'icon'  => 'list',
+				'icon'  => 'checklist',
 			)
 		);
 		return;
@@ -71,7 +73,7 @@ if ( $preview ) {
 }
 // phpcs:enable WordPress.Security.NonceVerification.Recommended
 if ( '' === $code ) {
-	$now  = new DateTimeImmutable( 'now', wp_timezone() );
+	$now  = MNS_Time::dt( 'now', wp_timezone() );
 	$code = 'MNS-' . MNS_Format::g2j( (int) $now->format( 'Y' ), (int) $now->format( 'n' ), (int) $now->format( 'j' ) )[0] . '-1001';
 }
 $svc    = $arr( $services[ $service ] ?? array() );
@@ -190,7 +192,7 @@ $render_field = static function ( array $f ) use ( $vals, $locked, $fa ): void {
 		?>
 		<div class="mns-ncl__field mns-ncl__field--num"<?php echo $attrs; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>>
 			<label class="mns-ncl__label" for="mns-ncl-<?php echo esc_attr( $key ); ?>"><?php echo esc_html( $label ); ?> <?php echo $src; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?></label>
-			<span class="mns-ncl__num">
+			<span class="arp-field-block__control mns-ncl__num">
 				<input id="mns-ncl-<?php echo esc_attr( $key ); ?>" name="<?php echo esc_attr( $key ); ?>" type="text" inputmode="decimal" autocomplete="off" value="<?php echo esc_attr( $fa( $val ) ); ?>"<?php echo $dis; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>>
 				<?php if ( ! empty( $f['unit'] ) ) : ?>
 					<span class="mns-ncl__unit"><?php echo esc_html( (string) $f['unit'] ); ?></span>
@@ -248,20 +250,22 @@ $render_field = static function ( array $f ) use ( $vals, $locked, $fa ): void {
 		</div>
 	</div>
 
-	<header class="mns-ncl__top">
-		<h1 class="mns-ncl__title" id="mns-ncl-title">
+	<header class="arp-refs__head mns-ncl__top">
+		<div class="arp-refs__intro">
+		<h1 class="arp-refs__title mns-ncl__title" id="mns-ncl-title"><span class="arp-refs__title-icon" aria-hidden="true"><?php echo mns_icon( 'checklist' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?></span><span class="arp-refs__title-text">
 			<?php
 			/* translators: %s: service name */
 			echo esc_html( sprintf( __( 'چک‌لیست %s', 'medyar-nursing-services' ), (string) ( $svc['label'] ?? '' ) ) );
 			?>
-		</h1>
-		<p class="mns-ncl__sub"><?php echo esc_html__( 'حسن محمدی · ونک', 'medyar-nursing-services' ); ?></p>
+		</span></h1>
+		<p class="arp-refs__lead mns-ncl__sub"><?php echo esc_html__( 'حسن محمدی · ونک', 'medyar-nursing-services' ); ?></p>
 		<?php if ( $locked ) : ?>
 			<p class="mns-ncl__lock">
 				<span aria-hidden="true"><?php echo mns_icon( 'lock' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?></span>
 				<span><?php echo esc_html__( 'این چک‌لیست ثبت نهایی شده و فقط‌خواندنی است. برای اصلاح با پشتیبانی تماس بگیرید.', 'medyar-nursing-services' ); ?></span>
 			</p>
 		<?php endif; ?>
+		</div>
 	</header>
 
 	<div class="mns-collapse is-open mns-ncl__view" data-mns-ncl-formview>
@@ -307,7 +311,7 @@ $render_field = static function ( array $f ) use ( $vals, $locked, $fa ): void {
 													<div class="mns-collapse" id="mns-ncl-pick" inert>
 														<div class="mns-collapse__inner">
 															<div class="mns-ncl__pick">
-																<label class="mns-ncl__find">
+																<label class="arp-field-block__control mns-ncl__find">
 																	<span class="screen-reader-text"><?php echo esc_html__( 'جستجوی قلم', 'medyar-nursing-services' ); ?></span>
 																	<input type="search" placeholder="<?php echo esc_attr__( 'جستجوی قلم یا خدمت', 'medyar-nursing-services' ); ?>" autocomplete="off" data-mns-ncl-find>
 																</label>
@@ -366,7 +370,7 @@ $render_field = static function ( array $f ) use ( $vals, $locked, $fa ): void {
 						<div class="mns-collapse" id="mns-ncl-notes-c" inert>
 							<div class="mns-collapse__inner">
 								<label class="screen-reader-text" for="mns-ncl-notes"><?php echo esc_html__( 'یادداشت', 'medyar-nursing-services' ); ?></label>
-								<textarea id="mns-ncl-notes" class="mns-ncl__notes" rows="3" maxlength="1000" data-mns-ncl-notes placeholder="<?php echo esc_attr__( 'اگر نکته‌ای دربارهٔ این مراجعه هست بنویسید (جدا از گزارش پایان مراجعه).', 'medyar-nursing-services' ); ?>"></textarea>
+								<textarea id="mns-ncl-notes" class="arp-field-block__control mns-ncl__notes" rows="3" maxlength="1000" data-mns-ncl-notes placeholder="<?php echo esc_attr__( 'اگر نکته‌ای دربارهٔ این مراجعه هست بنویسید (جدا از گزارش پایان مراجعه).', 'medyar-nursing-services' ); ?>"></textarea>
 								<p class="mns-ncl__counter" data-mns-ncl-counter>۰ از ۱٬۰۰۰ نویسه</p>
 							</div>
 						</div>

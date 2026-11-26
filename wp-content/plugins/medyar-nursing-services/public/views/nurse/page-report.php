@@ -15,12 +15,28 @@ if ( ! defined( 'ABSPATH' ) ) {
 
 MNS_UI::boot_icons();
 
-if ( MNS_Nurse_Access::is_real_panel_user( 'nurse' ) ) {
+$use_real = MNS_Nurse_Access::is_real_panel_user( 'nurse' );
+$code_q   = isset( $_GET['mns_order'] ) ? sanitize_text_field( wp_unslash( $_GET['mns_order'] ) ) : ''; // phpcs:ignore WordPress.Security.NonceVerification.Recommended
+// On the development site an admin sees the same live screen for a real order code.
+$use_real = $use_real || ( preg_match( '/^\d{5,6}$/', $code_q ) && current_user_can( 'manage_options' ) && MNS_Role_Switch::host_allowed() );
+if ( $use_real && '' !== $code_q ) {
+	try {
+		$ord = MNS_Nurse_Orders_Api::get_for( get_current_user_id(), $code_q );
+		global $wpdb;
+		$oid      = (int) $wpdb->get_var( $wpdb->prepare( 'SELECT id FROM ' . MNS_DB::table( 'orders' ) . ' WHERE code = %s', $code_q ) ); // phpcs:ignore WordPress.DB.PreparedSQL
+		$steps_db = $oid ? MNS_Execution::steps_for( $oid ) : MNS_Execution::empty_steps();
+		require __DIR__ . '/partials/report-live.php';
+	} catch ( \Throwable $e ) {
+		MNS_UI::partial( 'not-found', array( 'panel' => 'nurse' ) );
+	}
+	return;
+}
+if ( $use_real ) {
 	MNS_UI::empty_state(
 		array(
 			'title' => __( 'گزارش پایان خدمت', 'medyar-nursing-services' ),
-			'text'  => __( 'ثبت گزارش پس از پایان خدمت از جزئیات سفارش فعال می‌شود.', 'medyar-nursing-services' ),
-			'icon'  => 'file',
+			'text'  => __( 'گزارش را از صفحهٔ همان سفارش باز کنید.', 'medyar-nursing-services' ),
+			'icon'  => 'report',
 		)
 	);
 	return;
@@ -53,7 +69,7 @@ if ( $preview ) {
 }
 // phpcs:enable WordPress.Security.NonceVerification.Recommended
 if ( '' === $code ) {
-	$now  = new DateTimeImmutable( 'now', wp_timezone() );
+	$now  = MNS_Time::dt( 'now', wp_timezone() );
 	$code = 'MNS-' . MNS_Format::g2j( (int) $now->format( 'Y' ), (int) $now->format( 'n' ), (int) $now->format( 'j' ) )[0] . '-1001';
 }
 $svc    = $arr( $services[ $service ] ?? array() );
@@ -173,14 +189,14 @@ $render_field = static function ( array $f ) use ( $vals, $locked, $fa ): void {
 		?>
 		<div class="mns-ncl__field"<?php echo $attrs; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?> data-max="<?php echo esc_attr( (string) ( $f['max'] ?? 500 ) ); ?>">
 			<label class="mns-ncl__label" for="mns-rp-<?php echo esc_attr( $key ); ?>"><?php echo esc_html( $label ); ?> <?php echo $vis; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?></label>
-			<textarea id="mns-rp-<?php echo esc_attr( $key ); ?>" class="mns-nrp__area" name="<?php echo esc_attr( $key ); ?>" rows="<?php echo esc_attr( (string) ( $f['rows'] ?? 3 ) ); ?>" maxlength="<?php echo esc_attr( (string) ( $f['max'] ?? 500 ) ); ?>" placeholder="<?php echo esc_attr( (string) ( $f['placeholder'] ?? '' ) ); ?>"<?php echo $dis; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>><?php echo esc_textarea( $val ); ?></textarea>
+			<textarea id="mns-rp-<?php echo esc_attr( $key ); ?>" class="arp-field-block__control mns-nrp__area" name="<?php echo esc_attr( $key ); ?>" rows="<?php echo esc_attr( (string) ( $f['rows'] ?? 3 ) ); ?>" maxlength="<?php echo esc_attr( (string) ( $f['max'] ?? 500 ) ); ?>" placeholder="<?php echo esc_attr( (string) ( $f['placeholder'] ?? '' ) ); ?>"<?php echo $dis; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>><?php echo esc_textarea( $val ); ?></textarea>
 		</div>
 		<?php
 	elseif ( 'number' === $type ) :
 		?>
 		<div class="mns-ncl__field mns-ncl__field--num"<?php echo $attrs; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>>
 			<label class="mns-ncl__label" for="mns-rp-<?php echo esc_attr( $key ); ?>"><?php echo esc_html( $label ); ?></label>
-			<span class="mns-ncl__num">
+			<span class="arp-field-block__control mns-ncl__num">
 				<input id="mns-rp-<?php echo esc_attr( $key ); ?>" name="<?php echo esc_attr( $key ); ?>" type="text" inputmode="numeric" autocomplete="off" value="<?php echo esc_attr( $fa( $val ) ); ?>" data-min="<?php echo esc_attr( (string) ( $f['min'] ?? 0 ) ); ?>" data-maxv="<?php echo esc_attr( (string) ( $f['max'] ?? 999 ) ); ?>"<?php echo $dis; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>>
 				<?php if ( ! empty( $f['unit'] ) ) : ?>
 					<span class="mns-ncl__unit"><?php echo esc_html( (string) $f['unit'] ); ?></span>
@@ -249,22 +265,24 @@ $config = array(
 		</div>
 	</div>
 
-	<header class="mns-ncl__top">
+	<header class="arp-refs__head mns-ncl__top">
+		<div class="arp-refs__intro">
 		<div class="mns-ncl__top-row">
-			<h1 class="mns-ncl__title" id="mns-rp-title"><?php echo esc_html__( 'گزارش پایان مراجعه', 'medyar-nursing-services' ); ?></h1>
+			<h1 class="arp-refs__title mns-ncl__title" id="mns-rp-title"><span class="arp-refs__title-icon" aria-hidden="true"><?php echo mns_icon( 'report' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?></span><span class="arp-refs__title-text"><?php echo esc_html__( 'گزارش پایان مراجعه', 'medyar-nursing-services' ); ?></span></h1>
 			<?php if ( ! $locked && ! $early ) : ?>
 				<button type="button" class="mns-nrp__urgent-btn" data-mns-rp-urgent-toggle aria-expanded="false" aria-controls="mns-rp-urgent">
 					<span aria-hidden="true"><?php echo mns_icon( 'info' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?></span><span data-mns-rp-urgent-label><?php echo esc_html__( 'پیام به پشتیبانی', 'medyar-nursing-services' ); ?></span>
 				</button>
 			<?php endif; ?>
 		</div>
-		<p class="mns-ncl__sub"><?php echo esc_html( sprintf( /* translators: %s: service */ __( 'حسن محمدی · %s', 'medyar-nursing-services' ), (string) ( $svc['label'] ?? '' ) ) ); ?></p>
+		<p class="arp-refs__lead mns-ncl__sub"><?php echo esc_html( sprintf( /* translators: %s: service */ __( 'حسن محمدی · %s', 'medyar-nursing-services' ), (string) ( $svc['label'] ?? '' ) ) ); ?></p>
 		<?php if ( $locked ) : ?>
 			<p class="mns-ncl__lock">
 				<span aria-hidden="true"><?php echo mns_icon( 'lock' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?></span>
 				<span><?php echo esc_html__( 'گزارش قابل ویرایش نیست. اگر اشتباهی شده، با پشتیبانی تماس بگیرید.', 'medyar-nursing-services' ); ?></span>
 			</p>
 		<?php endif; ?>
+		</div>
 	</header>
 
 	<?php if ( $early ) : ?>
@@ -287,7 +305,7 @@ $config = array(
 							<section class="mns-nrp__urgent" aria-label="<?php echo esc_attr__( 'پیام به پشتیبانی', 'medyar-nursing-services' ); ?>">
 								<div class="mns-ncl__field" data-mns-rp-urgent-field>
 									<label class="mns-ncl__label" for="mns-rp-urgent-text"><?php echo esc_html__( 'پیام برای پشتیبانی', 'medyar-nursing-services' ); ?> <span class="mns-nrp__vis is-mgmt"><?php echo esc_html__( 'فقط مدیریت', 'medyar-nursing-services' ); ?></span></label>
-									<textarea id="mns-rp-urgent-text" class="mns-nrp__area" rows="3" maxlength="600" data-mns-rp-urgent-text placeholder="<?php echo esc_attr__( 'چه می‌خواهید به پشتیبانی بگویید؟', 'medyar-nursing-services' ); ?>"></textarea>
+									<textarea id="mns-rp-urgent-text" class="arp-field-block__control mns-nrp__area" rows="3" maxlength="600" data-mns-rp-urgent-text placeholder="<?php echo esc_attr__( 'چه می‌خواهید به پشتیبانی بگویید؟', 'medyar-nursing-services' ); ?>"></textarea>
 								</div>
 								<p class="mns-ncl__reason" data-mns-rp-urgent-reason role="alert"></p>
 								<p class="mns-ncl__lead"><?php echo esc_html__( 'این پیام همراه گزارش برای پشتیبانی ارسال می‌شود. اگر همین الان پاسخ لازم دارید، تماس بگیرید.', 'medyar-nursing-services' ); ?></p>

@@ -1,6 +1,7 @@
 <?php
 /**
- * Nurse / status / amount cells for a «my orders» row (div in grid rows, td in the history table).
+ * Status / amount cells for a «my orders» row (div in grid rows, td in the history table).
+ * Nurse identity sits under the status once the order is assigned (or later).
  *
  * @var array<string,mixed> $cells From MNS_Patient_Orders::cells().
  * @var string              $tag   div|td.
@@ -12,27 +13,31 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
-$cells  = isset( $cells ) && is_array( $cells ) ? $cells : array();
-$tag    = isset( $tag ) && 'td' === $tag ? 'td' : 'div';
-$nurse  = $cells['nurse'] ?? null;
-$amount = $cells['amount'] ?? null;
-$status = (string) ( $cells['status'] ?? '' );
+$cells      = isset( $cells ) && is_array( $cells ) ? $cells : array();
+$tag        = isset( $tag ) && 'td' === $tag ? 'td' : 'div';
+$nurse      = $cells['nurse'] ?? null;
+$amount     = $cells['amount'] ?? null;
+$status     = (string) ( $cells['status'] ?? '' );
+$show_nurse = ! empty( $cells['show_nurse'] ) && is_array( $nurse );
+$avatar     = $show_nurse ? (string) ( $nurse['avatar'] ?? ( $nurse['photo'] ?? '' ) ) : '';
 ?>
-<<?php echo $tag; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- whitelisted. ?> class="mns-order__nurse<?php echo $nurse ? '' : ' is-pending'; ?>">
-	<?php if ( $nurse ) : ?>
-		<span class="mns-order__avatar" aria-hidden="true"><?php echo mns_icon( 'user' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?></span>
-		<span class="mns-order__nurse-name"><?php echo esc_html( (string) ( $nurse['name'] ?? '' ) ); ?></span>
-	<?php else : ?>
-		<span class="mns-order__pending-short"><?php echo esc_html__( 'در حال تعیین پرستار', 'medyar-nursing-services' ); ?></span>
-		<span class="mns-order__pending-long"><?php echo esc_html__( 'در حال تعیین پرستار', 'medyar-nursing-services' ); ?></span>
-	<?php endif; ?>
-</<?php echo $tag; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>>
-
-<<?php echo $tag; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?> class="mns-order__status">
+<<?php echo $tag; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- whitelisted. ?> class="mns-order__status">
 	<span class="mns-ostatus mns-ostatus--<?php echo esc_attr( $status ); ?>" data-mns-order-badge>
 		<span class="mns-ostatus__dot" aria-hidden="true"></span>
 		<span class="mns-ostatus__label"><?php echo esc_html( (string) ( $cells['status_label'] ?? '' ) ); ?></span>
 	</span>
+	<?php if ( $show_nurse ) : ?>
+		<span class="mns-order__nurse mns-order__nurse--under">
+			<span class="mns-order__avatar" aria-hidden="true">
+				<?php if ( '' !== $avatar ) : ?>
+					<img src="<?php echo esc_url( $avatar ); ?>" alt="" width="28" height="28" loading="lazy" decoding="async" />
+				<?php else : ?>
+					<?php echo mns_icon( 'user' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>
+				<?php endif; ?>
+			</span>
+			<span class="mns-order__nurse-name"><?php echo esc_html( (string) ( $nurse['name'] ?? '' ) ); ?></span>
+		</span>
+	<?php endif; ?>
 </<?php echo $tag; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>>
 
 <<?php echo $tag; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?> class="mns-order__amount">

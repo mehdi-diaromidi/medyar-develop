@@ -11,6 +11,21 @@
 		return Array.prototype.slice.call((root || document).querySelectorAll(sel));
 	}
 
+	/** Round spinner on AJAX buttons (matches order-wizard Continue). */
+	function setBtnLoading(btn, on) {
+		if (!btn) return;
+		btn.classList.toggle('is-loading', !!on);
+		btn.setAttribute('aria-busy', on ? 'true' : 'false');
+		if (on) {
+			btn.disabled = true;
+		} else if (btn.hasAttribute('data-mns-keep-disabled')) {
+			btn.disabled = true;
+		} else {
+			btn.disabled = false;
+		}
+	}
+	window.MNS.setBtnLoading = setBtnLoading;
+
 	/**
 	 * WordPress core `?_envelope=1` wraps as {body,status,headers}.
 	 * MNS also uses `_envelope=1` to force HTTP 200 with {ok,data|error}.
@@ -118,23 +133,14 @@
 		backdrop.hidden = false;
 
 		var root = document.documentElement;
-		var gutterSupported = !!(window.CSS && CSS.supports && CSS.supports('scrollbar-gutter', 'stable'));
 
 		function isOpen() {
 			return sidebar.classList.contains('mobile-expanded');
 		}
 
+		/* the page is held still by initOverlayGuard(); the scrollbar stays, so nothing jumps sideways */
 		function lockScroll(lock) {
-			if (!lock) {
-				root.classList.remove('mns-drawer-open');
-				document.body.style.removeProperty('padding-inline-end');
-				return;
-			}
-			var scrollbar = window.innerWidth - root.clientWidth;
-			root.classList.add('mns-drawer-open');
-			if (!gutterSupported && scrollbar > 0) {
-				document.body.style.setProperty('padding-inline-end', scrollbar + 'px');
-			}
+			root.classList.toggle('mns-drawer-open', !!lock);
 		}
 
 		function openSidebar() {
@@ -202,6 +208,8 @@
 			input.setAttribute('maxlength', '20');
 			input.setAttribute('dir', 'ltr');
 			input.setAttribute('inputmode', 'tel');
+			var initial = normalizeIranMobile(input.value);
+			if (input.value !== initial) input.value = initial;
 			input.addEventListener('input', function () {
 				var next = normalizeIranMobile(input.value);
 				if (input.value !== next) input.value = next;
@@ -209,38 +217,56 @@
 		});
 	}
 
+	/*
+	 * Dropdowns of both panels (select[data-mns-select]). Markup and the single stylesheet: assets/css/dropdown.css.
+	 */
+	var DD = '.arp-field-block__control--select';
+
 	function closeAllSelects(except) {
-		qsa('.mns-select__menu.is-open').forEach(function (menu) {
+		qsa(DD + ' > .arp-select__menu.is-open').forEach(function (menu) {
 			if (except && menu === except) return;
 			menu.classList.remove('is-open');
-			var wrap = menu.closest('.mns-field-block__control--select');
-			if (wrap) wrap.classList.remove('is-open');
-			var trigger = menu.parentElement && menu.parentElement.querySelector('.mns-select__trigger');
+			var wrap = menu.parentElement;
+			wrap.classList.remove('is-open');
+			var trigger = wrap.querySelector('.arp-select__trigger');
 			if (trigger) trigger.setAttribute('aria-expanded', 'false');
 		});
 	}
 
+	/* Persian-friendly matching: Arabic ی/ک, half-spaces, diacritics and digits do not matter. */
+	function normalizeSearch(text) {
+		return String(text || '')
+			.replace(/[\u064A\u0649]/g, '\u06CC')
+			.replace(/\u0643/g, '\u06A9')
+			.replace(/[\u06F0-\u06F9]/g, function (d) { return String(d.charCodeAt(0) - 0x06F0); })
+			.replace(/[\u200C\u200E\u200F\u064B-\u0652\s]+/g, '')
+			.toLowerCase();
+	}
+
 	function initCustomSelects() {
 		qsa('select[data-mns-select]').forEach(function (native) {
-			if (native.dataset.mnsEnhanced === '1') return;
-			native.dataset.mnsEnhanced = '1';
-			var control = native.closest('.mns-field-block__control--select');
+			if (native.getAttribute('data-mns-enhanced')) return;
+			var control = native.closest(DD);
 			if (!control) return;
+			native.setAttribute('data-mns-enhanced', '1');
 
 			var shell = document.createElement('div');
-			shell.className = 'mns-select';
+			shell.className = 'arp-select';
 			var trigger = document.createElement('button');
 			trigger.type = 'button';
-			trigger.className = 'mns-select__trigger';
+			trigger.className = 'arp-select__trigger';
 			trigger.setAttribute('aria-haspopup', 'listbox');
 			trigger.setAttribute('aria-expanded', 'false');
 			var menu = document.createElement('ul');
-			menu.className = 'mns-select__menu';
+			menu.className = 'arp-select__menu';
 			menu.setAttribute('role', 'listbox');
+			var searchInput = null;
+			var emptyItem = null;
 
 			var slotIcons = native.hasAttribute('data-mns-slot-icons');
-			var leadIco = control.querySelector('.mns-field-block__lead-ico');
+			var leadIco = control.querySelector('.arp-field-block__icon');
 			var leadIcoDefault = leadIco ? leadIco.innerHTML : '';
+
 			function syncLabel() {
 				var selected = native.options[native.selectedIndex];
 				var text = selected ? selected.textContent.trim() : '';
@@ -250,115 +276,185 @@
 				control.classList.toggle('is-disabled', native.disabled);
 				control.classList.toggle('is-filled', !!native.value);
 				if (slotIcons && leadIco) {
-					if (native.value) {
-						leadIco.classList.add('mns-field-block__lead-ico--slot');
-						leadIco.innerHTML = mnsSlotIconHtml(native.value);
-					} else {
-						leadIco.classList.remove('mns-field-block__lead-ico--slot');
-						leadIco.innerHTML = leadIcoDefault;
-					}
+					leadIco.innerHTML = native.value ? mnsSlotIconHtml(native.value) : leadIcoDefault;
 				}
-				/* Disabled custom selects must stay closed; a leftover is-open + visible native option text looks broken. */
-				if (native.disabled && menu.classList.contains('is-open')) {
-					menu.classList.remove('is-open');
-					control.classList.remove('is-open');
-					trigger.setAttribute('aria-expanded', 'false');
-				}
+				if (native.disabled && menu.classList.contains('is-open')) closeAllSelects();
+			}
+
+			function visibleOptions() {
+				return qsa('.arp-select__option', menu).filter(function (li) {
+					return !li.hidden && !li.classList.contains('is-disabled');
+				});
+			}
+
+			function setActive(li) {
+				qsa('.arp-select__option.is-active', menu).forEach(function (el) { el.classList.remove('is-active'); });
+				if (!li) return;
+				li.classList.add('is-active');
+				li.scrollIntoView({ block: 'nearest' });
+			}
+
+			function moveActive(step) {
+				var items = visibleOptions();
+				if (!items.length) return;
+				var current = items.indexOf(menu.querySelector('.arp-select__option.is-active'));
+				if (current < 0) current = items.indexOf(menu.querySelector('.arp-select__option.is-selected'));
+				var next = current < 0 ? (step > 0 ? 0 : items.length - 1) : (current + step + items.length) % items.length;
+				setActive(items[next]);
+			}
+
+			function filterOptions() {
+				var query = normalizeSearch(searchInput.value);
+				var matches = 0;
+				qsa('.arp-select__option', menu).forEach(function (li) {
+					var isPlaceholder = li.dataset.value === '';
+					var show = !query || (!isPlaceholder && normalizeSearch(li.textContent).indexOf(query) !== -1);
+					li.hidden = !show;
+					if (show && !isPlaceholder) matches++;
+				});
+				emptyItem.hidden = matches > 0;
+				setActive(query ? visibleOptions()[0] : null);
+			}
+
+			function buildSearch() {
+				var item = document.createElement('li');
+				item.className = 'arp-select__search';
+				item.setAttribute('role', 'presentation');
+				searchInput = document.createElement('input');
+				searchInput.type = 'search';
+				searchInput.className = 'arp-select__search-input';
+				searchInput.placeholder = 'جستجو…';
+				searchInput.autocomplete = 'off';
+				searchInput.setAttribute('aria-label', 'جستجو در گزینه‌ها');
+				searchInput.addEventListener('input', function (e) {
+					e.stopPropagation(); /* typing here is not a change of the form */
+					filterOptions();
+				});
+				searchInput.addEventListener('change', function (e) { e.stopPropagation(); });
+				searchInput.addEventListener('keydown', onKey);
+				item.appendChild(searchInput);
+				menu.appendChild(item);
 			}
 
 			function buildOptions() {
 				menu.innerHTML = '';
-				/* a long list (cities) gets a search box on top */
-				if (native.options.length > 14) {
-					var sli = document.createElement('li');
-					sli.className = 'mns-select__search';
-					var sbox = document.createElement('input');
-					sbox.type = 'search';
-					sbox.className = 'mns-select__searchbox';
-					sbox.placeholder = 'جستجو';
-					sbox.autocomplete = 'off';
-					sbox.addEventListener('input', function () {
-						var norm = function (x) {
-							return x.replace(/\u064a/g, '\u06cc').replace(/\u0643/g, '\u06a9').replace(/[\u200c\s]+/g, '');
-						};
-						var q = norm(sbox.value);
-						qsa('.mns-select__option', menu).forEach(function (li) {
-							li.hidden = !!q && !!li.dataset.value && norm(li.textContent).indexOf(q) === -1;
-						});
-					});
-					sli.appendChild(sbox);
-					menu.appendChild(sli);
-				}
+				searchInput = null;
+				emptyItem = null;
+				/* a long list (cities, provinces) gets a search box on top */
+				if (native.hasAttribute('data-mns-select-search') || native.options.length > 14) buildSearch();
 				Array.prototype.forEach.call(native.options, function (opt, index) {
 					var li = document.createElement('li');
-					li.className = 'mns-select__option';
+					li.className = 'arp-select__option';
 					li.setAttribute('role', 'option');
 					li.dataset.value = opt.value;
 					if (slotIcons && opt.value) {
-						li.classList.add('mns-select__option--icon');
 						var ic = document.createElement('span');
-						ic.className = 'mns-select__option-ico mns-nvl__slic';
+						ic.className = 'arp-select__option-ico mns-nvl__slic';
 						ic.setAttribute('aria-hidden', 'true');
 						ic.innerHTML = mnsSlotIconHtml(opt.value);
 						var txt = document.createElement('span');
-						txt.className = 'mns-select__option-txt';
-						txt.textContent = opt.textContent;
+						txt.textContent = opt.textContent.trim();
 						li.appendChild(ic);
 						li.appendChild(txt);
 					} else {
-						li.textContent = opt.textContent;
+						li.textContent = opt.textContent.trim();
 					}
 					if (opt.disabled) li.classList.add('is-disabled');
-					if (opt.selected) li.classList.add('is-selected');
-					li.addEventListener('click', function (e) {
-						/* Keep this click from reaching the control's "click anywhere to open" handler, otherwise a rebuilt option list re-opens the menu right after a pick. */
-						e.stopPropagation();
-						/* The control sits inside a <label>: without this the browser forwards the click to the native <select>, which re-opens the menu. */
-						e.preventDefault();
+					if (opt.selected) {
+						li.classList.add('is-selected');
+						li.setAttribute('aria-selected', 'true');
+					}
+					li.addEventListener('click', function () {
 						if (opt.disabled) return;
+						var changed = native.selectedIndex !== index;
 						native.selectedIndex = index;
-						native.dispatchEvent(new Event('change', { bubbles: true }));
-						syncLabel();
 						closeAllSelects();
+						if (changed) native.dispatchEvent(new Event('change', { bubbles: true }));
+						syncLabel();
 					});
 					menu.appendChild(li);
 				});
+				if (searchInput) {
+					emptyItem = document.createElement('li');
+					emptyItem.className = 'arp-select__empty';
+					emptyItem.setAttribute('role', 'presentation');
+					emptyItem.textContent = 'موردی یافت نشد';
+					emptyItem.hidden = true;
+					menu.appendChild(emptyItem);
+				}
 			}
 
-			buildOptions();
-			syncLabel();
-			shell.appendChild(trigger);
-			control.appendChild(shell);
-			control.appendChild(menu);
-
 			function open() {
-				if (native.disabled || trigger.disabled) return;
+				if (native.disabled) return;
 				closeAllSelects(menu);
 				buildOptions();
 				menu.classList.add('is-open');
 				control.classList.add('is-open');
 				trigger.setAttribute('aria-expanded', 'true');
-				var sb = menu.querySelector('.mns-select__searchbox');
-				if (sb) sb.focus({ preventScroll: true });
+				menu.scrollTop = 0;
+				if (searchInput) {
+					searchInput.focus({ preventScroll: true });
+				} else {
+					var selected = menu.querySelector('.arp-select__option.is-selected');
+					if (selected) menu.scrollTop = Math.max(0, selected.offsetTop - 60);
+				}
 			}
 
-			trigger.addEventListener('click', function (e) {
+			function onKey(e) {
+				var isOpen = menu.classList.contains('is-open');
+				if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+					e.preventDefault();
+					if (!isOpen) open();
+					else moveActive(e.key === 'ArrowDown' ? 1 : -1);
+				} else if (e.key === 'Enter' && isOpen) {
+					e.preventDefault();
+					var active = menu.querySelector('.arp-select__option.is-active') || (searchInput && visibleOptions()[0]);
+					if (active) active.click();
+					else closeAllSelects();
+					trigger.focus({ preventScroll: true });
+				} else if (e.key === 'Escape' && isOpen) {
+					e.preventDefault();
+					e.stopPropagation();
+					closeAllSelects();
+					trigger.focus({ preventScroll: true });
+				} else if (e.key === 'Tab') {
+					closeAllSelects();
+				}
+			}
+
+			trigger.addEventListener('keydown', onKey);
+			/* One handler for the whole box. The box usually sits inside a <label>, so the default click is cancelled
+			   or the browser would forward it to the native control. */
+			control.addEventListener('click', function (e) {
 				e.preventDefault();
-				if (native.disabled || trigger.disabled) return;
+				e.stopPropagation();
+				if (menu.contains(e.target)) return;
 				if (menu.classList.contains('is-open')) closeAllSelects();
 				else open();
 			});
-			control.addEventListener('click', function (e) {
-				if (native.disabled || trigger.disabled) return;
-				if (e.target === trigger || trigger.contains(e.target)) return;
-				if (e.target === native || menu.contains(e.target)) return;
-				if (!menu.classList.contains('is-open')) open();
+			native.addEventListener('change', function () {
+				syncLabel();
+				if (native.hasAttribute('data-mns-autosubmit') && native.form) {
+					if (native.form.requestSubmit) native.form.requestSubmit();
+					else native.form.submit();
+				}
 			});
-			native.addEventListener('change', syncLabel);
+			/* Other code may enable/disable the select or replace its options without firing «change». */
+			if (window.MutationObserver) {
+				new MutationObserver(syncLabel).observe(native, { attributes: true, attributeFilter: ['disabled'], childList: true, subtree: true });
+			}
+			if (native.form) {
+				native.form.addEventListener('reset', function () { window.setTimeout(syncLabel, 0); });
+			}
+
+			shell.appendChild(trigger);
+			native.insertAdjacentElement('afterend', shell);
+			control.appendChild(menu);
+			syncLabel();
 		});
 
 		document.addEventListener('click', function (e) {
-			if (!e.target.closest('.mns-field-block__control--select')) closeAllSelects();
+			if (!e.target.closest(DD)) closeAllSelects();
 		});
 		document.addEventListener('keydown', function (e) {
 			if (e.key === 'Escape') closeAllSelects();
@@ -373,12 +469,13 @@
 				var notice = form.querySelector('[data-mns-notice]') || qs('.mns-form-notice', form.parentElement);
 				form.classList.add('is-busy');
 				form.setAttribute('aria-busy', 'true');
-				var btn = form.querySelector('[type="submit"]');
-				if (btn) btn.disabled = true;
+				var btn = form.querySelector('[type="submit"].mns-submit-btn, [type="submit"].arp-submit-btn, [type="submit"].mns-obtn, button[type="submit"]');
+				if (!btn) btn = form.querySelector('[type="submit"]');
+				setBtnLoading(btn, true);
 				window.setTimeout(function () {
 					form.classList.remove('is-busy');
 					form.setAttribute('aria-busy', 'false');
-					if (btn) btn.disabled = false;
+					setBtnLoading(btn, false);
 					var mode = form.getAttribute('data-mns-mock') || 'ok';
 					var msg =
 						mode === 'no-nurse'
@@ -495,9 +592,20 @@
 
 	/* Survey form: all three ratings are required; say which one is missing instead of sending zeros. */
 	function initSurveyForm() {
+		var FLASH_KEY = 'mns.sv.done';
+		try {
+			var flash = window.sessionStorage.getItem(FLASH_KEY);
+			if (flash) {
+				window.sessionStorage.removeItem(FLASH_KEY);
+				var host = qs('.mns-sv') || qs('[data-mns-notice]') || document.body;
+				showNoticeNear(host, flash, false);
+			}
+		} catch (eFlash) { /* private mode */ }
+
 		qsa('form[data-mns-survey-form]').forEach(function (form) {
 			var label = qs('[data-mns-submit-label]', form);
 			var banner = qs('[data-mns-neg]', form);
+			var submitBtn = qs('[type="submit"]', form);
 			function open(el, on) {
 				if (!el) return;
 				el.classList.toggle('is-open', on);
@@ -528,11 +636,46 @@
 				form.classList.toggle('is-negative', any);
 				if (label) label.textContent = label.getAttribute(any ? 'data-negative' : 'data-default') || label.textContent;
 			}
+			function finishOk(negative) {
+				var msg = form.getAttribute(negative ? 'data-mns-success-negative' : 'data-mns-success') || 'نظر شما ثبت شد. سپاس.';
+				var url = form.getAttribute(negative ? 'data-mns-complaint-url' : 'data-mns-done-url') || '';
+				try {
+					window.sessionStorage.setItem(FLASH_KEY, msg);
+				} catch (eStore) { /* ignore */ }
+				if (url) {
+					window.location.href = url;
+					return;
+				}
+				setBtnLoading(submitBtn, false);
+				showNoticeNear(form, msg, false);
+			}
+			function payload() {
+				var body = {
+					science: parseInt((qs('[data-mns-star-value="science"]', form) || {}).value, 10) || 0,
+					ethics: parseInt((qs('[data-mns-star-value="ethics"]', form) || {}).value, 10) || 0,
+					orderly: parseInt((qs('[data-mns-star-value="orderly"]', form) || {}).value, 10) || 0,
+					comment: ((qs('textarea[name="comment"]', form) || {}).value || '').trim(),
+					reasons: {}
+				};
+				qsa('[data-mns-why]', form).forEach(function (panel) {
+					var axis = panel.getAttribute('data-mns-why');
+					if (!axis) return;
+					var picked = qsa('input[type="checkbox"]:checked', panel).map(function (c) {
+						return c.value;
+					});
+					if (picked.length) body.reasons[axis] = picked;
+					var why = qs('input[name="why_' + axis + '"]', panel);
+					if (why && why.value.trim()) body['why_' + axis] = why.value.trim();
+				});
+				return body;
+			}
 			form.addEventListener('mns-rated', refresh);
 
 			form.addEventListener(
 				'submit',
 				function (e) {
+					e.preventDefault();
+					e.stopImmediatePropagation();
 					var missing = qsa('.mns-sv__axis', form).filter(function (axis) {
 						var v = qs('[data-mns-star-value]', axis);
 						return !v || v.value === '0';
@@ -541,8 +684,6 @@
 						axis.classList.toggle('is-missing', missing.indexOf(axis) !== -1);
 					});
 					if (missing.length) {
-						e.preventDefault();
-						e.stopImmediatePropagation();
 						showNoticeNear(form, 'به هر سه بخش امتیاز بدهید.', true);
 						missing[0].scrollIntoView({ behavior: 'smooth', block: 'center' });
 						return;
@@ -559,21 +700,52 @@
 						return !ok;
 					});
 					if (lacking.length) {
-						e.preventDefault();
-						e.stopImmediatePropagation();
 						showNoticeNear(form, 'برای امتیاز پایین، علت را مشخص کنید.', true);
 						lacking[0].scrollIntoView({ behavior: 'smooth', block: 'center' });
 						return;
 					}
-					if (form.classList.contains('is-negative')) {
-						form.setAttribute('data-mns-success', form.getAttribute('data-mns-success-negative') || '');
-						var url = form.getAttribute('data-mns-complaint-url');
-						if (url) {
-							window.setTimeout(function () {
-								window.location.href = url;
-							}, 1800);
-						}
+
+					var negative = form.classList.contains('is-negative');
+					var api = (form.getAttribute('data-mns-survey-api') || '').replace(/\/$/, '');
+					var nonce = form.getAttribute('data-mns-survey-nonce') || ((window.mnsPublic && window.mnsPublic.restNonce) || '');
+					setBtnLoading(submitBtn, true);
+					form.classList.add('is-busy');
+					form.setAttribute('aria-busy', 'true');
+
+					if (!api) {
+						window.setTimeout(function () {
+							finishOk(negative);
+						}, 700);
+						return;
 					}
+
+					fetch(api + (api.indexOf('?') >= 0 ? '&' : '?') + '_envelope=1', {
+						method: 'POST',
+						credentials: 'same-origin',
+						headers: {
+							'Content-Type': 'application/json',
+							'X-WP-Nonce': nonce
+						},
+						body: JSON.stringify(payload())
+					})
+						.then(function (r) {
+							return r.json();
+						})
+						.then(function (raw) {
+							var res = unwrapMns(raw);
+							if (!res || !res.ok) {
+								var msg = (res && res.error && res.error.message) || 'ثبت نظر انجام نشد؛ دوباره تلاش کنید.';
+								throw new Error(msg);
+							}
+							var neg = !!(res.data && res.data.negative) || negative;
+							finishOk(neg);
+						})
+						.catch(function (err) {
+							form.classList.remove('is-busy');
+							form.setAttribute('aria-busy', 'false');
+							setBtnLoading(submitBtn, false);
+							showNoticeNear(form, (err && err.message) || 'ثبت نظر انجام نشد؛ دوباره تلاش کنید.', true);
+						});
 				},
 				true
 			);
@@ -698,6 +870,16 @@
 			savedGeo = null;
 		}
 		if (savedGeo && !savedGeo.prov) savedGeo = null;
+		/* The place on the map, remembered per city like the address: { cityId: {lat, lng, address} }, or null when
+		   the patient removed it. A city without an entry says nothing to the server. */
+		var geoRoot = qs('[data-mns-geo]', form);
+		var geoDialog = document.querySelector('[data-mns-geo-dialog]');
+		var geoPicker = null;
+		var geoSaveNote = '';
+		var geoStore = {};
+		if (savedGeo && savedGeo.city_id && savedGeo.lat && savedGeo.lng) {
+			geoStore[String(savedGeo.city_id)] = { lat: Number(savedGeo.lat), lng: Number(savedGeo.lng), address: savedGeo.address || '' };
+		}
 		var serviceMap = {};
 		categories.forEach(function (cat) {
 			(cat.services || []).forEach(function (s) {
@@ -755,19 +937,21 @@
 		var DRAFT_TTL_MS = 24 * 60 * 60 * 1000;
 
 		function draftStorageKey() {
-			var sid = ((qs('[data-mns-service-id]', form) || {}).value || '0').toString();
-			var cat = form.getAttribute('data-mns-primary-cat') || '';
+			var fromServer = form.getAttribute('data-mns-draft-key');
+			if (fromServer) return fromServer;
+			/* Key by category + account only — service-id changes as the user ticks services and was orphaning drafts on reload. */
+			var cat = form.getAttribute('data-mns-primary-cat') || form.getAttribute('data-mns-svc-label') || 'x';
 			var uid = verifiedPhone || form.getAttribute('data-mns-self-patient-id') || 'g';
-			return 'mns.ow.draft.v2.' + sid + '.' + cat + '.' + uid;
+			return 'mns.ow.draft.v3.' + cat + '.' + uid;
 		}
 
 		function readOrderDraft() {
 			try {
-				var raw = window.sessionStorage.getItem(draftStorageKey());
+				var raw = window.localStorage.getItem(draftStorageKey());
 				if (!raw) return null;
 				var d = JSON.parse(raw);
 				if (!d || !d.ts || Date.now() - d.ts > DRAFT_TTL_MS) {
-					window.sessionStorage.removeItem(draftStorageKey());
+					window.localStorage.removeItem(draftStorageKey());
 					return null;
 				}
 				return d;
@@ -778,17 +962,51 @@
 
 		function clearOrderDraft() {
 			try {
-				window.sessionStorage.removeItem(draftStorageKey());
+				window.localStorage.removeItem(draftStorageKey());
 			} catch (eClear) {
 				/* ignore */
 			}
+		}
+
+		/* The «new patient» name: two fields, joined wherever one name is shown. */
+		function newPart(which) {
+			var el = qs('input[name="new_patient_' + which + '"]', form);
+			return el ? el.value.trim() : '';
+		}
+		function newFullName() {
+			return (newPart('first') + ' ' + newPart('last')).trim();
+		}
+
+		/* «این خدمت تکرار شود»: what is chosen now, and putting a choice back on the screen. */
+		function repeatChoice() {
+			var hidden = qs('[data-mns-is-recurring]', form);
+			return {
+				on: !!(hidden && hidden.value === '1'),
+				pattern: (qs('[data-mns-rep-pattern]', form) || {}).value || 'weekly',
+				count: parseInt((stepperInput('repeat') || {}).value, 10) || 4
+			};
+		}
+		function setRepeat(choice) {
+			var btn = qs('[data-mns-recurring-switch]', form);
+			var hidden = qs('[data-mns-is-recurring]', form);
+			if (!btn || !hidden) return;
+			var pattern = qs('[data-mns-rep-pattern]', form);
+			if (pattern && choice.pattern) {
+				pattern.value = choice.pattern;
+				pattern.dispatchEvent(new Event('change', { bubbles: true }));
+			}
+			if (choice.count) setStepper('repeat', choice.count);
+			btn.classList.toggle('is-on', !!choice.on);
+			btn.setAttribute('aria-pressed', choice.on ? 'true' : 'false');
+			hidden.value = choice.on ? '1' : '0';
+			setCollapse(qs('[data-mns-recurring-collapse]', form), !!choice.on);
+			if (choice.on) updateRecurring();
 		}
 
 		function collectOrderDraft() {
 			var svcIds = selectedSvcChecks().map(function (inp) {
 				return parseInt(inp.getAttribute('data-svc-id') || '0', 10);
 			}).filter(Boolean);
-			var newName = qs('input[name="new_patient_name"]', form);
 			var addr = qs('textarea[name="address"]', form);
 			var notesEl = qs('[data-mns-notes], textarea[name="notes"]', form);
 			return {
@@ -796,7 +1014,10 @@
 				step: step,
 				patientMode: modeInput ? modeInput.value : '',
 				patientId: patientIdInput ? patientIdInput.value : '',
-				newPatientName: newName ? newName.value : '',
+				newPatientFirst: newPart('first'),
+				newPatientLast: newPart('last'),
+				newPatientPhone: (qs('input[name="new_patient_phone"]', form) || {}).value || '',
+				newPatientCall: !!(qs('input[name="new_patient_call"]', form) || {}).checked,
 				ageGroup: ageGroupInput ? ageGroupInput.value : '',
 				patientGender: patGenderInput ? patGenderInput.value : '',
 				phone: phoneInput ? phoneInput.value : '',
@@ -816,15 +1037,18 @@
 				allergyDetail: allergyDetail ? allergyDetail.value : '',
 				shiftNote: shiftNote ? shiftNote.value : '',
 				notes: notesEl ? notesEl.value : '',
-				rxFileId: rxFileId || 0,
-				rxName: rxRestoredName || ((rxInput && rxInput.files && rxInput.files[0] && rxInput.files[0].name) || '')
+				geo: geoStore,
+				rep: repeatChoice(),
+				rxFiles: rxItems.map(function (it) {
+					return { id: it.id || 0, name: it.name || '' };
+				})
 			};
 		}
 
 		function saveOrderDraft() {
 			if (!wizardReady) return;
 			try {
-				window.sessionStorage.setItem(draftStorageKey(), JSON.stringify(collectOrderDraft()));
+				window.localStorage.setItem(draftStorageKey(), JSON.stringify(collectOrderDraft()));
 			} catch (eSave) {
 				/* quota / private mode */
 			}
@@ -908,13 +1132,40 @@
 			}
 		}
 
-		function updateSvcPrice() {
+		function selectedPriceRange() {
 			var min = 0;
 			var max = 0;
 			selectedSvcChecks().forEach(function (inp) {
 				min += parseInt(inp.getAttribute('data-price-from') || '0', 10) || 0;
 				max += parseInt(inp.getAttribute('data-price-to') || '0', 10) || 0;
 			});
+			return { min: min, max: max };
+		}
+
+		function syncReviewPrice() {
+			var range = selectedPriceRange();
+			var min = range.min;
+			var max = range.max;
+			if (!catalogMode || !selectedSvcChecks().length) {
+				min = parseInt(form.getAttribute('data-mns-price-min'), 10) || 0;
+				max = parseInt(form.getAttribute('data-mns-price-max'), 10) || 0;
+			}
+			if (!min && !max) return;
+			var priceTxt = fmtMoney(min) + ' تا ' + fmtMoney(max);
+			var reviewPrice = qs('[data-mns-review-price]', form);
+			if (reviewPrice) {
+				reviewPrice.textContent = '';
+				reviewPrice.appendChild(document.createTextNode(priceTxt + ' '));
+				var unit = document.createElement('span');
+				unit.textContent = 'تومان';
+				reviewPrice.appendChild(unit);
+			}
+		}
+
+		function updateSvcPrice() {
+			var range = selectedPriceRange();
+			var min = range.min;
+			var max = range.max;
 			var hidMin = parseInt(form.getAttribute('data-mns-price-min'), 10) || 0;
 			var hidMax = parseInt(form.getAttribute('data-mns-price-max'), 10) || 0;
 			if (catalogMode && selectedSvcChecks().length) {
@@ -926,6 +1177,7 @@
 				if (sumPrice) sumPrice.textContent = priceTxt;
 				var mobPrice = qs('[data-mns-mob-price]');
 				if (mobPrice) mobPrice.textContent = priceTxt + ' تومان';
+				syncReviewPrice();
 			} else if (!catalogMode) {
 				min = hidMin;
 				max = hidMax;
@@ -936,6 +1188,13 @@
 			})[0];
 			if (!first) first = selectedSvcChecks()[0];
 			if (svcIdInput && first) svcIdInput.value = first.getAttribute('data-svc-id') || svcIdInput.value;
+			var pickedNames = qs('[data-mns-picked-names]', form);
+			if (pickedNames) {
+				pickedNames.textContent = selectedSvcChecks().map(function (inp) {
+					var s = serviceMap[String(inp.getAttribute('data-svc-id'))];
+					return s ? s.name : '';
+				}).filter(Boolean).join('، ') || '—';
+			}
 			if (first && serviceMap[String(first.getAttribute('data-svc-id'))]) {
 				svcLabel = serviceMap[String(first.getAttribute('data-svc-id'))].name || svcLabel;
 			}
@@ -986,13 +1245,115 @@
 					body.appendChild(price);
 					label.appendChild(inp);
 					label.appendChild(body);
+					/* the same badge as in the service list: support coordination wins over prescription */
+					if (s.manual_assign) label.appendChild(serviceTag('warm', 'هماهنگی با پشتیبانی'));
+					else if (s.requires_rx) label.appendChild(serviceTag('rx', 'با نسخه'));
 					list.appendChild(label);
 				});
 				if (list.children.length) {
+					grp.setAttribute('data-mns-ex-group', cat.slug || '');
+					(cat.services || []).forEach(function (s, i) {
+						list.children[i].setAttribute('data-mns-ex-text', faSearchText([s.name, cat.label, s.search].join(' ')));
+					});
 					grp.appendChild(list);
 					extraRoot.appendChild(grp);
 				}
 			});
+			buildExtraSearch();
+		}
+
+		function serviceTag(kind, text) {
+			var paths = kind === 'warm'
+				? '<path d="M4 14v-2a8 8 0 0 1 16 0v2"/><rect x="3" y="14" width="4" height="6" rx="1.5"/><rect x="17" y="14" width="4" height="6" rx="1.5"/><path d="M19 20a3 3 0 0 1-3 2h-3"/>'
+				: '<path d="M6 3h8l4 4v14H6z"/><path d="M14 3v4h4"/><path d="M9.5 11h2.2a1.6 1.6 0 0 1 0 3.2H9.5V11zm0 3.2V18m2-3.8 2.8 3.8"/>';
+			var tag = document.createElement('span');
+			tag.className = 'mns-qo-tag mns-qo-tag--' + kind;
+			tag.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + paths + '</svg>';
+			tag.appendChild(document.createTextNode(text));
+			return tag;
+		}
+
+		/* Persian-friendly matching: Arabic ي/ك, digits and half-spaces must not make a search miss. */
+		function faSearchText(s) {
+			return String(s || '')
+				.replace(/ي/g, 'ی')
+				.replace(/ك/g, 'ک')
+				.replace(/[٠-٩]/g, function (d) { return String(d.charCodeAt(0) - 0x0660); })
+				.replace(/[۰-۹]/g, function (d) { return String(d.charCodeAt(0) - 0x06F0); })
+				.replace(/[ً-ٰٟ‌-‏]/g, '')
+				.toLowerCase()
+				.replace(/\s+/g, ' ')
+				.trim();
+		}
+
+		/* «افزودن خدمت دیگر»: the same search box and category chips as the service list. */
+		function buildExtraSearch() {
+			var groups = qsa('[data-mns-ex-group]', extraRoot);
+			if (!groups.length) return;
+			var box = document.createElement('div');
+			box.className = 'mns-ow-extrafind';
+			box.innerHTML =
+				'<label class="arp-field-block__control mns-qo-sheet__field">' +
+				'<span class="screen-reader-text">جستجو در خدمات</span>' +
+				'<span class="arp-field-block__icon mns-qo-sheet__field-ico" aria-hidden="true"><svg class="mns-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></svg></span>' +
+				'<input type="search" placeholder="نام خدمت یا آنچه نیاز دارید" autocomplete="off" enterkeyhint="search" maxlength="60">' +
+				'</label>' +
+				'<div class="mns-qo-sheet__chips" role="group" aria-label="دسته‌بندی"></div>';
+			var none = document.createElement('p');
+			none.className = 'mns-ow-extrafind__none';
+			none.setAttribute('role', 'status');
+			none.textContent = 'خدمتی با این نام پیدا نشد.';
+			none.hidden = true;
+			var input = qs('input', box);
+			var chipRow = qs('.mns-qo-sheet__chips', box);
+			var current = '';
+			function filter() {
+				var words = faSearchText(input.value).split(' ').filter(Boolean);
+				var shown = 0;
+				groups.forEach(function (g) {
+					var inCat = !current || g.getAttribute('data-mns-ex-group') === current;
+					var any = false;
+					qsa('[data-mns-ex-text]', g).forEach(function (row) {
+						var text = row.getAttribute('data-mns-ex-text');
+						var ok = inCat && words.every(function (w) { return text.indexOf(w) > -1; });
+						row.hidden = !ok;
+						if (ok) { any = true; shown++; }
+					});
+					g.hidden = !any;
+				});
+				none.hidden = shown > 0;
+			}
+			function choose(slug) {
+				current = slug;
+				qsa('button', chipRow).forEach(function (c) {
+					var on = c.getAttribute('data-cat') === slug;
+					c.classList.toggle('is-active', on);
+					c.setAttribute('aria-pressed', on ? 'true' : 'false');
+				});
+				filter();
+			}
+			[{ slug: '', label: 'همه' }].concat(groups.map(function (g) {
+				return { slug: g.getAttribute('data-mns-ex-group'), label: qs('.mns-ow-extra-group__name', g).textContent };
+			})).forEach(function (c) {
+				var b = document.createElement('button');
+				b.type = 'button';
+				b.className = 'mns-qo-sheet__chip';
+				b.setAttribute('data-cat', c.slug);
+				b.textContent = c.label;
+				b.addEventListener('click', function () { choose(c.slug); });
+				chipRow.appendChild(b);
+			});
+			/* typing searches everywhere, so a leftover category filter must not hide the answer */
+			input.addEventListener('input', function () {
+				if (current) choose('');
+				else filter();
+			});
+			input.addEventListener('keydown', function (e) {
+				if (e.key === 'Enter') e.preventDefault();
+			});
+			extraRoot.insertBefore(box, extraRoot.firstChild);
+			extraRoot.appendChild(none);
+			choose('');
 		}
 
 		function patientSummary() {
@@ -1003,13 +1364,12 @@
 				var card = qs('[data-mns-patient-card="saved"][data-value="' + pid + '"]', form);
 				return card ? (card.querySelector('strong') || {}).textContent || '—' : '—';
 			}
-			var parts = ['بیمار جدید'];
+			var parts = ['کاربر جدید'];
 			var ag = ageGroupInput && ageGroupInput.value ? ageGroupFa(ageGroupInput.value) : '';
 			var g = patGenderInput && patGenderInput.value ? patientGenderFa(patGenderInput.value) : '';
 			if (ag) parts.push(ag);
 			if (g) parts.push(g);
-			var nm = qs('input[name="new_patient_name"]', form);
-			if (nm && nm.value) parts[0] = nm.value.trim();
+			if (newFullName()) parts[0] = newFullName();
 			return parts.join('، ');
 		}
 
@@ -1041,6 +1401,7 @@
 			var elDetail = qs('[data-mns-sum-detail]');
 			var elDetailRow = qs('[data-mns-sum-detail-row]');
 			var factors = qs('[data-mns-sum-price-factors]');
+			renderGeo();
 			if (elPatient) elPatient.textContent = patientSummary();
 			if (elTime) elTime.textContent = dateValue && dateValue.value && timeValue && timeValue.value ? whenSummary() : 'در مرحله بعد';
 			if (elPlace) elPlace.textContent = placeComplete() ? placeLabel() : 'در مرحله بعد';
@@ -1067,6 +1428,7 @@
 
 		function goStep(n, focusSel) {
 			step = Math.max(1, Math.min(maxStep, n));
+			if (step === STEP.details && typeof renderQuestions === 'function') renderQuestions();
 			qsa('[data-mns-step]', form).forEach(function (sec) {
 				var id = parseInt(sec.getAttribute('data-mns-step'), 10);
 				var active = id === step;
@@ -1097,14 +1459,48 @@
 			syncMobileBar();
 			if (wizardReady) {
 				var target = focusSel ? qs(focusSel, form) : null;
-				var anchor = target || qs('[data-mns-stepper]', wizard || document) || qs('[data-mns-step].is-active', form);
-				if (anchor) anchor.scrollIntoView({ behavior: 'smooth', block: target ? 'center' : 'start' });
+				if (target) target.scrollIntoView({ behavior: 'smooth', block: 'center' });
+				else revealStepTop();
 				if (target) {
 					/* "Edit" in the review lands on the exact field, not at the top of the step. */
 					var focusable = target.matches('button, input, select, textarea') ? target : qs('button:not([disabled]), input, select, textarea', target);
 					if (focusable) focusable.focus({ preventScroll: true });
 				}
 				scheduleSaveDraft();
+			}
+		}
+
+		/* The bottom edge of a header that stays on top of the page. */
+		function coveredTop() {
+			if (!document.elementsFromPoint) return 0;
+			var edge = 0;
+			document.elementsFromPoint(Math.round(window.innerWidth / 2), 2).forEach(function (el) {
+				for (; el && el !== document.body && el !== document.documentElement; el = el.parentElement) {
+					var pos = window.getComputedStyle(el).position;
+					if (pos !== 'fixed' && pos !== 'sticky') continue;
+					var box = el.getBoundingClientRect();
+					if (box.height < window.innerHeight / 3 && box.bottom > edge) edge = box.bottom;
+					break;
+				}
+			});
+			return Math.round(edge);
+		}
+
+		/*
+		 * A new step starts at its top. While the steps bar is on the screen the page stays where it is; otherwise it moves
+		 * there at once, in the same frame as the new step, so there is no visible hop before the bar shows the new step.
+		 */
+		function revealStepTop() {
+			var bar = qs('[data-mns-stepper]', wizard || document) || qs('[data-mns-step].is-active', form);
+			if (!bar) return;
+			var covered = coveredTop();
+			var top = bar.getBoundingClientRect().top;
+			if (top >= covered && top < window.innerHeight * 0.5) return;
+			var y = Math.max(0, Math.round(top + window.pageYOffset - covered - 12));
+			try {
+				window.scrollTo({ top: y, behavior: 'instant' });
+			} catch (eScroll) {
+				window.scrollTo(0, y);
 			}
 		}
 
@@ -1203,6 +1599,17 @@
 			return [availTargetForReason(code)];
 		}
 
+		/* «پنجشنبه ۶ آذر، ۸ تا ۱۲» */
+		function altLabel(a) {
+			if (!a || !a.date) return '';
+			var day = a.date;
+			try {
+				day = new Date(a.date + 'T12:00:00').toLocaleDateString('fa-IR', { weekday: 'long', day: 'numeric', month: 'long' });
+			} catch (e) { /* keep the plain date */ }
+			var hours = String(a.slot || '').split('-').map(function (h) { return toFaDigits(h); }).join(' تا ');
+			return hours ? day + '، ' + hours : day;
+		}
+
 		/** Place availability diagnose messages under the related control (small field error). */
 		function showAvailFieldErrors(res) {
 			hideNotice();
@@ -1216,6 +1623,10 @@
 							'پرستار برای این انتخاب موجود نیست.'
 					}
 				];
+			}
+			var free = (res && res.alt ? res.alt : []).map(altLabel).filter(Boolean);
+			if (free.length) {
+				reasons = reasons.concat([{ code: 'schedule', message: 'زمان‌های آزاد نزدیک: ' + free.join(' | ') }]);
 			}
 			var first = true;
 			reasons.forEach(function (r) {
@@ -1233,9 +1644,188 @@
 			return fail(msg, target);
 		}
 
+		/* ---- questions the selected services ask (admin «فرم سفارش بیمار») ---- */
+		var qHost = qs('[data-mns-svc-questions]', form);
+		var qAnswers = {};
+		function selectedServices() {
+			var ids = catalogMode
+				? selectedSvcChecks().map(function (inp) { return String(inp.getAttribute('data-svc-id') || ''); })
+				: [String((qs('[data-mns-service-id]', form) || {}).value || '')];
+			var seen = {};
+			return ids.filter(function (id) {
+				if (!id || seen[id] || !serviceMap[id]) return false;
+				seen[id] = true;
+				return true;
+			}).map(function (id) { return serviceMap[id]; });
+		}
+		function questionsOf(svc) {
+			var q = svc && svc.config && svc.config.questions;
+			return Array.isArray(q) ? q : [];
+		}
+		function rememberAnswers() {
+			if (!qHost) return;
+			qsa('[data-mns-q]', qHost).forEach(function (el) {
+				qAnswers[el.getAttribute('data-mns-q')] = readQuestion(el);
+				if (questionOtherBox(el)) qAnswers[el.getAttribute('data-mns-q') + '_other'] = questionOtherText(el);
+			});
+		}
+		function isOtherOption(o) { return /^سایر($|[\s(（])/.test(String(o).trim()); }
+		function questionOtherBox(el) { return qs('[data-mns-q-other]', el); }
+		function questionOtherPicked(el) {
+			return !!questionOtherBox(el) && qsa('input:checked', el).some(function (i) { return isOtherOption(i.value); });
+		}
+		function questionOtherText(el) { return String(qs('input', questionOtherBox(el)).value || '').trim(); }
+		function readQuestion(el) {
+			var type = el.getAttribute('data-type');
+			if (type === 'multi') return qsa('input:checked', el).map(function (i) { return i.value; });
+			if (type === 'check') { var c = qs('input:checked', el); return c ? c.value : ''; }
+			if (type === 'choice') { var r = qs('input:checked', el); return r ? r.value : ''; }
+			var t = qs('input', el);
+			return t ? String(t.value || '').trim() : '';
+		}
+		function renderQuestions() {
+			if (!qHost) return;
+			rememberAnswers();
+			qHost.innerHTML = '';
+			var any = false;
+			selectedServices().forEach(function (svc) {
+				var qs_ = questionsOf(svc);
+				if (!qs_.length) return;
+				any = true;
+				var box = document.createElement('div');
+				box.className = 'mns-ow-qgroup';
+				var h = document.createElement('p');
+				h.className = 'mns-ow-qgroup__title';
+				h.textContent = svc.name || '';
+				box.appendChild(h);
+				qs_.forEach(function (q) {
+					var key = String(q.key || '');
+					if (!key) return;
+					var wrap = document.createElement('div');
+					wrap.className = 'mns-field-block mns-ow-q';
+					wrap.setAttribute('data-mns-q', key);
+					wrap.setAttribute('data-type', q.type || 'text');
+					if (q.required) wrap.setAttribute('data-required', '');
+					var lab = document.createElement('p');
+					lab.className = 'mns-field-block__label';
+					lab.textContent = q.label || '';
+					if (q.required) {
+						var star = document.createElement('span');
+						star.className = 'mns-req';
+						star.textContent = '*';
+						lab.appendChild(star);
+					}
+					wrap.appendChild(lab);
+					var prev = qAnswers[key];
+					var type = q.type || 'text';
+					if (type === 'choice' || type === 'multi' || type === 'check') {
+						var opts = type === 'check' ? ['بله', 'خیر'] : (q.options || []);
+						var row = document.createElement('div');
+						row.className = 'mns-chips mns-ow-q__chips';
+						opts.forEach(function (o) {
+							var l = document.createElement('label');
+							l.className = 'mns-chip';
+							var i = document.createElement('input');
+							i.type = type === 'multi' ? 'checkbox' : 'radio';
+							i.name = 'mnsq_' + key;
+							i.value = o;
+							if (type === 'multi' ? (Array.isArray(prev) && prev.indexOf(o) > -1) : prev === o) i.checked = true;
+							var s = document.createElement('span');
+							s.textContent = o;
+							l.appendChild(i);
+							l.appendChild(s);
+							row.appendChild(l);
+						});
+						wrap.appendChild(row);
+						if (type !== 'check' && opts.some(isOtherOption)) {
+							var other = document.createElement('span');
+							other.className = 'arp-field-block__control mns-ow-q__other';
+							other.setAttribute('data-mns-q-other', '');
+							var oin = document.createElement('input');
+							oin.type = 'text';
+							oin.maxLength = 160;
+							oin.placeholder = 'توضیح «سایر» را بنویسید';
+							oin.setAttribute('aria-label', 'توضیح «سایر» برای ' + (q.label || ''));
+							oin.value = qAnswers[key + '_other'] || '';
+							other.appendChild(oin);
+							wrap.appendChild(other);
+							var syncOtherQ = (function (host, box) {
+								return function () { box.hidden = !questionOtherPicked(host); };
+							})(wrap, other);
+							row.addEventListener('change', syncOtherQ);
+							syncOtherQ();
+						}
+					} else {
+						var ctl = document.createElement('span');
+						ctl.className = 'arp-field-block__control';
+						var inp = document.createElement('input');
+						inp.type = 'text';
+						inp.maxLength = 200;
+						if (type === 'number') inp.inputMode = 'decimal';
+						inp.value = typeof prev === 'string' ? prev : '';
+						ctl.appendChild(inp);
+						if (type === 'number' && q.unit) {
+							var u = document.createElement('span');
+							u.className = 'mns-ow-q__unit';
+							u.textContent = q.unit;
+							ctl.appendChild(u);
+						}
+						wrap.appendChild(ctl);
+					}
+					if (q.help) {
+						var hp = document.createElement('p');
+						hp.className = 'mns-ow-q__help';
+						hp.textContent = q.help;
+						wrap.appendChild(hp);
+					}
+					box.appendChild(wrap);
+				});
+				qHost.appendChild(box);
+			});
+			qHost.hidden = !any;
+		}
+		function questionAnswers() {
+			var out = {};
+			if (!qHost) return out;
+			qsa('[data-mns-q]', qHost).forEach(function (el) {
+				var v = readQuestion(el);
+				if (Array.isArray(v)) v = v.join('، ');
+				if (v !== '') out[el.getAttribute('data-mns-q')] = v;
+				if (questionOtherPicked(el) && questionOtherText(el)) out[el.getAttribute('data-mns-q') + '_other'] = questionOtherText(el);
+			});
+			return out;
+		}
+		function firstMissingQuestion() {
+			if (!qHost) return null;
+			var miss = null;
+			qsa('[data-mns-q]', qHost).some(function (el) {
+				var v = readQuestion(el);
+				var empty = (Array.isArray(v) && !v.length) || v === '';
+				if ((el.hasAttribute('data-required') && empty) || (questionOtherPicked(el) && !questionOtherText(el))) {
+					miss = el;
+					return true;
+				}
+				return false;
+			});
+			return miss;
+		}
+		form.addEventListener('change', function (e) {
+			if (e.target && e.target.matches && e.target.matches('[data-mns-svc-check]')) renderQuestions();
+		});
+
 		function validateStep(n) {
 			hideNotice();
 			clearFlags();
+			if (n === STEP.details) {
+				var missQ = firstMissingQuestion();
+				if (missQ) {
+					var lbl = qs('.mns-field-block__label', missQ);
+					var qName = lbl ? lbl.firstChild.textContent : '';
+					return fail(questionOtherPicked(missQ) && !questionOtherText(missQ)
+						? 'برای «سایر» در سؤال «' + qName + '» توضیح بنویسید.'
+						: 'به سؤال «' + qName + '» پاسخ دهید.', missQ);
+				}
+			}
 			if (catalogMode && n === STEP.svc) {
 				if (!selectedSvcChecks().length) return fail('حداقل یک زیرخدمت را انتخاب کنید.', qs('[data-mns-primary-svcs]', form));
 				if (isManualSelection() && shiftNote && shiftWrap && !shiftWrap.hidden && !shiftNote.value.trim()) {
@@ -1246,12 +1836,22 @@
 			if (n === STEP.patient) {
 				var mode = modeInput ? modeInput.value : 'self';
 				if (mode === 'new') {
-					var nm = qs('input[name="new_patient_name"]', form);
-					if (!nm || !nm.value.trim()) return failPick('نام بیمار را وارد کنید.', nm);
+					if (!newPart('first')) return failPick('نام کاربر را وارد کنید.', qs('input[name="new_patient_first"]', form));
+					if (!newPart('last')) return failPick('نام خانوادگی کاربر را وارد کنید.', qs('input[name="new_patient_last"]', form));
 					if (!ageGroupInput || !ageGroupInput.value) return failPick('گروه سنی را انتخاب کنید.', qs('[data-mns-age-chips]', form));
-					if (!patGenderInput || !patGenderInput.value) return failPick('جنسیت بیمار را انتخاب کنید.', qs('[data-mns-patient-gender-chips]', form));
+					if (!patGenderInput || !patGenderInput.value) return failPick('جنسیت کاربر را انتخاب کنید.', qs('[data-mns-patient-gender-chips]', form));
+					var own = qs('input[name="new_patient_phone"]', form);
+					var call = qs('input[name="new_patient_call"]', form);
+					if (own && own.value.trim() && !/^09\d{9}$/.test(normalizeIranMobile(own.value))) return failPick('شمارهٔ تماس بیمار معتبر نیست.', own);
+					if (call && call.checked && !own.value.trim()) return failPick('برای تماس هماهنگی، شمارهٔ بیمار را وارد کنید.', own);
 				}
-				if (mode === 'saved' && (!patientIdInput || !patientIdInput.value)) return failPick('بیمار را انتخاب کنید.', qs('[data-mns-patient-cards]', form));
+				if (mode === 'saved' && (!patientIdInput || !patientIdInput.value)) return failPick('کاربر را انتخاب کنید.', qs('[data-mns-patient-cards]', form));
+				if (mode === 'self' && qs('[data-mns-self-name]', form)) {
+					var accFirst = qs('input[name="account_first_name"]', form);
+					var accLast = qs('input[name="account_last_name"]', form);
+					if (!accFirst.value.trim()) return fail('نام خود را وارد کنید.', accFirst);
+					if (!accLast.value.trim()) return fail('نام خانوادگی خود را وارد کنید.', accLast);
+				}
 				var phone = qs('input[name="phone"]', form);
 				if (!phone || !phone.value || phone.value.replace(/\s/g, '').length < 11) return failPick('شماره تماس معتبر وارد کنید.', phone);
 				/* Red availability is re-checked on Continue via gateStep1Availability (forced AJAX + reasons). */
@@ -1260,6 +1860,10 @@
 				if (areaNeeded() && !areaKey()) return fail('منطقه را انتخاب کنید.', areaDcardWrap && !areaDcardWrap.hidden ? areaDcardWrap : areaSelect);
 				var manual = catalogMode && isManualSelection();
 				if (!manual) {
+					if (dateValue && timeValue && timeValue.value && slotStarted(dateValue.value, timeValue.value)) {
+						fillTimes();
+						return fail('شروع این بازه گذشته است؛ زمان دیگری انتخاب کنید.', timeValue);
+					}
 					if (!dateValue || !dateValue.value) return fail('تاریخ مراجعه را انتخاب کنید.', dateInput);
 					if (!timeValue || !timeValue.value) {
 						return fail(
@@ -1286,17 +1890,50 @@
 		/* ---- Review step: service details (inside the review), repeat, phone verification ----------------- */
 		function isRxRequired() {
 			if (catalogMode) {
-				return selectedSvcChecks().some(function (inp) {
-					return inp.getAttribute('data-requires-rx') === '1';
-				});
+				return rxRequiredNames().length > 0;
 			}
 			return !!(serumTypeInput && rxTypes.indexOf(serumTypeInput.value) !== -1);
 		}
 
+		/** Names of currently selected services that require a prescription photo. */
+		function rxRequiredNames() {
+			if (!catalogMode) return [];
+			var names = [];
+			var seen = {};
+			selectedSvcChecks().forEach(function (inp) {
+				if (inp.getAttribute('data-requires-rx') !== '1') return;
+				var id = String(inp.getAttribute('data-svc-id') || '');
+				var name = '';
+				var nameEl = inp.closest('label') && inp.closest('label').querySelector('.mns-ow-svc-check__name');
+				if (nameEl) name = nameEl.textContent.trim();
+				if (!name && id && serviceMap[id]) name = serviceMap[id].name || '';
+				if (!name) name = id ? 'خدمت ' + id : '';
+				if (!name || seen[name]) return;
+				seen[name] = true;
+				names.push(name);
+			});
+			return names;
+		}
+
 		var rxFileId = 0;
 		var rxUploadBusy = false;
+		var rxItems = []; /* { id, name, size, url } */
+		var RX_MAX = parseInt((qs('[data-mns-upload]', form) || {}).getAttribute('data-mns-rx-max') || '5', 10) || 5;
+
 		function hasRx() {
-			return !!rxFileId || !!(rxInput && rxInput.files && rxInput.files.length);
+			return rxItems.some(function (it) {
+				return !!it.id;
+			}) || rxItems.length > 0;
+		}
+
+		function syncPrimaryRxId() {
+			rxFileId = 0;
+			for (var i = 0; i < rxItems.length; i++) {
+				if (rxItems[i].id) {
+					rxFileId = rxItems[i].id;
+					break;
+				}
+			}
 		}
 
 		/* Service details are their own step now; kept as a no-op for the validators below. */
@@ -1311,9 +1948,19 @@
 		function syncRxTag() {
 			var tag = qs('[data-mns-rx-tag]', form);
 			if (!tag) return;
-			var req = isRxRequired();
-			tag.textContent = req ? (catalogMode ? 'برای این انتخاب‌ها لازم است' : 'برای این نوع سرم لازم است') : 'اختیاری';
+			var names = rxRequiredNames();
+			var req = catalogMode ? names.length > 0 : isRxRequired();
+			if (!req) {
+				tag.textContent = 'اختیاری';
+			} else if (catalogMode && names.length) {
+				tag.textContent = names.length === 1
+					? 'لازم برای «' + names[0] + '»'
+					: 'لازم برای: ' + names.join('، ');
+			} else {
+				tag.textContent = 'برای این نوع سرم لازم است';
+			}
 			tag.classList.toggle('is-required', req);
+			tag.title = req && names.length ? names.join('، ') : '';
 		}
 
 		function chipLabel(rootSel, value) {
@@ -1476,7 +2123,15 @@
 		function validateReview(skipSvcPick) {
 			if (catalogMode) {
 				if (!skipSvcPick && !selectedSvcChecks().length) return fail('حداقل یک زیرخدمت را انتخاب کنید.', qs('[data-mns-primary-svcs]', form));
-				if (isRxRequired() && !hasRx()) return fail('برای یکی از خدمت‌های انتخاب‌شده عکس نسخه لازم است.', qs('[data-mns-upload]', form));
+				if (isRxRequired() && !hasRx()) {
+					var rxNames = rxRequiredNames();
+					var rxMsg = rxNames.length
+						? (rxNames.length === 1
+							? 'برای «' + rxNames[0] + '» عکس نسخه لازم است.'
+							: 'برای این خدمت‌ها عکس نسخه لازم است: ' + rxNames.join('، '))
+						: 'برای یکی از خدمت‌های انتخاب‌شده عکس نسخه لازم است.';
+					return fail(rxMsg, qs('[data-mns-upload]', form));
+				}
 				return true;
 			}
 			if (!serumTypeInput || !serumTypeInput.value) {
@@ -1503,24 +2158,56 @@
 		}
 
 		function reviewTags() {
+			var list = qs('[data-mns-review-svcs]', form);
 			var box = qs('[data-mns-review-tags]', form);
-			if (!box) return;
-			box.innerHTML = '';
 			function tag(text, cls) {
+				if (!box) return;
 				var el = document.createElement('span');
 				el.className = 'mns-review__tag' + (cls ? ' ' + cls : '');
 				el.textContent = text;
 				box.appendChild(el);
 			}
+			if (box) box.innerHTML = '';
+			if (list) {
+				list.innerHTML = '';
+				if (catalogMode) {
+					selectedSvcChecks().forEach(function (inp) {
+						var id = inp.getAttribute('data-svc-id');
+						var nm = serviceMap[id] ? serviceMap[id].name : '';
+						if (!nm) return;
+						var from = parseInt(inp.getAttribute('data-price-from') || '0', 10) || 0;
+						var to = parseInt(inp.getAttribute('data-price-to') || '0', 10) || 0;
+						var li = document.createElement('li');
+						li.className = 'mns-rv__svc' + (inp.getAttribute('data-is-extra') === '1' ? ' is-extra' : '');
+						var nameEl = document.createElement('span');
+						nameEl.className = 'mns-rv__svc-name';
+						nameEl.textContent = nm;
+						if (inp.getAttribute('data-is-extra') === '1') {
+							var badge = document.createElement('em');
+							badge.className = 'mns-rv__svc-badge';
+							badge.textContent = 'اضافه';
+							nameEl.appendChild(document.createTextNode(' '));
+							nameEl.appendChild(badge);
+						}
+						var priceEl = document.createElement('span');
+						priceEl.className = 'mns-rv__svc-price';
+						priceEl.textContent = from || to ? 'از ' + fmtMoney(from) + ' تا ' + fmtMoney(to) + ' تومان' : '';
+						li.appendChild(nameEl);
+						li.appendChild(priceEl);
+						list.appendChild(li);
+					});
+				} else {
+					var liLegacy = document.createElement('li');
+					liLegacy.className = 'mns-rv__svc';
+					var nmL = document.createElement('span');
+					nmL.className = 'mns-rv__svc-name';
+					nmL.textContent = serviceDetailSummary();
+					liLegacy.appendChild(nmL);
+					list.appendChild(liLegacy);
+				}
+			}
 			if (catalogMode) {
-				selectedSvcChecks().forEach(function (inp) {
-					var id = inp.getAttribute('data-svc-id');
-					var nm = serviceMap[id] ? serviceMap[id].name : '';
-					if (!nm) return;
-					if (inp.getAttribute('data-is-extra') === '1') tag(nm + ' (اضافه)', 'is-warn');
-					else tag(nm);
-				});
-				if (hasRx()) tag('نسخه ضمیمه شد', 'is-ok');
+				if (hasRx()) tag(rxItems.length > 1 ? toFaDigits(String(rxItems.length)) + ' عکس نسخه ضمیمه شد' : 'نسخه ضمیمه شد', 'is-ok');
 				else if (isRxRequired()) tag('عکس نسخه لازم است', 'is-warn');
 				return;
 			}
@@ -1530,7 +2217,7 @@
 			if (allergy === 'yes') tag('حساسیت: ' + ((allergyDetail && allergyDetail.value.trim()) || 'مشخص نشده'), 'is-warn');
 			else if (allergy === 'no') tag('بدون حساسیت دارویی', 'is-ok');
 			else if (allergy) tag('سابقهٔ حساسیت: نمی‌دانم', 'is-warn');
-			if (hasRx()) tag('نسخه ضمیمه شد', 'is-ok');
+			if (hasRx()) tag(rxItems.length > 1 ? toFaDigits(String(rxItems.length)) + ' عکس نسخه ضمیمه شد' : 'نسخه ضمیمه شد', 'is-ok');
 			else if (isRxRequired()) tag('عکس نسخه لازم است', 'is-warn');
 		}
 
@@ -1538,21 +2225,26 @@
 			var box = qs('[data-mns-review]', form);
 			if (!box) return;
 			var phone = phoneInput ? phoneInput.value : '';
-			var cityLabel = citySelect && citySelect.options[citySelect.selectedIndex] ? citySelect.options[citySelect.selectedIndex].text : '—';
-			var areaLabel = areaSelect && areaSelect.options[areaSelect.selectedIndex] ? areaSelect.options[areaSelect.selectedIndex].text : '—';
 			var addr = (qs('textarea[name="address"]', form) || {}).value || '';
+			var catLabel = form.getAttribute('data-mns-cat-label') || svcLabel;
+			var titleEl = qs('[data-mns-review-title]', box);
+			if (titleEl) titleEl.textContent = catLabel;
+			var chipIco = wizard ? qs('.mns-owizard__svc-chip-ico', wizard) : null;
+			var headIco = qs('.mns-rv__head-ico', box);
+			if (chipIco && headIco && chipIco.innerHTML) headIco.innerHTML = chipIco.innerHTML;
 			var vals = {
 				patient: patientSummary() + (phone ? ' · ⁦' + phone + '⁩' : ''),
-				service: svcLabel + ' · ' + serviceDetailSummary(),
-				headline: whenSummary() + ' · ' + serviceDetailSummary(),
+				service: catLabel + ' · ' + serviceDetailSummary(),
+				headline: whenSummary(),
 				time: whenSummary(),
-				address: placeLabel() + (addr ? '، ' + addr : ''),
+				address: placeLabel() + (addr ? '، ' + addr : '') + (geoStore[geoCity()] ? ' · موقعیت روی نقشه ثبت شد' : ''),
 				nurse: genderNurseLabel(genderInput ? genderInput.value : '')
 			};
 			Object.keys(vals).forEach(function (k) {
 				var el = qs('[data-mns-review-val="' + k + '"]', box);
 				if (el) el.textContent = vals[k];
 			});
+			syncReviewPrice();
 			reviewTags();
 			qsa('[data-mns-review-edit]', box).forEach(function (btn) {
 				if (btn.getAttribute('data-mns-bound')) return;
@@ -1818,12 +2510,19 @@
 			return (parseInt(String(slot.id).split('-')[0], 10) || 0) * 60;
 		}
 
+		/* A window that has begun today can no longer be booked. */
+		function slotStarted(dayId, slotId) {
+			if (!nowBase || !dayId) return false;
+			if (dayId < nowBase.iso) return true;
+			return dayId === nowBase.iso && slotStart({ id: slotId }) <= nowMinutes();
+		}
+
 		function validSlots(day, area) {
 			var allowed = (availability.yellow_areas || []).indexOf(area) !== -1 ? availability.alt_slots || [] : null;
 			return timeSlots.filter(function (t) {
 				if (t.disabled) return false;
 				if (allowed && allowed.indexOf(t.id) === -1) return false;
-				if (nowBase && day && day.id === nowBase.iso && slotStart(t) <= nowMinutes()) return false;
+				if (day && slotStarted(day.id, t.id)) return false;
 				return true;
 			});
 		}
@@ -1843,7 +2542,8 @@
 			timeValue.innerHTML = '';
 			var ph = document.createElement('option');
 			ph.value = '';
-			ph.textContent = list.length ? 'انتخاب کنید' : 'برای این روز زمانی نیست';
+			ph.textContent = !day ? 'ابتدا تاریخ را انتخاب کنید' : (list.length ? 'انتخاب کنید' : 'برای این روز زمانی نیست');
+			timeValue.disabled = !day;
 			timeValue.appendChild(ph);
 			list.forEach(function (t) {
 				var opt = document.createElement('option');
@@ -1908,7 +2608,7 @@
 				prevArrow: arrow('m9 6 6 6-6 6'),
 				nextArrow: arrow('m15 6-6 6 6 6'),
 				onShow: function (calendar) {
-					var host = dateInput.closest('[data-mns-date-anchor]') || dateInput.closest('.mns-field-block__control') || dateInput;
+					var host = dateInput.closest('[data-mns-date-anchor]') || dateInput.closest('.arp-field-block__control') || dateInput;
 					var rect = host.getBoundingClientRect();
 					/* The library positions the calendar relative to the INPUT (which sits after the icon inside the control),
 					   so offsets must be measured from the input, not from the control, or the box drifts sideways/overlaps. */
@@ -1941,12 +2641,35 @@
 
 		function initDateTime() {
 			if (!dateSlots.length) return;
-			/* Default: the first day that still has a bookable window (today, or tomorrow late in the evening). */
-			var first = dateSlots.filter(function (d) {
-				return validSlots(d, '').length > 0;
-			})[0] || dateSlots[0];
-			setDay(first);
+			/* No default day: the patient picks it. Until then the time list only says so. */
+			if (dateValue) dateValue.value = '';
+			if (dateInput) dateInput.value = '';
+			if (dateHint) dateHint.textContent = '';
+			fillTimes();
 			initJalaliPicker();
+			if (dateInput && !dateValue.value) {
+				dateInput.value = '';
+				/* The calendar library reads its month from the field; an empty field leaves it without a date
+				   («undefined» cells). Point it at the first bookable month without selecting a day. */
+				var picker = pickerOf();
+				if (picker) {
+					picker.persianDate = picker.now().parse(dateSlots[0].j);
+					picker.persianDate.formatDate = picker.options.formatDate;
+					picker.render();
+				}
+			}
+			/* The page may stay open across a window's start: drop it from the list as soon as it begins. */
+			window.setInterval(function () {
+				var day = dateValue ? dateValue.value : '';
+				if (!day || !timeValue) return;
+				var stale = Array.prototype.some.call(timeValue.options, function (o) {
+					return o.value && slotStarted(day, o.value);
+				});
+				if (stale) {
+					fillTimes();
+					scheduleAvailability();
+				}
+			}, 30000);
 		}
 
 		/* Availability messages now surface on Continue (notice), not as an inline gender box. */
@@ -2162,27 +2885,159 @@
 			availTimer = window.setTimeout(runAvailability, 300);
 		}
 
+		/* ---- the place on the map ---- */
+		/* province capitals: where the map opens before a place exists */
+		var GEO_CAPITALS = {
+			ABZ: [35.8355, 50.9915, 'کرج'], ADL: [38.2498, 48.2933, 'اردبیل'], EAZ: [38.08, 46.2919, 'تبریز'], WAZ: [37.5498, 45.0786, 'ارومیه'],
+			BHR: [28.9234, 50.8203, 'بوشهر'], CHB: [32.3256, 50.8644, 'شهرکرد'], FRS: [29.5918, 52.5837, 'شیراز'], GIL: [37.2808, 49.5832, 'رشت'],
+			GLS: [36.8427, 54.4439, 'گرگان'], HDN: [34.7983, 48.5148, 'همدان'], HRZ: [27.1832, 56.2666, 'بندرعباس'], ILM: [33.6374, 46.4227, 'ایلام'],
+			ESF: [32.6546, 51.668, 'اصفهان'], KRN: [30.2839, 57.0834, 'کرمان'], KRH: [34.3142, 47.065, 'کرمانشاه'], NKH: [37.475, 57.329, 'بجنورد'],
+			RKH: [36.2605, 59.6168, 'مشهد'], SKH: [32.8663, 59.2211, 'بیرجند'], KHZ: [31.3183, 48.6706, 'اهواز'], KBD: [30.6682, 51.588, 'یاسوج'],
+			KRD: [35.3144, 46.9923, 'سنندج'], LRS: [33.4878, 48.3558, 'خرم‌آباد'], MKZ: [34.0917, 49.6892, 'اراک'], MZN: [36.5633, 53.0601, 'ساری'],
+			GZN: [36.2688, 50.0041, 'قزوین'], QHM: [34.6416, 50.8746, 'قم'], SMN: [35.5769, 53.3953, 'سمنان'], SBN: [29.4963, 60.8629, 'زاهدان'],
+			THR: [35.6892, 51.389, 'تهران'], YZD: [31.8974, 54.3569, 'یزد'], ZJN: [36.6764, 48.4963, 'زنجان']
+		};
+		function geoCity() {
+			var v = citySelect ? parseInt(citySelect.value || '0', 10) : 0;
+			return v > 0 ? String(v) : '';
+		}
+		function geoAddress() {
+			return ((qs('textarea[name="address"]', form) || {}).value || '').trim();
+		}
+		/* the same address written with other spaces, commas or Arabic letters is the same address */
+		function sameAddress(a, b) {
+			function norm(v) {
+				return String(v || '').replace(/ي/g, 'ی').replace(/ك/g, 'ک').replace(/[\s\u200c،,.\-ـ]+/g, '');
+			}
+			return norm(a) === norm(b);
+		}
+		/* undefined: nothing to say · null: removed · {lat, lng}: send it */
+		function geoPayload() {
+			var entry = geoStore ? geoStore[geoCity()] : undefined;
+			return entry ? { lat: entry.lat, lng: entry.lng } : entry;
+		}
+		function geoFromDraft(saved) {
+			if (!saved || typeof saved !== 'object') return;
+			Object.keys(saved).forEach(function (city) {
+				var e = saved[city];
+				if (e === null) geoStore[city] = null;
+				else if (e && isFinite(e.lat) && isFinite(e.lng)) geoStore[city] = { lat: Number(e.lat), lng: Number(e.lng), address: String(e.address || '') };
+			});
+		}
+		function renderGeo() {
+			if (!geoRoot) return;
+			var city = geoCity();
+			var entry = city ? geoStore[city] : null;
+			var state = !city ? 'nocity' : (entry ? 'set' : 'empty');
+			geoRoot.setAttribute('data-state', state);
+			qs('[data-mns-geo-title]', geoRoot).textContent = state === 'set' ? 'موقعیت ثبت شد' : (state === 'empty' ? 'هنوز موقعیتی ثبت نشده' : 'ابتدا استان و شهر را انتخاب کنید');
+			qs('[data-mns-geo-sub]', geoRoot).textContent = state === 'set'
+				? (geoSaveNote || 'برای سفارش‌های بعدی هم نگه داشته می‌شود.')
+				: 'پرستار با آن زودتر شما را پیدا می‌کند.';
+			qsa('[data-mns-geo-open]', geoRoot).forEach(function (btn) { btn.disabled = !city; });
+			qs('[data-mns-geo-open="locate"]', geoRoot).hidden = state === 'set';
+			qs('[data-mns-geo-map-label]', geoRoot).textContent = state === 'set' ? 'دیدن و ویرایش' : 'انتخاب روی نقشه';
+			qs('[data-mns-geo-remove]', geoRoot).hidden = state !== 'set';
+			var now = geoAddress();
+			qs('[data-mns-geo-moved]', geoRoot).hidden = !(entry && entry.address && now && !sameAddress(entry.address, now));
+		}
+		/* Saved to the account at once (when there is an address to save with it), and again with the order. */
+		function geoSaveAccount() {
+			if (!geoAddress()) return;
+			var sent = persistAccountGeo();
+			if (!sent) return;
+			sent.then(function (ok) {
+				geoSaveNote = ok ? '' : 'روی این دستگاه نگه داشته شد؛ با ثبت سفارش در حساب ذخیره می‌شود.';
+				renderGeo();
+			});
+		}
+		function geoChanged() {
+			geoSaveNote = '';
+			renderGeo();
+			onFormEdit();
+			geoSaveAccount();
+		}
+		if (geoRoot && geoDialog) {
+			geoRoot.addEventListener('click', function (e) {
+				var btn = e.target.closest('button');
+				if (!btn || btn.disabled) return;
+				var city = geoCity();
+				if (!city) return;
+				if (btn.hasAttribute('data-mns-geo-remove')) {
+					geoStore[city] = null;
+					geoChanged();
+					return;
+				}
+				if (btn.hasAttribute('data-mns-geo-keep')) {
+					if (geoStore[city]) geoStore[city].address = geoAddress();
+					geoChanged();
+					return;
+				}
+				if (!btn.hasAttribute('data-mns-geo-open') || !window.MNSMapPicker) return;
+				if (!geoPicker) geoPicker = window.MNSMapPicker(geoDialog);
+				var entry = geoStore[city] || null;
+				var capital = GEO_CAPITALS[provSelect ? provSelect.value : ''] || GEO_CAPITALS.THR;
+				geoPicker.open({
+					center: [capital[0], capital[1]],
+					zoom: placeCity() === capital[2] ? 13 : 9,
+					city: placeCity(),
+					point: entry,
+					locate: btn.getAttribute('data-mns-geo-open') === 'locate',
+					onConfirm: function (point) {
+						geoStore[city] = { lat: point.lat, lng: point.lng, address: geoAddress() };
+						geoChanged();
+					}
+				});
+			});
+			if (citySelect) citySelect.addEventListener('change', function () {
+				geoSaveNote = '';
+				window.setTimeout(renderGeo, 0); /* after the address of that city is put back */
+			});
+			var geoAddr = qs('textarea[name="address"]', form);
+			if (geoAddr) {
+				geoAddr.addEventListener('input', renderGeo);
+				geoAddr.addEventListener('change', function () {
+					/* a place picked before the address was written belongs to what is written first */
+					var entry = geoStore[geoCity()];
+					if (entry && !entry.address) {
+						entry.address = geoAddress();
+						scheduleSaveDraft();
+					}
+					renderGeo();
+				});
+			}
+		}
+
 		function persistAccountGeo() {
 			var live = form.getAttribute('data-mns-live') === '1';
 			var restBase = form.getAttribute('data-mns-rest-url') || (window.mnsPublic && window.mnsPublic.restUrl) || '';
 			var restNonce = form.getAttribute('data-mns-rest-nonce') || (window.mnsPublic && window.mnsPublic.restNonce) || '';
-			if (!live || !restBase || !restNonce || !provSelect || !provSelect.value || !citySelect || !citySelect.value) return;
+			if (!live || !restBase || !restNonce || !provSelect || !provSelect.value || !citySelect || !citySelect.value) return null;
 			var cityId = parseInt(citySelect.value, 10);
-			if (isNaN(cityId) || cityId <= 0) return;
-			fetch(restBase.replace(/\/$/, '') + '/patient/geo?_envelope=1', {
+			if (isNaN(cityId) || cityId <= 0) return null;
+			var body = {
+				prov: provSelect.value,
+				city_id: cityId,
+				area: areaKey(),
+				address: (qs('textarea[name="address"]', form) || {}).value || ''
+			};
+			var place = geoPayload();
+			if (place !== undefined) body.location = place;
+			return fetch(restBase.replace(/\/$/, '') + '/patient/geo?_envelope=1', {
 				method: 'POST',
 				credentials: 'same-origin',
 				headers: {
 					'Content-Type': 'application/json',
 					'X-WP-Nonce': restNonce
 				},
-				body: JSON.stringify({
-					prov: provSelect.value,
-					city_id: cityId,
-					area: areaKey()
-				})
+				body: JSON.stringify(body)
+			}).then(function (r) {
+				return r.json();
+			}).then(function (raw) {
+				var res = unwrapMns(raw);
+				return !!(res && res.ok);
 			}).catch(function () {
-				/* fire-and-forget */
+				return false; /* the order carries it again */
 			});
 		}
 
@@ -2231,7 +3086,8 @@
 				.then(function (res) {
 					setStep1NextBusy(false);
 					if (!res) return false;
-					if (res.state === 'red') {
+					/* «yellow» = nobody for this time (others may be free): the final submit would refuse it too. */
+					if (res.ok && (res.state === 'red' || res.state === 'yellow')) {
 						return showAvailFieldErrors(res);
 					}
 					return true;
@@ -2368,7 +3224,12 @@ function updatePick() {
 			var tagEl = qs('[data-mns-pick-tag]', form);
 			var phoneEl = qs('[data-mns-pick-phone]', form);
 			var phoneInput = qs('input[name="phone"]', form);
-			if (phoneEl && phoneInput) phoneEl.textContent = phoneInput.value || '';
+			var callPhone = patientCallPhone();
+			if (phoneEl && phoneInput) phoneEl.textContent = callPhone || phoneInput.value || '';
+			var warn = qs('[data-mns-phone-warn]', form);
+			if (warn) warn.hidden = !callPhone;
+			var hint = qs('[data-mns-pick-hint]', form);
+			if (hint) hint.textContent = hint.getAttribute(callPhone ? 'data-patient' : 'data-self');
 			var mode = modeInput ? modeInput.value : 'self';
 			var card = qs('[data-mns-patient-card].is-selected', form);
 			var name = '';
@@ -2387,6 +3248,29 @@ function updatePick() {
 		form.addEventListener('click', function (e) {
 			if (e.target.closest && e.target.closest('[data-mns-step-next]')) return;
 			clearFlags();
+		});
+
+		/* The number that will be called instead of the account's: a patient with «call this number» ticked. */
+		function patientCallPhone() {
+			var mode = modeInput ? modeInput.value : 'self';
+			if (mode === 'new') {
+				var box = qs('input[name="new_patient_call"]', form);
+				var own = qs('input[name="new_patient_phone"]', form);
+				return box && box.checked && own && normalizeIranMobile(own.value).length === 11 ? own.value : '';
+			}
+			if (mode === 'saved') {
+				var card = qs('[data-mns-patient-card].is-selected', form);
+				return card ? card.getAttribute('data-call-phone') || '' : '';
+			}
+			return '';
+		}
+		qsa('input[name="new_patient_phone"], input[name="new_patient_call"]', form).forEach(function (el) {
+			['input', 'change'].forEach(function (type) {
+				el.addEventListener(type, function () {
+					updatePick();
+					scheduleSaveDraft();
+				});
+			});
 		});
 
 		if (pickChange) {
@@ -2413,6 +3297,8 @@ function selectPatientCard(card) {
 				c.setAttribute('aria-checked', on ? 'true' : 'false');
 			});
 			setCollapse(qs('[data-mns-new-collapse]', form), mode === 'new');
+			var selfName = qs('[data-mns-self-name]', form);
+			if (selfName) selfName.hidden = mode !== 'self';
 			updateSideSummary();
 			updatePick();
 			scheduleSaveDraft();
@@ -2421,6 +3307,18 @@ function selectPatientCard(card) {
 		qsa('[data-mns-patient-card]', form).forEach(function (card) {
 			card.addEventListener('click', function () {
 				selectPatientCard(card);
+			});
+		});
+
+		/* The name typed for «myself» shows up at once in the chooser and the summary. */
+		qsa('[data-mns-self-name] input', form).forEach(function (input) {
+			input.addEventListener('input', function () {
+				var meta = qs('[data-mns-patient-card="self"] .mns-patient-cards__meta', form);
+				if (meta) {
+					meta.textContent = qsa('[data-mns-self-name] input', form).map(function (el) { return el.value.trim(); }).join(' ').trim();
+				}
+				updateSideSummary();
+				updatePick();
 			});
 		});
 
@@ -2498,106 +3396,246 @@ qsa('[data-mns-nurse-gender-cards] [data-value]', form).forEach(function (card) 
 				btn.addEventListener('click', function () {
 					var cur = parseInt((stepperInput(name) || {}).value, 10) || 1;
 					setStepper(name, cur + (btn.getAttribute('data-step') === 'plus' ? 1 : -1));
+					scheduleSaveDraft();
 				});
 			});
 		});
 
-		/* Prescription photo: show what was attached, allow replace/remove. */
-		var rxUrl = '';
+		/* Prescription photos: multi-image gallery (max RX_MAX). */
+		function fmtFileSize(n) {
+			if (n >= 1048576) return toFaDigits((n / 1048576).toFixed(1).replace('.', '٫')) + ' مگابایت';
+			return toFaDigits(Math.max(1, Math.round(n / 1024))) + ' کیلوبایت';
+		}
+
 		function showRx() {
 			var empty = qs('[data-mns-upload-empty]', form);
-			var file = qs('[data-mns-upload-file]', form);
-			var has = hasRx();
+			var list = qs('[data-mns-upload-list]', form);
+			var more = qs('[data-mns-upload-more]', form);
+			var limitEl = qs('[data-mns-upload-limit]', form);
+			var has = rxItems.length > 0;
 			if (empty) empty.hidden = has;
-			if (file) file.hidden = !has;
-			if (rxUrl) {
-				URL.revokeObjectURL(rxUrl);
-				rxUrl = '';
-			}
-			if (!has) return;
-			var nameEl = qs('[data-mns-upload-name]', form);
-			var sizeEl = qs('[data-mns-upload-size]', form);
-			var thumb = qs('[data-mns-upload-thumb]', form);
-			var f = rxInput && rxInput.files && rxInput.files[0];
-			if (!f) {
-				/* Restored from draft: file_id is known, local File is not. */
-				if (nameEl) nameEl.textContent = rxRestoredName || 'نسخه آپلودشده';
-				if (sizeEl) sizeEl.textContent = '';
-				if (thumb) {
-					thumb.removeAttribute('src');
-					thumb.alt = nameEl ? nameEl.textContent : 'نسخه';
-				}
-				return;
-			}
-			try {
-				rxUrl = URL.createObjectURL(f);
-				if (thumb) thumb.src = rxUrl;
-			} catch (eUrl) {
-				/* ignore */
-			}
-			if (nameEl) nameEl.textContent = f.name;
-			if (sizeEl) {
-				sizeEl.textContent = f.size >= 1048576
-					? toFaDigits((f.size / 1048576).toFixed(1).replace('.', '٫')) + ' مگابایت'
-					: toFaDigits(Math.max(1, Math.round(f.size / 1024))) + ' کیلوبایت';
-			}
-		}
-		if (rxInput) {
-			rxInput.addEventListener('change', function () {
-				var f = rxInput.files && rxInput.files[0];
-				rxFileId = 0;
-				if (f && (f.type.indexOf('image/') !== 0 || f.size > 8 * 1048576)) {
-					rxInput.value = '';
-					showRx();
-					fail('فقط عکس قبول می‌شود و حجمش باید کمتر از ۸ مگابایت باشد.', qs('[data-mns-upload]', form));
-					return;
-				}
-				clearFlags();
-				showRx();
-				onFormEdit();
-				var liveRx = form.getAttribute('data-mns-live') === '1';
-				var restBaseRx = form.getAttribute('data-mns-rest-url') || (window.mnsPublic && window.mnsPublic.restUrl) || '';
-				var restNonceRx = form.getAttribute('data-mns-rest-nonce') || (window.mnsPublic && window.mnsPublic.restNonce) || '';
-				if (!liveRx || !restBaseRx || !restNonceRx || !f) return;
-				rxUploadBusy = true;
-				var fd = new FormData();
-				fd.append('file', f);
-				fd.append('kind', 'prescription');
-				fetch(restBaseRx.replace(/\/$/, '') + '/patient/files?_envelope=1', {
-					method: 'POST',
-					credentials: 'same-origin',
-					headers: { 'X-WP-Nonce': restNonceRx },
-					body: fd
-				})
-					.then(function (r) {
-						return r.json();
-					})
-					.then(function (raw) {
-						var body = unwrapMns(raw);
-						rxUploadBusy = false;
-						if (body && body.ok && body.data && body.data.file_id) {
-							rxFileId = parseInt(body.data.file_id, 10) || 0;
-							return;
+			if (list) {
+				list.hidden = !has;
+				list.innerHTML = '';
+				rxItems.forEach(function (it, idx) {
+					var li = document.createElement('li');
+					li.className = 'mns-upload__item';
+					li.setAttribute('data-rx-idx', String(idx));
+					var thumb = document.createElement('img');
+					thumb.className = 'mns-upload__thumb';
+					thumb.alt = it.name || 'نسخه';
+					if (it.url) thumb.src = it.url;
+					else if (it.id) {
+						var src = rxFileUrl(it.id);
+						if (src) {
+							thumb.addEventListener('error', function () { checkLostRx(it, src); });
+							thumb.src = src;
 						}
-						rxFileId = 0;
-						rxInput.value = '';
-						showRx();
-						fail((body && body.error && body.error.message) || 'آپلود نسخه ناموفق بود.', qs('[data-mns-upload]', form));
-					})
-					.catch(function () {
-						rxUploadBusy = false;
-						rxFileId = 0;
-						rxInput.value = '';
-						showRx();
-						fail('آپلود نسخه ناموفق بود.', qs('[data-mns-upload]', form));
+					}
+					var meta = document.createElement('span');
+					meta.className = 'mns-upload__meta';
+					var nameEl = document.createElement('span');
+					nameEl.className = 'mns-upload__name';
+					nameEl.dir = 'ltr';
+					nameEl.textContent = it.name || 'نسخه آپلودشده';
+					var sizeEl = document.createElement('span');
+					sizeEl.className = 'mns-upload__size';
+					sizeEl.textContent = it.size ? fmtFileSize(it.size) : (it.id ? 'ذخیره‌شده' : '');
+					meta.appendChild(nameEl);
+					meta.appendChild(sizeEl);
+					var rm = document.createElement('button');
+					rm.type = 'button';
+					rm.className = 'mns-upload__remove';
+					rm.setAttribute('data-mns-upload-remove', String(idx));
+					rm.textContent = 'حذف';
+					li.appendChild(thumb);
+					li.appendChild(meta);
+					li.appendChild(rm);
+					list.appendChild(li);
+				});
+			}
+			if (more) more.hidden = !has || rxItems.length >= RX_MAX;
+			if (limitEl) {
+				limitEl.textContent = has
+					? toFaDigits(String(rxItems.length)) + ' از ' + toFaDigits(String(RX_MAX)) + ' عکس'
+					: '';
+			}
+			syncPrimaryRxId();
+		}
+
+		/* The uploaded photo stays on the server until the order is sent (unused ones are removed after a day). */
+		function rxFileUrl(id) {
+			var base = form.getAttribute('data-mns-rest-url') || (window.mnsPublic && window.mnsPublic.restUrl) || '';
+			var nonce = form.getAttribute('data-mns-rest-nonce') || (window.mnsPublic && window.mnsPublic.restNonce) || '';
+			if (form.getAttribute('data-mns-live') !== '1' || !base || !nonce) return '';
+			var url = base.replace(/\/$/, '') + '/files/' + id;
+			return url + (url.indexOf('?') >= 0 ? '&' : '?') + '_wpnonce=' + encodeURIComponent(nonce);
+		}
+		/* A thumbnail that did not load is removed only when the server says the file is gone, never on a network hiccup. */
+		function checkLostRx(item, src) {
+			fetch(src + '&_envelope=1', { credentials: 'same-origin' })
+				.then(function (r) {
+					if (r.status === 404) return { status: 404 };
+					return r.json();
+				})
+				.then(function (body) {
+					if (body && Number(body.status) === 404) dropLostRx(item);
+				})
+				.catch(function () { /* the photo itself or no connection: keep it */ });
+		}
+		/* The temporary file is gone: say so instead of sending an order with a photo that does not exist. */
+		function dropLostRx(item) {
+			if (rxItems.indexOf(item) < 0) return;
+			rxItems = rxItems.filter(function (it) { return it !== item; });
+			showRx();
+			onFormEdit();
+			showNoticeNear(form, 'تصویر نسخه‌ای که قبلاً اضافه کرده بودید دیگر در دسترس نیست؛ دوباره اضافه کنید.', true);
+		}
+
+		function uploadRxFile(file) {
+			var liveRx = form.getAttribute('data-mns-live') === '1';
+			var restBaseRx = form.getAttribute('data-mns-rest-url') || (window.mnsPublic && window.mnsPublic.restUrl) || '';
+			var restNonceRx = form.getAttribute('data-mns-rest-nonce') || (window.mnsPublic && window.mnsPublic.restNonce) || '';
+			if (!file) return Promise.resolve(0);
+			if (!liveRx || !restBaseRx || !restNonceRx) {
+				return Promise.resolve(0);
+			}
+			rxUploadBusy = true;
+			var fd = new FormData();
+			fd.append('file', file);
+			fd.append('kind', 'prescription');
+			return fetch(restBaseRx.replace(/\/$/, '') + '/patient/files?_envelope=1', {
+				method: 'POST',
+				credentials: 'same-origin',
+				headers: { 'X-WP-Nonce': restNonceRx },
+				body: fd
+			})
+				.then(function (r) {
+					return r.json();
+				})
+				.then(function (raw) {
+					var body = unwrapMns(raw);
+					rxUploadBusy = false;
+					if (body && body.ok && body.data && body.data.file_id) {
+						return parseInt(body.data.file_id, 10) || 0;
+					}
+					return 0;
+				})
+				.catch(function () {
+					rxUploadBusy = false;
+					return 0;
+				});
+		}
+
+		function addRxFiles(fileList) {
+			var files = Array.prototype.slice.call(fileList || []);
+			var room = RX_MAX - rxItems.length;
+			if (room <= 0) {
+				fail('حداکثر ' + toFaDigits(String(RX_MAX)) + ' عکس می‌توانید ضمیمه کنید.', qs('[data-mns-upload]', form));
+				return Promise.resolve(false);
+			}
+			var accepted = [];
+			files.forEach(function (f) {
+				if (accepted.length >= room) return;
+				if (!f || f.type.indexOf('image/') !== 0 || f.size > 8 * 1048576) return;
+				accepted.push(f);
+			});
+			if (!accepted.length) {
+				fail('فقط عکس قبول می‌شود و حجم هر فایل باید کمتر از ۸ مگابایت باشد.', qs('[data-mns-upload]', form));
+				return Promise.resolve(false);
+			}
+			var chain = Promise.resolve(true);
+			accepted.forEach(function (f) {
+				chain = chain.then(function () {
+					var url = '';
+					try {
+						url = URL.createObjectURL(f);
+					} catch (eUrl) {
+						url = '';
+					}
+					var item = { id: 0, name: f.name || 'نسخه', size: f.size || 0, url: url };
+					rxItems.push(item);
+					showRx();
+					return uploadRxFile(f).then(function (fid) {
+						if (!fid) {
+							if (item.url) URL.revokeObjectURL(item.url);
+							rxItems = rxItems.filter(function (it) {
+								return it !== item;
+							});
+							showRx();
+							fail('آپلود «' + (f.name || 'عکس') + '» ناموفق بود.', qs('[data-mns-upload]', form));
+							return false;
+						}
+						item.id = fid;
+						syncPrimaryRxId();
+						scheduleSaveDraft();
+						return true;
 					});
+				});
+			});
+			return chain.then(function () {
+				onFormEdit();
+				return true;
 			});
 		}
-		var rxRemove = qs('[data-mns-upload-remove]', form);
-		if (rxRemove) {
-			rxRemove.addEventListener('click', function () {
-				rxInput.value = '';
-				rxFileId = 0;
+
+		/** Leaving details → review: wait until every attached photo has a server file id. */
+		function advanceFromDetails(nextStep) {
+			var pending = rxItems.filter(function (it) {
+				return !it.id;
+			});
+			if (rxUploadBusy || pending.length) {
+				showNoticeNear(form, 'در حال ذخیرهٔ تصویر نسخه…', false);
+				var tries = 0;
+				var t = window.setInterval(function () {
+					tries += 1;
+					var still = rxItems.some(function (it) {
+						return !it.id;
+					});
+					if ((!rxUploadBusy && !still) || tries > 80) {
+						window.clearInterval(t);
+						if (rxItems.some(function (it) {
+							return !it.id;
+						})) {
+							fail('ذخیرهٔ تصویر نسخه روی سرور ناموفق بود. دوباره تلاش کنید.', qs('[data-mns-upload]', form));
+							return;
+						}
+						hideNotice();
+						goStep(nextStep);
+					}
+				}, 250);
+				return;
+			}
+			goStep(nextStep);
+		}
+
+		if (rxInput) {
+			rxInput.addEventListener('change', function () {
+				var files = rxInput.files;
+				clearFlags();
+				if (!files || !files.length) return;
+				addRxFiles(files).then(function () {
+					rxInput.value = '';
+				});
+			});
+		}
+		var uploadRoot = qs('[data-mns-upload]', form);
+		if (uploadRoot) {
+			uploadRoot.addEventListener('click', function (e) {
+				var btn = e.target.closest && e.target.closest('[data-mns-upload-remove]');
+				if (!btn) return;
+				var idx = parseInt(btn.getAttribute('data-mns-upload-remove'), 10);
+				if (isNaN(idx) || idx < 0 || idx >= rxItems.length) return;
+				var gone = rxItems[idx];
+				if (gone && gone.url) {
+					try {
+						URL.revokeObjectURL(gone.url);
+					} catch (eRev) {
+						/* ignore */
+					}
+				}
+				rxItems.splice(idx, 1);
+				syncPrimaryRxId();
 				showRx();
 				onFormEdit();
 			});
@@ -2622,11 +3660,15 @@ qsa('[data-mns-nurse-gender-cards] [data-value]', form).forEach(function (card) 
 					if (repHidden) repHidden.value = on ? '1' : '0';
 					setCollapse(repCollapse, on);
 					if (on) updateRecurring();
+					scheduleSaveDraft();
 				}, 0);
 			});
 		}
 		var repPattern = qs('[data-mns-rep-pattern]', form);
-		if (repPattern) repPattern.addEventListener('change', updateRecurring);
+		if (repPattern) repPattern.addEventListener('change', function () {
+			updateRecurring();
+			scheduleSaveDraft();
+		});
 
 		/* Phone verification boxes: Persian/Arabic/Latin digits, paste and SMS autofill spread across the boxes. */
 		var otpSend = qs('[data-mns-otp-send]', form);
@@ -2690,11 +3732,22 @@ function genTrackCode() {
 			return 'MD-' + String(n);
 		}
 
-		function showConfirmation(code) {
+		function showConfirmation(code, order) {
 			var confirm = qs('[data-mns-order-confirm]');
 			if (!confirm) return;
+			/* Automatic assignment may already have found a nurse: that step is done, too. */
+			var assignStep = qs('[data-mns-confirm-assign]', confirm);
+			if (assignStep && order && order.status === 'assigned') {
+				assignStep.classList.add('is-done');
+				var ico = qs('.mns-oconfirm__tl-ico', assignStep);
+				var firstIco = qs('.mns-oconfirm__timeline li.is-done .mns-oconfirm__tl-ico', confirm);
+				if (ico && firstIco) ico.innerHTML = firstIco.innerHTML;
+				var note = qs('small', assignStep);
+				if (note) note.textContent = note.getAttribute('data-done') || note.textContent;
+			}
 			var doneCard = qs('[data-mns-done-card]');
 			if (doneCard) doneCard.hidden = false;
+			if (wizard) wizard.classList.add('mns-owizard--done');
 			setWizardStep(STEP.done);
 			form.hidden = true;
 			form.classList.add('is-hidden');
@@ -2721,26 +3774,80 @@ function genTrackCode() {
 					track.href = track.href.split('?')[0] + '?mns_order=' + encodeURIComponent(code);
 				}
 			}
+			var confirmSvc = svcLabel;
+			var names = [];
+			if (catalogMode) {
+				names = selectedItems()
+					.map(function (it) {
+						var row = serviceMap[String(it.service_id)];
+						return row && row.name ? row.name : '';
+					})
+					.filter(Boolean);
+				if (names.length) confirmSvc = names.join(' · ');
+			}
+			var chipName = wizard ? qs('[data-mns-svc-name]', wizard) : null;
+			var many = names.length > 1;
+			/* Several services are a list, one under the other, not a run-on line. */
+			function nameList(host) {
+				host.textContent = '';
+				var list = document.createElement('span');
+				list.className = 'mns-ow-svclist';
+				names.forEach(function (name) {
+					var row = document.createElement('span');
+					row.textContent = name;
+					list.appendChild(row);
+				});
+				host.appendChild(list);
+			}
+			if (chipName) {
+				if (many) nameList(chipName);
+				else chipName.textContent = confirmSvc;
+				chipName.parentElement.classList.toggle('is-multi', many);
+			}
+			var chipLabel = wizard ? qs('.mns-owizard__svc-chip-label', wizard) : null;
+			if (chipLabel) chipLabel.textContent = many ? 'خدمت‌ها (' + toFaDigits(String(names.length)) + ')' : 'خدمت:';
+			/* A nurse is already set, so the visit is next: say when. */
+			var whenNote = qs('[data-mns-confirm-when]', confirm);
+			var day = dateValue ? dateValue.value : '';
+			var hours = timeValue ? String(timeValue.value || '') : '';
+			if (whenNote && order && order.status === 'assigned' && day && /^\d+-\d+$/.test(hours) && !(catalogMode && isManualSelection())) {
+				var dayText = day;
+				try {
+					dayText = new Date(day + 'T12:00:00').toLocaleDateString('fa-IR', { weekday: 'long', day: 'numeric', month: 'long' });
+				} catch (eDay) { /* keep the plain date */ }
+				whenNote.textContent = 'سفارش شما در تاریخ ' + dayText + '، ساعت ' + hours.split('-').map(function (h) { return toFaDigits(h); }).join(' تا ') + ' انجام خواهد شد.';
+				whenNote.hidden = false;
+			}
 			var mini = qs('[data-mns-confirm-mini]', confirm);
 			if (mini) {
-				var cityLabel = citySelect && citySelect.options[citySelect.selectedIndex] ? citySelect.options[citySelect.selectedIndex].text : '';
-				var areaLabel = areaSelect && areaSelect.options[areaSelect.selectedIndex] ? areaSelect.options[areaSelect.selectedIndex].text : '';
+				var nurseLabel = genderInput && genderInput.value === 'female' ? 'خانم' : 'آقا';
+				function miniCell(tone, label, value) {
+					return (
+						'<div class="mns-oconfirm__mini-cell mns-oconfirm__mini-cell--' +
+						tone +
+						'"><span class="mns-oconfirm__mini-label">' +
+						label +
+						'</span><strong class="mns-oconfirm__mini-val">' +
+						value +
+						'</strong></div>'
+					);
+				}
 				mini.innerHTML =
-					'<div><span>خدمت</span><strong>' +
-					svcLabel +
-					'</strong></div><div><span>زمان</span><strong>' +
-					whenSummary() +
-					'</strong></div><div><span>منطقه</span><strong>' +
-					placeLabel() +
-					'</strong></div><div><span>پرستار</span><strong>' +
-					(genderInput && genderInput.value === 'female' ? 'خانم' : 'آقا') +
-					'</strong></div>';
+					miniCell('blue', many ? 'خدمت‌ها' : 'خدمت', many ? '' : confirmSvc) +
+					miniCell('amber', 'زمان', whenSummary()) +
+					miniCell('green', 'منطقه', placeLabel()) +
+					miniCell('violet', 'پرستار', nurseLabel);
+				if (many) {
+					var first = mini.firstElementChild;
+					first.classList.add('is-multi');
+					nameList(qs('.mns-oconfirm__mini-val', first));
+				}
 			}
 			qsa('[data-mns-step-goto]', wizard || document).forEach(function (btn) {
 				btn.classList.add('is-done');
 				btn.classList.remove('is-current');
-				btn.disabled = false;
-				btn.removeAttribute('aria-disabled');
+				btn.disabled = true;
+				btn.setAttribute('aria-disabled', 'true');
 			});
 			confirm.scrollIntoView({ behavior: 'smooth', block: 'start' });
 		}
@@ -2815,22 +3922,52 @@ function genTrackCode() {
 				district: districtNo,
 				area: areaVal,
 				address: (qs('textarea[name="address"]', form) || {}).value || '',
-				contact_phone: phoneInput ? phoneInput.value : '',
+				contact_phone: normalizeIranMobile(phoneInput ? phoneInput.value : ''),
 				date: dateValue ? dateValue.value : '',
 				slot: timeValue ? timeValue.value : '',
 				gender: genderInput ? genderInput.value : '',
-				essentials: {
-					serum_type: serumTypeInput ? serumTypeInput.value : '',
-					vein_access: veinInput ? veinInput.value : '',
-					allergy: allergyInput ? allergyInput.value : '',
-					allergy_name: allergyDetail ? allergyDetail.value : ''
-				},
+				essentials: {},
 				notes: (qs('textarea[name="notes"]', form) || {}).value || ''
 			};
+			/* Serum panel fields only when that panel is in play (legacy serum wizard). */
+			if (!catalogMode) {
+				payload.essentials.serum_type = serumTypeInput ? serumTypeInput.value : '';
+				payload.essentials.vein_access = veinInput ? veinInput.value : '';
+				payload.essentials.allergy = allergyInput ? allergyInput.value : '';
+				payload.essentials.allergy_name = allergyDetail ? allergyDetail.value : '';
+			}
 			if (catalogMode && isManualSelection() && shiftNote && shiftNote.value.trim()) {
 				payload.shift_note = shiftNote.value.trim();
 			}
-			if (rxFileId) payload.essentials.rx_file_id = String(rxFileId);
+			var place = geoPayload();
+			if (place !== undefined) payload.location = place;
+			var repeat = repeatChoice();
+			if (repeat.on) payload.recurring = { pattern: repeat.pattern, count: repeat.count };
+			qsa('[data-mns-self-name] input', form).forEach(function (el) {
+				payload[el.name] = el.value.trim();
+			});
+			if (modeInput && modeInput.value === 'new') {
+				/* The server creates (or reuses) this patient and places the order for them. */
+				payload.patient_id = 0;
+				payload.new_patient = {
+					name: newFullName(),
+					first_name: newPart('first'),
+					last_name: newPart('last'),
+					age_group: ageGroupInput ? ageGroupInput.value : '',
+					gender: patGenderInput ? patGenderInput.value : '',
+					phone: normalizeIranMobile((qs('input[name="new_patient_phone"]', form) || {}).value || ''),
+					call: (qs('input[name="new_patient_call"]', form) || {}).checked ? 1 : 0
+				};
+			}
+			var rxIds = rxItems.map(function (it) {
+				return it.id;
+			}).filter(Boolean);
+			if (rxIds.length) {
+				payload.essentials.rx_file_id = String(rxIds[0]);
+				payload.essentials.rx_file_ids = rxIds.join(',');
+			}
+			var qa = questionAnswers();
+			Object.keys(qa).forEach(function (k) { payload.essentials[k] = qa[k]; });
 			var idem = (window.crypto && crypto.randomUUID) ? crypto.randomUUID() : 'mns-' + Date.now() + '-' + Math.random().toString(16).slice(2);
 			fetch(restBase.replace(/\/$/, '') + '/orders?_envelope=1', {
 				method: 'POST',
@@ -2848,13 +3985,21 @@ function genTrackCode() {
 				.then(function (raw) {
 					var body = unwrapMns(raw);
 					if (body && body.ok && body.data && body.data.order) {
-						showConfirmation(body.data.order.code || genTrackCode());
+						showConfirmation(body.data.order.code || genTrackCode(), body.data.order);
 						var track = qs('[data-mns-confirm-track]');
 						if (track && body.data.next && body.data.next.track_url) track.href = body.data.next.track_url;
 						return;
 					}
 					unlockBtns();
 					var msg = body && body.error && body.error.message ? body.error.message : 'ثبت نشد، دوباره تلاش کنید.';
+					if (body && body.error && body.error.code === 'ERR_NO_NURSE') {
+						var extra = body.error.data || {};
+						goStep(STEP.patient);
+						window.setTimeout(function () {
+							showAvailFieldErrors({ message: msg, reasons: extra.reasons, alt: extra.alt });
+						}, 450);
+						return;
+					}
 					showNoticeNear(form, msg, true);
 				})
 				.catch(function () {
@@ -2901,6 +4046,10 @@ function genTrackCode() {
 					advanceFromPatientStep(STEP.details);
 					return;
 				}
+				if (step === STEP.details) {
+					advanceFromDetails(step + 1);
+					return;
+				}
 				goStep(step + 1);
 			});
 		});
@@ -2917,6 +4066,10 @@ function genTrackCode() {
 					if (!validateStep(step)) return;
 					if (step === STEP.patient) {
 						advanceFromPatientStep(target);
+						return;
+					}
+					if (step === STEP.details) {
+						advanceFromDetails(target);
 						return;
 					}
 					goStep(target);
@@ -2940,6 +4093,10 @@ function genTrackCode() {
 				} else if (validateStep(step)) {
 					if (step === STEP.patient) {
 						advanceFromPatientStep(STEP.details);
+						return;
+					}
+					if (step === STEP.details) {
+						advanceFromDetails(step + 1);
 						return;
 					}
 					goStep(step + 1);
@@ -2992,7 +4149,6 @@ function genTrackCode() {
 				done(false);
 				return;
 			}
-			var newName = qs('input[name="new_patient_name"]', form);
 			var addr = qs('textarea[name="address"]', form);
 			var notesEl = qs('[data-mns-notes], textarea[name="notes"]', form);
 
@@ -3006,7 +4162,19 @@ function genTrackCode() {
 				var selfC = qs('[data-mns-patient-card="self"]', form);
 				if (selfC) selectPatientCard(selfC);
 			}
-			if (newName && d.newPatientName) newName.value = d.newPatientName;
+			geoFromDraft(d.geo);
+			if (d.rep) setRepeat(d.rep);
+			/* a draft saved before the name had two fields is split at the first space */
+			var oldName = String(d.newPatientName || '').trim();
+			var cut = oldName.indexOf(' ');
+			var firstEl = qs('input[name="new_patient_first"]', form);
+			var lastEl = qs('input[name="new_patient_last"]', form);
+			if (firstEl) firstEl.value = d.newPatientFirst || (cut > 0 ? oldName.slice(0, cut) : oldName);
+			if (lastEl) lastEl.value = d.newPatientLast || (cut > 0 ? oldName.slice(cut + 1) : '');
+			var ownPhone = qs('input[name="new_patient_phone"]', form);
+			if (ownPhone && d.newPatientPhone) ownPhone.value = d.newPatientPhone;
+			var ownCall = qs('input[name="new_patient_call"]', form);
+			if (ownCall) ownCall.checked = !!d.newPatientCall;
 			if (d.ageGroup) setChipGroup('[data-mns-age-chips]', d.ageGroup, ageGroupInput);
 			if (d.patientGender) setChipGroup('[data-mns-patient-gender-chips]', d.patientGender, patGenderInput);
 			if (phoneInput && d.phone) phoneInput.value = d.phone;
@@ -3039,9 +4207,22 @@ function genTrackCode() {
 			if (d.extraOpen && extraToggle && extraCollapse && !extraCollapse.classList.contains('is-open')) {
 				extraToggle.click();
 			}
-			if (d.rxFileId) {
-				rxFileId = parseInt(d.rxFileId, 10) || 0;
-				rxRestoredName = d.rxName || '';
+			if (d.rxFiles && d.rxFiles.length) {
+				rxItems = d.rxFiles.map(function (row) {
+					return {
+						id: parseInt(row.id, 10) || 0,
+						name: row.name || 'نسخه آپلودشده',
+						size: 0,
+						url: ''
+					};
+				}).filter(function (it) {
+					return !!it.id;
+				});
+				syncPrimaryRxId();
+				showRx();
+			} else if (d.rxFileId) {
+				rxItems = [{ id: parseInt(d.rxFileId, 10) || 0, name: d.rxName || 'نسخه آپلودشده', size: 0, url: '' }];
+				syncPrimaryRxId();
 				showRx();
 			}
 			selectNurseGender(d.nurseGender || '');
@@ -3049,7 +4230,8 @@ function genTrackCode() {
 			function afterGeo() {
 				if (d.date) {
 					var day = dayById(d.date);
-					if (day) setDay(day, d.slot || '');
+					/* a saved day whose windows have all begun is dropped: the first bookable day stays selected */
+					if (day && validSlots(day, '').length) setDay(day, d.slot || '');
 				}
 				selectNurseGender(d.nurseGender || '');
 				syncAllergy();
@@ -3080,6 +4262,8 @@ function genTrackCode() {
 		}
 
 		function finishWizardBoot(startStep) {
+			var repWanted = qs('[data-mns-rep-wanted]', form); /* came from «برنامه جدید» */
+			if (repWanted) setRepeat({ on: true });
 			goStep(Math.max(1, Math.min(maxStep, parseInt(startStep, 10) || 1)));
 			updateSideSummary();
 			updatePick();
@@ -3089,17 +4273,22 @@ function genTrackCode() {
 			wizardReady = true;
 			scheduleSaveDraft();
 			scheduleSnapshotIdle();
+			/* The restored form is complete: take the placeholder away. */
+			var shell = form.closest('[data-mns-owizard]');
+			if (shell) shell.classList.remove('is-restoring');
 		}
 
 		setCollapse(pickEdit, !!(pickEdit && pickEdit.classList.contains('is-open')));
 		setCollapse(qs('[data-mns-new-collapse]', form), !!qs('[data-mns-new-collapse].is-open', form));
 		initDateTime();
 
-		/* Defaults (client decision): normal saline, 2 serums, normal vein, no allergy. */
-		if (veinInput && !veinInput.value) setChipGroup('[data-mns-vein-chips]', 'normal', veinInput);
-		if (allergyInput && !allergyInput.value) setChipGroup('[data-mns-allergy-chips]', 'no', allergyInput);
+		/* Serum-panel defaults only for the legacy serum wizard — not catalog (injection etc.). */
+		if (!catalogMode) {
+			if (veinInput && !veinInput.value) setChipGroup('[data-mns-vein-chips]', 'normal', veinInput);
+			if (allergyInput && !allergyInput.value) setChipGroup('[data-mns-allergy-chips]', 'no', allergyInput);
+			setStepper('serum', parseInt(qtyInput && qtyInput.value, 10) || 2);
+		}
 		syncRxTag();
-		setStepper('serum', parseInt(qtyInput && qtyInput.value, 10) || 2);
 		setStepper('repeat', 4);
 		if (catalogMode) {
 			buildExtraServices();
@@ -3118,6 +4307,9 @@ function genTrackCode() {
 			});
 			updateSvcPrice();
 		}
+		qsa('[data-mns-add-service]', form).forEach(function (btn) {
+			btn.addEventListener('click', function () { goStep(STEP.svc); });
+		});
 		if (extraToggle && extraCollapse) {
 			var extraWrap = qs('[data-mns-extra-wrap]', form);
 			var extraToggleLabel = qs('.mns-ow-extra-toggle__label', extraToggle);
@@ -3149,15 +4341,47 @@ function genTrackCode() {
 			);
 		}
 
+		if (citySelect && savedGeo && savedGeo.address) {
+			citySelect.addEventListener('change', function () {
+				var addr = qs('textarea[name="address"]', form);
+				if (!addr || !citySelect.value) return;
+				var home = String(citySelect.value) === String(savedGeo.city_id);
+				if (!home && addr.value === savedGeo.address) addr.value = '';
+				else if (home && !addr.value) addr.value = savedGeo.address;
+			});
+		}
+
 		var savedDraft = readOrderDraft();
+		/* a service just picked in the in-page list: keep it ticked and stay on the service step */
+		var picked = form.getAttribute('data-mns-picked');
+		if (picked && window.history && window.history.replaceState) {
+			var clean = new URL(window.location.href);
+			clean.searchParams.delete('mns_pick');
+			window.history.replaceState(null, '', clean.toString());
+		}
 		if (savedDraft) {
 			restoreOrderDraft(savedDraft, function (ok) {
-				finishWizardBoot(ok ? savedDraft.step : 1);
+				var box = picked ? qs('[data-mns-svc-check][data-svc-id="' + picked + '"]', form) : null;
+				if (box) {
+					/* the new pick replaces the services of an older draft; the rest of the draft stays */
+					var flip = function (inp, on) {
+						if (inp.checked === on) return;
+						inp.checked = on;
+						inp.dispatchEvent(new Event('change', { bubbles: true }));
+					};
+					flip(box, true);
+					qsa('[data-mns-svc-check]', form).forEach(function (inp) {
+						if (inp !== box) flip(inp, false);
+					});
+				}
+				var start = parseInt(form.getAttribute('data-mns-start-step') || '1', 10) || 1;
+				finishWizardBoot(picked ? start : (ok ? savedDraft.step : 1));
 			});
 		} else {
 			applyDefaultPatient();
 			bootFromSavedGeo(function () {
-				finishWizardBoot(1);
+				/* Deep link (?mns_cat / ?mns_service): the server decides, after whitelisting, whether step 1 is already done. */
+				finishWizardBoot(parseInt(form.getAttribute('data-mns-start-step') || '1', 10) || 1);
 			});
 		}
 	}
@@ -3213,6 +4437,41 @@ function genTrackCode() {
 		});
 	}
 
+	/* «خدمات دوره‌ای»: stop, continue, end a program or skip one visit. */
+	function initRecurringPrograms() {
+		var root = qs('[data-mns-rec]');
+		if (!root) return;
+		document.addEventListener('click', function (e) {
+			var btn = e.target.closest ? e.target.closest('[data-mns-rec-action]') : null;
+			if (!btn || btn.disabled) return;
+			btn.disabled = true;
+			btn.classList.add('is-loading');
+			var url = (root.getAttribute('data-rest') || '').replace(/\/$/, '') + '/patient/recurring/' + btn.getAttribute('data-mns-rec-plan') + '?_envelope=1';
+			fetch(url, {
+				method: 'POST',
+				credentials: 'same-origin',
+				headers: { 'Content-Type': 'application/json', 'X-WP-Nonce': root.getAttribute('data-nonce') || '' },
+				body: JSON.stringify({ action: btn.getAttribute('data-mns-rec-action'), session: parseInt(btn.getAttribute('data-mns-rec-session') || '0', 10) })
+			})
+				.then(function (r) { return r.json(); })
+				.then(function (raw) {
+					var res = unwrapMns(raw);
+					if (!res || !res.ok) throw new Error((res && res.error && res.error.message) || '');
+					window.location.reload();
+				})
+				.catch(function (err) {
+					btn.disabled = false;
+					btn.classList.remove('is-loading');
+					var open = btn.closest('.mns-dialog');
+					if (open) {
+						open.setAttribute('hidden', '');
+						document.documentElement.classList.remove('mns-drawer-open');
+					}
+					showNoticeNear(root, (err && err.message) || 'انجام نشد؛ دوباره تلاش کنید.', true);
+				});
+		});
+	}
+
 	function initMockActions() {
 		qsa('[data-mns-mock-action]').forEach(function (btn) {
 			btn.addEventListener('click', function () {
@@ -3230,7 +4489,7 @@ function genTrackCode() {
 				var ta = qs('[data-mns-report]');
 				if (ta) {
 					ta.readOnly = true;
-					ta.closest('.mns-field-block__control') && ta.closest('.mns-field-block__control').classList.add('is-readonly');
+					ta.closest('.arp-field-block__control') && ta.closest('.arp-field-block__control').classList.add('is-readonly');
 				}
 				btn.disabled = true;
 				showNoticeNear(btn, btn.getAttribute('data-mns-success') || 'ثبت شد.', false);
@@ -3271,6 +4530,89 @@ function genTrackCode() {
 		});
 	}
 
+	/* While a popup or the side menu is open: the page does not scroll (the scrollbar is left alone, so there is no
+	   sideways jump) and the popup sits above the site header. */
+	function initOverlayGuard() {
+		var root = document.documentElement;
+		var OVERLAYS = '.mns-dialog:not([hidden]), .mns-qo-sheet:not([hidden])';
+		var lifted = [];
+		var dropTimer = 0;
+		var touchX = 0;
+		var touchY = 0;
+
+		function locked() {
+			return root.classList.contains('mns-drawer-open') || root.classList.contains('mns-qo-lock');
+		}
+		/* a map handles its own wheel, drag and arrow keys */
+		function onMap(el) {
+			return !!(el && el.closest && el.closest('.leaflet-container'));
+		}
+		/* Is there a box between the target and the page that can still scroll this way? */
+		function canScroll(el, dy) {
+			while (el && el !== document.body && el !== root) {
+				if (el.nodeType === 1 && el.scrollHeight > el.clientHeight + 1 && /(auto|scroll)/.test(window.getComputedStyle(el).overflowY)) {
+					if ((dy < 0 && el.scrollTop > 0) || (dy > 0 && el.scrollTop + el.clientHeight < el.scrollHeight - 1)) return true;
+				}
+				el = el.parentNode;
+			}
+			return false;
+		}
+		document.addEventListener('wheel', function (e) {
+			if (!locked() || onMap(e.target) || e.ctrlKey || Math.abs(e.deltaX) > Math.abs(e.deltaY)) return;
+			if (!canScroll(e.target, e.deltaY) && e.cancelable) e.preventDefault();
+		}, { passive: false });
+		document.addEventListener('touchstart', function (e) {
+			if (!e.touches.length) return;
+			touchX = e.touches[0].clientX;
+			touchY = e.touches[0].clientY;
+		}, { passive: true });
+		document.addEventListener('touchmove', function (e) {
+			if (!locked() || onMap(e.target) || e.touches.length !== 1) return;
+			var x = e.touches[0].clientX;
+			var y = e.touches[0].clientY;
+			var dx = touchX - x;
+			var dy = touchY - y;
+			touchX = x;
+			touchY = y;
+			if (Math.abs(dx) > Math.abs(dy)) return;
+			if (!canScroll(e.target, dy) && e.cancelable) e.preventDefault();
+		}, { passive: false });
+		document.addEventListener('keydown', function (e) {
+			if (!locked() || onMap(e.target)) return;
+			var down = { PageDown: 1, End: 1, ArrowDown: 1, ' ': 1 };
+			var up = { PageUp: 1, Home: 1, ArrowUp: 1 };
+			if (!down[e.key] && !up[e.key]) return;
+			if (e.target.closest && e.target.closest('input, textarea, select, button, a, label, [contenteditable]')) return;
+			if (!canScroll(e.target, down[e.key] ? 1 : -1)) e.preventDefault();
+		});
+
+		function drop() {
+			lifted.forEach(function (el) { el.classList.remove('mns-lift', 'mns-lift-pos'); });
+			lifted = [];
+		}
+		function lift() {
+			window.clearTimeout(dropTimer);
+			var open = locked() ? qsa(OVERLAYS) : [];
+			if (!open.length) {
+				/* after the closing animation */
+				dropTimer = window.setTimeout(drop, 400);
+				return;
+			}
+			drop();
+			open.forEach(function (box) {
+				for (var el = box.parentElement; el && el !== document.body; el = el.parentElement) {
+					if (window.getComputedStyle(el).position === 'static') el.classList.add('mns-lift-pos');
+					el.classList.add('mns-lift');
+					lifted.push(el);
+				}
+			});
+		}
+		if (window.MutationObserver) {
+			new MutationObserver(lift).observe(root, { attributes: true, attributeFilter: ['class'] });
+		}
+		lift();
+	}
+
 	function initDialogs() {
 		function openDialog(id) {
 			var el = document.getElementById(id);
@@ -3307,6 +4649,165 @@ function genTrackCode() {
 		});
 	}
 
+	/* «کاربران من»: add, edit and delete saved people (REST), then show the fresh list. */
+	function initPatients() {
+		var root = qs('[data-mns-patients]');
+		var form = root ? qs('[data-mns-pat-form]', root) : null;
+		if (!form) return;
+		var base = (root.getAttribute('data-rest') || '').replace(/\/$/, '');
+		var nonce = root.getAttribute('data-nonce') || '';
+		var panel = document.getElementById('mns-pat-form');
+		var addBtn = qs('.mns-pat__add', root);
+		var title = qs('[data-mns-pat-title]', form);
+		var submit = qs('[type="submit"]', form);
+		var DONE_KEY = 'mns.pat.done';
+
+		try {
+			var done = window.sessionStorage.getItem(DONE_KEY);
+			if (done) {
+				window.sessionStorage.removeItem(DONE_KEY);
+				showNoticeNear(addBtn || root, done, false);
+			}
+		} catch (e) { /* private mode */ }
+
+		function call(method, url, body) {
+			return fetch(url + '?_envelope=1', {
+				method: method,
+				credentials: 'same-origin',
+				headers: { 'Content-Type': 'application/json', 'X-WP-Nonce': nonce },
+				body: body ? JSON.stringify(body) : undefined
+			}).then(function (r) { return r.json(); }).then(function (raw) {
+				var res = raw && raw.body ? raw.body : raw;
+				if (!res || !res.ok) {
+					var err = new Error((res && res.error && res.error.message) || 'ذخیره نشد؛ دوباره تلاش کنید.');
+					err.field = res && res.error ? res.error.field : '';
+					throw err;
+				}
+				return res;
+			});
+		}
+		function reload(message) {
+			try { window.sessionStorage.setItem(DONE_KEY, message); } catch (e) { /* ignore */ }
+			window.location.reload();
+		}
+		function setOpen(open) {
+			if (panel && addBtn && panel.classList.contains('is-open') !== open) addBtn.click();
+		}
+		function select(name, value) {
+			var el = form.elements[name];
+			if (!el) return;
+			el.value = value;
+			el.dispatchEvent(new Event('change', { bubbles: true }));
+		}
+		function fill(row) {
+			form.reset();
+			if (form.elements.relation_other) form.elements.relation_other.value = row ? row.relation_other || '' : '';
+			form.elements.id.value = row ? row.id : '';
+			title.textContent = title.getAttribute(row ? 'data-edit' : 'data-add');
+			var self = !!(row && row.is_self);
+			select('relation', row ? row.relation_key : '');
+			if (form.elements.relation) form.elements.relation.disabled = self;
+			select('gender', row && row.gender ? row.gender : 'female');
+			if (!row) return;
+			form.elements.first_name.value = row.first_name || '';
+			form.elements.last_name.value = row.last_name || '';
+			form.elements.age.value = row.age || '';
+			form.elements.phone.value = row.phone || '';
+			form.elements.call.checked = !!row.call;
+			qsa('input[name="conditions[]"]', form).forEach(function (c) {
+				c.checked = (row.conditions || []).indexOf(c.value) !== -1;
+			});
+			form.elements.conditions_other.value = row.comorbidities || '';
+			qsa('input[name="allergy"], input[name="mobility"]', form).forEach(function (r) {
+				r.checked = r.value === (r.name === 'allergy' ? row.allergy : row.mobility);
+			});
+			form.elements.allergy_detail.value = row.allergy_detail || '';
+			form.elements.medications.value = row.medications || '';
+		}
+
+		/* relation «سایر» asks which one */
+		var relOther = qs('[data-mns-rel-other]', form);
+		function syncRelOther() {
+			if (relOther && form.elements.relation) relOther.hidden = form.elements.relation.value !== 'other';
+		}
+		if (form.elements.relation) form.elements.relation.addEventListener('change', syncRelOther);
+		syncRelOther();
+
+		if (addBtn) {
+			addBtn.addEventListener('click', function () {
+				/* a fresh «add» never keeps the person who was being edited */
+				if (!panel.classList.contains('is-open') && !addBtn.mnsEditing) fill(null);
+			}, true);
+		}
+		qsa('[data-mns-pat-edit]', root).forEach(function (btn) {
+			btn.addEventListener('click', function () {
+				var row;
+				try { row = JSON.parse(btn.getAttribute('data-mns-pat-edit')); } catch (e) { return; }
+				fill(row);
+				if (addBtn) addBtn.mnsEditing = true;
+				setOpen(true);
+				if (addBtn) addBtn.mnsEditing = false;
+				panel.scrollIntoView({ behavior: 'smooth', block: 'start' });
+			});
+		});
+
+		form.addEventListener('submit', function (e) {
+			e.preventDefault();
+			var id = form.elements.id.value;
+			var val = function (n) { return form.elements[n] ? String(form.elements[n].value || '').trim() : ''; };
+			var checked = function (n) {
+				var el = qs('input[name="' + n + '"]:checked', form);
+				return el ? el.value : '';
+			};
+			var data = {
+				first_name: val('first_name'),
+				last_name: val('last_name'),
+				phone: val('phone') ? normalizeIranMobile(val('phone')) : '',
+				call: form.elements.call.checked ? 1 : 0,
+				relation: val('relation'),
+				relation_other: val('relation') === 'other' ? val('relation_other') : '',
+				age: val('age'),
+				gender: val('gender'),
+				conditions: qsa('input[name="conditions[]"]:checked', form).map(function (c) { return c.value; }),
+				conditions_other: val('conditions_other'),
+				allergy: checked('allergy'),
+				allergy_detail: val('allergy_detail'),
+				mobility: checked('mobility'),
+				medications: val('medications')
+			};
+			var notice = qs('.mns-pat__form > [data-mns-notice]', root) || qs('[data-mns-notice]', form);
+			var fail = function (msg, field) {
+				showNoticeNear(submit, msg, true);
+				var el = field && form.elements[field === 'new_patient_phone' ? 'phone' : field];
+				if (el && el.focus) el.focus();
+			};
+			if (!data.first_name) return fail('نام را وارد کنید.', 'first_name');
+			if (!data.last_name) return fail('نام خانوادگی را وارد کنید.', 'last_name');
+			if (data.age === '') return fail('سن را وارد کنید.', 'age');
+			if (!data.relation) return fail('نسبت را انتخاب کنید.', 'relation');
+			if (data.relation === 'other' && !data.relation_other) return fail('نسبت را بنویسید.', 'relation_other');
+			if (notice) notice.hidden = true;
+			submit.disabled = true;
+			submit.classList.add('is-loading');
+			call(id ? 'PUT' : 'POST', base + (id ? '/' + id : ''), data)
+				.then(function () { reload(id ? 'تغییرات ذخیره شد.' : 'کاربر جدید ذخیره شد.'); })
+				.catch(function (err) {
+					submit.disabled = false;
+					submit.classList.remove('is-loading');
+					fail(err.message, err.field);
+				});
+		});
+
+		/* The delete dialog is moved to <body> when opened, so listen on the document. */
+		document.addEventListener('click', function (e) {
+			var btn = e.target.closest ? e.target.closest('[data-mns-pat-delete]') : null;
+			if (!btn) return;
+			call('DELETE', base + '/' + btn.getAttribute('data-mns-pat-delete'))
+				.then(function () { reload('کاربر حذف شد.'); })
+				.catch(function (err) { showNoticeNear(addBtn || root, err.message, true); });
+		});
+	}
+
 	/* Generic fold: a button with aria-controls opens/closes its panel (CSS animates grid rows; inert keeps it out of tab order). */
 	function initCollapseToggles() {
 		qsa('[data-mns-collapse-toggle]').forEach(function (btn) {
@@ -3325,23 +4826,83 @@ function genTrackCode() {
 	}
 
 	/* Delegated so rows swapped in by the orders list refresh keep working. */
+	function copyTextFallback(text) {
+		var ok = false;
+		var sel = window.getSelection ? window.getSelection() : null;
+		var codeEl = document.querySelector('[data-mns-confirm-code]');
+		if (codeEl && sel && (codeEl.textContent || '').trim() === String(text).trim()) {
+			try {
+				var range = document.createRange();
+				range.selectNodeContents(codeEl);
+				sel.removeAllRanges();
+				sel.addRange(range);
+				ok = document.execCommand('copy');
+				sel.removeAllRanges();
+				if (ok) return true;
+			} catch (errSelect) {
+				ok = false;
+			}
+		}
+		var ta = document.createElement('textarea');
+		ta.value = text;
+		ta.setAttribute('readonly', '');
+		ta.setAttribute('aria-hidden', 'true');
+		ta.style.cssText = 'position:fixed;top:0;left:0;width:1px;height:1px;padding:0;border:0;opacity:0;';
+		document.body.appendChild(ta);
+		ta.focus();
+		ta.select();
+		ta.setSelectionRange(0, text.length);
+		try {
+			ok = document.execCommand('copy');
+		} catch (err) {
+			ok = false;
+		}
+		document.body.removeChild(ta);
+		return ok;
+	}
+
+	function markCopyBtn(btn, ok) {
+		var label = btn.querySelector('span:not([aria-hidden])') || btn.querySelector('span');
+		var prev = label ? label.textContent : btn.textContent;
+		btn.classList.toggle('is-copied', !!ok);
+		if (label) label.textContent = ok ? t('copied', 'کپی شد') : t('copy_failed', 'کپی نشد');
+		else btn.textContent = ok ? t('copied', 'کپی شد') : t('copy_failed', 'کپی نشد');
+		window.setTimeout(function () {
+			btn.classList.remove('is-copied');
+			if (label) label.textContent = prev;
+			else btn.textContent = prev;
+		}, 1600);
+		showNoticeNear(btn, ok ? t('copied', 'کپی شد') : t('copy_failed', 'کپی نشد'), !ok);
+	}
+
+	/* Only Android opens «geo:» links in the installed map apps; elsewhere that button stays hidden. */
+	function initGeoAppLinks() {
+		if (!/Android/i.test(navigator.userAgent || '')) return;
+		qsa('[data-mns-geo-app]').forEach(function (a) { a.hidden = false; });
+	}
+
 	function initCopyButtons() {
 		document.addEventListener('click', function (e) {
 			var btn = e.target.closest && e.target.closest('[data-mns-copy]');
 			if (!btn) return;
+			e.preventDefault();
 			var text = btn.getAttribute('data-mns-copy') || '';
-			if (!text || !navigator.clipboard) {
-				showNoticeNear(btn, t('copy_failed', 'کپی نشد'), true);
+			if (!text) {
+				markCopyBtn(btn, false);
 				return;
 			}
-			navigator.clipboard.writeText(text).then(
-				function () {
-					showNoticeNear(btn, t('copied', 'کپی شد'), false);
-				},
-				function () {
-					showNoticeNear(btn, t('copy_failed', 'کپی نشد'), true);
-				}
-			);
+			if (navigator.clipboard && navigator.clipboard.writeText) {
+				navigator.clipboard.writeText(text).then(
+					function () {
+						markCopyBtn(btn, true);
+					},
+					function () {
+						markCopyBtn(btn, copyTextFallback(text));
+					}
+				);
+				return;
+			}
+			markCopyBtn(btn, copyTextFallback(text));
 		});
 	}
 
@@ -3583,17 +5144,21 @@ function genTrackCode() {
 		initIranMobile();
 		initCustomSelects();
 		initMockForms();
+		initPatients();
 		initSwitches();
 		initAvailabilityCalendar();
 		initStars();
 		initRowToggles();
 		initOrderForm();
+		initRecurringPrograms();
 		initMockActions();
 		initOrderViewCancel();
 		initDevTools();
 		initAlerts();
+		initOverlayGuard();
 		initDialogs();
 		initCopyButtons();
+		initGeoAppLinks();
 		initCollapseToggles();
 		initSurveyForm();
 		initLiveSearch();
@@ -3602,6 +5167,9 @@ function genTrackCode() {
 		initNurseDash();
 		initNurseOrders();
 		initNurseChecklist();
+		initNurseChecklistLive();
+		initNurseDrugLive();
+		initNurseDonePulse();
 		initNurseReport();
 		initNurseDrug();
 		initNurseSchedule();
@@ -3633,8 +5201,8 @@ function genTrackCode() {
 		var submitBtn = qs('[data-mns-na-submit]', root);
 		var current = 1;
 		var fieldErrKeys = [
-			'full_name', 'gender', 'national_id', 'license_no', 'qualification', 'experience', 'workplace',
-			'national_card', 'license_card', 'military_card', 'accept_contract', 'week', 'regions', 'add'
+			'first_name', 'last_name', 'gender', 'national_id', 'license_no', 'qualification', 'experience', 'workplace',
+			'national_card', 'license_card', 'military_card', 'accept_contract', 'accept_rules', 'week', 'regions', 'add'
 		];
 
 		function setErr(name, text) {
@@ -3698,8 +5266,68 @@ function genTrackCode() {
 				if (name) name.textContent = f ? f.name : 'فایلی انتخاب نشده';
 				if (file) file.classList.toggle('is-filled', !!f);
 				clearBoxErr(wrap);
+				if (f) uploadDoc(wrap, inp, f);
 			});
 		});
+
+		/*
+		 * Documents go to the server quietly as soon as they are picked, so a server-side error (the page reloads)
+		 * never loses them. If this upload fails for network reasons the file simply travels with the form.
+		 */
+		var pendingUploads = 0;
+		var submitAfterUploads = false;
+		function uploadDoc(wrap, inp, f) {
+			if (!wrap || !cfg.uploadUrl || !window.fetch || !window.FormData) return;
+			var kind = wrap.getAttribute('data-field');
+			var token = (wrap.mnsUpload || 0) + 1;
+			wrap.mnsUpload = token;
+			wrap.removeAttribute('data-uploaded');
+			var fd = new FormData();
+			fd.append('action', 'mns_nurse_doc');
+			fd.append('nonce', cfg.uploadNonce || '');
+			fd.append('kind', kind);
+			fd.append('file', f);
+			pendingUploads++;
+			fetch(cfg.uploadUrl, { method: 'POST', credentials: 'same-origin', body: fd })
+				.then(function (r) { return r.json(); })
+				.then(function (body) {
+					var res = { body: body };
+					if (wrap.mnsUpload !== token) return;
+					if (res.body && res.body.success) {
+						wrap.setAttribute('data-uploaded', '1');
+						inp.value = '';
+					} else if (res.body && res.body.data && res.body.data.rejected) {
+						/* wrong type or too large: say so now */
+						inp.value = '';
+						var file = qs('.mns-na__file', wrap);
+						if (file) { file.classList.remove('is-filled'); file.classList.add('is-invalid'); }
+						var name = qs('[data-mns-na-file-name]', wrap);
+						if (name) name.textContent = 'فایلی انتخاب نشده';
+						markInvalid(wrap, kind, (res.body && res.body.data && res.body.data.message) || 'این فایل پذیرفته نشد.');
+						if (submitAfterUploads) {
+							/* stop the waiting submit and show the problem */
+							submitAfterUploads = false;
+							submitBtn.disabled = false;
+							submitBtn.classList.remove('is-loading');
+							show(1, false);
+						}
+					}
+				})
+				.catch(function () { /* keep the file in the input; it is sent with the form */ })
+				.then(function () {
+					pendingUploads--;
+					if (!pendingUploads && submitAfterUploads) {
+						submitAfterUploads = false;
+						submitBtn.disabled = false;
+						submitBtn.classList.remove('is-loading');
+						if (form.requestSubmit) form.requestSubmit(submitBtn);
+						else submitBtn.click();
+					}
+				});
+		}
+		function hasDoc(wrap, inp) {
+			return !!(wrap && wrap.getAttribute('data-uploaded')) || !!(inp && inp.files && inp.files[0]);
+		}
 		qsa('input, select, textarea', form).forEach(function (el) {
 			el.addEventListener('input', function () {
 				clearBoxErr(el.closest('.mns-field-block') || el.closest('.mns-na__check'));
@@ -3709,9 +5337,19 @@ function genTrackCode() {
 			});
 		});
 
+		/* '' when fine, otherwise what is wrong. Persian/Arabic digits, spaces and dashes are accepted. */
+		function nationalIdError(raw) {
+			var v = String(raw || '')
+				.replace(/[\u06F0-\u06F9]/g, function (d) { return String(d.charCodeAt(0) - 0x06F0); })
+				.replace(/[\u0660-\u0669]/g, function (d) { return String(d.charCodeAt(0) - 0x0660); })
+				.replace(/[\s\-\u200C\u200E\u200F]+/g, '');
+			if (!v) return 'کد ملی را وارد کنید.';
+			if (!/^[0-9]+$/.test(v)) return 'کد ملی فقط باید شامل عدد باشد.';
+			if (v.length !== 10) return 'کد ملی باید دقیقاً ۱۰ رقم باشد.';
+			return validNationalId(v) ? '' : 'کد ملی واردشده معتبر نیست؛ رقم‌ها را دوباره بررسی کنید.';
+		}
 		function validNationalId(v) {
-			v = String(v || '').replace(/\D+/g, '');
-			if (!/^\d{10}$/.test(v) || /^(\d)\1{9}$/.test(v)) return false;
+			if (/^(\d)\1{9}$/.test(v)) return false;
 			var sum = 0;
 			for (var i = 0; i < 9; i++) sum += Number(v.charAt(i)) * (10 - i);
 			var r = sum % 11;
@@ -3721,23 +5359,26 @@ function genTrackCode() {
 		function validateTab1() {
 			var bad = [];
 			clearFieldErrs([
-				'full_name', 'gender', 'national_id', 'license_no', 'qualification', 'experience', 'workplace',
-				'national_card', 'license_card', 'military_card', 'accept_contract'
+				'first_name', 'last_name', 'gender', 'national_id', 'license_no', 'qualification', 'experience', 'workplace',
+				'national_card', 'license_card', 'military_card', 'accept_contract', 'accept_rules'
 			]);
 			qsa('.is-invalid', qs('[data-mns-na-panel="1"]', root)).forEach(function (el) { el.classList.remove('is-invalid'); });
 
-			var fn = qs('input[name="full_name"]', form);
-			var fnBox = fn ? fn.closest('.mns-field-block') : null;
-			if (!fn || !fn.value.trim()) bad.push(markInvalid(fnBox, 'full_name', 'نام و نام خانوادگی را وارد کنید.'));
-			else if (fn.value.trim().split(/\s+/).length < 2) bad.push(markInvalid(fnBox, 'full_name', 'نام و نام خانوادگی را کامل وارد کنید.'));
+			[
+				['first_name', 'نام را وارد کنید.'],
+				['last_name', 'نام خانوادگی را وارد کنید.']
+			].forEach(function (pair) {
+				var el = qs('input[name="' + pair[0] + '"]', form);
+				if (!el || !el.value.trim()) bad.push(markInvalid(el ? el.closest('.mns-field-block') : null, pair[0], pair[1]));
+			});
 
 			var genderBox = qs('[data-field="gender"]', form);
 			if (!genderValue()) bad.push(markInvalid(genderBox, 'gender', 'جنسیت را انتخاب کنید.'));
 
 			var nid = qs('input[name="national_id"]', form);
 			var nidBox = nid ? nid.closest('.mns-field-block') : null;
-			if (!nid || !nid.value.trim()) bad.push(markInvalid(nidBox, 'national_id', 'کد ملی را وارد کنید.'));
-			else if (!validNationalId(nid.value)) bad.push(markInvalid(nidBox, 'national_id', 'کد ملی باید ۱۰ رقم معتبر باشد.'));
+			var nidError = nationalIdError(nid ? nid.value : '');
+			if (nidError) bad.push(markInvalid(nidBox, 'national_id', nidError));
 
 			[
 				['license_no', 'شماره نظام پرستاری را وارد کنید.'],
@@ -3757,7 +5398,7 @@ function genTrackCode() {
 			].forEach(function (pair) {
 				var wrap = qs('.mns-na__file-wrap[data-field="' + pair[0] + '"]', form);
 				var inp = wrap ? qs('input[type="file"]', wrap) : null;
-				if (!inp || !(inp.files && inp.files[0])) {
+				if (!hasDoc(wrap, inp)) {
 					bad.push(markInvalid(wrap, pair[0], pair[1]));
 					var fileEl = wrap ? qs('.mns-na__file', wrap) : null;
 					if (fileEl) fileEl.classList.add('is-invalid');
@@ -3765,7 +5406,7 @@ function genTrackCode() {
 			});
 			if (military && !military.hidden) {
 				var mi = qs('input[type="file"]', military);
-				if (mi && !(mi.files && mi.files[0])) {
+				if (mi && !hasDoc(military, mi)) {
 					bad.push(markInvalid(military, 'military_card', 'کارت پایان خدمت یا معافیت را بارگذاری کنید.'));
 					var mfile = qs('.mns-na__file', military);
 					if (mfile) mfile.classList.add('is-invalid');
@@ -3776,6 +5417,11 @@ function genTrackCode() {
 			var contractInp = contractBox ? qs('input[type="checkbox"]', contractBox) : null;
 			if (contractInp && !contractInp.checked) {
 				bad.push(markInvalid(contractBox, 'accept_contract', 'پذیرش قرارداد الزامی است.'));
+			}
+			var rulesBox = qs('[data-field="accept_rules"]', form);
+			var rulesInp = rulesBox ? qs('input[type="checkbox"]', rulesBox) : null;
+			if (rulesInp && !rulesInp.checked) {
+				bad.push(markInvalid(rulesBox, 'accept_rules', 'برای ادامه، قوانین و مقررات همکاری را بپذیرید.'));
 			}
 
 			bad = bad.filter(Boolean);
@@ -4235,6 +5881,11 @@ function genTrackCode() {
 			});
 			qs('[data-mns-na-week]', root).value = JSON.stringify(week);
 			qs('[data-mns-na-regions]', root).value = JSON.stringify(regions);
+			if (pendingUploads) {
+				/* wait for the documents, then send the form (full page post) */
+				e.preventDefault();
+				submitAfterUploads = true;
+			}
 			submitBtn.disabled = true;
 			submitBtn.classList.add('is-loading');
 		});
@@ -4249,11 +5900,16 @@ function genTrackCode() {
 
 	/* Patient dashboard "quick order": a short card (search + category row) and one full-catalog sheet.
 	   The sheet is moved to <body> so the panel shell cannot clip it; it slides up on phones, fades in as a dialog on wide screens. */
+	/*
+	 * Service finder. Dashboard: a card + an «all services» sheet. Order page (no service chosen yet):
+	 * the same finder inline ([data-mns-finder-inline]) — no open/close, search focused on wide screens.
+	 */
 	function initQuickOrder() {
-		var root = qs('[data-mns-qo]');
-		var sheet = qs('[data-mns-qo-sheet]');
+		var inline = qs('[data-mns-finder-inline]');
+		var root = inline || qs('[data-mns-qo]');
+		var sheet = inline || qs('[data-mns-qo-sheet]');
 		if (!root || !sheet) return;
-		document.body.appendChild(sheet);
+		if (!inline) document.body.appendChild(sheet);
 
 		var panel = qs('.mns-qo-sheet__panel', sheet);
 		var input = qs('[data-mns-qo-q]', sheet);
@@ -4375,7 +6031,7 @@ function genTrackCode() {
 			filter();
 			if (listEl) listEl.scrollTop = 0;
 		});
-		sheet.addEventListener('keydown', function (e) {
+		if (!inline) sheet.addEventListener('keydown', function (e) {
 			if (e.key === 'Escape') {
 				e.preventDefault();
 				close();
@@ -4397,7 +6053,20 @@ function genTrackCode() {
 			}
 		});
 
+		if (inline) {
+			/* Search typed elsewhere (landing page hero) arrives as ?mns_q=…; it only ever fills the input's value. */
+			try {
+				var preQ = new URLSearchParams(window.location.search).get('mns_q');
+				if (preQ) input.value = String(preQ).slice(0, 60);
+			} catch (eQ) { /* old browsers */ }
+		}
 		filter();
+		if (inline) {
+			if (window.matchMedia && window.matchMedia('(min-width: 768px)').matches) {
+				try { input.focus({ preventScroll: true }); } catch (eF) { input.focus(); }
+			}
+			return;
+		}
 		if (window.location.hash === '#mns-all-services') open('', false, null);
 	}
 
@@ -4461,14 +6130,90 @@ function genTrackCode() {
 		var livePay = root.getAttribute('data-mns-live') === '1';
 		var payApi = root.getAttribute('data-mns-pay-api') || '';
 		var restNonce = root.getAttribute('data-mns-rest-nonce') || (window.mnsPublic && window.mnsPublic.restNonce) || '';
+		/* Wallet: one choice shown twice (card + phone bar); money moves only after the confirm dialog. */
+		var switches = qsa('[data-mns-wallet-switch]', root);
+		var useWallet = false;
+		var split = parseInt(root.getAttribute('data-mns-split') || '0', 10) || 0;
+		var gatewayNote = qs('[data-mns-gateway-note]', root);
+		var gatewayText = gatewayNote ? gatewayNote.textContent : '';
+		function setWallet(on) {
+			useWallet = on;
+			switches.forEach(function (s) { s.checked = on; });
+			payBtns.forEach(function (b) {
+				var label = qs('[data-mns-pay-label]', b);
+				if (label) label.textContent = root.getAttribute(on ? 'data-mns-label-wallet' : 'data-mns-label-online') || label.textContent;
+			});
+			qsa('[data-mns-split-line]', root).forEach(function (line) { line.hidden = !on; });
+			if (!gatewayNote) return;
+			gatewayNote.hidden = on && !split;
+			gatewayNote.textContent = on && split ? gatewayNote.getAttribute('data-mns-split-note') : gatewayText;
+		}
+		switches.forEach(function (s) {
+			s.addEventListener('change', function () { setWallet(s.checked); });
+		});
+		if (switches.length) setWallet(false); /* the browser may restore a ticked box */
+
+		var walletDlg = document.getElementById('mns-wallet-dialog');
+		function openWalletDialog() {
+			if (!walletDlg) return;
+			var err = qs('[data-mns-wallet-error]', walletDlg);
+			if (err) err.hidden = true;
+			walletDlg.removeAttribute('hidden');
+			document.documentElement.classList.add('mns-drawer-open');
+			var panel = qs('.mns-dialog__panel', walletDlg);
+			if (panel) panel.focus({ preventScroll: true });
+		}
+		var confirmBtn = walletDlg ? qs('[data-mns-wallet-confirm]', walletDlg) : null;
+		if (confirmBtn) {
+			confirmBtn.addEventListener('click', function () {
+				if (confirmBtn.disabled || confirmBtn.classList.contains('is-loading')) return;
+				var api = root.getAttribute('data-mns-wallet-api') || '';
+				var errBox = qs('[data-mns-wallet-error]', walletDlg);
+				setBtnLoading(confirmBtn, true);
+				if (errBox) errBox.hidden = true;
+				function fail(msg) {
+					setBtnLoading(confirmBtn, false);
+					if (errBox) {
+						errBox.textContent = msg || t('pay_wallet_fail', 'پرداخت از کیف پول انجام نشد.');
+						errBox.hidden = false;
+					}
+				}
+				if (!livePay || !api) {
+					/* Static preview: nothing is paid. */
+					var preview = payBtns[0] && payBtns[0].getAttribute('data-mns-pay-url');
+					if (preview) window.location.href = preview;
+					return;
+				}
+				fetch(api + (api.indexOf('?') >= 0 ? '&' : '?') + '_envelope=1', {
+					method: 'POST',
+					credentials: 'same-origin',
+					headers: { 'Content-Type': 'application/json', 'X-WP-Nonce': restNonce },
+					body: JSON.stringify({ amount: total })
+				})
+					.then(function (r) { return r.json(); })
+					.then(function (raw) {
+						var body = raw && raw.body ? raw.body : raw;
+						if (body && body.ok && body.data && body.data.redirect_url) {
+							window.location.href = body.data.redirect_url;
+							return;
+						}
+						fail(body && body.error && body.error.message);
+					})
+					.catch(function () {
+						fail(t('pay_wallet_unknown', 'ارتباط قطع شد. پیش از تلاش دوباره صفحه را تازه کنید.'));
+					});
+			});
+		}
+
 		payBtns.forEach(function (btn) {
 			btn.addEventListener('click', function () {
 				if (btn.disabled) return;
+				if (useWallet && !split) {
+					openWalletDialog();
+					return;
+				}
 				payBtns.forEach(function (b) {
-					b.disabled = true;
-					b.classList.add('is-busy');
-					var label = qs('[data-mns-pay-label]', b);
-					if (label) label.textContent = t('to_gateway', 'در حال انتقال به درگاه…');
+					setBtnLoading(b, true);
 				});
 				if (livePay && payApi && restNonce) {
 					fetch(payApi + (payApi.indexOf('?') >= 0 ? '&' : '?') + '_envelope=1', {
@@ -4478,7 +6223,7 @@ function genTrackCode() {
 							'Content-Type': 'application/json',
 							'X-WP-Nonce': restNonce
 						},
-						body: '{}'
+						body: JSON.stringify(useWallet && split ? { wallet_part: split } : {})
 					})
 						.then(function (r) { return r.json(); })
 						.then(function (raw) {
@@ -4488,17 +6233,17 @@ function genTrackCode() {
 								return;
 							}
 							payBtns.forEach(function (b) {
-								b.disabled = false;
-								b.classList.remove('is-busy');
+								setBtnLoading(b, false);
 							});
+							setWallet(useWallet);
 							var msg = (body && body.error && body.error.message) || t('pay_fail', 'شروع پرداخت ممکن نشد.');
 							window.alert(msg);
 						})
 						.catch(function () {
 							payBtns.forEach(function (b) {
-								b.disabled = false;
-								b.classList.remove('is-busy');
+								setBtnLoading(b, false);
 							});
+							setWallet(useWallet);
 							window.alert(t('pay_fail', 'شروع پرداخت ممکن نشد.'));
 						});
 					return;
@@ -4579,10 +6324,18 @@ function genTrackCode() {
 		}
 
 		if (filterBtn && form) {
+			var filterShell = qs('[data-mns-ofilters-collapse]', root) || form.closest('.mns-ofilters-collapse');
 			filterBtn.addEventListener('click', function () {
-				var open = form.hasAttribute('hidden');
-				if (open) form.removeAttribute('hidden');
-				else form.setAttribute('hidden', '');
+				var open;
+				if (filterShell) {
+					open = !filterShell.classList.contains('is-open');
+					filterShell.classList.toggle('is-open', open);
+					if ('inert' in filterShell) filterShell.inert = !open;
+				} else {
+					open = form.hasAttribute('hidden');
+					if (open) form.removeAttribute('hidden');
+					else form.setAttribute('hidden', '');
+				}
 				filterBtn.setAttribute('aria-expanded', open ? 'true' : 'false');
 			});
 		}
@@ -4690,16 +6443,54 @@ function genTrackCode() {
 		/* —— ⋯ menu / sheet / cancel —— */
 		function showDialog(el) {
 			if (!el) return;
+			if (el.parentElement !== document.body) {
+				document.body.appendChild(el);
+			}
 			el.removeAttribute('hidden');
 			document.documentElement.classList.add('mns-drawer-open');
+			if (el.classList.contains('mns-dialog--sheet')) {
+				el.classList.remove('is-open');
+				void el.offsetWidth;
+				requestAnimationFrame(function () {
+					el.classList.add('is-open');
+				});
+			} else {
+				el.classList.add('is-open');
+			}
 			var panel = qs('.mns-dialog__panel', el);
 			if (panel) panel.focus({ preventScroll: true });
 		}
 
 		function hideDialog(el) {
 			if (!el) return;
-			el.setAttribute('hidden', '');
-			if (!qs('.mns-dialog:not([hidden])')) document.documentElement.classList.remove('mns-drawer-open');
+			var finish = function () {
+				el.classList.remove('is-open');
+				el.setAttribute('hidden', '');
+				if (!qs('.mns-dialog:not([hidden])')) {
+					document.documentElement.classList.remove('mns-drawer-open');
+				}
+			};
+			if (el.classList.contains('mns-dialog--sheet') && el.classList.contains('is-open') && !el.hasAttribute('hidden')) {
+				el.classList.remove('is-open');
+				var panel = qs('.mns-dialog__panel', el);
+				var done = false;
+				var complete = function () {
+					if (done) return;
+					done = true;
+					finish();
+				};
+				if (panel) {
+					panel.addEventListener('transitionend', function onEnd(ev) {
+						if (ev.target !== panel) return;
+						if (ev.propertyName && ev.propertyName.indexOf('transform') === -1) return;
+						panel.removeEventListener('transitionend', onEnd);
+						complete();
+					});
+				}
+				window.setTimeout(complete, 420);
+				return;
+			}
+			finish();
 		}
 
 		function closeMenu(focusTrigger) {
@@ -5201,7 +6992,7 @@ function genTrackCode() {
 		var rows = qsa('[data-mns-nord-row]', root);
 		if (!rows.length) return;
 		var PAGE = 10;
-		var state = { tab: root.getAttribute('data-tab') || 'upcoming', q: '', month: '', status: '', recurring: '', page: 1 };
+		var state = { tab: root.getAttribute('data-tab') || 'all', q: '', month: '', status: '', recurring: '', page: 1 };
 
 		var tabs = qsa('[data-mns-nord-tab]', root);
 		var list = qs('[data-mns-nord-list]', root);
@@ -5225,8 +7016,11 @@ function genTrackCode() {
 		function attr(el, name) {
 			return el.getAttribute(name) || '';
 		}
+		function inTab(r) {
+			return state.tab === 'all' || attr(r, 'data-tab') === state.tab;
+		}
 		function matches(r) {
-			if (attr(r, 'data-tab') !== state.tab) return false;
+			if (!inTab(r)) return false;
 			if (state.q && attr(r, 'data-text').indexOf(state.q) === -1) return false;
 			if (state.recurring && attr(r, 'data-recurring') !== '1') return false;
 			if (state.tab === 'done') {
@@ -5307,7 +7101,7 @@ function genTrackCode() {
 			if (list) list.hidden = isDone;
 			if (history) history.hidden = !isDone;
 			panes.forEach(function (p) {
-				p.hidden = attr(p, 'data-mns-nord-pane') !== state.tab;
+				p.hidden = state.tab !== 'all' && attr(p, 'data-mns-nord-pane') !== state.tab;
 			});
 			if (resetBox) resetBox.hidden = !anyFilter();
 
@@ -5339,20 +7133,25 @@ function genTrackCode() {
 
 			var found = 0;
 			rows.forEach(function (r) {
-				if (attr(r, 'data-tab') !== state.tab) return;
+				if (!inTab(r)) return;
 				var ok = matches(r);
 				r.hidden = !ok;
 				if (ok) found++;
 			});
-			qsa('[data-mns-nord-pane="' + state.tab + '"] [data-mns-nord-group]', root).forEach(function (g) {
-				g.hidden = !qs('[data-mns-nord-row]:not([hidden])', g);
+			var headShown = false;
+			panes.forEach(function (p) {
+				if (p.hidden) return;
+				var shown = false;
+				qsa('[data-mns-nord-group]', p).forEach(function (g) {
+					g.hidden = !qs('[data-mns-nord-row]:not([hidden])', g);
+					if (!g.hidden) shown = true;
+				});
+				var head = qs('.mns-olist__head', p);
+				if (head) head.hidden = !shown || headShown;
+				if (shown) headShown = true;
 			});
-			var hasRows = rows.some(function (r) {
-				return attr(r, 'data-tab') === state.tab;
-			});
+			var hasRows = rows.some(inTab);
 			if (emptyBox) emptyBox.hidden = !(hasRows && found === 0);
-			var head = qs('[data-mns-nord-pane="' + state.tab + '"] .mns-olist__head', root);
-			if (head) head.hidden = found === 0;
 		}
 
 		tabs.forEach(function (a) {
@@ -5518,8 +7317,26 @@ function genTrackCode() {
 		function keyOf(stepEl) {
 			return stepEl.getAttribute('data-mns-step');
 		}
+		/* «120/80» from the two blood-pressure boxes inside scope ('' until both are filled). */
+		function bpOf(scope) {
+			var s = qs('[data-bp="sys"]', scope);
+			var d = qs('[data-bp="dia"]', scope);
+			var sv = s ? latin(s.value).trim() : '';
+			var dv = d ? latin(d.value).trim() : '';
+			return sv && dv ? sv + '/' + dv : '';
+		}
 		function readValue(el) {
 			var type = el.getAttribute('data-type');
+			if (type === 'bp') return bpOf(el);
+			if (type === 'vitals') {
+				var o = {};
+				qsa('[data-part]', el).forEach(function (p) {
+					var part = p.getAttribute('data-part');
+					var pv = part === 'bp' ? bpOf(p) : latin((qs('input', p) || {}).value || '').trim();
+					if (pv !== '') o[part] = pv;
+				});
+				return o;
+			}
 			if (type === 'number') return latin(qs('input', el).value).trim();
 			if (type === 'check') return qs('input', el).checked ? 'yes' : '';
 			if (type === 'text' || type === 'note') {
@@ -5559,6 +7376,9 @@ function genTrackCode() {
 		function answered(el) {
 			var key = el.getAttribute('data-mns-ncl-field');
 			var v = readValue(el);
+			if (el.getAttribute('data-type') === 'vitals') {
+				return Object.keys(v).length === qsa('[data-part]', el).length;
+			}
 			if (el.getAttribute('data-type') === 'number') {
 				var s = numberState(key, v);
 				return s === 'ok' || (s === 'warn' && !!st.ack[key]);
@@ -6023,135 +7843,1136 @@ function genTrackCode() {
 				afterEdit(stepEl);
 			});
 		});
+	}
 
-		/* ---- live nurse checklist (T-M.3): explicit draft/final via REST ---- */
-		if (root.hasAttribute('data-mns-ncl-live') && !locked) {
-			var dirtyLive = false;
-			var dirtyEl = qs('[data-mns-ncl-dirty]', root);
-			var statusEl = qs('[data-mns-ncl-status]', root);
-			var draftBtn = qs('[data-mns-ncl-draft]', root);
-			var finalLiveBtn = qs('[data-mns-ncl-final-live]', root);
-			var restUrl = root.getAttribute('data-rest') || '';
-			var restNonce = (window.mnsPublic && window.mnsPublic.restNonce) || '';
+	/* Live nurse checklist (one sheet, all sections open): progress in the bottom bar, explicit draft, confirmed
+	   final submit. Nothing is saved by itself. */
+	function initNurseChecklistLive() {
+		var root = qs('[data-mns-cl]');
+		if (!root || !qs('[data-mns-cl-form]', root)) return;
+		/* the medicine form's photos and fields are handled by initNurseDrugLive() */
+		var form = qs('[data-mns-cl-form]', root);
+		var readonly = root.classList.contains('is-readonly');
+		var sections = qsa('[data-mns-cl-sec]', form);
+		var fields = qsa('[data-mns-cl-field]', form);
+		var track = qs('[data-mns-cl-track]', form);
+		var totalEl = qs('[data-mns-cl-total]', form);
+		var saveTag = qs('[data-mns-cl-save]', form);
+		var statusEl = qs('[data-mns-cl-status]', form);
+		var mainEl = qs('[data-mns-cl-main]', form);
+		var confirmEl = qs('[data-mns-cl-confirm]', form);
+		var confirmStatus = qs('[data-mns-cl-confirm-status]', form);
+		var draftBtn = qs('[data-mns-cl-draft]', form);
+		var finalBtn = qs('[data-mns-cl-final]', form);
+		var yesBtn = qs('[data-mns-cl-yes]', form);
+		var noBtn = qs('[data-mns-cl-no]', form);
+		var nonce = (window.mnsPublic && window.mnsPublic.restNonce) || '';
+		var dirty = false;
+		var busy = false;
+		var version = 0;
 
-			function markDirty() {
-				dirtyLive = true;
-				if (dirtyEl) dirtyEl.hidden = false;
+		function latin(s) {
+			return String(s == null ? '' : s)
+				.replace(/[۰-۹]/g, function (d) { return '۰۱۲۳۴۵۶۷۸۹'.indexOf(d); })
+				.replace(/[٠-٩]/g, function (d) { return '٠١٢٣٤٥٦٧٨٩'.indexOf(d); })
+				.replace(/[٫،]/g, '.');
+		}
+		function typeOf(el) { return el.getAttribute('data-type'); }
+		function bpOf(scope) {
+			var s = qs('[data-bp="sys"]', scope);
+			var d = qs('[data-bp="dia"]', scope);
+			var sv = s ? latin(s.value).trim() : '';
+			var dv = d ? latin(d.value).trim() : '';
+			return sv && dv ? sv + '/' + dv : '';
+		}
+		function read(el) {
+			var type = typeOf(el);
+			if (type === 'check') return qs('input', el).checked ? '1' : '';
+			if (type === 'extra') {
+				var out = qs('[data-mns-cl-qtyval]', el);
+				if (out) return Number(out.getAttribute('data-value')) > 0 ? out.getAttribute('data-value') : '';
+				return qs('input', el).checked ? '1' : '';
 			}
-			root.addEventListener('change', markDirty);
-			root.addEventListener('input', markDirty);
+			if (type === 'bp') return bpOf(el);
+			if (type === 'vitals') {
+				var o = {};
+				qsa('[data-part]', el).forEach(function (p) {
+					var part = p.getAttribute('data-part');
+					var v = part === 'bp' ? bpOf(p) : latin(qs('input', p).value).trim();
+					if (v !== '') o[part] = v;
+				});
+				return o;
+			}
+			if (type === 'photo') {
+				var h = qs('[data-mns-cl-files]', el);
+				return h && h.value ? h.value.split(',').filter(Boolean) : [];
+			}
+			if (type === 'multi') return qsa('input:checked', el).map(function (i) { return i.value; });
+			if (type === 'choice' || type === 'pain') {
+				var on = qs('input:checked', el);
+				return on ? on.value : '';
+			}
+			if (type === 'number') return latin(qs('input', el).value).trim();
+			var t = qs('input, textarea', el);
+			return t ? String(t.value || '').trim() : '';
+		}
 
-			function collectByService() {
-				var out = {};
-				qsa('[data-mns-ncl-service]', root).forEach(function (svcEl) {
-					var sid = svcEl.getAttribute('data-mns-ncl-service') || '';
-					var values = {};
-					var warnAck = {};
-					qsa('[data-mns-ncl-field]', svcEl).forEach(function (el) {
-						var k = el.getAttribute('data-mns-ncl-field');
-						if (!k) return;
-						var type = el.getAttribute('data-type');
-						var v = readValue(el);
-						if (type === 'check') {
-							if (v === 'yes') values[k] = '1';
-						} else if (Array.isArray(v)) {
-							if (v.length) values[k] = v;
-						} else if (v !== '') {
-							values[k] = v;
-						}
-						if (st.ack[k]) warnAck[k] = true;
+		/* ---- numbers: '' | ok | warn (unusual, ask) | bad (impossible) ---- */
+		function limit(el, name) {
+			var n = parseFloat(el.getAttribute('data-' + name));
+			return isNaN(n) ? null : n;
+		}
+		function rangeState(el, raw) {
+			if (raw === '') return '';
+			var n = Number(raw);
+			if (isNaN(n) || (limit(el, 'min') !== null && n < limit(el, 'min')) || (limit(el, 'max') !== null && n > limit(el, 'max'))) return 'bad';
+			if ((limit(el, 'warn_min') !== null && n < limit(el, 'warn_min')) || (limit(el, 'warn_max') !== null && n > limit(el, 'warn_max'))) return 'warn';
+			return 'ok';
+		}
+		function bpState(raw) {
+			if (raw === '') return '';
+			var m = /^(\d{2,3})\/(\d{2,3})$/.exec(raw);
+			if (!m) return 'bad';
+			var sys = +m[1];
+			var dia = +m[2];
+			if (sys < 50 || sys > 260 || dia < 30 || dia > 160 || dia >= sys) return 'bad';
+			return sys < 90 || sys > 140 || dia < 60 || dia > 90 ? 'warn' : 'ok';
+		}
+		/* the calm hint under a number field; we never judge a value, we only ask whether it was typed right */
+		function hint(el, quiet) {
+			var type = typeOf(el);
+			if (type !== 'number' && type !== 'bp' && type !== 'vitals') return;
+			var msg = qs('[data-mns-cl-msg]', el);
+			var state = '';
+			if (type === 'number') state = rangeState(el, read(el));
+			else if (type === 'bp') state = bpState(bpOf(el));
+			else {
+				qsa('[data-part]', el).forEach(function (p) {
+					var s = p.getAttribute('data-part') === 'bp' ? bpState(bpOf(p)) : rangeState(p, latin(qs('input', p).value).trim());
+					/* while the nurse is still typing in a box, say nothing about it */
+					if (quiet && p.contains(document.activeElement)) s = '';
+					p.classList.toggle('is-warn', s === 'warn');
+					p.classList.toggle('is-bad', s === 'bad');
+					if (s === 'bad' || (s === 'warn' && state !== 'bad')) state = s;
+				});
+			}
+			if (quiet && type !== 'vitals' && el.contains(document.activeElement)) state = '';
+			var asked = state === 'warn' && !el.hasAttribute('data-acked');
+			el.classList.toggle('is-bad', state === 'bad');
+			msg.textContent = '';
+			if (state === 'bad') {
+				msg.textContent = 'این عدد ممکن نیست؛ دوباره بررسی کنید.';
+			} else if (asked && type === 'number') {
+				var q = document.createElement('span');
+				q.textContent = 'عدد ' + toFaDigits(read(el)) + ' درست وارد شده؟';
+				msg.appendChild(q);
+				if (!readonly) {
+					var b = document.createElement('button');
+					b.type = 'button';
+					b.className = 'mns-cl__btn mns-cl__btn--sm';
+					b.textContent = 'بله، درست است';
+					b.addEventListener('click', function () {
+						el.setAttribute('data-acked', '');
+						changed(el);
+						hint(el);
 					});
-					out[sid] = { values: values, warn_ack: warnAck };
-				});
-				return out;
-			}
-
-			function postChecklist(state, btn) {
-				if (!restUrl || !restNonce) {
-					if (statusEl) statusEl.textContent = 'آدرس ذخیره در دسترس نیست.';
-					return;
+					msg.appendChild(b);
 				}
-				if (navigator.onLine === false) {
-					if (statusEl) statusEl.textContent = 'آفلاین هستید؛ داده روی دستگاه مانده؛ بعداً دوباره ذخیره کنید.';
-					return;
-				}
-				if (btn) {
-					btn.classList.add('is-loading');
-					btn.disabled = true;
-				}
-				if (statusEl) statusEl.textContent = 'در حال ذخیره…';
-				var notesEl = qs('[data-mns-ncl-notes]', root);
-				var payload = {
-					state: state,
-					by_service: collectByService(),
-					notes: notesEl ? String(notesEl.value || '') : ''
-				};
-				fetch(restUrl + (restUrl.indexOf('?') >= 0 ? '&' : '?') + '_envelope=1', {
-					method: 'POST',
-					credentials: 'same-origin',
-					headers: {
-						'Content-Type': 'application/json',
-						'X-WP-Nonce': restNonce
-					},
-					body: JSON.stringify(payload)
-				})
-					.then(function (r) {
-						return r.json().then(function (raw) {
-							return { http: r.status, raw: raw };
-						});
-					})
-					.then(function (pack) {
-						var body = unwrapMns(pack.raw);
-						if (btn) {
-							btn.classList.remove('is-loading');
-							btn.disabled = false;
-						}
-						if (body && body.ok) {
-							dirtyLive = false;
-							if (dirtyEl) dirtyEl.hidden = true;
-							if (statusEl) statusEl.textContent = state === 'done' ? 'ثبت نهایی شد.' : 'پیش‌نویس ذخیره شد.';
-							if (state === 'done') {
-								window.setTimeout(function () {
-									window.location.reload();
-								}, 600);
-							}
-							return;
-						}
-						var msg = (body && body.error && body.error.message) || (body && body.message) || 'ذخیره نشد.';
-						if (statusEl) statusEl.textContent = msg;
-					})
-					.catch(function () {
-						if (btn) {
-							btn.classList.remove('is-loading');
-							btn.disabled = false;
-						}
-						if (statusEl) statusEl.textContent = 'خطای شبکه؛ داده از دست نرفته؛ دوباره تلاش کنید.';
-					});
-			}
-
-			if (draftBtn) {
-				draftBtn.addEventListener('click', function () {
-					postChecklist('draft', draftBtn);
-				});
-			}
-			if (finalLiveBtn) {
-				finalLiveBtn.addEventListener('click', function () {
-					var first = firstOpenRequired();
-					if (first) {
-						var miss = missingOf(first);
-						if (statusEl) {
-							statusEl.textContent = 'هنوز مانده: ' + miss.map(labelOf).join('، ');
-						}
-						if (miss[0]) {
-							flash(miss[0]);
-							miss[0].scrollIntoView({ block: 'center', behavior: 'smooth' });
-						}
-						return;
-					}
-					postChecklist('done', finalLiveBtn);
-				});
+			} else if (state === 'warn' && type !== 'number') {
+				msg.textContent = 'عدد را یک بار دیگر بررسی کنید.';
 			}
 		}
+
+		function answered(el) {
+			var type = typeOf(el);
+			var v = read(el);
+			if (type === 'number') {
+				var s = rangeState(el, v);
+				return s === 'ok' || (s === 'warn' && el.hasAttribute('data-acked'));
+			}
+			if (type === 'bp') {
+				var b = bpState(v);
+				return b === 'ok' || b === 'warn';
+			}
+			if (type === 'vitals') {
+				return qsa('[data-part]', el).every(function (p) {
+					var part = p.getAttribute('data-part');
+					var st = part === 'bp' ? bpState(bpOf(p)) : rangeState(p, latin(qs('input', p).value).trim());
+					return st === 'ok' || st === 'warn';
+				});
+			}
+			if (otherUnwritten(el)) return false;
+			if (Array.isArray(v)) return v.length > 0;
+			return v !== '';
+		}
+		/* «سایر»: a text box that is open while that option is picked */
+		function otherBox(el) { return qs('[data-mns-cl-other]', el); }
+		function otherPicked(el) {
+			var box = otherBox(el);
+			return !!box && qsa('input:checked', el).some(function (i) { return i.value === box.getAttribute('data-mns-cl-other'); });
+		}
+		function otherText(el) { return String(qs('input', otherBox(el)).value || '').trim(); }
+		function otherUnwritten(el) { return otherPicked(el) && !otherText(el); }
+		function syncOther(el) {
+			var box = el && otherBox(el);
+			if (box) box.hidden = !otherPicked(el);
+		}
+		/* a marked extra: the nurse writes what it was */
+		function extraText(el) {
+			var box = qs('[data-mns-cl-xtext]', el);
+			return box ? String(box.value || '').trim() : '';
+		}
+		function extraUnwritten(el) { return typeOf(el) === 'extra' && read(el) !== '' && !extraText(el); }
+		function syncExtra(el) {
+			var box = el && qs('[data-mns-cl-xnote]', el);
+			if (box) box.hidden = read(el) === '';
+		}
+		/* ---- questions that exist only after a certain answer ("key=a|b") ---- */
+		function dependency(el) {
+			var cond = el.getAttribute('data-showif');
+			if (!cond) return null;
+			var at = cond.indexOf('=');
+			var scope = el.closest('[data-mns-cl-service]') || root;
+			return { el: qs('[data-mns-cl-field="' + cond.slice(0, at) + '"]', scope), values: cond.slice(at + 1).split('|') };
+		}
+		function visible(el) {
+			var d = dependency(el);
+			if (!d) return true;
+			return !!d.el && visible(d.el) && d.values.indexOf(read(d.el)) > -1;
+		}
+		function applyShow() {
+			fields.forEach(function (el) {
+				if (el.hasAttribute('data-showif')) el.hidden = !visible(el);
+			});
+		}
+		function applyForce(el) {
+			var rule = el && el.getAttribute('data-force');
+			if (!rule) return;
+			var part = rule.split('|');
+			if (read(el) !== part[0]) return;
+			var target = qs('[data-mns-cl-field="' + part[1] + '"]', el.closest('[data-mns-cl-service]') || root);
+			if (!target) return;
+			qsa('input[type="radio"]', target).forEach(function (input) {
+				if (input.value === part[2]) input.checked = true;
+			});
+		}
+		/* blocks the final submit: a required answer that is missing, or an optional number that cannot be right */
+		function isMissing(el) {
+			if (!visible(el)) return false;
+			if (el.hasAttribute('data-required')) return !answered(el);
+			if (otherUnwritten(el) || extraUnwritten(el)) return true;
+			var type = typeOf(el);
+			if (type === 'number') return read(el) !== '' && !answered(el);
+			if (type === 'bp') return bpState(bpOf(el)) === 'bad';
+			return false;
+		}
+		function missing() { return fields.filter(isMissing); }
+
+		function markMiss(el, on) {
+			el.classList.toggle('is-miss', on);
+			var tag = qs('.mns-cl__miss', el);
+			if (!on) {
+				if (tag) tag.remove();
+				return;
+			}
+			if (tag) return;
+			tag = document.createElement('small');
+			tag.className = 'mns-cl__miss';
+			var extra = extraUnwritten(el);
+			tag.textContent = otherUnwritten(el) ? 'توضیح «سایر» را بنویسید' : (extra ? 'توضیح را بنویسید' : (read(el) === '' ? 'هنوز پر نشده' : 'کامل نیست'));
+			var host = extra ? qs('.mns-cl__xnote', el) : (qs('.mns-cl__tick-t', el) || qs('.mns-cl__lab', el));
+			if (!host) return;
+			var opt = qs('.mns-cl__opttag', host);
+			if (opt) host.insertBefore(tag, opt);
+			else host.appendChild(tag);
+		}
+
+		/* ---- progress: one segment per section that has required answers ---- */
+		var tracked = [];
+		sections.forEach(function (sec) {
+			var req = qsa('[data-mns-cl-field][data-required]', sec);
+			if (!req.length) return;
+
+			var item = { sec: sec, req: req, seg: null };
+			if (track) {
+				var seg = document.createElement('button');
+				seg.type = 'button';
+				seg.className = 'mns-cl__seg';
+				seg.innerHTML = '<i><b></b></i><span><em></em><u></u></span>';
+				qs('em', seg).textContent = sec.getAttribute('data-title') || '';
+				seg.addEventListener('click', function () { sec.scrollIntoView({ block: 'start', behavior: 'smooth' }); });
+				track.appendChild(seg);
+				item.seg = seg;
+			}
+			tracked.push(item);
+		});
+		if (track) {
+			track.classList.toggle('is-many', tracked.length > 3);
+			track.hidden = !tracked.length;
+		}
+
+		function render() {
+			var done = 0;
+			var total = 0;
+			var nowSet = false;
+			tracked.forEach(function (t) {
+				var req = t.req.filter(visible);
+				var n = req.filter(answered).length;
+				var full = n === req.length;
+				var now = !full && !nowSet && !readonly;
+				if (now) nowSet = true;
+				done += n;
+				total += req.length;
+				t.sec.classList.toggle('is-done', full);
+				t.sec.classList.toggle('is-now', now);
+				var tag = qs('[data-mns-cl-count]', t.sec);
+				if (tag) {
+					tag.hidden = false;
+					tag.classList.toggle('is-ok', full);
+					tag.textContent = (full ? '✓ ' : '') + toFaDigits(n) + ' از ' + toFaDigits(req.length);
+				}
+				if (t.seg) {
+					t.seg.classList.toggle('is-done', full);
+					t.seg.classList.toggle('is-now', now);
+					qs('b', t.seg).style.width = (req.length ? Math.round((n / req.length) * 100) : 100) + '%';
+					qs('u', t.seg).textContent = toFaDigits(n) + '/' + toFaDigits(req.length);
+					t.seg.setAttribute('aria-label', (t.sec.getAttribute('data-title') || '') + '، ' + toFaDigits(n) + ' از ' + toFaDigits(req.length));
+				}
+			});
+			if (totalEl) {
+				totalEl.textContent = !total ? '' : (done === total ? 'همهٔ موارد الزامی پر شد' : toFaDigits(done) + ' از ' + toFaDigits(total) + ' مورد الزامی');
+			}
+		}
+
+		function setSave(text, tone) {
+			if (!saveTag) return;
+			saveTag.hidden = !text;
+			saveTag.textContent = text || '';
+			saveTag.classList.toggle('is-ok', tone === 'ok');
+			saveTag.classList.toggle('is-warn', tone === 'warn');
+		}
+		function showConfirm(on) {
+			if (!confirmEl || !mainEl) return;
+			confirmEl.hidden = !on;
+			mainEl.hidden = on;
+			if (confirmStatus) confirmStatus.textContent = '';
+			var focus = on ? noBtn : finalBtn;
+			if (focus) focus.focus({ preventScroll: true });
+		}
+		function changed(el) {
+			applyForce(el);
+			syncOther(el);
+			syncExtra(el);
+			applyShow();
+			version++;
+			dirty = true;
+			setSave(root.getAttribute('data-unsaved') || 'ذخیره‌نشده', 'warn');
+			if (el && el.classList.contains('is-miss') && !isMissing(el)) markMiss(el, false);
+			if (statusEl) statusEl.textContent = '';
+			if (confirmEl && !confirmEl.hidden) showConfirm(false);
+			render();
+		}
+
+		/* ---- inputs ---- */
+		form.addEventListener('submit', function (e) { e.preventDefault(); });
+		/* Enter in a one-line box must not do anything surprising */
+		form.addEventListener('keydown', function (e) {
+			if (e.key === 'Enter' && e.target.tagName === 'INPUT') e.preventDefault();
+		});
+		form.addEventListener('input', function (e) {
+			var t = e.target;
+			if (t.type === 'file') return;
+			var el = t.closest('[data-mns-cl-field]');
+			if (el) {
+				var type = typeOf(el);
+				if (type === 'number' || type === 'bp' || type === 'vitals') {
+					var clean = toFaDigits(latin(t.value).replace(type === 'bp' || t.hasAttribute('data-bp') ? /[^0-9]/g : /[^0-9.\-]/g, ''));
+					if (clean !== t.value) t.value = clean;
+					el.removeAttribute('data-acked');
+					hint(el, true);
+				}
+			}
+			changed(el || t.closest('.mns-cl__item'));
+		});
+		form.addEventListener('change', function (e) {
+			var t = e.target;
+			if (t.type === 'file') return;
+			if (t.type === 'checkbox' || t.type === 'radio') changed(t.closest('[data-mns-cl-field]'));
+		});
+		form.addEventListener('focusout', function (e) {
+			var el = e.target.closest && e.target.closest('[data-mns-cl-field]');
+			if (el) window.setTimeout(function () { hint(el, true); }, 0);
+		});
+
+		qsa('[data-mns-cl-normal]', root).forEach(function (btn) {
+			btn.addEventListener('click', function () {
+				var sec = btn.closest('[data-mns-cl-sec]');
+				qsa('[data-mns-cl-field][data-normal]', sec).forEach(function (el) {
+					var normal = el.getAttribute('data-normal');
+					qsa('input[type="radio"], input[type="checkbox"]', el).forEach(function (input) {
+						if (input.value === normal && !input.checked) {
+							input.checked = true;
+							changed(el);
+						}
+					});
+				});
+			});
+		});
+
+		/* «the usual visit»: every usual answer at once */
+		var normalAll = qs('[data-mns-cl-normal-all]', root);
+		if (normalAll) {
+			normalAll.addEventListener('click', function () {
+				qsa('[data-mns-cl-field][data-normal]', root).forEach(function (el) {
+					qsa('input[type="radio"]', el).forEach(function (input) {
+						if (input.value === el.getAttribute('data-normal') && !input.checked) {
+							input.checked = true;
+							changed(el);
+						}
+					});
+				});
+			});
+		}
+
+		/* ---- extra services done more than once: a − n + counter ---- */
+		form.addEventListener('click', function (e) {
+			var step = e.target.closest('[data-mns-cl-qty]');
+			if (!step || readonly) return;
+			var el = step.closest('[data-mns-cl-field]');
+			var out = qs('[data-mns-cl-qtyval]', el);
+			var max = parseInt(el.getAttribute('data-max'), 10) || 1;
+			var n = Math.max(0, Math.min(max, Number(out.getAttribute('data-value')) + Number(step.getAttribute('data-mns-cl-qty'))));
+			if (String(n) === out.getAttribute('data-value')) return;
+			out.setAttribute('data-value', String(n));
+			out.textContent = toFaDigits(n);
+			changed(el);
+		});
+
+		/* ---- consumables the nurse bought: name + amount rows ---- */
+		var buys = qs('[data-mns-cl-buys]', form);
+		var buyAdd = qs('[data-mns-cl-buy-add]', form);
+		if (buyAdd) {
+			buyAdd.addEventListener('click', function () {
+				if (qsa('[data-mns-cl-buy]', buys).length >= 30) return;
+				var holder = document.createElement('div');
+				holder.innerHTML = qs('[data-mns-cl-buy-template]', form).innerHTML.trim();
+				var row = holder.firstElementChild;
+				buys.appendChild(row);
+				changed(null);
+				qs('input', row).focus();
+			});
+		}
+		if (buys) {
+			buys.addEventListener('click', function (e) {
+				var del = e.target.closest('[data-mns-cl-buy-remove]');
+				if (!del || readonly) return;
+				del.closest('[data-mns-cl-buy]').remove();
+				changed(null);
+			});
+			buys.addEventListener('input', function (e) {
+				if (!e.target.hasAttribute('data-mns-cl-buy-amount')) return;
+				var digits = latin(e.target.value).replace(/[^0-9]/g, '').replace(/^0+/, '').slice(0, 9);
+				e.target.value = toFaDigits(digits.replace(/\B(?=(\d{3})+(?!\d))/g, ','));
+			});
+		}
+		function consumables() {
+			return qsa('[data-mns-cl-buy]', form).map(function (row) {
+				return {
+					name: qs('[data-mns-cl-buy-name]', row).value.trim(),
+					amount: latin(qs('[data-mns-cl-buy-amount]', row).value).replace(/[^0-9]/g, ''),
+					note: qs('[data-mns-cl-buy-note]', row).value.trim()
+				};
+			}).filter(function (r) { return r.name || r.amount || r.note; });
+		}
+		function halfRows() {
+			return qsa('[data-mns-cl-buy]', form).filter(function (row) {
+				var name = qs('[data-mns-cl-buy-name]', row).value.trim();
+				var amount = latin(qs('[data-mns-cl-buy-amount]', row).value).replace(/[^0-9]/g, '');
+				var note = qs('[data-mns-cl-buy-note]', row).value.trim();
+				return (name || amount || note) && (!name || !Number(amount) || !note);
+			});
+		}
+
+		/* ---- photos: private upload for this order; the field keeps the file ids ---- */
+		var fileApi = root.getAttribute('data-file-api') || '';
+		function syncFiles(el) {
+			var ids = qsa('[data-mns-cl-thumbs] li', el).map(function (li) { return li.getAttribute('data-id'); });
+			qs('[data-mns-cl-files]', el).value = ids.join(',');
+			var pick = qs('[data-mns-cl-pick]', el);
+			if (pick) pick.hidden = ids.length >= (parseInt(el.getAttribute('data-max'), 10) || 1);
+			changed(el);
+		}
+		function trashButton() {
+			var del = document.createElement('button');
+			del.type = 'button';
+			del.className = 'mns-cl__trash';
+			del.setAttribute('data-mns-cl-unfile', '');
+			del.setAttribute('aria-label', 'حذف عکس');
+			del.innerHTML = '<svg class="mns-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6M10 11v6M14 11v6"/></svg>';
+			return del;
+		}
+		function upload(el, file) {
+			var msg = qs('[data-mns-cl-msg]', el);
+			if (!fileApi || !nonce) {
+				msg.textContent = 'ارسال عکس در دسترس نیست.';
+				return;
+			}
+			var fd = new FormData();
+			fd.append('file', file, file.name);
+			msg.textContent = 'در حال ارسال…';
+			el.classList.add('is-loading');
+			fetch(fileApi + (fileApi.indexOf('?') > -1 ? '&' : '?') + '_envelope=1', {
+				method: 'POST',
+				credentials: 'same-origin',
+				headers: { 'X-WP-Nonce': nonce },
+				body: fd
+			})
+				.then(function (r) { return r.json(); })
+				.then(function (raw) {
+					el.classList.remove('is-loading');
+					var body = unwrapMns(raw);
+					var data = body && (body.data || body);
+					if (!body || body.ok === false || !data || !data.id) {
+						msg.textContent = (body && body.error && body.error.message) || 'ارسال نشد؛ دوباره تلاش کنید.';
+						return;
+					}
+					msg.textContent = '';
+					var li = document.createElement('li');
+					li.setAttribute('data-id', String(data.id));
+					var img = document.createElement('img');
+					img.src = data.url + (data.url.indexOf('?') > -1 ? '&' : '?') + '_wpnonce=' + encodeURIComponent(nonce);
+					img.alt = '';
+					li.appendChild(img);
+					li.appendChild(trashButton());
+					qs('[data-mns-cl-thumbs]', el).appendChild(li);
+					syncFiles(el);
+				})
+				.catch(function () {
+					el.classList.remove('is-loading');
+					msg.textContent = 'خطای شبکه؛ دوباره تلاش کنید.';
+				});
+		}
+		qsa('[data-mns-cl-field][data-type="photo"]', form).forEach(function (el) {
+			var input = qs('[data-mns-cl-file]', el);
+			if (input) {
+				input.addEventListener('change', function () {
+					if (input.files && input.files[0]) upload(el, input.files[0]);
+					input.value = '';
+				});
+			}
+			el.addEventListener('click', function (e) {
+				var del = e.target.closest('[data-mns-cl-unfile]');
+				if (!del || readonly) return;
+				del.closest('li').remove();
+				syncFiles(el);
+			});
+		});
+
+		/* ---- save ---- */
+		function collect() {
+			var out = {};
+			qsa('[data-mns-cl-service]', root).forEach(function (svc) {
+				var values = {};
+				var ack = {};
+				qsa('[data-mns-cl-field]', svc).forEach(function (el) {
+					if (!visible(el)) return;
+					var key = el.getAttribute('data-mns-cl-field');
+					var v = read(el);
+					var empty = Array.isArray(v) ? !v.length : (typeof v === 'object' ? !Object.keys(v).length : v === '');
+					if (!empty) values[key] = v;
+					if (otherPicked(el) && otherText(el)) values[key + '__other'] = otherText(el);
+					if (!empty && extraText(el)) values[key + '__note'] = extraText(el);
+					if (!empty && el.hasAttribute('data-acked')) ack[key] = true;
+				});
+				out[svc.getAttribute('data-mns-cl-service')] = { values: values, warn_ack: ack };
+			});
+			return out;
+		}
+		function post(state, btn, out) {
+			if (busy) return;
+			function say(text) { if (out) out.textContent = text; }
+			var url = root.getAttribute('data-rest') || '';
+			if (!url || !nonce) {
+				say('ذخیره در دسترس نیست؛ صفحه را دوباره باز کنید.');
+				return;
+			}
+			if (navigator.onLine === false) {
+				say('آفلاین هستید. صفحه را نبندید و بعد از وصل شدن دوباره بزنید.');
+				return;
+			}
+			busy = true;
+			say('');
+			btn.classList.add('is-loading');
+			btn.disabled = true;
+			var sent = version;
+			var notes = qs('[data-mns-cl-notes]', form);
+			var payload = root.getAttribute('data-payload') === 'report'
+				? { state: state, sections: collect().report }
+				: { state: state, by_service: collect() };
+			if (notes) payload.notes = String(notes.value || '');
+			if (buys) payload.consumables = consumables();
+			function release() {
+				busy = false;
+				btn.classList.remove('is-loading');
+				btn.disabled = false;
+			}
+			fetch(url + (url.indexOf('?') >= 0 ? '&' : '?') + '_envelope=1', {
+				method: 'POST',
+				credentials: 'same-origin',
+				headers: { 'Content-Type': 'application/json', 'X-WP-Nonce': nonce },
+				body: JSON.stringify(payload)
+			})
+				.then(function (r) { return r.json(); })
+				.then(function (raw) {
+					var body = unwrapMns(raw);
+					if (!body || !body.ok) {
+						release();
+						say((body && body.error && body.error.message) || (body && body.message) || 'ذخیره نشد؛ دوباره تلاش کنید.');
+						return;
+					}
+					if (state === 'done') {
+						dirty = false;
+						var next = root.getAttribute('data-done-url');
+						if (next) window.location.replace(next);
+						else window.location.reload();
+						return;
+					}
+					release();
+					if (sent === version) {
+						dirty = false;
+						setSave('پیش‌نویس ذخیره شد', 'ok');
+					}
+				})
+				.catch(function () {
+					release();
+					say('خطای شبکه؛ صفحه را نبندید و دوباره تلاش کنید.');
+				});
+		}
+		if (draftBtn) {
+			draftBtn.addEventListener('click', function () { post('draft', draftBtn, statusEl); });
+		}
+		if (finalBtn) {
+			finalBtn.addEventListener('click', function () {
+				var drug = qs('[data-mns-dr]');
+				if (drug && drug.mnsDirty && drug.mnsDirty()) {
+					statusEl.textContent = 'دارو ذخیره‌نشده دارد؛ اول «ذخیرهٔ دارو» را بزنید.';
+					return;
+				}
+				var half = halfRows();
+				if (half.length) {
+					statusEl.textContent = 'نام، مبلغ و توضیح هر قلم مصرفی را کامل کنید.';
+					half[0].scrollIntoView({ block: 'center', behavior: 'smooth' });
+					return;
+				}
+				var open = missing();
+				fields.forEach(function (el) { markMiss(el, open.indexOf(el) > -1); });
+				if (open.length) {
+					open.forEach(function (el) { hint(el); });
+					statusEl.textContent = toFaDigits(open.length) + ' مورد مانده؛ در صفحه مشخص شد.';
+					open[0].scrollIntoView({ block: 'center', behavior: 'smooth' });
+					return;
+				}
+				statusEl.textContent = '';
+				showConfirm(true);
+			});
+		}
+		if (noBtn) noBtn.addEventListener('click', function () { showConfirm(false); });
+		if (yesBtn) yesBtn.addEventListener('click', function () { post('done', yesBtn, confirmStatus); });
+
+		window.addEventListener('beforeunload', function (e) {
+			if (dirty && !readonly) {
+				e.preventDefault();
+				e.returnValue = '';
+			}
+		});
+
+		/* The theme clips <html> and <body> sideways, which silently turns off sticky positioning inside them. */
+		if (!readonly) {
+			for (var up = root.parentElement; up && up !== document.documentElement; up = up.parentElement) {
+				var css = window.getComputedStyle(up);
+				if (css.overflowX !== 'visible' || css.overflowY !== 'visible') up.style.overflow = 'visible';
+			}
+		}
+
+		/* ---- the bar sits right above the phone's bottom navigation ---- */
+		function placeBar() {
+			var nav = document.querySelector('.mns-bottom-nav');
+			var h = nav && window.getComputedStyle(nav).display !== 'none' ? nav.offsetHeight : 0;
+			root.style.setProperty('--mns-cl-nav', h + 'px');
+		}
+		window.addEventListener('resize', placeBar);
+		placeBar();
+
+		fields.forEach(function (el) { hint(el); });
+		applyShow();
+		render();
+		root.mnsDirty = function () { return dirty && !readonly; };
+	}
+
+	/* Live medicine step: its own page, or folded on top of the checklist. Saved only by its buttons; a consult
+	   result is registered at once and locked; the final submit exists only after the service ended. */
+	function initNurseDrugLive() {
+		var root = qs('[data-mns-dr]');
+		/* the fold on the checklist page */
+		var toggle = qs('[data-mns-dr-toggle]');
+		var fold = qs('[data-mns-dr-fold]');
+		if (toggle && fold) {
+			toggle.addEventListener('click', function () {
+				var open = fold.hidden;
+				fold.hidden = !open;
+				toggle.setAttribute('aria-expanded', open ? 'true' : 'false');
+			});
+		}
+		if (!root || !qs('[data-mns-dr-form]', root)) return;
+		var form = qs('[data-mns-dr-form]', root);
+		var readonly = root.hasAttribute('data-readonly');
+		var list = qs('[data-mns-dr-list]', root);
+		var approval = qs('[data-mns-dr-approval]', root);
+		var statusEl = qs('[data-mns-dr-status]', root);
+		var saveTag = qs('[data-mns-dr-save]', root);
+		var mainEl = qs('[data-mns-dr-main]', root);
+		var confirmEl = qs('[data-mns-dr-confirm]', root);
+		var confirmStatus = qs('[data-mns-dr-confirm-status]', root);
+		var nonce = (window.mnsPublic && window.mnsPublic.restNonce) || '';
+		var consulted = qs('[data-mns-dr-result]', root) && !qs('[data-mns-dr-result]', root).hidden;
+		var dirty = false;
+		var busy = false;
+		var version = 0;
+		var pending = null;
+		var serial = qsa('[data-mns-dr-drug]', list).length;
+
+		function drugs() { return qsa('[data-mns-dr-drug]', list); }
+		function field(scope, key) { return qs('[data-mns-cl-field="' + key + '"]', scope); }
+		function read(el) {
+			if (!el) return '';
+			var type = el.getAttribute('data-type');
+			if (type === 'photo') {
+				var h = qs('[data-mns-cl-files]', el);
+				return h && h.value ? h.value.split(',').filter(Boolean) : [];
+			}
+			if (type === 'choice') {
+				var on = qs('input:checked', el);
+				return on ? on.value : '';
+			}
+			var t = qs('input, textarea', el);
+			return t ? String(t.value || '').trim() : '';
+		}
+		function otherInput(el) {
+			var box = qs('[data-mns-cl-other]', el);
+			return box ? qs('input', box) : null;
+		}
+		function syncOther(el) {
+			var box = qs('[data-mns-cl-other]', el);
+			if (box) box.hidden = read(el) !== box.getAttribute('data-mns-cl-other');
+		}
+		function pathValue() {
+			var on = qs('[data-mns-dr-path] input:checked', root);
+			return on ? on.value : '';
+		}
+		function needing() {
+			return drugs().filter(function (d) { return read(field(d, 'needs')) === 'بله'; });
+		}
+		function render() {
+			var all = drugs();
+			all.forEach(function (d, i) {
+				qs('[data-mns-dr-title]', d).textContent = 'داروی ' + toFaDigits(i + 1);
+			});
+			var none = qs('[data-mns-dr-none]', root);
+			if (none) none.hidden = all.length > 0;
+			var add = qs('[data-mns-dr-add]', root);
+			if (add) add.hidden = all.length >= 20;
+			var need = needing();
+			approval.hidden = !need.length;
+			qs('[data-mns-dr-needing]', root).textContent = 'برای این داروها لازم است: ' + need.map(function (d, i) {
+				return read(field(d, 'name')) || 'داروی ' + toFaDigits(all.indexOf(d) + 1);
+			}).join('، ');
+			qs('[data-mns-dr-rx]', root).hidden = pathValue() !== 'rx';
+			qs('[data-mns-dr-consult]', root).hidden = pathValue() !== 'consult';
+		}
+		function setSave(text, ok) {
+			if (!saveTag) return;
+			saveTag.hidden = !text;
+			saveTag.textContent = text || '';
+			saveTag.classList.toggle('is-ok', !!ok);
+			saveTag.classList.toggle('is-warn', !ok);
+		}
+		function clearMiss(el) {
+			if (!el) return;
+			el.classList.remove('is-miss');
+			var tag = qs('.mns-cl__miss', el);
+			if (tag) tag.remove();
+		}
+		function miss(el, text) {
+			clearMiss(el);
+			el.classList.add('is-miss');
+			var tag = document.createElement('small');
+			tag.className = 'mns-cl__miss';
+			tag.textContent = text || 'هنوز پر نشده';
+			var host = qs('.mns-cl__lab', el);
+			if (host) host.appendChild(tag);
+		}
+		function changed(el) {
+			if (el) {
+				syncOther(el);
+				clearMiss(el);
+			}
+			version++;
+			dirty = true;
+			setSave('ذخیره‌نشده', false);
+			if (statusEl) statusEl.textContent = '';
+			if (confirmEl && !confirmEl.hidden) showConfirm(null);
+			render();
+		}
+
+		form.addEventListener('submit', function (e) { e.preventDefault(); });
+		form.addEventListener('keydown', function (e) {
+			if (e.key === 'Enter' && e.target.tagName === 'INPUT') e.preventDefault();
+		});
+		form.addEventListener('input', function (e) {
+			var t = e.target;
+			if (t.type === 'file' || t.type === 'radio' || t.hasAttribute('data-mns-dr-cnote')) return;
+			changed(t.closest('.mns-cl__item'));
+		});
+		form.addEventListener('change', function (e) {
+			var t = e.target;
+			/* picking a consult result is not an edit of the saved form */
+			if (t.type !== 'radio' || t.name === 'mns-dr-result') return;
+			changed(t.closest('.mns-cl__item'));
+		});
+
+		/* ---- medicines ---- */
+		var addBtn = qs('[data-mns-dr-add]', root);
+		if (addBtn) {
+			addBtn.addEventListener('click', function () {
+				var tpl = qs('[data-mns-dr-template]', root);
+				var holder = document.createElement('div');
+				holder.innerHTML = tpl.innerHTML.replace(/__i__/g, 'n' + (++serial));
+				var card = holder.firstElementChild;
+				list.appendChild(card);
+				changed(null);
+				var first = qs('input', card);
+				if (first) first.focus();
+			});
+		}
+
+		/* ---- photos ---- */
+		var fileApi = root.getAttribute('data-file-api') || '';
+		function syncFiles(el) {
+			var ids = qsa('[data-mns-cl-thumbs] li', el).map(function (li) { return li.getAttribute('data-id'); });
+			qs('[data-mns-cl-files]', el).value = ids.join(',');
+			var pick = qs('[data-mns-cl-pick]', el);
+			if (pick) pick.hidden = ids.length >= (parseInt(el.getAttribute('data-max'), 10) || 1);
+			changed(el);
+		}
+		function upload(el, file) {
+			var msg = qs('[data-mns-cl-msg]', el);
+			if (!fileApi || !nonce) {
+				msg.textContent = 'ارسال عکس در دسترس نیست.';
+				return;
+			}
+			var fd = new FormData();
+			fd.append('file', file, file.name);
+			msg.textContent = 'در حال ارسال…';
+			el.classList.add('is-loading');
+			fetch(fileApi + (fileApi.indexOf('?') > -1 ? '&' : '?') + '_envelope=1', {
+				method: 'POST',
+				credentials: 'same-origin',
+				headers: { 'X-WP-Nonce': nonce },
+				body: fd
+			})
+				.then(function (r) { return r.json(); })
+				.then(function (raw) {
+					el.classList.remove('is-loading');
+					var body = unwrapMns(raw);
+					var data = body && (body.data || body);
+					if (!body || body.ok === false || !data || !data.id) {
+						msg.textContent = (body && body.error && body.error.message) || 'ارسال نشد؛ دوباره تلاش کنید.';
+						return;
+					}
+					msg.textContent = '';
+					var li = document.createElement('li');
+					li.setAttribute('data-id', String(data.id));
+					var img = document.createElement('img');
+					img.src = data.url + (data.url.indexOf('?') > -1 ? '&' : '?') + '_wpnonce=' + encodeURIComponent(nonce);
+					img.alt = '';
+					var del = document.createElement('button');
+					del.type = 'button';
+					del.className = 'mns-cl__trash';
+					del.setAttribute('data-mns-cl-unfile', '');
+					del.setAttribute('aria-label', 'حذف عکس');
+					del.innerHTML = '<svg class="mns-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6M10 11v6M14 11v6"/></svg>';
+					li.appendChild(img);
+					li.appendChild(del);
+					qs('[data-mns-cl-thumbs]', el).appendChild(li);
+					syncFiles(el);
+				})
+				.catch(function () {
+					el.classList.remove('is-loading');
+					msg.textContent = 'خطای شبکه؛ دوباره تلاش کنید.';
+				});
+		}
+		root.addEventListener('change', function (e) {
+			var input = e.target;
+			if (!input.hasAttribute || !input.hasAttribute('data-mns-cl-file')) return;
+			var el = input.closest('[data-mns-cl-field]');
+			if (el && input.files && input.files[0]) upload(el, input.files[0]);
+			input.value = '';
+		});
+		root.addEventListener('click', function (e) {
+			if (readonly) return;
+			var unfile = e.target.closest('[data-mns-cl-unfile]');
+			if (unfile) {
+				var el = unfile.closest('[data-mns-cl-field]');
+				unfile.closest('li').remove();
+				syncFiles(el);
+				return;
+			}
+			var remove = e.target.closest('[data-mns-dr-remove]');
+			if (remove) {
+				remove.closest('[data-mns-dr-drug]').remove();
+				changed(null);
+			}
+		});
+
+		/* ---- save ---- */
+		function collect() {
+			var rx = field(root, 'rx_photos');
+			var doctor = field(root, 'rx_doctor');
+			return {
+				drugs: drugs().map(function (d) {
+					var out = {};
+					qsa('[data-mns-cl-field]', d).forEach(function (el) {
+						var key = el.getAttribute('data-mns-cl-field');
+						out[key] = read(el);
+						var other = otherInput(el);
+						if (other) out[key + '__other'] = String(other.value || '').trim();
+					});
+					return out;
+				}),
+				path: pathValue(),
+				rx_photos: read(rx),
+				rx_doctor: read(doctor)
+			};
+		}
+		function post(state, btn, out, register, done) {
+			if (busy) return;
+			function say(text) { if (out) out.textContent = text; }
+			var url = root.getAttribute('data-rest') || '';
+			if (!url || !nonce) {
+				say('ذخیره در دسترس نیست؛ صفحه را دوباره باز کنید.');
+				return;
+			}
+			if (navigator.onLine === false) {
+				say('آفلاین هستید. صفحه را نبندید و بعد از وصل شدن دوباره بزنید.');
+				return;
+			}
+			busy = true;
+			say('');
+			btn.classList.add('is-loading');
+			btn.disabled = true;
+			var sent = version;
+			var sections = collect();
+			if (register) sections.register = register;
+			function release() {
+				busy = false;
+				btn.classList.remove('is-loading');
+				btn.disabled = false;
+			}
+			fetch(url + (url.indexOf('?') >= 0 ? '&' : '?') + '_envelope=1', {
+				method: 'POST',
+				credentials: 'same-origin',
+				headers: { 'Content-Type': 'application/json', 'X-WP-Nonce': nonce },
+				body: JSON.stringify({ state: state, sections: sections })
+			})
+				.then(function (r) { return r.json(); })
+				.then(function (raw) {
+					var body = unwrapMns(raw);
+					release();
+					if (!body || !body.ok) {
+						say((body && body.error && body.error.message) || (body && body.message) || 'ذخیره نشد؛ دوباره تلاش کنید.');
+						return;
+					}
+					if (sent === version) {
+						dirty = false;
+						setSave('دارو ذخیره شد', true);
+					}
+					if (done) done();
+				})
+				.catch(function () {
+					release();
+					say('خطای شبکه؛ صفحه را نبندید و دوباره تلاش کنید.');
+				});
+		}
+		/* after the final submit the form simply becomes read-only (a reload would drop unsaved checklist edits) */
+		function lock() {
+			readonly = true;
+			dirty = false;
+			qsa('input, textarea, select', form).forEach(function (i) { i.disabled = true; });
+			qsa('[data-mns-dr-remove], [data-mns-cl-unfile], [data-mns-cl-pick], [data-mns-dr-add], [data-mns-dr-register-box]', root).forEach(function (n) { n.remove(); });
+			if (mainEl) mainEl.remove();
+			if (confirmEl) confirmEl.remove();
+			mainEl = confirmEl = null;
+			qs('[data-mns-dr-closed]', root).hidden = false;
+		}
+		function showConfirm(ask) {
+			if (!confirmEl || !mainEl) return;
+			pending = ask;
+			confirmEl.hidden = !ask;
+			mainEl.hidden = !!ask;
+			confirmStatus.textContent = '';
+			if (ask) {
+				qs('[data-mns-dr-confirm-q]', root).textContent = ask.question;
+				confirmEl.scrollIntoView({ block: 'center', behavior: 'smooth' });
+			}
+		}
+
+		function problems() {
+			var bad = [];
+			if (!drugs().length) return ['empty'];
+			drugs().forEach(function (d) {
+				['name', 'dose', 'route', 'needs', 'photos'].forEach(function (key) {
+					var el = field(d, key);
+					var v = read(el);
+					var other = otherInput(el);
+					if (Array.isArray(v) ? !v.length : v === '') bad.push([el, '']);
+					else if (other && !qs('[data-mns-cl-other]', el).hidden && !other.value.trim()) bad.push([el, 'توضیح «سایر» را بنویسید']);
+				});
+			});
+			if (needing().length) {
+				var path = pathValue();
+				if (!path) bad.push([qs('[data-mns-dr-path]', root), '']);
+				else if (path === 'rx' && !read(field(root, 'rx_photos')).length) bad.push([field(root, 'rx_photos'), '']);
+				else if (path === 'consult' && !consulted) bad.push([qs('[data-mns-dr-consult]', root), 'نتیجهٔ مشاوره ثبت نشده']);
+			}
+			return bad;
+		}
+
+		var draftBtn = qs('[data-mns-dr-draft]', root);
+		if (draftBtn) draftBtn.addEventListener('click', function () { post('draft', draftBtn, statusEl); });
+		var finalBtn = qs('[data-mns-dr-final]', root);
+		if (finalBtn) {
+			finalBtn.addEventListener('click', function () {
+				var sheet = qs('[data-mns-cl]');
+				if (sheet && sheet.mnsDirty && sheet.mnsDirty()) {
+					statusEl.textContent = 'چک‌لیست ذخیره‌نشده دارد؛ اول «ذخیرهٔ پیش‌نویس» را بزنید.';
+					return;
+				}
+				qsa('.mns-cl__item', root).forEach(clearMiss);
+				var bad = problems();
+				if (bad[0] === 'empty') {
+					statusEl.textContent = 'دست‌کم یک دارو اضافه کنید.';
+					return;
+				}
+				if (bad.length) {
+					bad.forEach(function (b) { miss(b[0], b[1]); });
+					statusEl.textContent = toFaDigits(bad.length) + ' مورد مانده؛ در صفحه مشخص شد.';
+					bad[0][0].scrollIntoView({ block: 'center', behavior: 'smooth' });
+					return;
+				}
+				showConfirm({ question: 'مرحلهٔ دارو ثبت نهایی شود؟', run: function (btn) {
+					post('done', btn, confirmStatus, null, function () {
+						lock();
+						var next = root.getAttribute('data-done-url');
+						if (next) window.location.replace(next);
+					});
+				} });
+			});
+		}
+
+		/* ---- consult result: registered at once ---- */
+		var regBtn = qs('[data-mns-dr-register]', root);
+		if (regBtn) {
+			regBtn.addEventListener('click', function () {
+				var on = qs('input[name="mns-dr-result"]:checked', root);
+				if (!on) {
+					statusEl.textContent = 'نتیجهٔ مشاوره را انتخاب کنید.';
+					return;
+				}
+				if (!needing().some(function (d) { return read(field(d, 'name')); })) {
+					statusEl.textContent = 'اول نام داروی نیازمند تأیید را بنویسید.';
+					return;
+				}
+				var result = on.value;
+				var label = on.parentNode.textContent.trim();
+				var note = qs('[data-mns-dr-cnote]', root).value.trim();
+				function saved() {
+					var now = toFaDigits(new Date().toLocaleTimeString('en-GB', { timeZone: 'Asia/Tehran', hour: '2-digit', minute: '2-digit' }));
+					on.checked = false;
+					if (result === 'none') {
+						var p = document.createElement('p');
+						p.className = 'mns-dr__try';
+						p.textContent = 'تماس بی‌پاسخ، ساعت ' + now;
+						qs('[data-mns-dr-log]', root).appendChild(p);
+						return;
+					}
+					consulted = true;
+					var box = qs('[data-mns-dr-result]', root);
+					box.hidden = false;
+					box.classList.toggle('is-denied', result === 'denied');
+					box.innerHTML = '';
+					var lines = [['b', 'نتیجه: ' + label], ['small', 'ثبت شد' + (note ? ' · ' + note : '')]];
+					if (result === 'denied') {
+						lines.push(['small', 'دارو نباید داده شود. پشتیبانی با شما تماس می‌گیرد.']);
+						needing().forEach(function (d) {
+							qsa('input', field(d, 'status')).forEach(function (i) { i.checked = i.value === 'تجویز نشد'; });
+						});
+					}
+					lines.forEach(function (l) {
+						var n = document.createElement(l[0]);
+						n.textContent = l[1];
+						box.appendChild(n);
+					});
+					qs('[data-mns-dr-register-box]', root).remove();
+					qsa('[data-mns-dr-path] input', root).forEach(function (i) { i.disabled = true; });
+				}
+				var register = { result: result, note: note };
+				if (result === 'none') {
+					post('draft', regBtn, statusEl, register, saved);
+					return;
+				}
+				showConfirm({ question: 'نتیجهٔ «' + label + '» ثبت شود؟', run: function (btn) {
+					post('draft', btn, confirmStatus, register, function () {
+						showConfirm(null);
+						saved();
+					});
+				} });
+			});
+		}
+		if (confirmEl) {
+			qs('[data-mns-dr-no]', root).addEventListener('click', function () { showConfirm(null); });
+			qs('[data-mns-dr-yes]', root).addEventListener('click', function () {
+				if (pending) pending.run(qs('[data-mns-dr-yes]', root));
+			});
+		}
+
+		window.addEventListener('beforeunload', function (e) {
+			if (dirty && !readonly) {
+				e.preventDefault();
+				e.returnValue = '';
+			}
+		});
+		render();
+		root.mnsDirty = function () { return dirty && !readonly; };
+	}
+
+	/* Back on the order page after a final submit (?mns_done=checklist|drug|report): what changed pulses. */
+	function initNurseDonePulse() {
+		var view = qs('.mns-nview');
+		if (!view || !window.URL) return;
+		var url = new URL(window.location.href);
+		var done = url.searchParams.get('mns_done');
+		if (!done) return;
+		url.searchParams.delete('mns_done');
+		if (window.history && window.history.replaceState) window.history.replaceState(null, '', url.toString());
+		var found = (done === 'report'
+			? [qs('[data-mns-wait]', view), qs('[aria-labelledby="mns-nv-report"]', view), qs('[data-mns-track="report"].is-done', view)]
+			: [qs('[data-mns-key="' + done.replace(/[^a-z]/g, '') + '"]', view), qs('[data-mns-track="work"].is-done', view)]
+		).filter(Boolean);
+		if (!found.length) return;
+		window.setTimeout(function () {
+			found[0].scrollIntoView({ block: 'center', behavior: 'smooth' });
+			found.forEach(function (el) { el.classList.add('is-pulse'); });
+		}, 350);
 	}
 
 	/* Nurse end-of-visit report (P-31): sections in any order that complete themselves, one tap for the usual visit,
@@ -6935,8 +9756,8 @@ function genTrackCode() {
 				(locked ? '' : '<button type="button" class="mns-ncl__rm" data-mns-nd-rm aria-label="حذف دارو">' + trashIcon + '</button>') +
 				'</div>' +
 				'<div class="mns-ndr__card-grid">' +
-				'<label class="mns-ndr__txt"><span>نام دارو</span><input type="text" autocomplete="off" data-f="name"' + (locked ? ' disabled' : '') + '></label>' +
-				'<label class="mns-ndr__txt"><span>دوز یا مقدار</span><input type="text" autocomplete="off" data-f="dose"' + (locked ? ' disabled' : '') + '></label>' +
+				'<label class="mns-ndr__txt"><span>نام دارو</span><input class="arp-field-block__control" type="text" autocomplete="off" data-f="name"' + (locked ? ' disabled' : '') + '></label>' +
+				'<label class="mns-ndr__txt"><span>دوز یا مقدار</span><input class="arp-field-block__control" type="text" autocomplete="off" data-f="dose"' + (locked ? ' disabled' : '') + '></label>' +
 				'<fieldset class="mns-ncl__field mns-ndr__f-route"><legend class="mns-ncl__label">راه مصرف</legend><div class="mns-ncl__chips">' + chipsHtml('route-' + n, routes) + '</div></fieldset>' +
 				'<fieldset class="mns-ncl__field mns-ndr__f-needs"><legend class="mns-ncl__label">نسخه یا تأیید پزشک لازم است؟</legend><div class="mns-ncl__chips">' + chipsHtml('needs-' + n, ['خیر', 'بله']) + '</div>' +
 				'<p class="mns-ncl__lead" data-mns-nd-needs-hint hidden>تأیید پزشک را در بخش «تأیید پزشک» همین صفحه و پیش از دادن دارو ثبت کنید.</p></fieldset>' +
@@ -6946,7 +9767,7 @@ function genTrackCode() {
 				'<div class="mns-ndr__photos" data-max="3">' +
 				(locked ? '' : '<label class="mns-nrp__pick" data-mns-nd-pick><input type="file" accept="image/*" multiple data-mns-nd-file><span><span aria-hidden="true">' + camIcon + '</span>عکس دارو را بگیرید یا انتخاب کنید</span></label>') +
 				'<ul class="mns-nrp__thumbs" data-mns-nd-thumbs></ul></div></div>' +
-				'<label class="mns-ndr__txt mns-ndr__f-note"><span>توضیح (اختیاری)</span><input type="text" autocomplete="off" data-f="note"' + (locked ? ' disabled' : '') + '></label>' +
+				'<label class="mns-ndr__txt mns-ndr__f-note"><span>توضیح (اختیاری)</span><input class="arp-field-block__control" type="text" autocomplete="off" data-f="note"' + (locked ? ' disabled' : '') + '></label>' +
 				'</div>' +
 				'<p class="mns-ncl__reason" data-mns-nd-card-reason role="alert"></p>';
 			qs('[data-f="name"]', el).value = d.name || '';

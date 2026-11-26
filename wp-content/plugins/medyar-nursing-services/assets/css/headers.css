@@ -1,0 +1,127 @@
+/* =====================================================================
+   Page headers of the patient and nurse panels — THE ONLY place they are styled.
+   Same look as the affiliate panel (.arp-refs__head): title with the tilted icon tile and a short lead;
+   no box on wide screens, a white card on phones.
+
+   <header class="arp-refs__head">
+     <div class="arp-refs__intro">
+       <h1 class="arp-refs__title"><span class="arp-refs__title-icon">svg</span><span class="arp-refs__title-text">…</span></h1>
+       <p class="arp-refs__lead">…</p>
+     </div>
+     (optional action)
+   </header>
+   ===================================================================== */
+
+.arp-refs__head.arp-refs__head {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: flex-start;
+	justify-content: space-between;
+	gap: 16px;
+	margin-inline: 0;
+	padding: 0;
+	box-sizing: border-box;
+	background: transparent;
+	border: 0;
+	border-radius: 0;
+	box-shadow: none;
+}
+.arp-refs__head .arp-refs__intro.arp-refs__intro {
+	position: static;
+	display: flex;
+	flex: 1 1 280px;
+	flex-direction: column;
+	align-items: flex-start;
+	gap: 6px;
+	width: auto;
+	height: auto;
+	min-width: 0;
+	margin: 0;
+	padding: 0;
+	overflow: visible;
+	clip: auto;
+	white-space: normal;
+	background: transparent;
+	border: 0;
+	text-align: start;
+}
+.arp-refs__head .arp-refs__title.arp-refs__title {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 10px;
+	margin: 0;
+	color: var(--arp-heading, #373434);
+	font-family: var(--main-font), inherit;
+	font-size: 1.5rem;
+	font-weight: 800;
+	line-height: 1.4;
+	text-align: start;
+}
+.arp-refs__head .arp-refs__title-text.arp-refs__title-text {
+	min-width: 0;
+	font-weight: 800;
+	color: inherit;
+}
+.arp-refs__head .arp-refs__title-icon.arp-refs__title-icon {
+	position: relative;
+	display: inline-flex;
+	flex: none;
+	align-items: center;
+	justify-content: center;
+	width: 26px;
+	height: 26px;
+	margin: 0;
+	padding: 0;
+	background: transparent;
+	border: 0;
+	border-radius: 0;
+	box-shadow: none;
+	color: #0272b1;
+}
+.arp-refs__head .arp-refs__title-icon.arp-refs__title-icon::before {
+	content: "";
+	position: absolute;
+	inset: 0;
+	border-radius: 8px;
+	background: var(--primary-100-36, rgba(2, 114, 177, .36));
+	rotate: 8deg;
+}
+.arp-refs__head .arp-refs__title-icon.arp-refs__title-icon svg,
+.arp-refs__head .arp-refs__title-icon.arp-refs__title-icon .mns-icon,
+.arp-refs__head .arp-refs__title-icon.arp-refs__title-icon i {
+	position: relative;
+	z-index: 1;
+	display: block;
+	width: 18px;
+	height: 18px;
+}
+/* the theme's own icon font already brings its tile */
+.arp-refs__head .arp-refs__title-icon.drplus-simple-icon-wrap i { padding: 4px; width: auto; height: auto; font-size: 1.125rem; }
+.arp-refs__head .arp-refs__lead.arp-refs__lead {
+	display: block;
+	margin: 0;
+	color: var(--arp-muted-strong, #747474);
+	font-size: .875rem;
+	font-weight: 400;
+	line-height: 1.7;
+	text-align: start;
+}
+
+@media (max-width: 767px) {
+	.arp-refs__head.arp-refs__head {
+		flex-direction: column;
+		align-items: stretch;
+		justify-content: center;
+		gap: 12px;
+		min-height: 90px;
+		margin-bottom: 12px;
+		padding: 18px 22px;
+		background: var(--arp-card, #fff);
+		border: 1px solid var(--arp-border, #e6e6e6);
+		border-radius: var(--arp-radius, 16px);
+	}
+	.arp-refs__head .arp-refs__intro.arp-refs__intro { flex: 0 0 auto; }
+	.arp-refs__head .arp-refs__title.arp-refs__title { font-size: 1.125rem; line-height: 1.5; }
+	.arp-refs__head .arp-refs__lead.arp-refs__lead { font-size: .8125rem; line-height: 1.6; }
+}

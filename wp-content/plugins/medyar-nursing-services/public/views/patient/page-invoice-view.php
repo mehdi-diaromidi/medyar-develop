@@ -34,69 +34,21 @@ if ( $use_real && class_exists( 'MNS_Payments', true ) ) {
 			array(
 				'title' => __( 'فاکتور', 'medyar-nursing-services' ),
 				'text'  => __( 'این فاکتور پیدا نشد یا به حساب شما تعلق ندارد.', 'medyar-nursing-services' ),
-				'icon'  => 'list',
+				'icon'  => 'invoice',
 			)
 		);
 		return;
 	}
-	$status = (string) $live['status'];
-	$order_row = MNS_Order_Machine::get_order( (int) $live['order_id'] );
-	$order     = is_array( $order_row ) ? (string) ( $order_row['code'] ?? '' ) : '';
-	$pay_row   = MNS_Payments::latest_payment_for_invoice( (int) $live['id'] );
-	$inv       = array(
-		'number'     => (string) $live['number'],
-		'status'     => $status,
-		'amount'     => (int) $live['amount'],
-		'issued'     => (string) ( $live['issued_at'] ?? '' ),
-		'paid_at'    => (string) ( $live['paid_at'] ?? '' ),
-		'pay_method' => is_array( $pay_row ) ? (string) ( $pay_row['method'] ?? '' ) : '',
-		'txn'        => is_array( $pay_row ) ? (string) ( $pay_row['tracking'] ?? '' ) : '',
-		'order'      => $order,
-		'service'    => __( 'خدمت پرستاری', 'medyar-nursing-services' ),
-		'patient_id' => '',
-	);
-	$patient = wp_get_current_user()->display_name;
-	$meta    = array();
-	if ( ! empty( $live['meta'] ) ) {
-		$decoded = json_decode( (string) $live['meta'], true );
-		$meta    = is_array( $decoded ) ? $decoded : array();
-	}
-	$lines = array();
-	if ( ! empty( $meta['items'] ) && is_array( $meta['items'] ) ) {
-		foreach ( $meta['items'] as $li ) {
-			$title = (string) ( $li['name'] ?? '' );
-			if ( ! empty( $li['is_extra'] ) ) {
-				$title .= ' — ' . __( 'مورد اضافه', 'medyar-nursing-services' );
-			}
-			$lines[] = array(
-				'kind'  => ! empty( $li['is_extra'] ) ? 'extra' : 'base',
-				'title' => $title,
-				'qty'   => 1,
-				'unit'  => 0,
-			);
-		}
-	}
-	if ( empty( $lines ) ) {
-		$lines = array(
-			array(
-				'kind'  => 'base',
-				'title' => (string) $inv['service'],
-				'qty'   => 1,
-				'unit'  => (int) $inv['amount'],
-			),
-		);
-	} else {
-		// Final admin amount stays on the total; line units are informational ranges only.
-		$lines[] = array(
-			'kind'  => 'fee',
-			'title' => __( 'مبلغ نهایی تأییدشده', 'medyar-nursing-services' ),
-			'qty'   => 1,
-			'unit'  => (int) $inv['amount'],
-		);
-	}
+	$inv     = MNS_Patient_Invoices::live_item( $live );
+	$status  = (string) $inv['status'];
+	$order   = (string) $inv['order'];
+	$patient = '' !== $inv['patient_name'] ? $inv['patient_name'] : wp_get_current_user()->display_name;
+	$lines   = MNS_Patient_Invoices::live_lines( $live, $inv );
 	$sum   = MNS_Patient_Invoices::totals( $lines );
 	$total = $sum['total'];
-	$pay_api = rest_url( 'mns/v1/invoices/' . rawurlencode( $number ) . '/pay' );
+	$pay_api    = rest_url( 'mns/v1/invoices/' . rawurlencode( $number ) . '/pay' );
+	$wallet_api = rest_url( 'mns/v1/invoices/' . rawurlencode( $number ) . '/pay-wallet' );
+	$balance    = MNS_Payments::wallet_balance( get_current_user_id() );
 } else {
 	$pack     = MNS_Static_Fixtures::get( 'patient/invoices' );
 	$items    = isset( $pack['items'] ) && is_array( $pack['items'] ) ? $pack['items'] : array();
@@ -139,8 +91,60 @@ if ( $use_real && class_exists( 'MNS_Payments', true ) ) {
 	$total    = $sum['total'];
 	$order    = (string) ( $inv['order'] ?? '' );
 	$patient  = (string) ( $patients[ $inv['patient_id'] ?? '' ] ?? '' );
-	$pay_api  = '';
+	$pay_api    = '';
+	$wallet_api = '';
+	$balance    = 5000000; // Sample balance for the static preview.
 }
+
+$charge_url   = function_exists( 'wc_get_account_endpoint_url' ) ? wc_get_account_endpoint_url( 'wallet' ) : '';
+$wallet_short = null !== $balance && $balance < $total;
+$online_label = sprintf( /* translators: %s: amount */ __( 'پرداخت آنلاین %s تومان', 'medyar-nursing-services' ), MNS_Format::number( $total ) );
+$wallet_label = sprintf( /* translators: %s: amount */ __( 'پرداخت از کیف پول %s تومان', 'medyar-nursing-services' ), MNS_Format::number( $total ) );
+// Not enough for the whole invoice: the wallet pays what it can and the gateway takes the rest.
+$split      = null !== $balance && class_exists( 'MNS_Payments', true ) ? MNS_Payments::wallet_part( $total, (int) $balance ) : 0;
+$split_note = '';
+if ( $split > 0 ) {
+	$wallet_label = sprintf( /* translators: %s: amount */ __( 'پرداخت آنلاین باقی‌مانده %s تومان', 'medyar-nursing-services' ), MNS_Format::number( $total - $split ) );
+	/* translators: 1: gateway amount, 2: wallet amount */
+	$split_note = sprintf( __( '%1$s تومان در درگاه زرین‌پال پرداخت می‌شود؛ %2$s تومان فقط بعد از پرداخت موفق از کیف پول کم می‌شود.', 'medyar-nursing-services' ), MNS_Format::number( $total - $split ), MNS_Format::number( $split ) );
+}
+
+/* The wallet choice appears twice: in the payment card (desktop) and in the bottom bar (phone). */
+$wallet_row = static function () use ( $balance, $wallet_short, $split, $total, $charge_url, $status ): void {
+	if ( null === $balance ) {
+		return;
+	}
+	?>
+	<div class="mns-invd__wallet<?php echo $wallet_short ? ' is-short' : ''; ?>">
+		<label class="mns-invd__wallet-pick">
+			<span class="mns-invd__wallet-text">
+				<strong><?php echo $split > 0 ? esc_html__( 'استفاده از موجودی کیف پول', 'medyar-nursing-services' ) : esc_html__( 'پرداخت از کیف پول', 'medyar-nursing-services' ); ?></strong>
+				<small>
+					<?php
+					/* translators: %s: wallet balance */
+					echo esc_html( sprintf( __( 'موجودی: %s تومان', 'medyar-nursing-services' ), MNS_Format::number( (int) $balance ) ) );
+					if ( $wallet_short && $split <= 0 ) {
+						echo ' · ' . esc_html__( 'کافی نیست', 'medyar-nursing-services' );
+					}
+					?>
+				</small>
+			</span>
+			<?php if ( ! $wallet_short || $split > 0 ) : ?>
+				<input type="checkbox" class="mns-invd__switch" role="switch" data-mns-wallet-switch <?php disabled( 'dispute' === $status ); ?>>
+			<?php endif; ?>
+		</label>
+		<?php if ( $split > 0 ) : ?>
+			<p class="mns-invd__split" data-mns-split-line hidden>
+				<span><?php echo esc_html__( 'کیف پول', 'medyar-nursing-services' ); ?> <b><?php echo esc_html( MNS_Format::number( $split ) ); ?></b></span>
+				<span><?php echo esc_html__( 'درگاه', 'medyar-nursing-services' ); ?> <b><?php echo esc_html( MNS_Format::number( $total - $split ) ); ?></b></span>
+			</p>
+		<?php endif; ?>
+		<?php if ( $wallet_short && '' !== $charge_url ) : ?>
+			<a class="mns-invd__charge" href="<?php echo esc_url( $charge_url ); ?>"><?php echo esc_html__( 'شارژ کیف پول', 'medyar-nursing-services' ); ?><?php echo MNS_UI::exit_icon(); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?></a>
+		<?php endif; ?>
+	</div>
+	<?php
+};
 
 $status_chip = static function ( string $st ): string {
 	return '<span class="mns-ostatus mns-ostatus--inv-' . esc_attr( $st ) . '"><span class="mns-ostatus__dot" aria-hidden="true"></span><span class="mns-ostatus__label">' . esc_html( MNS_Patient_Invoices::status_label( $st ) ) . '</span></span>';
@@ -169,7 +173,8 @@ if ( '' !== $result ) :
 			$map = array(
 				'failed'    => array( 'alert', __( 'پرداخت انجام نشد', 'medyar-nursing-services' ), __( 'اگر مبلغ از حساب شما کسر شده، طبق شرایط درگاه و بانک برگشت داده می‌شود.', 'medyar-nursing-services' ), __( 'تلاش دوباره', 'medyar-nursing-services' ), MNS_Patient_Invoices::view_url( $number ) . '#mns-pay' ),
 				'pending'   => array( 'clock', __( 'در حال بررسی پرداخت', 'medyar-nursing-services' ), __( 'نتیجه هنوز از درگاه نرسیده است. لطفاً پرداخت را تکرار نکنید.', 'medyar-nursing-services' ), __( 'به‌روزرسانی وضعیت', 'medyar-nursing-services' ), add_query_arg( array() ) ),
-				'guest'     => array( 'phone', __( 'برای مشاهده و پرداخت فاکتور وارد شوید', 'medyar-nursing-services' ), __( 'بعد از ورود با کد پیامکی، به همین فاکتور برمی‌گردید.', 'medyar-nursing-services' ), __( 'ورود با کد پیامکی', 'medyar-nursing-services' ), wp_login_url( MNS_Patient_Invoices::view_url( $number ) ) ),
+				'guest'     => array( 'login', __( 'برای مشاهده و پرداخت فاکتور وارد شوید', 'medyar-nursing-services' ), __( 'بعد از ورود با کد پیامکی، به همین فاکتور برمی‌گردید.', 'medyar-nursing-services' ), __( 'ورود با کد پیامکی', 'medyar-nursing-services' ), wp_login_url( MNS_Patient_Invoices::view_url( $number ) ) ),
+				'credited'  => array( 'wallet', __( 'فاکتور هنوز پرداخت نشده است', 'medyar-nursing-services' ), __( 'پرداخت درگاه انجام شد اما ثبت آن روی فاکتور ممکن نشد؛ مبلغ پرداختی به کیف پول شما اضافه شد.', 'medyar-nursing-services' ), __( 'بازگشت به فاکتور', 'medyar-nursing-services' ), MNS_Patient_Invoices::view_url( $number ) . '#mns-pay' ),
 				'not_owner' => array( 'lock', __( 'این فاکتور متعلق به حساب شما نیست', 'medyar-nursing-services' ), __( 'اگر فکر می‌کنید اشتباهی رخ داده، با پشتیبانی تماس بگیرید.', 'medyar-nursing-services' ), MNS_Copy::t( 'action.support' ), MNS_UI::support_tel_href() ),
 			);
 			$m = $map[ $result ] ?? $map['failed'];
@@ -195,30 +200,36 @@ $revised = isset( $inv['revised'] ) && is_array( $inv['revised'] ) ? $inv['revis
 	data-mns-invoice
 	data-mns-invoice-total="<?php echo esc_attr( (string) $total ); ?>"
 	data-mns-invoice-number="<?php echo esc_attr( $number ); ?>"
+	data-mns-label-online="<?php echo esc_attr( $online_label ); ?>"
+	data-mns-label-wallet="<?php echo esc_attr( $wallet_label ); ?>"
+	data-mns-split="<?php echo esc_attr( (string) $split ); ?>"
 	<?php if ( $use_real && $pay_api ) : ?>
 		data-mns-live="1"
 		data-mns-rest-url="<?php echo esc_url( $rest_url ); ?>"
 		data-mns-rest-nonce="<?php echo esc_attr( $rest_nonce ); ?>"
 		data-mns-pay-api="<?php echo esc_url( $pay_api ); ?>"
+		data-mns-wallet-api="<?php echo esc_url( $wallet_api ); ?>"
 	<?php endif; ?>
 >
 	<a class="mns-invd__back" href="<?php echo esc_url( $list_url ); ?>"><?php echo mns_icon( 'chevron', 'mns-icon--flip' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?><span><?php echo esc_html__( 'بازگشت به فاکتورها', 'medyar-nursing-services' ); ?></span></a>
 
-	<header class="mns-invd__head">
-		<h1 class="mns-orders__title">
-			<span class="mns-orders__title-icon" aria-hidden="true"><?php echo mns_icon( 'file-text' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?></span>
-			<span class="mns-orders__title-text"><?php echo esc_html__( 'فاکتور', 'medyar-nursing-services' ); ?> <span dir="ltr"><?php echo esc_html( $number ); ?></span></span>
+	<header class="arp-refs__head mns-invd__head">
+		<div class="arp-refs__intro">
+		<h1 class="arp-refs__title mns-orders__title">
+			<span class="arp-refs__title-icon mns-orders__title-icon" aria-hidden="true"><?php echo mns_icon( 'invoice' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?></span>
+			<span class="arp-refs__title-text mns-orders__title-text"><?php echo esc_html__( 'فاکتور', 'medyar-nursing-services' ); ?> <span dir="ltr"><?php echo esc_html( $number ); ?></span></span>
 			<span data-mns-invoice-status><?php echo $status_chip( $status ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?></span>
 			<?php if ( 'normal' !== ( $inv['type'] ?? 'normal' ) ) : ?>
 				<span class="mns-inv__chip mns-inv__chip--<?php echo esc_attr( (string) $inv['type'] ); ?>"><?php echo esc_html( $types[ $inv['type'] ] ?? '' ); ?></span>
 			<?php endif; ?>
 		</h1>
-		<p class="mns-invd__issued">
+		<p class="arp-refs__lead mns-invd__issued">
 			<?php
 			/* translators: %s: issue date */
 			echo esc_html( sprintf( __( 'صادرشده در %s', 'medyar-nursing-services' ), MNS_Patient_Invoices::full_day( (string) ( $inv['issued'] ?? '' ) ) ) );
 			?>
 		</p>
+		</div>
 	</header>
 
 	<?php if ( $revised ) : ?>
@@ -239,7 +250,7 @@ $revised = isset( $inv['revised'] ) && is_array( $inv['revised'] ) ? $inv['revis
 		<div class="mns-invd__main">
 			<section class="mns-invd__card">
 				<dl class="mns-invd__meta">
-					<div><dt><?php echo esc_html__( 'بیمار', 'medyar-nursing-services' ); ?></dt><dd><?php echo esc_html( $patient ); ?></dd></div>
+					<div><dt><?php echo esc_html__( 'کاربر', 'medyar-nursing-services' ); ?></dt><dd><?php echo esc_html( $patient ); ?></dd></div>
 					<div><dt><?php echo esc_html__( 'خدمت', 'medyar-nursing-services' ); ?></dt><dd><?php echo esc_html( (string) ( $inv['service'] ?? '' ) ); ?></dd></div>
 					<div><dt><?php echo esc_html__( 'کد پیگیری سفارش', 'medyar-nursing-services' ); ?></dt><dd><a href="<?php echo esc_url( MNS_Patient_Invoices::order_url( $order ) ); ?>"><span dir="ltr"><?php echo esc_html( MNS_Format::digits( $order ) ); ?></span><?php echo mns_icon( 'chevron' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?></a></dd></div>
 				</dl>
@@ -298,21 +309,16 @@ $revised = isset( $inv['revised'] ) && is_array( $inv['revised'] ) ? $inv['revis
 			<?php else : ?>
 				<section class="mns-invd__card mns-invd__pay" id="mns-pay">
 					<h2 class="mns-invd__card-title"><span class="mns-invd__card-icon is-warn" aria-hidden="true"><?php echo mns_icon( 'card' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?></span><?php echo esc_html__( 'پرداخت فاکتور', 'medyar-nursing-services' ); ?></h2>
-					<?php // TODO(backend): server re-checks unpaid + no dispute + same version before redirecting to Zarinpal. ?>
+					<?php $wallet_row(); ?>
 					<button type="button" class="mns-obtn mns-obtn--primary mns-invd__paybtn" data-mns-invoice-pay data-mns-pay-url="<?php echo esc_url( $use_real ? '' : MNS_Patient_Invoices::view_url( $number, array( 'mns_result' => 'success' ) ) ); ?>" <?php disabled( 'dispute' === $status ); ?>>
 						<?php echo mns_icon( 'dispute' === $status ? 'lock' : 'card' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>
-						<span data-mns-pay-label>
-							<?php
-							/* translators: %s: amount */
-							echo esc_html( sprintf( __( 'پرداخت آنلاین %s تومان', 'medyar-nursing-services' ), MNS_Format::number( $total ) ) );
-							?>
-						</span>
+						<span data-mns-pay-label><?php echo esc_html( $online_label ); ?></span>
 					</button>
 					<p class="mns-invd__locked" data-mns-pay-locked <?php echo 'dispute' === $status ? '' : 'hidden'; ?>><?php echo esc_html__( 'بعد از بررسی، لینک پرداخت جدید پیامک می‌شود.', 'medyar-nursing-services' ); ?></p>
 					<?php if ( 'dispute' !== $status ) : ?>
 						<button type="button" class="mns-invd__dispute" data-mns-dialog-open="mns-dispute-dialog" data-mns-dispute-open><?php echo esc_html__( 'اعتراض به مبلغ', 'medyar-nursing-services' ); ?></button>
 					<?php endif; ?>
-					<p class="mns-invd__gateway"><?php echo esc_html__( 'پرداخت از طریق درگاه زرین‌پال انجام می‌شود.', 'medyar-nursing-services' ); ?></p>
+					<p class="mns-invd__gateway" data-mns-gateway-note data-mns-split-note="<?php echo esc_attr( $split_note ); ?>"><?php echo esc_html__( 'پرداخت از طریق درگاه زرین‌پال انجام می‌شود.', 'medyar-nursing-services' ); ?></p>
 				</section>
 			<?php endif; ?>
 
@@ -325,17 +331,33 @@ $revised = isset( $inv['revised'] ) && is_array( $inv['revised'] ) ? $inv['revis
 
 	<?php if ( 'paid' !== $status ) : ?>
 		<div class="mns-invd__paybar" data-mns-paybar>
+			<?php $wallet_row(); ?>
 			<button type="button" class="mns-obtn mns-obtn--primary mns-invd__paybtn" data-mns-invoice-pay data-mns-pay-url="<?php echo esc_url( $use_real ? '' : MNS_Patient_Invoices::view_url( $number, array( 'mns_result' => 'success' ) ) ); ?>" <?php disabled( 'dispute' === $status ); ?>>
-				<span data-mns-pay-label>
-					<?php
-					/* translators: %s: amount */
-					echo esc_html( sprintf( __( 'پرداخت آنلاین %s تومان', 'medyar-nursing-services' ), MNS_Format::number( $total ) ) );
-					?>
-				</span>
+				<span data-mns-pay-label><?php echo esc_html( $online_label ); ?></span>
 			</button>
 		</div>
 	<?php endif; ?>
 </section>
+
+<?php if ( 'paid' !== $status && null !== $balance && ! $wallet_short ) : ?>
+	<div class="mns-dialog mns-order-sheet mns-wpay" id="mns-wallet-dialog" hidden data-mns-dialog>
+		<div class="mns-dialog__backdrop" data-mns-dialog-close tabindex="-1"></div>
+		<div class="mns-dialog__panel" role="dialog" aria-modal="true" aria-labelledby="mns-wpay-title" tabindex="-1">
+			<span class="mns-order-sheet__handle" aria-hidden="true"></span>
+			<h2 class="mns-order-sheet__title" id="mns-wpay-title"><?php echo esc_html__( 'پرداخت از کیف پول', 'medyar-nursing-services' ); ?></h2>
+			<ul class="mns-payres__facts mns-wpay__facts">
+				<li><span><?php echo esc_html__( 'مبلغ فاکتور', 'medyar-nursing-services' ); ?></span><strong><?php echo esc_html( MNS_Format::number( $total ) . ' ' . __( 'تومان', 'medyar-nursing-services' ) ); ?></strong></li>
+				<li><span><?php echo esc_html__( 'موجودی فعلی', 'medyar-nursing-services' ); ?></span><strong><?php echo esc_html( MNS_Format::number( (int) $balance ) . ' ' . __( 'تومان', 'medyar-nursing-services' ) ); ?></strong></li>
+				<li><span><?php echo esc_html__( 'موجودی بعد از پرداخت', 'medyar-nursing-services' ); ?></span><strong><?php echo esc_html( MNS_Format::number( (int) $balance - $total ) . ' ' . __( 'تومان', 'medyar-nursing-services' ) ); ?></strong></li>
+			</ul>
+			<p class="mns-wpay__error" role="alert" data-mns-wallet-error hidden></p>
+			<div class="mns-wpay__actions">
+				<button type="button" class="mns-obtn mns-obtn--outline" data-mns-dialog-close><?php echo esc_html__( 'انصراف', 'medyar-nursing-services' ); ?></button>
+				<button type="button" class="mns-obtn mns-obtn--primary" data-mns-wallet-confirm><?php echo esc_html__( 'بله، پرداخت شود', 'medyar-nursing-services' ); ?></button>
+			</div>
+		</div>
+	</div>
+<?php endif; ?>
 
 <?php if ( 'paid' !== $status ) : ?>
 	<div class="mns-dialog mns-order-sheet mns-dispute" id="mns-dispute-dialog" hidden data-mns-dialog <?php echo $dispute ? 'data-mns-autoopen' : ''; ?>>
@@ -358,7 +380,7 @@ $revised = isset( $inv['revised'] ) && is_array( $inv['revised'] ) ? $inv['revis
 			</div>
 			<label class="mns-order-cancel__field">
 				<span class="screen-reader-text"><?php echo esc_html__( 'توضیح اعتراض', 'medyar-nursing-services' ); ?></span>
-				<textarea name="reason" rows="3" maxlength="500" required placeholder="<?php echo esc_attr__( 'چرا مبلغ را درست نمی‌دانید؟', 'medyar-nursing-services' ); ?>"></textarea>
+				<textarea class="arp-field-block__control" name="reason" rows="3" maxlength="500" required placeholder="<?php echo esc_attr__( 'چرا مبلغ را درست نمی‌دانید؟', 'medyar-nursing-services' ); ?>"></textarea>
 			</label>
 			<button type="submit" class="mns-obtn mns-obtn--primary mns-dispute__submit"><?php echo esc_html__( 'ثبت اعتراض', 'medyar-nursing-services' ); ?></button>
 			<p class="mns-dispute__hint"><?php echo esc_html__( 'پس از ثبت، دکمه پرداخت قفل می‌شود و نتیجه پیامک می‌شود.', 'medyar-nursing-services' ); ?></p>

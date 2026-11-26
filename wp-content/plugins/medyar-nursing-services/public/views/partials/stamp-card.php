@@ -28,7 +28,7 @@ $link_label = isset( $link_label ) ? (string) $link_label : '';
 ?>
 <section class="mns-stamp" aria-label="<?php echo esc_attr( $title ); ?>">
 	<div class="mns-stamp__intro">
-		<span class="mns-stamp__mark" aria-hidden="true"><?php echo mns_icon( 'heart' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?></span>
+		<span class="mns-stamp__mark" aria-hidden="true"><?php echo mns_icon( 'gift' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?></span>
 		<div class="mns-stamp__intro-text">
 			<h2 class="mns-stamp__title"><?php echo esc_html( $title ); ?></h2>
 			<?php if ( '' !== $hint ) : ?>

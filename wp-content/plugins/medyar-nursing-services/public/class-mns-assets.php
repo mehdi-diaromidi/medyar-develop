@@ -34,6 +34,38 @@ class MNS_Assets {
 			self::asset_ver( 'assets/css/public.css' )
 		);
 
+		// Every panel dropdown is styled here and nowhere else (after public.css and the affiliate stylesheet).
+		wp_enqueue_style(
+			'mns-dropdown',
+			MNS_PLUGIN_URL . 'assets/css/dropdown.css',
+			array( self::HANDLE_PUBLIC ),
+			self::asset_ver( 'assets/css/dropdown.css' )
+		);
+
+		// Every panel text field is styled here (it borrows the variables of dropdown.css).
+		wp_enqueue_style(
+			'mns-fields',
+			MNS_PLUGIN_URL . 'assets/css/fields.css',
+			array( 'mns-dropdown' ),
+			self::asset_ver( 'assets/css/fields.css' )
+		);
+
+		// Nurse checklist sheet (after the shared field styles it builds on).
+		wp_enqueue_style(
+			'mns-nurse-checklist',
+			MNS_PLUGIN_URL . 'assets/css/nurse-checklist.css',
+			array( 'mns-fields' ),
+			self::asset_ver( 'assets/css/nurse-checklist.css' )
+		);
+
+		// Page headers of both panels.
+		wp_enqueue_style(
+			'mns-headers',
+			MNS_PLUGIN_URL . 'assets/css/headers.css',
+			array( self::HANDLE_PUBLIC ),
+			self::asset_ver( 'assets/css/headers.css' )
+		);
+
 		wp_enqueue_script(
 			self::HANDLE_PUBLIC,
 			MNS_PLUGIN_URL . 'assets/js/public.js',
@@ -60,6 +92,14 @@ class MNS_Assets {
 
 		if ( 'patient' === MNS_Pages::current_panel() && 'new-order' === MNS_Pages::current_page( 'patient' ) ) {
 			self::enqueue_jalali_datepicker();
+			// The location picker; it loads the map library only when the map is first opened.
+			wp_enqueue_script(
+				'mns-map-picker',
+				MNS_PLUGIN_URL . 'assets/js/map-picker.js',
+				array(),
+				self::asset_ver( 'assets/js/map-picker.js' ),
+				true
+			);
 		}
 
 		if ( 'nurse' === MNS_Pages::current_panel() && 'profile' === MNS_Pages::current_page( 'nurse' ) ) {
@@ -169,11 +209,17 @@ class MNS_Assets {
 			self::asset_ver( 'assets/css/admin.css' )
 		);
 
+		$date_deps = array();
+		if ( function_exists( 'PW' ) && defined( 'PW_VERSION' ) ) {
+			wp_enqueue_script( 'pw-datepicker-js', PW()->plugin_url( 'assets/js/persian-datepicker.min.js' ), array( 'jquery' ), PW_VERSION, true );
+			$date_deps[] = 'pw-datepicker-js';
+		}
+
 		wp_enqueue_script( 'jquery-ui-sortable' );
 		wp_enqueue_script(
 			self::HANDLE_ADMIN,
 			MNS_PLUGIN_URL . 'assets/js/admin.js',
-			array( 'jquery', 'jquery-ui-sortable' ),
+			array_merge( array( 'jquery', 'jquery-ui-sortable' ), $date_deps ),
 			self::asset_ver( 'assets/js/admin.js' ),
 			true
 		);

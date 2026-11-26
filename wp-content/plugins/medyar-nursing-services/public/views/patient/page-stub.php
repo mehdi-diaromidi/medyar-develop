@@ -14,13 +14,13 @@ if ( ! defined( 'ABSPATH' ) ) {
 $titles = array(
 	'new-order'  => 'ثبت سفارش',
 	'orders'     => 'سفارش‌های من',
-	'patients'   => 'بیماران من',
+	'patients'   => 'کاربران من',
 	'invoices'   => 'فاکتورها و پرداخت‌ها',
 	'recurring'  => 'خدمات دوره‌ای',
 	'loyalty'    => 'کارت وفاداری و تخفیف',
 	'surveys'    => 'پرسشنامه‌ها',
 );
-$title = $titles[ $page ] ?? 'پنل بیمار';
+$title = $titles[ $page ] ?? 'پنل کاربر';
 ?>
 <h1 class="mns-dash__title"><?php echo esc_html( $title ); ?></h1>
 <p class="mns-dash__lead"><?php echo esc_html__( 'اسکلت آماده است؛ محتوای کامل این صفحه در ادامه فاز ۳ با fixture پر می‌شود.', 'medyar-nursing-services' ); ?></p>

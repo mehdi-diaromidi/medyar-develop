@@ -43,6 +43,7 @@ $items = array(
 	array(
 		'code'       => '48201',
 		'service'    => 'تزریقات در منزل',
+		'services'   => array( 'تزریقات در منزل', 'سرم‌تراپی در منزل' ),
 		'category'   => 'injection',
 		'patient_id' => 'p2',
 		'when'       => MNS_Format::rel( 'today', '16:00' ),

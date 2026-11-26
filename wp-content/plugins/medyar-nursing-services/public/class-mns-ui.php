@@ -237,13 +237,13 @@ class MNS_UI {
 				array(
 					'key'   => 'orders',
 					'label' => MNS_Copy::t( 'nav.orders' ),
-					'icon'  => 'list',
+					'icon'  => 'orders',
 					'url'   => MNS_Pages::panel_url( 'nurse', 'orders' ),
 				),
 				array(
 					'key'   => 'availability',
 					'label' => MNS_Copy::t( 'nav.schedule' ),
-					'icon'  => 'calendar',
+					'icon'  => 'schedule',
 					'url'   => MNS_Pages::panel_url( 'nurse', 'availability' ),
 				),
 				array(
@@ -265,7 +265,7 @@ class MNS_UI {
 			array(
 				'key'   => 'orders',
 				'label' => MNS_Copy::t( 'nav.orders' ),
-				'icon'  => 'list',
+				'icon'  => 'orders',
 				'url'   => MNS_Pages::panel_url( 'patient', 'orders' ),
 			),
 			array(
@@ -291,11 +291,24 @@ class MNS_UI {
 	}
 
 	/**
-	 * Compact external-link mark for sidebar.
+	 * Icon classes for links that leave the nursing patient/nurse panel.
+	 */
+	public static function exit_icon_class(): string {
+		return 'drplus-icon-arrow-up-left-square button-icon';
+	}
+
+	/**
+	 * Compact exit-panel mark (Medyar account, wallet, …).
+	 */
+	public static function exit_icon(): string {
+		return '<i class="' . esc_attr( self::exit_icon_class() ) . '" aria-hidden="true"></i>';
+	}
+
+	/**
+	 * Compact external-link mark (alias of exit_icon for older call sites).
 	 */
 	public static function external_mark(): string {
-		self::boot_icons();
-		return '<span class="mns-external" aria-hidden="true">' . mns_icon( 'external' ) . '</span>';
+		return self::exit_icon();
 	}
 
 	/**

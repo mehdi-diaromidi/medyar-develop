@@ -16,11 +16,28 @@ if ( ! defined( 'ABSPATH' ) ) {
 
 MNS_UI::boot_icons();
 
-if ( MNS_Nurse_Access::is_real_panel_user( 'nurse' ) ) {
+$use_real = MNS_Nurse_Access::is_real_panel_user( 'nurse' );
+$code_q   = isset( $_GET['mns_order'] ) ? sanitize_text_field( wp_unslash( $_GET['mns_order'] ) ) : ''; // phpcs:ignore WordPress.Security.NonceVerification.Recommended
+// On the development site an admin sees the same live screen for a real order code.
+$use_real = $use_real || ( preg_match( '/^\d{5,6}$/', $code_q ) && current_user_can( 'manage_options' ) && MNS_Role_Switch::host_allowed() );
+if ( $use_real && '' !== $code_q ) {
+	try {
+		$ord = MNS_Nurse_Orders_Api::get_for( get_current_user_id(), $code_q );
+		global $wpdb;
+		$oid        = (int) $wpdb->get_var( $wpdb->prepare( 'SELECT id FROM ' . MNS_DB::table( 'orders' ) . ' WHERE code = %s', $code_q ) ); // phpcs:ignore WordPress.DB.PreparedSQL
+		$steps_db   = $oid ? MNS_Execution::steps_for( $oid ) : MNS_Execution::empty_steps();
+		$needs_drug = $oid && MNS_Order_Items::needs_drug( $oid );
+		require __DIR__ . '/partials/drug-live.php';
+	} catch ( \Throwable $e ) {
+		MNS_UI::partial( 'not-found', array( 'panel' => 'nurse' ) );
+	}
+	return;
+}
+if ( $use_real ) {
 	MNS_UI::empty_state(
 		array(
 			'title' => __( 'مرحله دارو', 'medyar-nursing-services' ),
-			'text'  => __( 'ثبت دارو پس از شروع خدمت از جزئیات سفارش فعال می‌شود.', 'medyar-nursing-services' ),
+			'text'  => __( 'ثبت دارو را از صفحهٔ همان سفارش باز کنید.', 'medyar-nursing-services' ),
 			'icon'  => 'pill',
 		)
 	);
@@ -56,7 +73,7 @@ if ( 'submitted' === $phase && 'none' === $case ) {
 	$case = 'ok';
 }
 if ( '' === $code ) {
-	$now  = new DateTimeImmutable( 'now', wp_timezone() );
+	$now  = MNS_Time::dt( 'now', wp_timezone() );
 	$code = 'MNS-' . MNS_Format::g2j( (int) $now->format( 'Y' ), (int) $now->format( 'n' ), (int) $now->format( 'j' ) )[0] . '-1001';
 }
 $locked = 'submitted' === $phase;
@@ -149,15 +166,17 @@ $dis = $locked ? ' disabled' : '';
 		</div>
 	</div>
 
-	<header class="mns-ncl__top">
-		<h1 class="mns-ncl__title" id="mns-nd-title"><?php echo esc_html__( 'مرحلهٔ دارو', 'medyar-nursing-services' ); ?></h1>
-		<p class="mns-ncl__sub"><?php echo esc_html__( 'حسن محمدی · سرم‌تراپی', 'medyar-nursing-services' ); ?></p>
+	<header class="arp-refs__head mns-ncl__top">
+		<div class="arp-refs__intro">
+		<h1 class="arp-refs__title mns-ncl__title" id="mns-nd-title"><span class="arp-refs__title-icon" aria-hidden="true"><?php echo mns_icon( 'pill' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?></span><span class="arp-refs__title-text"><?php echo esc_html__( 'مرحلهٔ دارو', 'medyar-nursing-services' ); ?></span></h1>
+		<p class="arp-refs__lead mns-ncl__sub"><?php echo esc_html__( 'حسن محمدی · سرم‌تراپی', 'medyar-nursing-services' ); ?></p>
 		<?php if ( $locked ) : ?>
 			<p class="mns-ncl__lock">
 				<span aria-hidden="true"><?php echo mns_icon( 'lock' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?></span>
 				<span><?php echo esc_html__( 'مرحلهٔ دارو ثبت نهایی شده و قابل ویرایش نیست. اگر اشتباهی شده، با پشتیبانی تماس بگیرید.', 'medyar-nursing-services' ); ?></span>
 			</p>
 		<?php endif; ?>
+		</div>
 	</header>
 
 	<?php if ( $early ) : ?>
@@ -236,7 +255,7 @@ $dis = $locked ? ' disabled' : '';
 										<p class="mns-ncl__lead"><?php echo esc_html__( 'فقط نسخه را عکس بگیرید؛ عکس بیمار لازم نیست.', 'medyar-nursing-services' ); ?></p>
 										<label class="mns-ndr__txt">
 											<span><?php echo esc_html__( 'نام پزشک (اختیاری)', 'medyar-nursing-services' ); ?></span>
-											<input type="text" autocomplete="off" data-mns-nd-doctor<?php echo $dis; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>>
+											<input class="arp-field-block__control" type="text" autocomplete="off" data-mns-nd-doctor<?php echo $dis; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>>
 										</label>
 									</div>
 
@@ -266,7 +285,7 @@ $dis = $locked ? ' disabled' : '';
 											</fieldset>
 											<label class="mns-ndr__txt">
 												<span><?php echo esc_html__( 'توضیح پزشک (اختیاری)', 'medyar-nursing-services' ); ?></span>
-												<input type="text" autocomplete="off" maxlength="300" data-mns-nd-cnote>
+												<input class="arp-field-block__control" type="text" autocomplete="off" maxlength="300" data-mns-nd-cnote>
 											</label>
 											<p class="mns-ncl__reason" data-mns-nd-consult-reason role="alert"></p>
 											<button type="button" class="mns-submit-btn mns-ndr__reg" data-mns-nd-register data-mns-needs-net><span><?php echo esc_html__( 'ثبت نتیجهٔ مشاوره', 'medyar-nursing-services' ); ?></span></button>

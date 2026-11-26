@@ -1,0 +1,70 @@
+/* Nurse collaboration charter (template mns-nurse-rules.php). */
+.mns-rules { box-sizing: border-box; max-width: 880px; margin: 0 auto 40px; padding: 0 16px; color: #383838; }
+.mns-rules *, .mns-rules *::before, .mns-rules *::after { box-sizing: border-box; }
+.mns-rules h1, .mns-rules h2, .mns-rules p, .mns-rules blockquote { margin: 0; }
+
+.mns-rules__hero {
+	padding: 40px;
+	border: 1px solid #e3eef6;
+	border-radius: 32px;
+	background:
+		radial-gradient(circle, rgba(2, 114, 177, .09) 1px, transparent 1.4px) 0 0 / 22px 22px,
+		linear-gradient(160deg, #f3f9fd 0%, #fff 60%);
+}
+.mns-rules__eyebrow { margin-bottom: 10px !important; color: #0272b1; font-size: 13px; font-weight: 700; }
+.mns-rules__title { color: #1f2d3a; font-size: 30px; font-weight: 900; line-height: 1.6; }
+.mns-rules__subtitle { margin-top: 4px !important; color: #7a848c; font-size: 15px; }
+.mns-rules__intro { max-width: 760px; margin-top: 20px; font-size: 15px; line-height: 2.2; }
+.mns-rules__intro strong { display: block; color: #1f2d3a; }
+.mns-rules__print {
+	display: inline-flex;
+	align-items: center;
+	gap: 8px;
+	min-height: 46px;
+	margin-top: 20px;
+	padding: 0 20px;
+	border: 1px solid #0272b1;
+	border-radius: 14px;
+	background: #fff;
+	color: #0272b1;
+	font: inherit;
+	font-size: 14px;
+	font-weight: 700;
+	cursor: pointer;
+	transition: background-color .2s ease, color .2s ease;
+}
+.mns-rules__print:hover, .mns-rules__print:focus-visible { background: #0272b1; color: #fff; outline: none; }
+.mns-rules__print svg { width: 18px; height: 18px; }
+
+.mns-rules__body { margin-top: 24px; display: flex; flex-direction: column; gap: 16px; min-width: 0; }
+.mns-rules__sec, .mns-rules__accept { scroll-margin-top: 24px; padding: 28px; border: 1px solid #e6e6e6; border-radius: 24px; background: #fff; }
+.mns-rules__sec h2 { display: flex; align-items: center; gap: 12px; margin-bottom: 8px; color: #1f2d3a; font-size: 19px; font-weight: 800; line-height: 1.7; }
+.mns-rules__num { display: inline-flex; flex: none; align-items: center; justify-content: center; width: 40px; height: 40px; border-radius: 14px; background: #0272b1; color: #fff; font-size: 15px; }
+.mns-rules__clause { display: grid; grid-template-columns: 56px minmax(0, 1fr); gap: 12px; padding: 14px 0; border-top: 1px solid #f1f3f5; }
+.mns-rules__clause:first-of-type { border-top: 0; }
+.mns-rules__no { display: inline-flex; align-self: start; justify-content: center; margin-top: 4px; padding: 2px 6px; border-radius: 8px; background: #f3f9fd; color: #0272b1; font-size: 12px; font-weight: 700; white-space: nowrap; }
+.mns-rules__text { font-size: 14px; line-height: 2.2; text-align: justify; }
+.mns-rules__text p + p { margin-top: 4px; }
+.mns-rules__sub { display: flex; gap: 10px; margin-top: 10px; padding: 12px 14px; border-radius: 14px; background: #fafbfc; }
+.mns-rules__sub > span { flex: none; color: #0272b1; font-weight: 800; }
+
+.mns-rules__accept { border-color: #cfe3f0; background: #f3f9fd; }
+.mns-rules__accept h2 { margin-bottom: 10px; color: #0272b1; font-size: 17px; font-weight: 800; }
+.mns-rules__accept blockquote { padding: 0; border: 0; background: none; color: #1f2d3a; font-size: 15px; font-weight: 600; line-height: 2.3; }
+.mns-rules__accept blockquote::before, .mns-rules__accept blockquote::after { content: none; }
+
+@media (max-width: 600px) {
+	.mns-rules__hero { padding: 24px 18px; border-radius: 24px; }
+	.mns-rules__title { font-size: 22px; }
+	.mns-rules__sec, .mns-rules__accept { padding: 20px 16px; }
+	.mns-rules__clause { grid-template-columns: minmax(0, 1fr); gap: 6px; }
+	.mns-rules__no { justify-self: start; }
+}
+@media print {
+	body * { visibility: hidden; }
+	.mns-rules, .mns-rules * { visibility: visible; }
+	.mns-rules { position: absolute; inset: 0 0 auto 0; max-width: none; margin: 0; }
+	.mns-rules__print { display: none; }
+	.mns-rules__hero, .mns-rules__sec, .mns-rules__accept { margin-bottom: 8px; padding: 8px 0; border: 0; background: none; }
+	.mns-rules__clause { break-inside: avoid; }
+}

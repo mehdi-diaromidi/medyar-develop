@@ -65,6 +65,34 @@ class MNS_Format {
 	}
 
 	/**
+	 * Convert Persian / Arabic-Indic digits to Latin 0-9 (leave other chars intact).
+	 */
+	public static function to_latin_digits( string $value ): string {
+		$fa = array( '۰', '۱', '۲', '۳', '۴', '۵', '۶', '۷', '۸', '۹' );
+		$ar = array( '٠', '١', '٢', '٣', '٤', '٥', '٦', '٧', '٨', '٩' );
+		$en = array( '0', '1', '2', '3', '4', '5', '6', '7', '8', '9' );
+		return str_replace( $ar, $en, str_replace( $fa, $en, $value ) );
+	}
+
+	/**
+	 * Normalize Iranian mobile to digits-only 09xxxxxxxxx (empty if unusable).
+	 */
+	public static function normalize_mobile( string $raw ): string {
+		$p = preg_replace( '/\D+/', '', self::to_latin_digits( $raw ) );
+		if ( ! is_string( $p ) || '' === $p ) {
+			return '';
+		}
+		if ( 0 === strpos( $p, '0098' ) && strlen( $p ) >= 14 ) {
+			$p = '0' . substr( $p, 4 );
+		} elseif ( 0 === strpos( $p, '98' ) && strlen( $p ) >= 12 ) {
+			$p = '0' . substr( $p, 2 );
+		} elseif ( '0' !== $p[0] ) {
+			$p = '0' . $p;
+		}
+		return substr( $p, 0, 11 );
+	}
+
+	/**
 	 * @param int|float $number Number.
 	 */
 	public static function number( $number ): string {
@@ -85,8 +113,8 @@ class MNS_Format {
 	 * Iranian mobile in readable groups, Persian digits: ۰۹۱۲ ۱۲۳ ۴۵۶۷.
 	 */
 	public static function mobile( string $mobile ): string {
-		$digits = preg_replace( '/\D+/', '', $mobile );
-		if ( ! is_string( $digits ) || 11 !== strlen( $digits ) ) {
+		$digits = self::normalize_mobile( $mobile );
+		if ( 11 !== strlen( $digits ) ) {
 			return self::digits( $mobile );
 		}
 		return self::digits( substr( $digits, 0, 4 ) . ' ' . substr( $digits, 4, 3 ) . ' ' . substr( $digits, 7 ) );
@@ -172,7 +200,7 @@ class MNS_Format {
 	 * Machine value relative to today, for fixtures: rel( '+1 day', '16:30' ) → `2026-11-05 16:30`.
 	 */
 	public static function rel( string $modifier = 'now', string $time = '' ): string {
-		$base = new DateTimeImmutable( 'today', wp_timezone() );
+		$base = MNS_Time::dt( 'today', wp_timezone() );
 		$date = $base->modify( $modifier );
 		if ( false === $date ) {
 			$date = $base;
@@ -234,7 +262,7 @@ class MNS_Format {
 			return '';
 		}
 		$has_time = $with_time && ( is_int( $value ) || ( is_string( $value ) && false !== strpos( $value, ':' ) ) );
-		$today    = new DateTimeImmutable( 'today', wp_timezone() );
+		$today    = MNS_Time::dt( 'today', wp_timezone() );
 		$diff     = (int) $today->diff( $dt->setTime( 0, 0 ) )->format( '%r%a' );
 		$time     = $has_time ? self::time( $dt->getTimestamp() ) : '';
 
@@ -268,7 +296,7 @@ class MNS_Format {
 	 * @return array<string,mixed>
 	 */
 	public static function js_calendar(): array {
-		$today = new DateTimeImmutable( 'today', wp_timezone() );
+		$today = MNS_Time::dt( 'today', wp_timezone() );
 		return array(
 			'today'    => $today->format( 'Y-m-d' ),
 			'months'   => array_values( self::month_names() ),

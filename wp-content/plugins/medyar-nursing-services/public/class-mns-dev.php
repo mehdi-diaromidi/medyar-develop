@@ -18,12 +18,11 @@ class MNS_Dev {
 	public const QV_STATE = 'mns_state';
 
 	public static function enabled(): bool {
+		/* Production should define MNS_DEV_TOOLS as false. */
 		if ( defined( 'MNS_DEV_TOOLS' ) && ! MNS_DEV_TOOLS ) {
 			return false;
 		}
-		if ( ! MNS_Plugin::is_ui_static() ) {
-			return false;
-		}
+		/* Admins get ?mns_state= even on the live panel (static fixtures may be off). */
 		return is_user_logged_in() && current_user_can( 'manage_options' );
 	}
 

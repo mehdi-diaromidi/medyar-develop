@@ -11,16 +11,10 @@ if ( ! defined( 'ABSPATH' ) ) {
 
 MNS_UI::boot_icons();
 
-if ( MNS_Nurse_Access::is_real_panel_user( 'patient' ) && class_exists( 'MNS_Recurring', true ) ) {
-	$programs = array();
-	foreach ( MNS_Recurring::for_account( get_current_user_id() ) as $p ) {
-		$programs[] = array(
-			'title'     => (string) ( $p['pattern'] ?? 'برنامه' ),
-			'remaining' => (int) ( $p['remaining'] ?? 0 ),
-			'status'    => (string) ( $p['status'] ?? '' ),
-			'next'      => (string) ( $p['next_date'] ?? '' ),
-		);
-	}
+$rec_live = MNS_Nurse_Access::is_real_panel_user( 'patient' ) && class_exists( 'MNS_Recurring', true );
+if ( $rec_live ) {
+	MNS_Recurring::run_account( get_current_user_id() ); // a visit that is due is on the list at once.
+	$programs = MNS_Recurring::programs( get_current_user_id() );
 } else {
 $data     = MNS_Static_Fixtures::get( 'patient/recurring' );
 $programs = isset( $data['programs'] ) && is_array( $data['programs'] ) ? $data['programs'] : array();
@@ -32,33 +26,40 @@ if ( MNS_Dev::is( 'empty' ) ) {
 
 $new_url = add_query_arg( 'mns_recurring', '1', MNS_Pages::panel_url( 'patient', 'new-order' ) );
 
-$svc_icons = array(
-	'سرم'     => 'droplet',
-	'پانسمان' => 'bandage',
-	'تزریق'   => 'pill',
-);
+/* Button attributes: the real action on a live program, the preview message on the sample screen. */
+$rec_act = static function ( string $action, string $plan, int $session, string $mock ) use ( $rec_live ): string {
+	return $rec_live
+		? ' data-mns-rec-action="' . esc_attr( $action ) . '" data-mns-rec-plan="' . esc_attr( $plan ) . '" data-mns-rec-session="' . esc_attr( (string) $session ) . '"'
+		: ' data-mns-mock-action data-mns-success="' . esc_attr( $mock ) . '" data-mns-dialog-close';
+};
+
 $slot_chip = array(
 	'submitted' => __( 'ثبت‌شده', 'medyar-nursing-services' ),
 	'planned'   => __( 'برنامه‌ریزی‌شده', 'medyar-nursing-services' ),
 );
 
+ob_start();
+?>
+<a class="mns-submit-btn mns-rec__new" href="<?php echo esc_url( $new_url ); ?>">
+	<?php echo mns_icon( 'plus' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>
+	<span><?php echo esc_html__( 'برنامه جدید', 'medyar-nursing-services' ); ?></span>
+</a>
+<?php
+$rec_new = ob_get_clean();
+?>
+<div class="mns-rec-shell">
+<?php
 MNS_UI::page_header(
 	array(
-		'title' => __( 'خدمات دوره‌ای', 'medyar-nursing-services' ),
-		'lead'  => __( 'برنامه‌های تکرارشونده و نوبت‌های آینده.', 'medyar-nursing-services' ),
-		'icon'  => 'repeat',
+		'title'   => __( 'خدمات دوره‌ای', 'medyar-nursing-services' ),
+		'lead'    => __( 'برنامه‌های تکرارشونده و نوبت‌های آینده.', 'medyar-nursing-services' ),
+		'icon'    => 'recurring',
+		'actions' => $rec_new,
 	)
 );
 ?>
-<div class="mns-rec">
+<div class="mns-rec"<?php echo $rec_live ? ' data-mns-rec data-rest="' . esc_url( rest_url( 'mns/v1' ) ) . '" data-nonce="' . esc_attr( wp_create_nonce( 'wp_rest' ) ) . '"' : ''; ?>>
 	<div class="mns-form-notice mns-notice" data-mns-notice hidden tabindex="-1"></div>
-
-	<div class="mns-rec__bar">
-		<a class="mns-submit-btn mns-rec__new" href="<?php echo esc_url( $new_url ); ?>">
-			<?php echo mns_icon( 'plus' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>
-			<span><?php echo esc_html__( 'برنامه جدید', 'medyar-nursing-services' ); ?></span>
-		</a>
-	</div>
 
 	<?php if ( empty( $programs ) ) : ?>
 		<?php
@@ -66,7 +67,7 @@ MNS_UI::page_header(
 			array(
 				'title' => __( 'برنامه دوره‌ای ندارید', 'medyar-nursing-services' ),
 				'text'  => __( 'هنگام ثبت سفارش می‌توانید برنامهٔ تکرار را روشن کنید.', 'medyar-nursing-services' ),
-				'icon'  => 'repeat',
+				'icon'  => 'recurring',
 			)
 		);
 		?>
@@ -76,19 +77,15 @@ MNS_UI::page_header(
 			$pid     = (string) ( $prog['id'] ?? 'r' );
 			$svc     = (string) ( $prog['service'] ?? '' );
 			$paused  = 'paused' === (string) ( $prog['status'] ?? '' );
+			$ended   = 'ended' === (string) ( $prog['status'] ?? '' );
+			$closed  = ! empty( $prog['closed'] ); // no visit is left to add.
 			$done    = max( 0, (int) ( $prog['done'] ?? 0 ) );
 			$total   = max( 1, (int) ( $prog['total'] ?? 1 ) );
 			$percent = min( 100, (int) round( $done / $total * 100 ) );
 			$slots   = array_values( (array) ( $prog['slots'] ?? array() ) );
-			$next    = ( ! $paused && ! empty( $slots ) ) ? $slots[0] : null;
+			$next    = ( ! $paused && ! $ended && ! empty( $slots ) ) ? $slots[0] : null;
 			$rest    = $next ? array_slice( $slots, 1 ) : array();
-			$icon    = 'repeat';
-			foreach ( $svc_icons as $needle => $icon_name ) {
-				if ( false !== strpos( $svc, $needle ) ) {
-					$icon = $icon_name;
-					break;
-				}
-			}
+			$icon    = MNS_Services::category_icon_for_label( $svc ) ?: 'recurring';
 			?>
 			<section class="mns-rec__card" aria-label="<?php echo esc_attr( $svc ); ?>">
 				<header class="mns-rec__head">
@@ -141,8 +138,14 @@ MNS_UI::page_header(
 							<?php endif; ?>
 						</div>
 					</div>
+				<?php elseif ( $ended ) : ?>
+					<p class="mns-rec__note"><?php echo esc_html__( 'این برنامه تمام شده است.', 'medyar-nursing-services' ); ?></p>
 				<?php elseif ( $paused ) : ?>
 					<p class="mns-rec__note"><?php echo esc_html__( 'برنامه متوقف است و نوبت جدیدی ساخته نمی‌شود.', 'medyar-nursing-services' ); ?></p>
+				<?php endif; ?>
+
+				<?php if ( ! empty( $prog['error'] ) ) : ?>
+					<p class="mns-rec__note"><?php echo esc_html( sprintf( /* translators: %s: reason */ __( 'ثبت نوبت بعدی انجام نشد: %s', 'medyar-nursing-services' ), (string) $prog['error'] ) ); ?></p>
 				<?php endif; ?>
 
 				<?php if ( ! empty( $rest ) ) : ?>
@@ -163,11 +166,16 @@ MNS_UI::page_header(
 				<?php endif; ?>
 
 				<footer class="mns-rec__foot">
-					<?php if ( ! $paused ) : ?>
+					<?php if ( $ended || ( $closed && ! $paused ) ) : ?>
+						<a class="mns-outline-btn" href="<?php echo esc_url( $new_url ); ?>"><?php echo esc_html__( 'برنامهٔ تازه', 'medyar-nursing-services' ); ?></a>
+					<?php elseif ( ! $paused ) : ?>
 						<p class="mns-rec__rule"><?php echo esc_html__( '۳ روز قبل از هر نوبت، سفارش آن ثبت می‌شود و پرستار تعیین می‌شود.', 'medyar-nursing-services' ); ?></p>
 						<button type="button" class="mns-rec__stop" data-mns-dialog-open="mns-stop-<?php echo esc_attr( $pid ); ?>"><?php echo esc_html__( 'توقف برنامه', 'medyar-nursing-services' ); ?></button>
 					<?php else : ?>
-						<button type="button" class="mns-submit-btn mns-rec__resume" data-mns-mock-action data-mns-success="<?php echo esc_attr__( 'برنامه ادامه پیدا کرد.', 'medyar-nursing-services' ); ?>"><span><?php echo esc_html__( 'ادامه برنامه', 'medyar-nursing-services' ); ?></span></button>
+						<button type="button" class="mns-submit-btn mns-rec__resume"<?php echo $rec_act( 'resume', $pid, 0, __( 'برنامه ادامه پیدا کرد.', 'medyar-nursing-services' ) ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>><span><?php echo esc_html__( 'ادامه برنامه', 'medyar-nursing-services' ); ?></span></button>
+						<?php if ( $rec_live ) : ?>
+							<button type="button" class="mns-rec__stop" data-mns-dialog-open="mns-end-<?php echo esc_attr( $pid ); ?>"><?php echo esc_html__( 'پایان برنامه', 'medyar-nursing-services' ); ?></button>
+						<?php endif; ?>
 					<?php endif; ?>
 				</footer>
 			</section>
@@ -186,7 +194,7 @@ MNS_UI::page_header(
 				$body = ob_get_clean();
 				ob_start();
 				echo '<button type="button" class="mns-outline-btn" data-mns-dialog-close>' . esc_html( MNS_Copy::t( 'action.cancel' ) ) . '</button>';
-				echo '<button type="button" class="mns-submit-btn mns-submit-btn--auto mns-oview-danger" data-mns-mock-action data-mns-success="' . esc_attr__( 'نوبت رد شد.', 'medyar-nursing-services' ) . '" data-mns-dialog-close>' . esc_html__( 'بله، رد شود', 'medyar-nursing-services' ) . '</button>';
+				echo '<button type="button" class="mns-submit-btn mns-submit-btn--auto mns-oview-danger"' . $rec_act( 'skip', $pid, (int) ( $slot['session'] ?? 0 ), __( 'نوبت رد شد.', 'medyar-nursing-services' ) ) . '>' . esc_html__( 'بله، رد شود', 'medyar-nursing-services' ) . '</button>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
 				$footer = ob_get_clean();
 				MNS_UI::partial(
 					'dialog',
@@ -199,13 +207,26 @@ MNS_UI::page_header(
 					)
 				);
 			}
-			if ( 'paused' !== (string) ( $prog['status'] ?? '' ) ) {
+			if ( $rec_live && 'paused' === (string) ( $prog['status'] ?? '' ) ) {
+				MNS_UI::partial(
+					'dialog',
+					array(
+						'id'          => 'mns-end-' . $pid,
+						'title'       => __( 'برنامه تمام شود؟', 'medyar-nursing-services' ),
+						'body_html'   => '<p>' . esc_html__( 'دیگر نوبتی ساخته نمی‌شود. سفارش‌های ثبت‌شده سر جای خود می‌مانند.', 'medyar-nursing-services' ) . '</p>',
+						'footer_html' => '<button type="button" class="mns-outline-btn" data-mns-dialog-close>' . esc_html( MNS_Copy::t( 'action.cancel' ) ) . '</button>'
+							. '<button type="button" class="mns-submit-btn mns-submit-btn--auto mns-oview-danger"' . $rec_act( 'end', $pid, 0, '' ) . '>' . esc_html__( 'بله، تمام شود', 'medyar-nursing-services' ) . '</button>',
+						'variant'     => 'sheet',
+					)
+				);
+			}
+			if ( 'active' === (string) ( $prog['status'] ?? '' ) && empty( $prog['closed'] ) ) {
 				ob_start();
 				echo '<p>' . esc_html__( 'نوبت جدیدی ساخته نمی‌شود. نوبت‌هایی که سفارششان ثبت شده ادامه دارند و بعداً می‌توانید برنامه را ادامه دهید.', 'medyar-nursing-services' ) . '</p>';
 				$body = ob_get_clean();
 				ob_start();
 				echo '<button type="button" class="mns-outline-btn" data-mns-dialog-close>' . esc_html( MNS_Copy::t( 'action.cancel' ) ) . '</button>';
-				echo '<button type="button" class="mns-submit-btn mns-submit-btn--auto mns-oview-danger" data-mns-mock-action data-mns-success="' . esc_attr__( 'برنامه متوقف شد.', 'medyar-nursing-services' ) . '" data-mns-dialog-close>' . esc_html__( 'بله، متوقف شود', 'medyar-nursing-services' ) . '</button>';
+				echo '<button type="button" class="mns-submit-btn mns-submit-btn--auto mns-oview-danger"' . $rec_act( 'pause', $pid, 0, __( 'برنامه متوقف شد.', 'medyar-nursing-services' ) ) . '>' . esc_html__( 'بله، متوقف شود', 'medyar-nursing-services' ) . '</button>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
 				$footer = ob_get_clean();
 				MNS_UI::partial(
 					'dialog',
@@ -221,4 +242,5 @@ MNS_UI::page_header(
 		}
 		?>
 	<?php endif; ?>
+</div>
 </div>

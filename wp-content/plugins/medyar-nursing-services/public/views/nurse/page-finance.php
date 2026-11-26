@@ -137,11 +137,10 @@ $has_filters = '' !== $f['state'];
 ?>
 <section class="mns-fin" dir="rtl">
 
-	<header class="mns-fin__head">
-		<span class="mns-fin__head-icon" aria-hidden="true"><?php echo mns_icon( 'invoice' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?></span>
-		<div>
-			<h1 class="mns-fin__title"><?php echo esc_html__( 'مالی', 'medyar-nursing-services' ); ?></h1>
-			<p class="mns-fin__lead"><?php echo esc_html__( 'درآمد شما از خدمت‌ها و وضعیت پرداخت‌ها. برداشت و تسویه در کیف پول انجام می‌شود.', 'medyar-nursing-services' ); ?></p>
+	<header class="arp-refs__head mns-fin__head">
+		<div class="arp-refs__intro">
+			<h1 class="arp-refs__title mns-fin__title"><span class="arp-refs__title-icon" aria-hidden="true"><?php echo mns_icon( 'earnings' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?></span><span class="arp-refs__title-text"><?php echo esc_html__( 'مالی', 'medyar-nursing-services' ); ?></span></h1>
+			<p class="arp-refs__lead mns-fin__lead"><?php echo esc_html__( 'درآمد شما از خدمت‌ها و وضعیت پرداخت‌ها. برداشت و تسویه در کیف پول انجام می‌شود.', 'medyar-nursing-services' ); ?></p>
 		</div>
 	</header>
 
@@ -155,7 +154,7 @@ $has_filters = '' !== $f['state'];
 						<span class="mns-fin__unit"><?php echo esc_html__( 'تومان', 'medyar-nursing-services' ); ?></span>
 					</div>
 				<?php endif; ?>
-				<a class="mns-fin__wallet" href="<?php echo esc_url( $wallet_url ); ?>" target="_blank" rel="noopener noreferrer"><?php echo esc_html__( 'رفتن به کیف پول', 'medyar-nursing-services' ); ?></a>
+				<a class="mns-fin__wallet" href="<?php echo esc_url( $wallet_url ); ?>" target="_blank" rel="noopener noreferrer"><?php echo esc_html__( 'رفتن به کیف پول', 'medyar-nursing-services' ); ?><?php echo MNS_UI::exit_icon(); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?></a>
 			</div>
 			<span class="mns-fin__vdiv" aria-hidden="true"></span>
 			<div class="mns-fin__metric mns-fin__metric--money">
@@ -267,7 +266,7 @@ $has_filters = '' !== $f['state'];
 		<label class="arp-field-block">
 			<span class="arp-field-block__label"><?php echo esc_html__( 'وضعیت پرداخت', 'medyar-nursing-services' ); ?></span>
 			<span class="arp-field-block__control arp-field-block__control--select">
-				<select name="mns_state" class="arp-select-native" data-arp-select data-arp-autosubmit>
+				<select name="mns_state" class="arp-select-native" data-mns-select data-mns-autosubmit>
 					<?php foreach ( $state_opts as $key => $label ) : ?>
 						<option value="<?php echo esc_attr( (string) $key ); ?>"<?php selected( $f['state'], (string) $key ); ?>><?php echo esc_html( $label ); ?></option>
 					<?php endforeach; ?>

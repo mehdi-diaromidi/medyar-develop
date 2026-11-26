@@ -47,7 +47,7 @@ if ( MNS_Dev::is( 'empty' ) ) {
 }
 
 $months_fa = MNS_Format::month_names();
-$today_ymd = ( new DateTimeImmutable( 'today', wp_timezone() ) )->format( 'Y-m-d' );
+$today_ymd = ( MNS_Time::dt( 'today', wp_timezone() ) )->format( 'Y-m-d' );
 
 foreach ( $items as $i => $it ) {
 	$dt = MNS_Format::to_datetime( (string) ( $it['when'] ?? '' ) );
@@ -102,17 +102,15 @@ foreach ( $items as $it ) {
 	}
 }
 
-$tabs = array(
-	'upcoming' => __( 'پیش‌رو', 'medyar-nursing-services' ),
+/* «همه» first and open by default; everywhere the order is: pending work, then upcoming, then finished. */
+$tabs          = array(
+	'all'      => __( 'همه', 'medyar-nursing-services' ),
 	'pending'  => __( 'کار مانده', 'medyar-nursing-services' ),
+	'upcoming' => __( 'پیش‌رو', 'medyar-nursing-services' ),
 	'done'     => __( 'تمام‌شده', 'medyar-nursing-services' ),
 );
-$first_tab = 'upcoming';
-if ( 0 === $counts['upcoming'] && $counts['pending'] > 0 ) {
-	$first_tab = 'pending';
-} elseif ( 0 === $counts['upcoming'] && 0 === $counts['pending'] && $counts['done'] > 0 ) {
-	$first_tab = 'done';
-}
+$counts['all'] = array_sum( $counts );
+$first_tab     = 'all';
 
 $status_opts = array(
 	''             => __( 'همه وضعیت‌ها', 'medyar-nursing-services' ),
@@ -122,10 +120,10 @@ $status_opts = array(
 	'cancelled'    => __( 'لغوشده', 'medyar-nursing-services' ),
 );
 $status_label = array(
-	'assigned'      => __( 'تخصیص‌یافته', 'medyar-nursing-services' ),
+	'assigned'      => __( 'تخصیص پرستار', 'medyar-nursing-services' ),
 	'in_progress'   => __( 'در حال انجام', 'medyar-nursing-services' ),
 	'service_ended' => __( 'پایان خدمت', 'medyar-nursing-services' ),
-	'invoiced'      => __( 'در انتظار پرداخت', 'medyar-nursing-services' ),
+	'invoiced'      => __( 'در انتظار پرداخت بیمار', 'medyar-nursing-services' ),
 	'paid'          => __( 'تکمیل‌شده', 'medyar-nursing-services' ),
 	'completed'     => __( 'تکمیل‌شده', 'medyar-nursing-services' ),
 	'cancelled'     => __( 'لغوشده', 'medyar-nursing-services' ),
@@ -146,9 +144,10 @@ $actions_for = static function ( array $it ) use ( $support_tel ): array {
 	$status = (string) ( $it['status'] ?? 'assigned' );
 	$url    = (string) ( $it['url'] ?? '#' );
 	$menu   = array();
+	$quick  = array();
 	if ( in_array( $status, array( 'assigned', 'in_progress' ), true ) ) {
 		if ( ! empty( $it['map_url'] ) ) {
-			$menu[] = array( 'url' => (string) $it['map_url'], 'icon' => 'map-pin', 'label' => __( 'مسیریابی', 'medyar-nursing-services' ), 'variant' => '', 'attrs' => array( 'target' => '_blank', 'rel' => 'noopener noreferrer' ) );
+			$quick = array( 'url' => (string) $it['map_url'], 'icon' => 'navigate', 'label' => __( 'مسیریابی', 'medyar-nursing-services' ) );
 		}
 		if ( ! empty( $it['phone'] ) ) {
 			$menu[] = array( 'url' => 'tel:' . preg_replace( '/\D+/', '', (string) $it['phone'] ), 'icon' => 'phone', 'label' => __( 'تماس با بیمار', 'medyar-nursing-services' ), 'variant' => '', 'attrs' => array() );
@@ -158,7 +157,7 @@ $actions_for = static function ( array $it ) use ( $support_tel ): array {
 
 	if ( 'in_progress' === $status ) {
 		$primary = array( 'variant' => 'primary', 'url' => $url, 'icon' => '', 'label' => __( 'پایان خدمت', 'medyar-nursing-services' ) );
-	} elseif ( 'service_ended' === $status ) {
+	} elseif ( 'service_ended' === $status && empty( $it['awaiting_payment'] ) ) {
 		$primary = array(
 			'variant' => 'pay',
 			'url'     => $url,
@@ -171,6 +170,7 @@ $actions_for = static function ( array $it ) use ( $support_tel ): array {
 	}
 	return array(
 		'primary'     => $primary,
+		'quick'       => $quick,
 		'menu'        => $menu,
 		'cancel_note' => false,
 	);
@@ -202,8 +202,9 @@ $cells_for = static function ( array $it ) use ( $status_label, $today_ymd ): ar
 		'patient'    => (string) ( $it['patient'] ?? '' ),
 		'when_long'  => trim( $rel . ' · ' . (string) ( $it['time'] ?? '' ), ' ·' ),
 		'when_short' => trim( $rel . ' ' . (string) ( $it['time'] ?? '' ) ),
-		'status'     => $status,
-		'label'      => (string) ( $status_label[ $status ] ?? '' ),
+		/* a finished visit waiting for the money looks the same before and after its invoice */
+		'status'     => ! empty( $it['awaiting_payment'] ) ? 'invoiced' : $status,
+		'label'      => (string) ( $status_label[ ! empty( $it['awaiting_payment'] ) ? 'invoiced' : $status ] ?? '' ),
 		'session'    => $session,
 		'url'        => (string) ( $it['url'] ?? '#' ),
 	);
@@ -257,6 +258,7 @@ $render_cat_icon = static function ( array $c ): void {
 
 $row_attrs = static function ( array $it ): string {
 	$group    = in_array( (string) $it['status'], array( 'paid', 'completed' ), true ) ? 'completed' : (string) $it['status'];
+	$group    = ! empty( $it['awaiting_payment'] ) ? 'invoiced' : $group;
 	$haystack = mb_strtolower( (string) ( $it['patient'] ?? '' ) . ' ' . (string) ( $it['service'] ?? '' ) . ' ' . (string) ( $it['category'] ?? '' ) . ' ' . (string) ( $it['tracking'] ?? '' ) );
 	return sprintf(
 		' data-mns-nord-row data-id="%1$s" data-tab="%2$s" data-status="%3$s" data-month="%4$s" data-recurring="%5$s" data-share="%6$s" data-text="%7$s" data-href="%8$s"',
@@ -336,9 +338,10 @@ $render_tr = static function ( array $it ) use ( $cells_for, $actions_for, $rend
 	<?php
 };
 
-$list_head = static function (): void {
+/* Column titles; in «همه» only the first group shows them. */
+$list_head = static function ( bool $hidden ): void {
 	?>
-	<div class="mns-olist__head" aria-hidden="true">
+	<div class="mns-olist__head" aria-hidden="true"<?php echo $hidden ? ' hidden' : ''; ?>>
 		<span><?php echo esc_html__( 'کد پیگیری', 'medyar-nursing-services' ); ?></span>
 		<span><?php echo esc_html__( 'خدمت', 'medyar-nursing-services' ); ?></span>
 		<span><?php echo esc_html__( 'بیمار', 'medyar-nursing-services' ); ?></span>
@@ -373,19 +376,19 @@ $day_title = static function ( string $ymd ): string {
 $no_orders = empty( $items );
 ?>
 <section class="mns-orders mns-orders--nurse<?php echo $no_orders ? ' mns-orders--empty' : ''; ?>" data-mns-nord data-tab="<?php echo esc_attr( $first_tab ); ?>" aria-labelledby="mns-orders-title">
-	<header class="mns-orders__head">
-		<div class="mns-orders__intro">
-			<h1 class="mns-orders__title" id="mns-orders-title">
-				<span class="mns-orders__title-icon" aria-hidden="true"><?php echo mns_icon( 'doc-list' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?></span>
-				<span class="mns-orders__title-text"><?php echo esc_html__( 'سفارش‌های من', 'medyar-nursing-services' ); ?></span>
+	<header class="arp-refs__head mns-orders__head">
+		<div class="arp-refs__intro mns-orders__intro">
+			<h1 class="arp-refs__title mns-orders__title" id="mns-orders-title">
+				<span class="arp-refs__title-icon mns-orders__title-icon" aria-hidden="true"><?php echo mns_icon( 'orders' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?></span>
+				<span class="arp-refs__title-text mns-orders__title-text"><?php echo esc_html__( 'سفارش‌های من', 'medyar-nursing-services' ); ?></span>
 				<?php if ( ! $no_orders ) : ?>
 					<span class="mns-orders__count"><?php echo esc_html( MNS_Format::digits( (string) count( $items ) ) ); ?></span>
 				<?php endif; ?>
 			</h1>
-			<p class="mns-orders__lead"><?php echo esc_html__( 'سفارش‌های پیش‌رو، کار مانده و سهم خود را ببینید و همان‌جا ادامه دهید.', 'medyar-nursing-services' ); ?></p>
+			<p class="arp-refs__lead mns-orders__lead"><?php echo esc_html__( 'سفارش‌های پیش‌رو، کار مانده و سهم خود را ببینید و همان‌جا ادامه دهید.', 'medyar-nursing-services' ); ?></p>
 		</div>
 		<a class="mns-obtn mns-obtn--primary mns-orders__cta" href="<?php echo esc_url( $avail_url ); ?>">
-			<?php echo mns_icon( 'clock' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>
+			<?php echo mns_icon( 'schedule' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>
 			<span class="mns-orders__cta-long"><?php echo esc_html__( 'برنامه و دسترسی', 'medyar-nursing-services' ); ?></span>
 			<span class="mns-orders__cta-short"><?php echo esc_html__( 'برنامه', 'medyar-nursing-services' ); ?></span>
 		</a>
@@ -393,7 +396,7 @@ $no_orders = empty( $items );
 
 	<?php if ( $no_orders ) : ?>
 		<div class="mns-orders-empty">
-			<span class="mns-orders-empty__art" aria-hidden="true"><?php echo mns_icon( 'doc-list' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?></span>
+			<span class="mns-orders-empty__art" aria-hidden="true"><?php echo mns_icon( 'orders' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?></span>
 			<h2 class="mns-orders-empty__title"><?php echo esc_html__( 'هنوز سفارشی ندارید', 'medyar-nursing-services' ); ?></h2>
 			<p class="mns-orders-empty__text"><?php echo esc_html__( 'وقتی سفارشی به شما تخصیص یابد، اینجا می‌آید.', 'medyar-nursing-services' ); ?></p>
 		</div>
@@ -456,9 +459,9 @@ $no_orders = empty( $items );
 			</nav>
 
 			<div class="mns-otools__bar">
-				<label class="mns-otools__search">
+				<label class="arp-field-block__control mns-otools__search">
 					<span class="screen-reader-text"><?php echo esc_html__( 'جستجو با نام بیمار، خدمت یا کد پیگیری', 'medyar-nursing-services' ); ?></span>
-					<span class="mns-otools__search-icon" aria-hidden="true"><?php echo mns_icon( 'search' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?></span>
+					<span class="arp-field-block__icon mns-otools__search-icon" aria-hidden="true"><?php echo mns_icon( 'search' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?></span>
 					<input type="search" placeholder="<?php echo esc_attr__( 'جستجو با نام بیمار، خدمت یا کد پیگیری', 'medyar-nursing-services' ); ?>" maxlength="100" autocomplete="off" data-mns-nord-search>
 				</label>
 				<button type="button" class="mns-otools__more" data-mns-nord-filter-toggle aria-expanded="false" aria-controls="mns-nord-filters">
@@ -471,7 +474,7 @@ $no_orders = empty( $items );
 				<label class="arp-field-block">
 					<span class="arp-field-block__label"><?php echo esc_html__( 'ماه (سوابق)', 'medyar-nursing-services' ); ?></span>
 					<span class="arp-field-block__control arp-field-block__control--select">
-						<select name="month" class="arp-select-native" data-arp-select data-mns-nord-month>
+						<select name="month" class="arp-select-native" data-mns-select data-mns-nord-month>
 							<option value=""><?php echo esc_html__( 'همه ماه‌ها', 'medyar-nursing-services' ); ?></option>
 							<?php foreach ( $months as $key => $label ) : ?>
 								<option value="<?php echo esc_attr( (string) $key ); ?>"><?php echo esc_html( (string) $label ); ?></option>
@@ -483,7 +486,7 @@ $no_orders = empty( $items );
 				<label class="arp-field-block">
 					<span class="arp-field-block__label"><?php echo esc_html__( 'وضعیت (سوابق)', 'medyar-nursing-services' ); ?></span>
 					<span class="arp-field-block__control arp-field-block__control--select">
-						<select name="status" class="arp-select-native" data-arp-select data-mns-nord-status>
+						<select name="status" class="arp-select-native" data-mns-select data-mns-nord-status>
 							<?php foreach ( $status_opts as $key => $label ) : ?>
 								<option value="<?php echo esc_attr( (string) $key ); ?>"><?php echo esc_html( $label ); ?></option>
 							<?php endforeach; ?>
@@ -494,7 +497,7 @@ $no_orders = empty( $items );
 				<label class="arp-field-block">
 					<span class="arp-field-block__label"><?php echo esc_html__( 'نوع سفارش', 'medyar-nursing-services' ); ?></span>
 					<span class="arp-field-block__control arp-field-block__control--select">
-						<select name="recurring" class="arp-select-native" data-arp-select data-mns-nord-recurring>
+						<select name="recurring" class="arp-select-native" data-mns-select data-mns-nord-recurring>
 							<option value=""><?php echo esc_html__( 'همه سفارش‌ها', 'medyar-nursing-services' ); ?></option>
 							<option value="1"><?php echo esc_html__( 'فقط دوره‌ای', 'medyar-nursing-services' ); ?></option>
 						</select>
@@ -510,14 +513,43 @@ $no_orders = empty( $items );
 			</form>
 
 			<div class="mns-olist" data-mns-nord-list<?php echo 'done' === $first_tab ? ' hidden' : ''; ?>>
-				<div data-mns-nord-pane="upcoming"<?php echo 'upcoming' === $first_tab ? '' : ' hidden'; ?>>
+				<div data-mns-nord-pane="pending">
+					<?php if ( empty( $pending_rows ) ) : ?>
+						<div class="mns-olist__tab-empty" role="status">
+							<span class="mns-olist__tab-empty-icon" aria-hidden="true"><?php echo mns_icon( 'check-circle' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?></span>
+							<span><?php echo esc_html__( 'همهٔ کارهایتان تکمیل است.', 'medyar-nursing-services' ); ?></span>
+						</div>
+					<?php else : ?>
+						<?php $list_head( false ); ?>
+						<section class="mns-ogroup mns-ogroup--action" data-mns-nord-group>
+							<h2 class="mns-ogroup__title">
+								<span class="mns-ogroup__dot" aria-hidden="true"></span>
+								<span class="mns-ogroup__label"><?php echo esc_html__( 'نیازمند اقدام', 'medyar-nursing-services' ); ?></span>
+								<span class="mns-ogroup__count">
+									<?php
+									/* translators: %s: count */
+									echo esc_html( sprintf( __( '%s مورد', 'medyar-nursing-services' ), MNS_Format::digits( (string) count( $pending_rows ) ) ) );
+									?>
+								</span>
+							</h2>
+							<ul class="mns-olist__rows">
+								<?php
+								foreach ( $pending_rows as $it ) {
+									$render_li( $it, 'action', 'mns-np-' );
+								}
+								?>
+							</ul>
+						</section>
+					<?php endif; ?>
+				</div>
+				<div data-mns-nord-pane="upcoming">
 					<?php if ( empty( $upcoming_groups ) ) : ?>
 						<div class="mns-olist__tab-empty" role="status">
 							<span class="mns-olist__tab-empty-icon" aria-hidden="true"><?php echo mns_icon( 'check-circle' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?></span>
 							<span><?php echo esc_html__( 'سفارش پیش‌رویی ندارید.', 'medyar-nursing-services' ); ?></span>
 						</div>
 					<?php else : ?>
-						<?php $list_head(); ?>
+						<?php $list_head( ! empty( $pending_rows ) ); ?>
 						<?php foreach ( $upcoming_groups as $ymd => $rows ) : ?>
 							<section class="mns-ogroup mns-ogroup--active" data-mns-nord-group>
 								<h2 class="mns-ogroup__title">
@@ -541,35 +573,31 @@ $no_orders = empty( $items );
 						<?php endforeach; ?>
 					<?php endif; ?>
 				</div>
-				<div data-mns-nord-pane="pending"<?php echo 'pending' === $first_tab ? '' : ' hidden'; ?>>
-					<?php if ( empty( $pending_rows ) ) : ?>
-						<div class="mns-olist__tab-empty" role="status">
-							<span class="mns-olist__tab-empty-icon" aria-hidden="true"><?php echo mns_icon( 'check-circle' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?></span>
-							<span><?php echo esc_html__( 'همهٔ کارهایتان تکمیل است.', 'medyar-nursing-services' ); ?></span>
-						</div>
-					<?php else : ?>
-						<?php $list_head(); ?>
-						<section class="mns-ogroup mns-ogroup--action" data-mns-nord-group>
+				<?php if ( ! empty( $done_rows ) ) : ?>
+					<?php /* finished orders as part of «همه»; their own tab shows them as the history table */ ?>
+					<div data-mns-nord-pane="done">
+						<?php $list_head( ! empty( $pending_rows ) || ! empty( $upcoming_groups ) ); ?>
+						<section class="mns-ogroup mns-ogroup--history" data-mns-nord-group>
 							<h2 class="mns-ogroup__title">
 								<span class="mns-ogroup__dot" aria-hidden="true"></span>
-								<span class="mns-ogroup__label"><?php echo esc_html__( 'نیازمند اقدام', 'medyar-nursing-services' ); ?></span>
+								<span class="mns-ogroup__label"><?php echo esc_html__( 'تمام‌شده', 'medyar-nursing-services' ); ?></span>
 								<span class="mns-ogroup__count">
 									<?php
 									/* translators: %s: count */
-									echo esc_html( sprintf( __( '%s مورد', 'medyar-nursing-services' ), MNS_Format::digits( (string) count( $pending_rows ) ) ) );
+									echo esc_html( sprintf( __( '%s مورد', 'medyar-nursing-services' ), MNS_Format::digits( (string) count( $done_rows ) ) ) );
 									?>
 								</span>
 							</h2>
 							<ul class="mns-olist__rows">
 								<?php
-								foreach ( $pending_rows as $it ) {
-									$render_li( $it, 'action', 'mns-np-' );
+								foreach ( $done_rows as $it ) {
+									$render_li( $it, 'history', 'mns-na-' );
 								}
 								?>
 							</ul>
 						</section>
-					<?php endif; ?>
-				</div>
+					</div>
+				<?php endif; ?>
 				<div class="mns-olist__filter-empty" role="status" data-mns-nord-empty hidden>
 					<span class="mns-olist__filter-empty-text"><?php echo esc_html__( 'سفارشی با این فیلتر پیدا نشد', 'medyar-nursing-services' ); ?></span>
 					<a class="mns-olist__filter-empty-clear" href="#" data-mns-nord-reset><?php echo esc_html__( 'پاک‌کردن فیلتر', 'medyar-nursing-services' ); ?></a>

@@ -42,17 +42,17 @@ if ( MNS_Nurse_Access::is_real_panel_user( 'nurse' ) ) {
 if ( empty( $nav ) ) {
 	$nav = array(
 		array( 'slug' => 'dashboard', 'label' => 'داشبورد', 'icon' => 'home' ),
-		array( 'slug' => 'orders', 'label' => 'سفارش‌های من', 'icon' => 'list' ),
-		array( 'slug' => 'availability', 'label' => 'برنامه و دسترسی', 'icon' => 'clock' ),
-		array( 'slug' => 'finance', 'label' => 'مالی', 'icon' => 'invoice' ),
+		array( 'slug' => 'orders', 'label' => 'سفارش‌های من', 'icon' => 'orders' ),
+		array( 'slug' => 'availability', 'label' => 'برنامه و دسترسی', 'icon' => 'schedule' ),
+		array( 'slug' => 'finance', 'label' => 'مالی', 'icon' => 'earnings' ),
 		array( 'slug' => 'ratings', 'label' => 'امتیازهای من', 'icon' => 'star' ),
 		array( 'slug' => 'profile', 'label' => 'پروفایل', 'icon' => 'user' ),
 	);
 }
 
 $arrow_icon_class = is_rtl() ? 'drplus-icon-square-arrow-right' : 'drplus-icon-square-arrow-left';
-/* Links that leave the nurse panel: arrow points outward (left in RTL). */
-$exit_arrow_class = is_rtl() ? 'drplus-icon-square-arrow-left' : 'drplus-icon-square-arrow-right';
+/* Links that leave the nurse panel (Medyar account / wallet). */
+$exit_arrow_class = MNS_UI::exit_icon_class();
 $header_icons     = defined( 'DRPLUS_URI' )
 	? DRPLUS_URI . '/assets/images/science-group-icons.svg'
 	: get_theme_file_uri( 'assets/images/science-group-icons.svg' );

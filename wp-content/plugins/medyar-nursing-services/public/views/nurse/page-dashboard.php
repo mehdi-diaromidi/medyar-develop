@@ -23,7 +23,7 @@ $arr      = static function ( $value ): array {
 
 $first_name  = (string) ( $data['first_name'] ?? '' );
 $accepting   = ! empty( $data['accepting'] );
-$now_ts      = (int) ( $data['now_ts'] ?? time() );
+$now_ts      = (int) ( $data['now_ts'] ?? MNS_Time::now() );
 $in_progress = $arr( $data['in_progress'] ?? array() );
 $next        = $arr( $data['next'] ?? array() );
 $unfinished  = array_values( $arr( $data['unfinished'] ?? array() ) );
@@ -44,7 +44,7 @@ if ( $use_real ) {
 	$first_name  = (string) ( $user->first_name ?: $user->display_name );
 	$row         = MNS_Nurse_Access::nurse_row();
 	$accepting   = $row ? ! empty( $row['accepting'] ) : false;
-	$now_ts      = time();
+	$now_ts      = MNS_Time::now();
 	$in_progress = array();
 	$next        = array();
 	$unfinished  = array();
@@ -428,7 +428,7 @@ $render_confirm = static function ( string $id, string $question, string $yes, s
 		</button>
 		<?php if ( $show_note ) : ?>
 			<p class="mns-ndash__me-note">
-				<span class="mns-ndash__me-note-ico" aria-hidden="true"><?php echo mns_icon( 'calendar' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?></span>
+				<span class="mns-ndash__me-note-ico" aria-hidden="true"><?php echo mns_icon( 'schedule' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?></span>
 				<?php if ( ! empty( $tomorrow['text'] ) ) : ?>
 					<span><?php echo esc_html( (string) $tomorrow['text'] ); ?></span>
 				<?php else : ?>
@@ -450,13 +450,9 @@ $render_confirm = static function ( string $id, string $question, string $yes, s
 		<?php
 		$steps = array(
 			array( 'label' => __( 'شروع', 'medyar-nursing-services' ), 'state' => 'done' ),
-			array( 'label' => __( 'خدمت', 'medyar-nursing-services' ), 'state' => 'current' ),
-			array( 'label' => __( 'چک‌لیست', 'medyar-nursing-services' ), 'state' => 'todo' ),
+			array( 'label' => __( 'انجام خدمت', 'medyar-nursing-services' ), 'state' => 'current' ),
+			array( 'label' => __( 'گزارش', 'medyar-nursing-services' ), 'state' => 'todo' ),
 		);
-		if ( ! empty( $in_progress['needs_med'] ) ) {
-			$steps[] = array( 'label' => __( 'دارو', 'medyar-nursing-services' ), 'state' => 'todo' );
-		}
-		$steps[] = array( 'label' => __( 'گزارش', 'medyar-nursing-services' ), 'state' => 'todo' );
 		?>
 		<section class="mns-card mns-ndash__now mns-ndash__now--navy" aria-labelledby="mns-now-title">
 			<div class="mns-ndash__now-head">
@@ -468,7 +464,7 @@ $render_confirm = static function ( string $id, string $question, string $yes, s
 			<?php if ( ! empty( $in_progress['needs_med'] ) ) : ?>
 				<a class="mns-ndash__flag" href="<?php echo esc_url( (string) ( $in_progress['url'] ?? '#' ) ); ?>">
 					<span aria-hidden="true"><?php echo mns_icon( 'pill' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?></span>
-					<span><?php echo esc_html__( 'قبل از دادن دارو، مرحلهٔ دارو را تکمیل کنید.', 'medyar-nursing-services' ); ?></span>
+					<span><?php echo esc_html__( 'قبل از دادن دارو، فرم «ثبت دارو» را تکمیل کنید.', 'medyar-nursing-services' ); ?></span>
 				</a>
 			<?php endif; ?>
 
@@ -478,6 +474,9 @@ $render_confirm = static function ( string $id, string $question, string $yes, s
 				<button type="button" class="mns-submit-btn" data-mns-confirm-open="mns-confirm-end" data-mns-needs-net aria-expanded="false" aria-controls="mns-confirm-end">
 					<?php echo esc_html__( 'پایان خدمت', 'medyar-nursing-services' ); ?>
 				</button>
+				<?php if ( ! empty( $in_progress['map_url'] ) ) : ?>
+					<a class="mns-nvgo" href="<?php echo esc_url( (string) $in_progress['map_url'] ); ?>" target="_blank" rel="noopener noreferrer"><?php echo mns_icon( 'navigate' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?><span><?php echo esc_html__( 'مسیریابی', 'medyar-nursing-services' ); ?></span></a>
+				<?php endif; ?>
 				<a class="mns-ndash__more" href="<?php echo esc_url( (string) ( $in_progress['url'] ?? '#' ) ); ?>">
 					<?php echo esc_html__( 'جزئیات سفارش', 'medyar-nursing-services' ); ?>
 				</a>
@@ -485,7 +484,7 @@ $render_confirm = static function ( string $id, string $question, string $yes, s
 			<?php
 			$render_confirm(
 				'mns-confirm-end',
-				__( 'پایان خدمت ثبت شود؟ بعد از آن چک‌لیست و گزارش را تکمیل می‌کنید.', 'medyar-nursing-services' ),
+				__( 'پایان خدمت ثبت شود؟ بعد از آن گزارش پایان مراجعه را تکمیل می‌کنید.', 'medyar-nursing-services' ),
 				__( 'بله، پایان خدمت', 'medyar-nursing-services' ),
 				(string) ( $in_progress['end_url'] ?? ( $in_progress['url'] ?? '#' ) )
 			);
@@ -496,7 +495,6 @@ $render_confirm = static function ( string $id, string $question, string $yes, s
 		$row   = $unfinished[0];
 		$steps = array(
 			array( 'label' => __( 'شروع', 'medyar-nursing-services' ), 'state' => 'done' ),
-			array( 'label' => __( 'خدمت', 'medyar-nursing-services' ), 'state' => 'done' ),
 		);
 		$found = false;
 		foreach ( $arr( $row['steps'] ?? array() ) as $step ) {
@@ -590,18 +588,10 @@ $render_confirm = static function ( string $id, string $question, string $yes, s
 			$render_hero( $next, implode( ' · ', array_filter( $sub_parts ) ), false );
 			?>
 			<?php if ( ! empty( $next['address'] ) ) : ?>
-				<?php if ( ! empty( $next['map_url'] ) ) : ?>
-					<a class="mns-ndash__addr mns-ndash__addr--go" href="<?php echo esc_url( (string) $next['map_url'] ); ?>" target="_blank" rel="noopener noreferrer">
-						<span aria-hidden="true"><?php echo mns_icon( 'map-pin' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?></span>
-						<span class="mns-ndash__addr-text"><?php echo esc_html( (string) $next['address'] ); ?></span>
-						<span class="mns-ndash__addr-go"><?php echo esc_html__( 'مسیریابی', 'medyar-nursing-services' ); ?><span aria-hidden="true"><?php echo mns_icon( 'chevron' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?></span></span>
-					</a>
-				<?php else : ?>
-					<p class="mns-ndash__addr">
-						<span aria-hidden="true"><?php echo mns_icon( 'map-pin' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?></span>
-						<span class="mns-ndash__addr-text"><?php echo esc_html( (string) $next['address'] ); ?></span>
-					</p>
-				<?php endif; ?>
+				<p class="mns-ndash__addr">
+					<span aria-hidden="true"><?php echo mns_icon( 'map-pin' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?></span>
+					<span class="mns-ndash__addr-text"><?php echo esc_html( (string) $next['address'] ); ?></span>
+				</p>
 			<?php endif; ?>
 
 			<div class="mns-ndash__cta">
@@ -616,6 +606,9 @@ $render_confirm = static function ( string $id, string $question, string $yes, s
 				>
 					<?php echo esc_html__( 'شروع خدمت', 'medyar-nursing-services' ); ?>
 				</button>
+				<?php if ( ! empty( $next['map_url'] ) ) : ?>
+					<a class="mns-nvgo" href="<?php echo esc_url( (string) $next['map_url'] ); ?>" target="_blank" rel="noopener noreferrer"><?php echo mns_icon( 'navigate' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?><span><?php echo esc_html__( 'مسیریابی', 'medyar-nursing-services' ); ?></span></a>
+				<?php endif; ?>
 				<a class="mns-ndash__more" href="<?php echo esc_url( (string) ( $next['url'] ?? '#' ) ); ?>">
 					<?php echo esc_html__( 'جزئیات سفارش', 'medyar-nursing-services' ); ?>
 				</a>
@@ -962,7 +955,7 @@ $render_confirm = static function ( string $id, string $question, string $yes, s
 						<?php endif; ?>
 					</span>
 					<?php if ( $available_n > 0 ) : ?>
-						<a class="mns-ndash__stat-btn" href="<?php echo esc_url( $withdraw ); ?>" target="_blank" rel="noopener noreferrer"><?php echo esc_html__( 'برداشت', 'medyar-nursing-services' ); ?></a>
+						<a class="mns-ndash__stat-btn" href="<?php echo esc_url( $withdraw ); ?>" target="_blank" rel="noopener noreferrer"><?php echo esc_html__( 'برداشت', 'medyar-nursing-services' ); ?><?php echo MNS_UI::exit_icon(); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?></a>
 					<?php endif; ?>
 				</div>
 			<?php endif; ?>
@@ -989,7 +982,7 @@ $render_confirm = static function ( string $id, string $question, string $yes, s
 			<?php if ( ! empty( $month ) ) : ?>
 				<div class="mns-ndash__stat mns-ndash__stat--month">
 					<span class="mns-ndash__stat-head">
-						<span class="mns-ndash__stat-ico" aria-hidden="true"><?php echo mns_icon( 'activity' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?></span>
+						<span class="mns-ndash__stat-ico" aria-hidden="true"><?php echo mns_icon( 'calendar-check' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?></span>
 						<span class="mns-ndash__stat-label"><?php echo esc_html__( 'این ماه', 'medyar-nursing-services' ); ?></span>
 					</span>
 					<span class="mns-ndash__stat-value">

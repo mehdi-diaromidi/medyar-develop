@@ -78,7 +78,7 @@ $cats = array(
 		'key'   => 'science',
 		'name'  => __( 'علمی', 'medyar-nursing-services' ),
 		'note'  => __( 'مهارت و دانش شما در انجام خدمت', 'medyar-nursing-services' ),
-		'icon'  => 'shield',
+		'icon'  => 'cap',
 		'badge' => __( 'دقیق و مسلط', 'medyar-nursing-services' ),
 	),
 	array(
@@ -154,9 +154,11 @@ $stars = static function ( float $score, string $label ) use ( $num ): void {
 		</nav>
 	<?php endif; ?>
 
-	<header class="mns-ncl__top">
-		<h1 class="mns-ncl__title"><?php echo esc_html__( 'امتیازهای من', 'medyar-nursing-services' ); ?></h1>
-		<p class="mns-ncl__sub"><?php echo esc_html__( 'میانگین نظر بیماران دربارهٔ شما. متن نظرها برای شما نمایش داده نمی‌شود.', 'medyar-nursing-services' ); ?></p>
+	<header class="arp-refs__head mns-ncl__top">
+		<div class="arp-refs__intro">
+		<h1 class="arp-refs__title mns-ncl__title"><span class="arp-refs__title-icon" aria-hidden="true"><?php echo mns_icon( 'star' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?></span><span class="arp-refs__title-text"><?php echo esc_html__( 'امتیازهای من', 'medyar-nursing-services' ); ?></span></h1>
+		<p class="arp-refs__lead mns-ncl__sub"><?php echo esc_html__( 'میانگین نظر بیماران دربارهٔ شما. متن نظرها برای شما نمایش داده نمی‌شود.', 'medyar-nursing-services' ); ?></p>
+		</div>
 	</header>
 
 	<?php if ( empty( $r ) || 0 === $sample ) : ?>

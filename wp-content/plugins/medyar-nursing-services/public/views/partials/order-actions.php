@@ -35,6 +35,12 @@ $attrs_html = static function ( array $attrs ): string {
 };
 ?>
 <div class="mns-order__actions">
+	<?php if ( ! empty( $resolved['quick']['url'] ) ) : /* one extra button beside the main one (the nurse's «مسیریابی») */ ?>
+		<a class="mns-obtn mns-obtn--outline mns-order__quick" href="<?php echo esc_url( (string) $resolved['quick']['url'] ); ?>" target="_blank" rel="noopener noreferrer">
+			<?php echo mns_icon( (string) $resolved['quick']['icon'] ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>
+			<span><?php echo esc_html( (string) $resolved['quick']['label'] ); ?></span>
+		</a>
+	<?php endif; ?>
 	<a class="mns-obtn mns-obtn--<?php echo esc_attr( $primary['variant'] ); ?> mns-order__primary" href="<?php echo esc_url( $primary['url'] ); ?>">
 		<?php if ( '' !== $primary['icon'] ) : ?>
 			<?php echo mns_icon( $primary['icon'] ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>

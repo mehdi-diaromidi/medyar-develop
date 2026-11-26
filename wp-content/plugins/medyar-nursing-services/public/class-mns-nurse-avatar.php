@@ -19,7 +19,10 @@ class MNS_Nurse_Avatar {
 	}
 
 	public static function default_url( string $gender ): string {
-		return MNS_PLUGIN_URL . 'assets/img/nurse-avatar-' . ( 'female' === $gender ? 'female' : 'male' ) . '.svg';
+		$base = 'assets/img/nurse-avatar-' . ( 'female' === $gender ? 'female' : 'male' );
+		// The illustrated WebP (same style as the colleague avatars) wins as soon as it is uploaded; SVG is the fallback.
+		$file = is_readable( MNS_PLUGIN_DIR . $base . '.webp' ) ? $base . '.webp' : $base . '.svg';
+		return MNS_PLUGIN_URL . $file . '?v=' . (string) @filemtime( MNS_PLUGIN_DIR . $file ); // phpcs:ignore WordPress.PHP.NoSilencedErrors.Discouraged
 	}
 
 	/** Gender of the nurse behind this user ('' when the user is not a nurse). */

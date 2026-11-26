@@ -11,16 +11,17 @@ if ( ! defined( 'ABSPATH' ) ) {
 
 MNS_UI::boot_icons();
 
-if ( MNS_Nurse_Access::is_real_panel_user( 'patient' ) && class_exists( 'MNS_Surveys', true ) ) {
+$use_real = MNS_Nurse_Access::is_real_panel_user( 'patient' ) && class_exists( 'MNS_Surveys', true );
+if ( $use_real ) {
 	$pack       = MNS_Surveys::for_account( get_current_user_id() );
 	$open       = $pack['open'];
 	$done       = $pack['done'];
 	$complaints = array();
 } else {
-$data       = MNS_Static_Fixtures::get( 'patient/surveys' );
-$open       = isset( $data['open'] ) && is_array( $data['open'] ) ? $data['open'] : array();
-$done       = isset( $data['done'] ) && is_array( $data['done'] ) ? $data['done'] : array();
-$complaints = isset( $data['complaints'] ) && is_array( $data['complaints'] ) ? $data['complaints'] : array();
+	$data       = MNS_Static_Fixtures::get( 'patient/surveys' );
+	$open       = isset( $data['open'] ) && is_array( $data['open'] ) ? $data['open'] : array();
+	$done       = isset( $data['done'] ) && is_array( $data['done'] ) ? $data['done'] : array();
+	$complaints = isset( $data['complaints'] ) && is_array( $data['complaints'] ) ? $data['complaints'] : array();
 }
 
 $mode = isset( $_GET['mns_tab'] ) ? sanitize_key( wp_unslash( $_GET['mns_tab'] ) ) : 'open'; // phpcs:ignore WordPress.Security.NonceVerification.Recommended
@@ -51,18 +52,8 @@ $counts   = array(
 );
 $base_url = MNS_Pages::panel_url( 'patient', 'surveys' );
 $new_url  = MNS_Pages::panel_url( 'patient', 'new-order' );
-$svc_icons = array(
-	'سرم'     => 'droplet',
-	'پانسمان' => 'bandage',
-	'تزریق'   => 'pill',
-);
-$svc_icon  = static function ( string $svc ) use ( $svc_icons ): string {
-	foreach ( $svc_icons as $needle => $name ) {
-		if ( false !== strpos( $svc, $needle ) ) {
-			return $name;
-		}
-	}
-	return 'list';
+$svc_icon = static function ( string $svc ): string {
+	return MNS_Services::category_icon_for_label( $svc ) ?: 'orders';
 };
 $words = array(
 	__( 'خیلی ضعیف', 'medyar-nursing-services' ),
@@ -72,10 +63,28 @@ $words = array(
 	__( 'عالی', 'medyar-nursing-services' ),
 );
 
+$nurse_avatar = static function ( array $row ): void {
+	$name  = (string) ( $row['nurse'] ?? '' );
+	$photo = (string) ( $row['photo'] ?? '' );
+	if ( '' === $photo && ! empty( $row['nurse_user_id'] ) && class_exists( 'MNS_Nurse_Avatar', true ) ) {
+		$photo = MNS_Nurse_Avatar::for_user( (int) $row['nurse_user_id'] );
+	}
+	$initial = function_exists( 'mb_substr' ) ? mb_substr( $name, 0, 1 ) : substr( $name, 0, 1 );
+	$class   = 'mns-sv__avatar' . ( '' !== $photo ? ' mns-sv__avatar--photo' : '' );
+	echo '<span class="' . esc_attr( $class ) . '" aria-hidden="true">';
+	if ( '' !== $photo ) {
+		echo '<img src="' . esc_url( $photo ) . '" alt="" width="28" height="28" loading="lazy" decoding="async" />';
+	} else {
+		echo esc_html( $initial );
+	}
+	echo '</span>';
+};
+
 MNS_UI::page_header(
 	array(
 		'title' => __( 'پرسشنامه‌ها', 'medyar-nursing-services' ),
-		'icon'  => 'star',
+		'lead'  => __( 'پس از پایان خدمت، اینجا نظر می‌دهید تا کیفیت مراقبت بهتر شود.', 'medyar-nursing-services' ),
+		'icon'  => 'survey',
 	)
 );
 ?>
@@ -123,18 +132,54 @@ MNS_UI::page_header(
 				);
 				$axes = array(
 				'science' => array( __( 'علمی', 'medyar-nursing-services' ), __( 'دانش و مهارت پرستار', 'medyar-nursing-services' ), 'activity' ),
-				'ethics'  => array( __( 'اخلاق و خوشرویی', 'medyar-nursing-services' ), __( 'رفتار و برخورد با بیمار', 'medyar-nursing-services' ), 'heart' ),
+				'ethics'  => array( __( 'اخلاق و خوشرویی', 'medyar-nursing-services' ), __( 'رفتار و برخورد با کاربر', 'medyar-nursing-services' ), 'heart' ),
 				'orderly' => array( __( 'نظم در کار', 'medyar-nursing-services' ), __( 'وقت‌شناسی و آراستگی', 'medyar-nursing-services' ), 'clock' ),
 			);
 			?>
-			<form class="mns-sv__card mns-sv__form" method="post" data-mns-mock="ok" data-mns-survey-form data-mns-complaint-url="<?php echo esc_url( add_query_arg( 'mns_tab', 'complaint', $base_url ) ); ?>" data-mns-success-negative="<?php echo esc_attr__( 'نظر شما ثبت شد و به‌عنوان نارضایتی برای پیگیری پشتیبانی ثبت شد.', 'medyar-nursing-services' ); ?>" data-mns-success="<?php echo esc_attr__( 'نظر شما ثبت شد. سپاس.', 'medyar-nursing-services' ); ?>">
+			<form
+				class="mns-sv__card mns-sv__form"
+				method="post"
+				data-mns-survey-form
+				<?php if ( $use_real ) : ?>
+					data-mns-survey-api="<?php echo esc_url( rest_url( 'mns/v1/patient/surveys/' . (int) ( $current['id'] ?? 0 ) ) ); ?>"
+					data-mns-survey-nonce="<?php echo esc_attr( wp_create_nonce( 'wp_rest' ) ); ?>"
+				<?php else : ?>
+					data-mns-mock="ok"
+				<?php endif; ?>
+				data-mns-done-url="<?php echo esc_url( add_query_arg( 'mns_tab', 'done', $base_url ) ); ?>"
+				data-mns-complaint-url="<?php echo esc_url( add_query_arg( 'mns_tab', 'complaint', $base_url ) ); ?>"
+				data-mns-success-negative="<?php echo esc_attr__( 'نظر شما ثبت شد و به‌عنوان نارضایتی برای پیگیری پشتیبانی ثبت شد.', 'medyar-nursing-services' ); ?>"
+				data-mns-success="<?php echo esc_attr__( 'نظر شما ثبت شد. سپاس.', 'medyar-nursing-services' ); ?>"
+			>
 				<header class="mns-sv__order">
-					<span class="mns-sv__ico" aria-hidden="true"><?php echo mns_icon( $svc_icon( (string) ( $current['service'] ?? '' ) ) ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?></span>
+					<?php
+					$form_photo = (string) ( $current['photo'] ?? '' );
+					if ( '' === $form_photo && ! empty( $current['nurse_user_id'] ) && class_exists( 'MNS_Nurse_Avatar', true ) ) {
+						$form_photo = MNS_Nurse_Avatar::for_user( (int) $current['nurse_user_id'] );
+					}
+					?>
+					<span class="mns-sv__nurse-pic<?php echo '' !== $form_photo ? ' mns-sv__nurse-pic--photo' : ''; ?>" aria-hidden="true">
+						<?php if ( '' !== $form_photo ) : ?>
+							<img src="<?php echo esc_url( $form_photo ); ?>" alt="" width="48" height="48" loading="lazy" decoding="async" />
+						<?php else : ?>
+							<?php echo mns_icon( $svc_icon( (string) ( $current['service'] ?? '' ) ) ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>
+						<?php endif; ?>
+					</span>
 					<div class="mns-sv__order-text">
 						<h2 class="mns-sv__title"><?php echo esc_html( (string) ( $current['service'] ?? '' ) ); ?></h2>
-						<p class="mns-sv__meta"><?php echo esc_html( (string) ( $current['nurse'] ?? '' ) ); ?> · <?php echo esc_html( MNS_Format::human( (string) ( $current['when'] ?? '' ) ) ); ?></p>
+						<p class="mns-sv__meta">
+							<span><?php echo esc_html( (string) ( $current['nurse'] ?? '' ) ); ?></span>
+							<?php
+							$when_txt = ! empty( $current['when'] ) ? MNS_Format::human( (string) $current['when'] ) : '';
+							if ( '' !== $when_txt ) :
+								?>
+								<span>· <?php echo esc_html( $when_txt ); ?></span>
+							<?php endif; ?>
+						</p>
 					</div>
-					<span class="mns-sv__code" dir="ltr"><?php echo esc_html( MNS_Format::digits( (string) ( $current['order'] ?? '' ) ) ); ?></span>
+					<?php if ( ! empty( $current['order'] ) ) : ?>
+						<span class="mns-sv__code" dir="ltr"><?php echo esc_html( MNS_Format::digits( (string) $current['order'] ) ); ?></span>
+					<?php endif; ?>
 				</header>
 
 				<div class="mns-sv__axes">
@@ -170,7 +215,7 @@ MNS_UI::page_header(
 											<label class="mns-sv__reason"><input type="checkbox" name="reasons[<?php echo esc_attr( $axis ); ?>][]" value="<?php echo esc_attr( $rk ); ?>"><span><?php echo esc_html( $rl ); ?></span></label>
 										<?php endforeach; ?>
 									</div>
-									<span class="mns-field-block__control mns-sv__why-text"><input name="why_<?php echo esc_attr( $axis ); ?>" maxlength="160" autocomplete="off" placeholder="<?php echo esc_attr__( 'توضیح کوتاه (اختیاری اگر یکی از موارد بالا را زدید)', 'medyar-nursing-services' ); ?>" aria-label="<?php echo esc_attr( $meta[0] ); ?>"></span>
+									<span class="arp-field-block__control mns-sv__why-text"><input name="why_<?php echo esc_attr( $axis ); ?>" maxlength="160" autocomplete="off" placeholder="<?php echo esc_attr__( 'توضیح کوتاه (اختیاری اگر یکی از موارد بالا را زدید)', 'medyar-nursing-services' ); ?>" aria-label="<?php echo esc_attr( $meta[0] ); ?>"></span>
 								</div>
 							</div>
 						</div>
@@ -185,8 +230,8 @@ MNS_UI::page_header(
 				</div>
 
 				<label class="mns-field-block mns-sv__comment">
-					<span class="mns-field-block__label"><?php echo esc_html__( 'توضیحات', 'medyar-nursing-services' ); ?><span class="mns-field-block__opt"><?php echo esc_html__( 'اختیاری', 'medyar-nursing-services' ); ?></span></span>
-					<span class="mns-field-block__control mns-field-block__control--area"><textarea name="comment" maxlength="400" rows="3"></textarea></span>
+					<span class="mns-field-block__label"><?php echo esc_html__( 'توضیحات', 'medyar-nursing-services' ); ?> <span class="mns-field-block__opt"><?php echo esc_html__( 'اختیاری', 'medyar-nursing-services' ); ?></span></span>
+					<span class="arp-field-block__control arp-field-block__control--area"><textarea name="comment" maxlength="400" rows="3"></textarea></span>
 				</label>
 
 				<p class="mns-sv__note"><?php echo mns_icon( 'info' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?><span><?php echo esc_html__( 'پس از ارسال، نظر قابل ویرایش نیست.', 'medyar-nursing-services' ); ?></span></p>
@@ -202,7 +247,7 @@ MNS_UI::page_header(
 				array(
 					'title' => __( 'پرسشنامهٔ بازی نیست', 'medyar-nursing-services' ),
 					'text'  => __( 'پس از تکمیل خدمت، پرسشنامه اینجا می‌آید.', 'medyar-nursing-services' ),
-					'icon'  => 'star',
+					'icon'  => 'survey',
 				)
 			);
 			?>
@@ -218,12 +263,19 @@ MNS_UI::page_header(
 									<span class="mns-sv__chip mns-sv__chip--amber"><?php echo esc_html__( 'در انتظار نظر', 'medyar-nursing-services' ); ?></span>
 								</div>
 								<p class="mns-sv__done-nurse">
-									<span class="mns-sv__avatar" aria-hidden="true"><?php echo esc_html( function_exists( 'mb_substr' ) ? mb_substr( (string) ( $row['nurse'] ?? '' ), 0, 1 ) : substr( (string) ( $row['nurse'] ?? '' ), 0, 1 ) ); ?></span>
+									<?php $nurse_avatar( $row ); ?>
 									<span><?php echo esc_html( (string) ( $row['nurse'] ?? '' ) ); ?></span>
-									<span>· <?php echo esc_html( MNS_Format::human( (string) ( $row['when'] ?? '' ), false ) ); ?></span>
+									<?php
+									$when_txt = ! empty( $row['when'] ) ? MNS_Format::human( (string) $row['when'], false ) : '';
+									if ( '' !== $when_txt ) :
+										?>
+										<span>· <?php echo esc_html( $when_txt ); ?></span>
+									<?php endif; ?>
 								</p>
 							</div>
-							<span class="mns-sv__code" dir="ltr"><?php echo esc_html( MNS_Format::digits( (string) ( $row['order'] ?? '' ) ) ); ?></span>
+							<?php if ( ! empty( $row['order'] ) ) : ?>
+								<span class="mns-sv__code" dir="ltr"><?php echo esc_html( MNS_Format::digits( (string) $row['order'] ) ); ?></span>
+							<?php endif; ?>
 						</div>
 						<div class="mns-sv__done-foot mns-sv__open-foot">
 							<a class="mns-submit-btn mns-sv__go" href="<?php echo esc_url( add_query_arg( array( 'mns_tab' => 'open', 'mns_survey' => (string) ( $row['id'] ?? '' ) ), $base_url ) ); ?>">
@@ -242,7 +294,7 @@ MNS_UI::page_header(
 				array(
 					'title' => __( 'هنوز نظری ارسال نشده', 'medyar-nursing-services' ),
 					'text'  => __( 'نظرهایی که ثبت کنید اینجا می‌ماند.', 'medyar-nursing-services' ),
-					'icon'  => 'star',
+					'icon'  => 'survey',
 				)
 			);
 			?>
@@ -259,9 +311,8 @@ MNS_UI::page_header(
 					$avg_txt = str_replace( '.', '٫', MNS_Format::digits( number_format( $avg, 1 ) ) );
 					$circ    = 2 * M_PI * 32;
 					$dash    = round( $circ * $avg / 5 );
-					$nurse   = (string) ( $row['nurse'] ?? '' );
-					$initial = function_exists( 'mb_substr' ) ? mb_substr( $nurse, 0, 1 ) : substr( $nurse, 0, 1 );
-					$labels  = array(
+					$nurse  = (string) ( $row['nurse'] ?? '' );
+					$labels = array(
 						'science' => __( 'علمی', 'medyar-nursing-services' ),
 						'ethics'  => __( 'اخلاق و خوشرویی', 'medyar-nursing-services' ),
 						'orderly' => __( 'نظم در کار', 'medyar-nursing-services' ),
@@ -282,10 +333,13 @@ MNS_UI::page_header(
 									<span class="mns-sv__chip" title="<?php echo esc_attr__( 'ثبت‌شده و غیرقابل ویرایش', 'medyar-nursing-services' ); ?>"><?php echo mns_icon( 'lock' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?><?php echo esc_html__( 'ثبت‌شده', 'medyar-nursing-services' ); ?></span>
 								</div>
 								<p class="mns-sv__done-nurse">
-									<span class="mns-sv__avatar" aria-hidden="true"><?php echo esc_html( $initial ); ?></span>
+									<?php $nurse_avatar( $row ); ?>
 									<span><?php echo esc_html( $nurse ); ?></span>
-									<?php if ( ! empty( $row['when'] ) ) : ?>
-										<span>· <?php echo esc_html( MNS_Format::human( (string) $row['when'], false ) ); ?></span>
+									<?php
+									$when_txt = ! empty( $row['when'] ) ? MNS_Format::human( (string) $row['when'], false ) : '';
+									if ( '' !== $when_txt ) :
+										?>
+										<span>· <?php echo esc_html( $when_txt ); ?></span>
 									<?php endif; ?>
 								</p>
 							</div>

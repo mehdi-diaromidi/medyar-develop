@@ -30,10 +30,12 @@ $base = array(
 	'when'        => $when,
 	'nurse'       => array(
 		'name'      => 'علی رضایی',
+		'gender'    => 'male',
 		'specialty' => 'پرستار ارشد',
 		'rating'    => 4.8,
 		'reviews'   => 126,
 		'meta'      => 'تأییدشدهٔ مدیار',
+		'avatar'    => class_exists( 'MNS_Nurse_Avatar', true ) ? MNS_Nurse_Avatar::default_url( 'male' ) : '',
 	),
 	'essentials'  => array(
 		'نوع سرم: نرمال سالین',

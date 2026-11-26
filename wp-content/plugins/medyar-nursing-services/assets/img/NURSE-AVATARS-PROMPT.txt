@@ -1,0 +1,38 @@
+Prompt for the image agent — two nurse avatars matching the existing colleague avatars
+(reference files to attach: wp-content/plugins/affiliate-referral/assets/img/man-avatar.webp and woman-avatar.webp)
+
+---------------------------------------------------------------------------------
+COMMON STYLE (apply to both images — copy the reference avatars exactly)
+---------------------------------------------------------------------------------
+Flat vector avatar illustration, head-and-shoulders bust, front view, centered, same framing,
+crop and proportions as the attached reference avatars. Faceless: smooth plain face with NO eyes,
+NO mouth, NO nose — only the face shape and ears, exactly like the references. Soft peach skin
+(#F9D3B4 with a slightly darker neck shadow). Clean flat shapes with subtle single-tone shading,
+no outlines, no gradients, no texture, no shadow under the bust. Plain pure white background.
+Square 1:1 canvas, 512 x 512 px, subject fills the frame like the references (shoulders touch the
+bottom edge). Colour palette limited to the Medyar blues: #0272B1 (primary), #0B4F86 (dark),
+#D9ECF7 (light), plus white. No text, no logos, no badges, no name tags, no watermark.
+
+---------------------------------------------------------------------------------
+IMAGE 1 — female nurse  →  save as  nurse-avatar-female.webp
+---------------------------------------------------------------------------------
+Young Iranian woman nurse. Hair fully covered by a navy-blue maghnaeh (#0B4F86), the fitted
+hijab hood Iranian nurses wear, framing the face and falling over the shoulders. Medical scrub
+top in Medyar blue (#0272B1) with a V-neck and a thin white piping on the neckline.
+A simple light-grey stethoscope resting around the neck. Same faceless flat style as
+woman-avatar.webp.
+
+---------------------------------------------------------------------------------
+IMAGE 2 — male nurse  →  save as  nurse-avatar-male.webp
+---------------------------------------------------------------------------------
+Young Iranian man nurse, short neat dark navy hair styled like man-avatar.webp (#16324F).
+Medical scrub top in Medyar blue (#0272B1) with a V-neck, a white crew-neck undershirt visible
+at the neckline, and a simple light-grey stethoscope around the neck. Same faceless flat style
+as man-avatar.webp.
+
+---------------------------------------------------------------------------------
+EXPORT
+---------------------------------------------------------------------------------
+WebP, 512 x 512, quality 85, under 40 KB each. Put both files in:
+wp-content/plugins/medyar-nursing-services/assets/img/
+The plugin switches from the old SVGs to these WebP files automatically once they exist.

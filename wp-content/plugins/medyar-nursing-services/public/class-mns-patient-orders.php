@@ -4,7 +4,7 @@
  *
  * Static phase reads `patient/orders` fixture.
  * TODO(backend): one AJAX endpoint taking the same state (patient, tab, q, from, to,
- * service, recurring, sort, order, page) and returning items + per-tab counts;
+ * service, patient filter, sort, order, page) and returning items + per-tab counts;
  * ownership check per order/patient; index on (account, status, created).
  *
  * @package medyar-nursing-services
@@ -79,22 +79,22 @@ class MNS_Patient_Orders {
 		}
 
 		$state = array(
-			'tab'       => $tab,
-			'q'         => mb_substr( trim( $get( 'q' ) ), 0, 100 ),
-			'from'      => $from,
-			'to'        => $to,
-			'service'   => $service,
-			'recurring' => '1' === $get( 'recurring' ),
-			'sort'      => $sort,
-			'order'     => $order,
-			'page'      => max( 1, (int) self::latin_digits( $get( 'mns_p' ) ) ),
+			'tab'     => $tab,
+			'q'       => mb_substr( trim( $get( 'q' ) ), 0, 100 ),
+			'from'    => $from,
+			'to'      => $to,
+			'service' => $service,
+			'patient' => sanitize_text_field( $get( 'patient' ) ),
+			'sort'    => $sort,
+			'order'   => $order,
+			'page'    => max( 1, (int) self::latin_digits( $get( 'mns_p' ) ) ),
 		);
 		// phpcs:enable
 		return $state;
 	}
 
 	public static function has_filters( array $state ): bool {
-		return '' !== $state['q'] || ! empty( $state['from'] ) || ! empty( $state['to'] ) || '' !== $state['service'] || $state['recurring'];
+		return '' !== $state['q'] || ! empty( $state['from'] ) || ! empty( $state['to'] ) || '' !== $state['service'] || '' !== (string) ( $state['patient'] ?? '' );
 	}
 
 	/**
@@ -144,19 +144,68 @@ class MNS_Patient_Orders {
 	 * @param array<string,mixed> $row Row.
 	 * @return array<string,mixed>
 	 */
+	/**
+	 * List/card service line: first name, or «first, +N خدمت دیگر» when multi-service.
+	 *
+	 * @param array<string,mixed> $row Order row.
+	 */
+	public static function service_label( array $row ): string {
+		$services = array();
+		if ( ! empty( $row['services'] ) && is_array( $row['services'] ) ) {
+			foreach ( $row['services'] as $name ) {
+				$name = trim( (string) $name );
+				if ( '' !== $name ) {
+					$services[] = $name;
+				}
+			}
+		}
+		if ( ! $services ) {
+			$one = trim( (string) ( $row['service'] ?? '' ) );
+			if ( '' !== $one ) {
+				$services[] = $one;
+			}
+		}
+		if ( ! $services ) {
+			return '';
+		}
+		if ( count( $services ) === 1 ) {
+			return $services[0];
+		}
+		$extra = count( $services ) - 1;
+		return sprintf(
+			/* translators: 1: first service name, 2: count of remaining services */
+			__( '%1$s، +%2$s خدمت دیگر', 'medyar-nursing-services' ),
+			$services[0],
+			MNS_Format::digits( (string) $extra )
+		);
+	}
+
 	public static function cells( array $row ): array {
 		$status  = (string) ( $row['status'] ?? MNS_Order_Status::SUBMITTED );
 		$info    = MNS_Order_Status::get( $status );
-		$service = (string) ( $row['service'] ?? '' );
+		$service = self::service_label( $row );
 		$code    = (string) ( $row['code'] ?? '' );
 		$when    = (string) ( $row['when'] ?? '' );
+		$nurse   = is_array( $row['nurse'] ?? null ) ? $row['nurse'] : null;
+		if ( is_array( $nurse ) && empty( $nurse['avatar'] ) && empty( $nurse['photo'] ) && class_exists( 'MNS_Nurse_Avatar', true ) ) {
+			$uid = isset( $nurse['user_id'] ) ? (int) $nurse['user_id'] : 0;
+			if ( $uid > 0 ) {
+				$nurse['avatar'] = MNS_Nurse_Avatar::for_user( $uid );
+			} else {
+				$nurse['avatar'] = MNS_Nurse_Avatar::default_url( 'female' === (string) ( $nurse['gender'] ?? '' ) ? 'female' : 'male' );
+			}
+			$nurse['photo'] = $nurse['avatar'];
+		}
+		/* Nurse chip under status once assignment (or later) has a nurse. */
+		$show_nurse = is_array( $nurse ) && '' !== (string) ( $nurse['name'] ?? '' ) && MNS_Order_Status::SUBMITTED !== $status;
 		return array(
 			'status'       => $status,
 			'status_label' => MNS_Order_Status::INVOICED === $status ? __( 'در انتظار پرداخت', 'medyar-nursing-services' ) : (string) $info['label'],
 			'service'      => $service,
-			'patient'      => (string) ( $row['patient_name'] ?? '' ),
+			'patient'      => (string) ( $row['patient_name'] ?? ( $row['patient'] ?? '' ) ),
 			'when_short'   => self::when_label( $when, 'short' ),
 			'when_long'    => self::when_label( $when, 'long' ),
+			'when_day'     => self::day_label( $when ),
 			'view_url'     => self::view_url( $row ),
 			'sheet_title'  => $service . ' · ' . self::code_label( $code ),
 			'cancel_text'  => sprintf(
@@ -165,9 +214,30 @@ class MNS_Patient_Orders {
 				$service,
 				self::when_label( $when, 'sentence' )
 			),
-			'nurse'        => is_array( $row['nurse'] ?? null ) ? $row['nurse'] : null,
+			'nurse'        => $nurse,
+			'show_nurse'   => $show_nurse,
 			'amount'       => isset( $row['amount'] ) && null !== $row['amount'] ? (int) $row['amount'] : null,
 		);
+	}
+
+	/**
+	 * Compact Jalali day under the tracking code («۵ آذر»).
+	 */
+	public static function day_label( string $when ): string {
+		$dt = MNS_Format::to_datetime( $when );
+		if ( ! $dt ) {
+			/* Accept legacy «Y-m-d · slot» payloads from older list rows. */
+			if ( preg_match( '/^(\d{4}-\d{2}-\d{2})/', trim( $when ), $m ) ) {
+				$dt = MNS_Format::to_datetime( $m[1] . ' 00:00' );
+			}
+		}
+		if ( ! $dt ) {
+			return '';
+		}
+		list( $jy, $jm, $jd ) = MNS_Format::g2j( (int) $dt->format( 'Y' ), (int) $dt->format( 'n' ), (int) $dt->format( 'j' ) );
+		$today                = MNS_Time::dt( 'today', wp_timezone() );
+		$now_jy               = MNS_Format::g2j( (int) $today->format( 'Y' ), (int) $today->format( 'n' ), (int) $today->format( 'j' ) )[0];
+		return self::jdate_label( array( $jy, $jm, $jd ), $jy !== $now_jy );
 	}
 
 	/**
@@ -258,7 +328,7 @@ class MNS_Patient_Orders {
 			if ( '' !== $state['service'] && (string) ( $row['category'] ?? '' ) !== $state['service'] ) {
 				continue;
 			}
-			if ( $state['recurring'] && empty( $row['recurring'] ) ) {
+			if ( '' !== (string) ( $state['patient'] ?? '' ) && (string) ( $row['patient_id'] ?? '' ) !== (string) $state['patient'] ) {
 				continue;
 			}
 			$row['tab'] = MNS_Order_Status::tab_of( (string) ( $row['status'] ?? '' ) );
@@ -340,15 +410,15 @@ class MNS_Patient_Orders {
 	 */
 	public static function url( array $state, array $overrides = array() ): string {
 		$args = array(
-			'mns_tab'   => 'all' !== $state['tab'] ? $state['tab'] : '',
-			'q'         => $state['q'],
-			'from'      => self::jdate_input( (array) $state['from'] ),
-			'to'        => self::jdate_input( (array) $state['to'] ),
-			'service'   => $state['service'],
-			'recurring' => $state['recurring'] ? '1' : '',
-			'sort'      => $state['sort'],
-			'order'     => '' !== $state['sort'] ? $state['order'] : '',
-			'mns_p'     => $state['page'] > 1 ? (string) $state['page'] : '',
+			'mns_tab' => 'all' !== $state['tab'] ? $state['tab'] : '',
+			'q'       => $state['q'],
+			'from'    => self::jdate_input( (array) $state['from'] ),
+			'to'      => self::jdate_input( (array) $state['to'] ),
+			'service' => $state['service'],
+			'patient' => (string) ( $state['patient'] ?? '' ),
+			'sort'    => $state['sort'],
+			'order'   => '' !== $state['sort'] ? $state['order'] : '',
+			'mns_p'   => $state['page'] > 1 ? (string) $state['page'] : '',
 		);
 		foreach ( $overrides as $key => $value ) {
 			$args[ $key ] = null === $value ? '' : (string) $value;
@@ -377,10 +447,13 @@ class MNS_Patient_Orders {
 	 */
 	public static function when_label( string $when, string $mode = 'short' ): string {
 		$dt = MNS_Format::to_datetime( $when );
+		if ( ! $dt && preg_match( '/^(\d{4}-\d{2}-\d{2})\s*[·•]\s*(\d{1,2})(?:-\d{1,2})?/', trim( $when ), $m ) ) {
+			$dt = MNS_Format::to_datetime( $m[1] . ' ' . sprintf( '%02d:00', (int) $m[2] ) );
+		}
 		if ( ! $dt ) {
 			return '';
 		}
-		$today = new DateTimeImmutable( 'today', wp_timezone() );
+		$today = MNS_Time::dt( 'today', wp_timezone() );
 		$diff  = (int) $today->diff( $dt->setTime( 0, 0 ) )->format( '%r%a' );
 		if ( 0 === $diff ) {
 			$day = __( 'امروز', 'medyar-nursing-services' );
@@ -458,7 +531,7 @@ class MNS_Patient_Orders {
 					$base,
 					array(
 						'label'   => __( 'ثبت نظر', 'medyar-nursing-services' ),
-						'icon'    => 'check',
+						'icon'    => 'survey',
 						'url'     => add_query_arg( 'mns_order', rawurlencode( $code ), MNS_Pages::panel_url( 'patient', 'surveys' ) ),
 						'variant' => 'primary',
 					)
@@ -479,7 +552,7 @@ class MNS_Patient_Orders {
 					array(
 						/* translators: %s: nurse name */
 						'label' => '' !== $nurse ? sprintf( __( 'همان پرستار (%s)', 'medyar-nursing-services' ), $nurse ) : __( 'همان پرستار', 'medyar-nursing-services' ),
-						'icon'  => 'user-plus',
+						'icon'  => 'nurse',
 						'url'   => add_query_arg( array( 'mns_repeat' => rawurlencode( $code ), 'mns_same_nurse' => '1' ), $new ),
 					)
 				);
@@ -488,7 +561,7 @@ class MNS_Patient_Orders {
 					$base,
 					array(
 						'label' => __( 'مشاهده فاکتور', 'medyar-nursing-services' ),
-						'icon'  => 'file-text',
+						'icon'  => 'invoice',
 						'url'   => add_query_arg( 'mns_invoice', rawurlencode( $code ), MNS_Pages::panel_url( 'patient', 'invoice-view' ) ),
 					)
 				);
@@ -498,7 +571,7 @@ class MNS_Patient_Orders {
 					$base,
 					array(
 						'label' => __( 'دانلود فاکتور', 'medyar-nursing-services' ),
-						'icon'  => 'file-text',
+						'icon'  => 'download',
 						'url'   => add_query_arg( 'mns_invoice', rawurlencode( $code ), MNS_Pages::panel_url( 'patient', 'invoice-view' ) ),
 					)
 				);
@@ -517,7 +590,7 @@ class MNS_Patient_Orders {
 					$base,
 					array(
 						'label' => __( 'پیگیری درخواست', 'medyar-nursing-services' ),
-						'icon'  => 'search',
+						'icon'  => 'track',
 						'url'   => $view . '#mns-timeline',
 					)
 				);
@@ -535,7 +608,7 @@ class MNS_Patient_Orders {
 					$base,
 					array(
 						'label'   => __( 'لغو سفارش', 'medyar-nursing-services' ),
-						'icon'    => 'alert',
+						'icon'    => 'x-circle',
 						'url'     => '',
 						'variant' => 'danger',
 						'attrs'   => array( 'data-mns-order-cancel' => $code ),

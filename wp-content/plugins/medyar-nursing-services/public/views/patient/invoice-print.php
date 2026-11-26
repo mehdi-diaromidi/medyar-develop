@@ -20,19 +20,30 @@ $number    = isset( $_GET['mns_invoice'] ) ? sanitize_text_field( wp_unslash( $_
 $autoprint = isset( $_GET['mns_autoprint'] );
 // phpcs:enable
 $inv = array();
-foreach ( $items as $row ) {
-	if ( (string) $row['number'] === $number ) {
-		$inv = $row;
+// A real account prints its own stored invoice; the sample data is only for the static preview.
+if ( MNS_Nurse_Access::is_real_panel_user( 'patient' ) ) {
+	$live = $number ? MNS_Payments::invoice_by_number( $number ) : null;
+	if ( $live && (int) $live['account_user_id'] === get_current_user_id() ) {
+		$inv      = MNS_Patient_Invoices::live_item( $live );
+		$lines    = MNS_Patient_Invoices::live_lines( $live, $inv );
+		$patients = array( $inv['patient_id'] => $inv['patient_name'] );
+		$nurses   = array( $inv['order'] => '' !== $inv['nurse_name'] ? $inv['nurse_name'] : '—' );
+		$pack     = array( 'service_at' => array( $number => $inv['service_at'] ) );
+	}
+} else {
+	foreach ( $items as $row ) {
+		if ( (string) $row['number'] === $number ) {
+			$inv   = $row;
+			$lines = $pack['lines'][ $number ] ?? array(
+				array( 'kind' => 'base', 'title' => (string) $inv['service'], 'qty' => 1, 'unit' => (int) $inv['amount'] ),
+			);
+		}
 	}
 }
 if ( ! $inv ) {
 	wp_die( esc_html__( 'فاکتور پیدا نشد.', 'medyar-nursing-services' ) );
 }
-// TODO(backend): ownership check (invoice belongs to the logged-in account).
 
-$lines = $pack['lines'][ $number ] ?? array(
-	array( 'kind' => 'base', 'title' => (string) $inv['service'], 'qty' => 1, 'unit' => (int) $inv['amount'] ),
-);
 $sum   = MNS_Patient_Invoices::totals( $lines );
 $kinds = MNS_Patient_Invoices::line_kinds();
 $paid  = 'paid' === $inv['status'];
@@ -116,7 +127,7 @@ $font_css   = get_template_directory_uri() . '/assets/css/fonts/IRANYekanXFANum.
 		</header>
 
 		<dl class="inv-info">
-			<div><dt><?php echo esc_html__( 'بیمار', 'medyar-nursing-services' ); ?></dt><dd><?php echo esc_html( (string) ( $patients[ $inv['patient_id'] ] ?? '' ) ); ?></dd></div>
+			<div><dt><?php echo esc_html__( 'کاربر', 'medyar-nursing-services' ); ?></dt><dd><?php echo esc_html( (string) ( $patients[ $inv['patient_id'] ] ?? '' ) ); ?></dd></div>
 			<div><dt><?php echo esc_html__( 'کد پیگیری سفارش', 'medyar-nursing-services' ); ?></dt><dd dir="ltr" style="text-align:right"><?php echo esc_html( MNS_Format::digits( (string) $inv['order'] ) ); ?></dd></div>
 			<div><dt><?php echo esc_html__( 'خدمت', 'medyar-nursing-services' ); ?></dt><dd><?php echo esc_html( (string) $inv['service'] ); ?></dd></div>
 			<div><dt><?php echo esc_html__( 'تاریخ و ساعت خدمت', 'medyar-nursing-services' ); ?></dt><dd><?php echo esc_html( MNS_Patient_Invoices::full_day( $service_at ) . '، ' . __( 'ساعت', 'medyar-nursing-services' ) . ' ' . MNS_Patient_Orders::clock( new DateTimeImmutable( $service_at, wp_timezone() ) ) ); ?></dd></div>

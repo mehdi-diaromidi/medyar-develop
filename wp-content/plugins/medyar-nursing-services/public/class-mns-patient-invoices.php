@@ -41,7 +41,7 @@ class MNS_Patient_Invoices {
 	 * Latin-digit local time (wp_date() may be localised to Persian digits by date plugins).
 	 */
 	public static function now( string $format ): string {
-		return ( new DateTimeImmutable( 'now', wp_timezone() ) )->format( $format );
+		return ( MNS_Time::dt( 'now', wp_timezone() ) )->format( $format );
 	}
 
 	public static function status_label( string $status ): string {
@@ -204,6 +204,9 @@ class MNS_Patient_Invoices {
 	 * «۱۲ آبان» (year only when different from now).
 	 */
 	public static function day_label( string $ymd ): string {
+		if ( '' === $ymd ) {
+			return '';
+		}
 		$dt = MNS_Format::to_datetime( substr( $ymd, 0, 10 ) );
 		if ( ! $dt ) {
 			return '';
@@ -242,10 +245,79 @@ class MNS_Patient_Invoices {
 		if ( 'zarinpal' === $method ) {
 			return __( 'زرین‌پال', 'medyar-nursing-services' );
 		}
+		if ( 'wallet' === $method ) {
+			return __( 'کیف پول', 'medyar-nursing-services' );
+		}
+		if ( 'split' === $method ) {
+			return __( 'کیف پول و زرین‌پال', 'medyar-nursing-services' );
+		}
 		if ( 'manual' === $method || 'cash' === $method || 'card' === $method ) {
 			return __( 'ثبت‌شده توسط پشتیبانی', 'medyar-nursing-services' );
 		}
 		return __( 'پرداخت آنلاین', 'medyar-nursing-services' );
+	}
+
+	/** A stored UTC time on the Tehran clock («Y-m-d H:i»). */
+	private static function local( string $utc ): string {
+		$ts = '' !== $utc ? strtotime( $utc . ' UTC' ) : false;
+		return $ts ? ( new DateTimeImmutable( '@' . $ts ) )->setTimezone( new DateTimeZone( MNS_Time::TZ ) )->format( 'Y-m-d H:i' ) : '';
+	}
+
+	/**
+	 * A stored invoice in the shape the list, detail and print screens read.
+	 *
+	 * @param array<string,mixed> $db Row of the invoices table.
+	 * @return array<string,mixed>
+	 */
+	public static function live_item( array $db ): array {
+		global $wpdb;
+		$order      = MNS_Order_Machine::get_order( (int) $db['order_id'] );
+		$service    = $order ? MNS_Services::get( (int) $order['service_id'] ) : null;
+		$patient_id = $order ? (int) ( $order['patient_id'] ?? 0 ) : 0;
+		$patient    = $patient_id ? (string) $wpdb->get_var( $wpdb->prepare( 'SELECT name FROM ' . MNS_DB::table( 'patients' ) . ' WHERE id = %d', $patient_id ) ) : ''; // phpcs:ignore WordPress.DB.PreparedSQL
+		$nurse      = $order && ! empty( $order['nurse_user_id'] ) ? get_userdata( (int) $order['nurse_user_id'] ) : null;
+		$pay        = 'paid' === (string) $db['status'] && class_exists( 'MNS_Payments', true ) ? MNS_Payments::latest_payment_for_invoice( (int) $db['id'] ) : null;
+		return array(
+			'id'             => (string) $db['id'],
+			'number'         => (string) $db['number'],
+			'status'         => (string) $db['status'],
+			'amount'         => (int) $db['amount'],
+			'order'          => $order ? (string) $order['code'] : '',
+			'issued'         => substr( self::local( (string) ( $db['issued_at'] ?? '' ) ), 0, 10 ),
+			'service'        => $service ? (string) $service['name'] : __( 'خدمت پرستاری', 'medyar-nursing-services' ),
+			'category'       => $service ? (string) $service['category'] : '',
+			'category_label' => $service ? (string) $service['category_label'] : '',
+			'patient_id'     => (string) $patient_id,
+			'patient_name'   => $patient,
+			'nurse_name'     => $nurse ? (string) $nurse->display_name : '',
+			'service_at'     => $order ? trim( (string) $order['service_date'] . ' ' . sprintf( '%02d:00', (int) $order['slot_id'] ) ) : '',
+			'type'           => 'normal',
+			'paid_at'        => self::local( (string) ( $db['paid_at'] ?? '' ) ),
+			'pay_method'     => $pay ? (string) ( $pay['method'] ?? '' ) : '',
+			'txn'            => $pay ? (string) ( $pay['tracking'] ?? '' ) : '',
+		);
+	}
+
+	/**
+	 * The priced rows of a stored invoice; they always add up to its amount.
+	 *
+	 * @param array<string,mixed> $db   Row of the invoices table.
+	 * @param array<string,mixed> $item live_item() of the same row.
+	 * @return array<int,array<string,mixed>>
+	 */
+	public static function live_lines( array $db, array $item ): array {
+		$meta  = json_decode( (string) ( $db['meta'] ?? '' ), true );
+		$lines = is_array( $meta ) && ! empty( $meta['lines'] ) ? array_values( (array) $meta['lines'] ) : array();
+		if ( ! $lines ) {
+			// Invoices issued before the price rule: one row with the final amount.
+			return array( array( 'kind' => 'base', 'title' => (string) $item['service'], 'qty' => 1, 'unit' => (int) $item['amount'] ) );
+		}
+		$diff = (int) $item['amount'] - MNS_Pricing::total( $lines );
+		if ( 0 !== $diff ) {
+			// An admin changed the final amount: the difference is its own row.
+			$lines[] = array( 'kind' => 'adjust', 'title' => __( 'تعدیل توسط پشتیبانی', 'medyar-nursing-services' ), 'qty' => 1, 'unit' => $diff );
+		}
+		return $lines;
 	}
 
 	public static function view_url( string $number, array $extra = array() ): string {
@@ -309,6 +381,7 @@ class MNS_Patient_Invoices {
 			'extra'          => __( 'خدمات اضافه', 'medyar-nursing-services' ),
 			'supply'         => __( 'اقلام مصرفی', 'medyar-nursing-services' ),
 			'drug'           => __( 'دارو یا مشاوره', 'medyar-nursing-services' ),
+			'adjust'         => __( 'تعدیل', 'medyar-nursing-services' ),
 			'first_discount' => __( 'تخفیف سفارش اول', 'medyar-nursing-services' ),
 			'loyalty'        => __( 'تخفیف وفاداری', 'medyar-nursing-services' ),
 		);

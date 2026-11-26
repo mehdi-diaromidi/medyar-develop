@@ -1,0 +1,138 @@
+/* =====================================================================
+   Text fields of the patient and nurse panels — THE ONLY place their box is styled.
+   Same look as the affiliate panel (.arp-field-block__control). Colours, height and radius are the
+   --mns-dd-* variables at the top of dropdown.css, so fields and dropdowns always match.
+
+   With an icon or a unit:   <span class="arp-field-block__control"><span class="arp-field-block__icon">…</span><input></span>
+   Several lines:            add arp-field-block__control--area to the box
+   A field on its own:       <input class="arp-field-block__control">  /  <textarea class="arp-field-block__control">
+   ===================================================================== */
+
+/* ---------- Box ---------- */
+.arp-field-block__control.arp-field-block__control:not(.arp-field-block__control--select) {
+	position: relative;
+	display: flex;
+	align-items: center;
+	gap: 8px;
+	width: 100%;
+	min-height: var(--mns-dd-height);
+	margin: 0;
+	padding: 8px 16px;
+	box-sizing: border-box;
+	background: #fff;
+	border: 1px solid var(--mns-dd-border) !important;
+	border-radius: var(--mns-dd-radius) !important;
+	box-shadow: none !important;
+	transition: border-color .2s ease-in-out, background .2s ease-in-out;
+}
+.arp-field-block__control.arp-field-block__control:not(.arp-field-block__control--select):focus-within,
+.arp-field-block__control.arp-field-block__control:not(.arp-field-block__control--select).is-filled,
+.arp-field-block__control.arp-field-block__control:not(.arp-field-block__control--select):has(> input:not(:placeholder-shown):not([type="hidden"])) {
+	border-color: var(--mns-dd-accent) !important;
+}
+.mns-field-block.is-invalid .arp-field-block__control.arp-field-block__control:not(.arp-field-block__control--select),
+.arp-field-block__control.arp-field-block__control.is-invalid:not(.arp-field-block__control--select) {
+	border-color: var(--mns-dd-danger) !important;
+	background: #fff7f9;
+}
+
+/* ---------- The control inside a box ---------- */
+.arp-field-block__control.arp-field-block__control:not(.arp-field-block__control--select) input,
+.arp-field-block__control.arp-field-block__control:not(.arp-field-block__control--select) textarea {
+	flex: 1;
+	width: 100%;
+	min-width: 0;
+	height: auto !important;
+	min-height: 0 !important;
+	margin: 0 !important;
+	padding: 0 !important;
+	border: 0 !important;
+	border-radius: 0 !important;
+	outline: none !important;
+	box-shadow: none !important;
+	background: transparent !important;
+	font-family: var(--main-font), inherit !important;
+	font-size: var(--mns-dd-font-size) !important;
+	font-weight: 400 !important;
+	line-height: 1.5 !important;
+	color: var(--mns-dd-text) !important;
+	-webkit-appearance: none;
+	appearance: none;
+}
+.arp-field-block__control.arp-field-block__control input::placeholder,
+.arp-field-block__control.arp-field-block__control textarea::placeholder,
+input.arp-field-block__control.arp-field-block__control::placeholder,
+textarea.arp-field-block__control.arp-field-block__control::placeholder {
+	color: var(--mns-dd-muted) !important;
+	font-size: var(--mns-dd-small-size);
+	font-weight: 400;
+	opacity: 1;
+}
+.arp-field-block__control input[type="number"] { -moz-appearance: textfield; }
+.arp-field-block__control input[type="number"]::-webkit-outer-spin-button,
+.arp-field-block__control input[type="number"]::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
+
+/* ---------- A field that is its own box ---------- */
+input.arp-field-block__control.arp-field-block__control:not([type="checkbox"]):not([type="radio"]),
+textarea.arp-field-block__control.arp-field-block__control {
+	display: block;
+	height: var(--mns-dd-height);
+	font-family: var(--main-font), inherit !important;
+	font-size: var(--mns-dd-font-size) !important;
+	line-height: 1.5 !important;
+	color: var(--mns-dd-text) !important;
+	outline: none !important;
+	-webkit-appearance: none;
+	appearance: none;
+}
+textarea.arp-field-block__control.arp-field-block__control {
+	height: auto;
+	min-height: 112px;
+	padding: 14px 16px !important;
+	resize: vertical;
+}
+input.arp-field-block__control.arp-field-block__control:focus,
+textarea.arp-field-block__control.arp-field-block__control:focus {
+	border-color: var(--mns-dd-accent) !important;
+}
+
+/* ---------- Several lines ---------- */
+.arp-field-block__control.arp-field-block__control.arp-field-block__control--area {
+	align-items: flex-start;
+	min-height: 112px;
+	padding-block: 14px;
+}
+.arp-field-block__control.arp-field-block__control.arp-field-block__control--area textarea {
+	min-height: 84px !important;
+	resize: vertical;
+}
+
+/* ---------- Icon ---------- */
+.arp-field-block__control:not(.arp-field-block__control--select) > .arp-field-block__icon {
+	position: static;
+	display: inline-flex;
+	flex-shrink: 0;
+	align-items: center;
+	justify-content: center;
+	width: 18px;
+	height: 18px;
+	inset: auto;
+	transform: none;
+	color: var(--mns-dd-accent);
+	pointer-events: none;
+}
+.arp-field-block__control:not(.arp-field-block__control--select) > .arp-field-block__icon svg,
+.arp-field-block__control:not(.arp-field-block__control--select) > .arp-field-block__icon .mns-icon {
+	display: block;
+	width: 18px;
+	height: 18px;
+}
+
+/* ---------- Not editable ---------- */
+.arp-field-block__control.arp-field-block__control:has(> input:disabled),
+.arp-field-block__control.arp-field-block__control:has(> textarea:disabled),
+input.arp-field-block__control.arp-field-block__control:disabled,
+textarea.arp-field-block__control.arp-field-block__control:disabled {
+	background: #f6f8fa;
+	cursor: not-allowed;
+}

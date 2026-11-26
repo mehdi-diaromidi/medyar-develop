@@ -1,0 +1,266 @@
+/* =====================================================================
+   Dropdowns of the patient and nurse panels — THE ONLY place they are styled.
+   Same look as the affiliate panel (.arp-field-block__control--select).
+
+   Markup (the script builds the button, the list and the search box):
+     <span class="arp-field-block__control arp-field-block__control--select">
+       <span class="arp-field-block__icon">…</span>            (optional)
+       <select class="arp-select-native" data-mns-select>…</select>
+       <span class="arp-field-block__chevron">…</span>
+     </span>
+   Search box: automatic above 14 options, or force it with data-mns-select-search.
+   Submit the form on change: data-mns-autosubmit.
+   ===================================================================== */
+
+:root {
+	--mns-dd-height: 50px;
+	--mns-dd-radius: 16px;
+	--mns-dd-border: #e6e6e6;
+	--mns-dd-accent: #0272b1;
+	--mns-dd-accent-soft: rgba(2, 114, 177, .08);
+	--mns-dd-accent-strong: rgba(2, 114, 177, .12);
+	--mns-dd-text: #383838;
+	--mns-dd-muted: #a3a0a0;
+	--mns-dd-chevron: #747474;
+	--mns-dd-danger: #d63a55;
+	--mns-dd-font-size: .875rem;
+	--mns-dd-small-size: .8125rem;
+	--mns-dd-menu-height: 220px;
+	--mns-dd-menu-height-search: 260px;
+	--mns-dd-menu-radius: 16px;
+	--mns-dd-option-radius: 12px;
+	--mns-dd-shadow: 0 8px 24px rgba(17, 75, 95, .08);
+}
+
+/* ---------- Box ---------- */
+.arp-field-block__control.arp-field-block__control--select {
+	position: relative;
+	display: flex;
+	align-items: center;
+	gap: 8px;
+	width: 100%;
+	min-height: var(--mns-dd-height);
+	margin: 0;
+	padding: 8px 16px;
+	box-sizing: border-box;
+	background: #fff;
+	border: 1px solid var(--mns-dd-border);
+	border-radius: var(--mns-dd-radius);
+	box-shadow: none;
+	cursor: pointer;
+	transition: border-color .2s ease-in-out, background .2s ease-in-out;
+}
+.arp-field-block__control.arp-field-block__control--select:focus-within,
+.arp-field-block__control.arp-field-block__control--select.is-filled,
+.arp-field-block__control.arp-field-block__control--select.is-open {
+	border-color: var(--mns-dd-accent);
+}
+.arp-field-block__control.arp-field-block__control--select.is-open {
+	z-index: 80;
+}
+.arp-field-block__control.arp-field-block__control--select.is-disabled {
+	border-color: var(--mns-dd-border);
+	opacity: .6;
+	cursor: not-allowed;
+}
+.mns-field-block.is-invalid .arp-field-block__control.arp-field-block__control--select,
+.arp-field-block__control.arp-field-block__control--select.is-invalid {
+	border-color: var(--mns-dd-danger);
+	background: #fff7f9;
+}
+
+/* ---------- Icon and chevron ---------- */
+.arp-field-block__control--select .arp-field-block__icon,
+.arp-field-block__control--select .arp-field-block__chevron {
+	position: static;
+	display: inline-flex;
+	flex-shrink: 0;
+	align-items: center;
+	justify-content: center;
+	width: 18px;
+	height: 18px;
+	inset: auto;
+	transform: none;
+	pointer-events: none;
+}
+.arp-field-block__control--select .arp-field-block__icon { color: var(--mns-dd-accent); }
+.arp-field-block__control--select .arp-field-block__chevron {
+	margin-inline-start: auto;
+	color: var(--mns-dd-chevron);
+	transition: transform .15s ease;
+}
+.arp-field-block__control--select.is-open .arp-field-block__chevron { transform: rotate(180deg); }
+.arp-field-block__control--select .arp-field-block__icon svg,
+.arp-field-block__control--select .arp-field-block__chevron svg,
+.arp-field-block__control--select .arp-field-block__icon .mns-icon,
+.arp-field-block__control--select .arp-field-block__chevron .mns-icon {
+	display: block;
+	width: 18px;
+	height: 18px;
+}
+
+/* ---------- Native select (kept for the form, never seen) ---------- */
+.arp-field-block__control--select select.arp-select-native[data-mns-enhanced],
+.arp-field-block__control--select select.arp-select-native[data-mns-enhanced]:disabled {
+	position: absolute;
+	inset: 0;
+	z-index: 0;
+	width: 100%;
+	height: 100%;
+	opacity: 0 !important;
+	visibility: hidden;
+	pointer-events: none;
+}
+
+/* ---------- Button ---------- */
+.arp-field-block__control--select .arp-select {
+	position: relative;
+	flex: 1;
+	min-width: 0;
+}
+.arp-field-block__control--select .arp-select__trigger {
+	display: block;
+	width: 100%;
+	min-height: 32px;
+	margin: 0;
+	padding: 0 !important;
+	overflow: hidden;
+	border: 0 !important;
+	border-radius: 0 !important;
+	background: transparent !important;
+	box-shadow: none !important;
+	outline: none !important;
+	font-family: var(--main-font), inherit !important;
+	font-size: var(--mns-dd-font-size) !important;
+	font-weight: 400 !important;
+	line-height: 32px !important;
+	color: var(--mns-dd-text) !important;
+	text-align: start;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+	cursor: pointer;
+	appearance: none;
+	-webkit-appearance: none;
+}
+.arp-field-block__control--select .arp-select__trigger.is-placeholder {
+	color: var(--mns-dd-muted) !important;
+	font-size: var(--mns-dd-small-size) !important;
+}
+.arp-field-block__control--select .arp-select__trigger:disabled { cursor: not-allowed; }
+
+/* ---------- List ---------- */
+.arp-field-block__control--select > .arp-select__menu {
+	position: absolute;
+	inset-inline: 0;
+	top: calc(100% + 8px);
+	z-index: 80;
+	display: none;
+	width: 100%;
+	max-height: var(--mns-dd-menu-height);
+	margin: 0;
+	padding: 6px;
+	box-sizing: border-box;
+	overflow-x: hidden;
+	overflow-y: auto;
+	list-style: none;
+	background: #fff;
+	border: 1px solid var(--mns-dd-border);
+	border-radius: var(--mns-dd-menu-radius);
+	box-shadow: var(--mns-dd-shadow);
+	cursor: default;
+}
+.arp-field-block__control--select > .arp-select__menu.is-open { display: block; }
+.arp-field-block__control--select.is-disabled > .arp-select__menu { display: none; }
+.arp-field-block__control--select > .arp-select__menu:has(.arp-select__search) { max-height: var(--mns-dd-menu-height-search); }
+
+.arp-field-block__control--select .arp-select__menu > li {
+	margin: 0;
+	list-style: none;
+}
+.arp-field-block__control--select .arp-select__menu > li::before,
+.arp-field-block__control--select .arp-select__menu > li::marker { content: none; }
+
+.arp-field-block__control--select .arp-select__option {
+	display: flex;
+	align-items: center;
+	gap: 10px;
+	padding: 10px 14px;
+	border-radius: var(--mns-dd-option-radius);
+	font-family: var(--main-font), inherit;
+	font-size: var(--mns-dd-font-size);
+	font-weight: 400;
+	line-height: 1.5;
+	color: var(--mns-dd-text);
+	text-align: start;
+	cursor: pointer;
+	transition: background .15s ease, color .15s ease;
+}
+.arp-field-block__control--select .arp-select__option:hover,
+.arp-field-block__control--select .arp-select__option.is-active {
+	background: var(--mns-dd-accent-soft);
+	color: var(--mns-dd-accent);
+}
+.arp-field-block__control--select .arp-select__option.is-selected {
+	background: var(--mns-dd-accent-strong);
+	color: var(--mns-dd-accent);
+	font-weight: 600;
+}
+.arp-field-block__control--select .arp-select__option.is-disabled {
+	background: transparent;
+	color: #b0b0b0;
+	cursor: default;
+	pointer-events: none;
+}
+.arp-field-block__control--select .arp-select__option[hidden],
+.arp-field-block__control--select .arp-select__empty[hidden] { display: none !important; }
+
+/* Option with an icon (time slots). */
+.arp-field-block__control--select .arp-select__option-ico {
+	display: inline-flex;
+	flex: 0 0 22px;
+	width: 22px;
+	height: 22px;
+	color: var(--mns-dd-accent);
+}
+.arp-field-block__control--select .arp-select__option-ico svg { display: block; width: 22px; height: 22px; }
+
+/* ---------- Search ---------- */
+.arp-field-block__control--select .arp-select__search {
+	position: sticky;
+	top: -6px;
+	z-index: 1;
+	margin: -6px -6px 6px !important;
+	padding: 6px;
+	background: #fff;
+	border-bottom: 1px solid var(--mns-dd-border);
+}
+.arp-field-block__control--select .arp-select__menu input.arp-select__search-input {
+	display: block;
+	width: 100%;
+	height: 38px;
+	min-height: 0;
+	margin: 0;
+	padding: 0 12px;
+	box-sizing: border-box;
+	border: 1px solid var(--mns-dd-border);
+	border-radius: var(--mns-dd-option-radius);
+	background: #f8f9fa;
+	box-shadow: none;
+	outline: none;
+	font-family: var(--main-font), inherit;
+	font-size: var(--mns-dd-small-size);
+	line-height: 1.5;
+	color: var(--mns-dd-text);
+	transition: border-color .15s ease, background .15s ease;
+}
+.arp-field-block__control--select .arp-select__menu input.arp-select__search-input:focus {
+	border-color: var(--mns-dd-accent);
+	background: #fff;
+}
+.arp-field-block__control--select .arp-select__empty {
+	padding: 10px 14px;
+	font-size: var(--mns-dd-small-size);
+	color: var(--mns-dd-muted);
+	text-align: center;
+	cursor: default;
+}

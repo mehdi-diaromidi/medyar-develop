@@ -2,6 +2,8 @@
 /**
  * «My orders» row: one markup, rendered as a single-line grid row (wide list) or a card (narrow list).
  *
+ * Columns: شماره و تاریخ · خدمت (+ بیمار) · وضعیت (+ پرستار) · مبلغ · اقدام
+ *
  * @var array<string,mixed> $row
  * @var string              $group action|active|history
  * @var string              $id_prefix Prefix for the menu id (keeps ids unique per list).
@@ -26,28 +28,19 @@ $cells     = MNS_Patient_Orders::cells( $row );
 	data-mns-order-title="<?php echo esc_attr( $cells['sheet_title'] ); ?>"
 	data-mns-cancel-text="<?php echo esc_attr( $cells['cancel_text'] ); ?>"
 >
-	<div class="mns-order__code">
-		<span class="mns-order__code-text" dir="ltr"><?php echo esc_html( MNS_Patient_Orders::code_label( $code ) ); ?></span>
-		<button type="button" class="mns-order__copy" data-mns-copy="<?php echo esc_attr( $code ); ?>" aria-label="<?php echo esc_attr__( 'کپی کد پیگیری', 'medyar-nursing-services' ); ?>">
-			<?php echo mns_icon( 'copy' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>
-		</button>
+	<div class="mns-order__service">
+		<a class="mns-order__title" href="<?php echo esc_url( $cells['view_url'] ); ?>" data-mns-order-link dir="ltr"><?php echo esc_html( MNS_Patient_Orders::code_label( $code ) ); ?></a>
 		<?php if ( ! empty( $row['ticket'] ) ) : ?>
 			<span class="mns-order__ticket" title="<?php echo esc_attr__( 'پیگیری باز', 'medyar-nursing-services' ); ?>"><?php echo mns_icon( 'headphones' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?><span class="screen-reader-text"><?php echo esc_html__( 'پیگیری باز', 'medyar-nursing-services' ); ?></span></span>
 		<?php endif; ?>
-	</div>
-
-	<div class="mns-order__service">
-		<a class="mns-order__title" href="<?php echo esc_url( $cells['view_url'] ); ?>" data-mns-order-link><?php echo esc_html( $cells['service'] ); ?></a>
+		<span class="mns-otable__sub mns-order__date"><?php echo esc_html( (string) ( $cells['when_day'] ?? '' ) ); ?></span>
 	</div>
 
 	<div class="mns-order__tags">
-		<span class="mns-order__patient"><?php echo esc_html( $cells['patient'] ); ?></span>
-	</div>
-
-	<div class="mns-order__when">
-		<span class="mns-order__when-icon" aria-hidden="true"><?php echo mns_icon( 'calendar' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?></span>
-		<span class="mns-order__when-short"><?php echo esc_html( $cells['when_short'] ); ?></span>
-		<span class="mns-order__when-long"><?php echo esc_html( $cells['when_long'] ); ?></span>
+		<span class="mns-order__svc-name"><?php echo esc_html( $cells['service'] ); ?></span>
+		<?php if ( '' !== (string) ( $cells['patient'] ?? '' ) ) : ?>
+			<span class="mns-order__patient"><?php echo esc_html( $cells['patient'] ); ?></span>
+		<?php endif; ?>
 	</div>
 
 	<?php MNS_UI::partial( 'order-cells', array( 'cells' => $cells, 'tag' => 'div' ) ); ?>

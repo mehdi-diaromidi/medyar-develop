@@ -18,6 +18,6 @@ MNS_UI::empty_state(
 		'text'      => MNS_Copy::t( 'state.not_found_body' ),
 		'cta_label' => MNS_Copy::t( 'action.go_dashboard' ),
 		'cta_url'   => MNS_Pages::panel_url( $panel, 'dashboard' ),
-		'icon'      => 'list',
+		'icon'      => 'search',
 	)
 );

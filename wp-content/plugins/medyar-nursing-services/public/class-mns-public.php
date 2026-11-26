@@ -79,7 +79,7 @@ class MNS_Public {
 		}
 		if ( 'patient' === $panel && 'order-view' === $page ) {
 			$out = array(
-				'default' => __( 'عادی (تخصیص‌یافته)', 'medyar-nursing-services' ),
+				'default' => __( 'عادی (تخصیص پرستار)', 'medyar-nursing-services' ),
 				'loading' => $states['loading'] ?? __( 'در حال بارگذاری', 'medyar-nursing-services' ),
 				'error'   => $states['error'] ?? __( 'خطا', 'medyar-nursing-services' ),
 			);
@@ -143,7 +143,7 @@ class MNS_Public {
 		}
 		if ( 'nurse' === $panel && 'order-view' === $page ) {
 			$out = array(
-				'default' => __( 'عادی (تخصیص‌یافته)', 'medyar-nursing-services' ),
+				'default' => __( 'عادی (تخصیص پرستار)', 'medyar-nursing-services' ),
 				'loading' => $states['loading'] ?? __( 'در حال بارگذاری', 'medyar-nursing-services' ),
 				'error'   => $states['error'] ?? __( 'خطا', 'medyar-nursing-services' ),
 			);

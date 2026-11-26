@@ -1,0 +1,73 @@
+MEDYAR — landing page «خدمات پرستاری در منزل» — illustration prompts (flat vector style)
+========================================================================================
+
+ATTACH THE REFERENCE IMAGE to every request: the blue flat illustration of a woman in a white coat holding a tablet,
+with large leaves, tulip shapes and a big calendar card behind. Every new image must look like it belongs to the same
+set: same drawing style, line quality, palette, character design and amount of detail.
+
+Give the whole file to the image agent. Generate 7 images, one by one, with the SAME two main characters.
+
+----------------------------------------------------------------
+COMMON STYLE (prepend to every prompt)
+----------------------------------------------------------------
+Flat vector illustration in exactly the style of the attached reference. Clean smooth shapes, soft two-tone cel
+shading, very thin light-blue contour lines only where the reference uses them (white clothing), no textures, no
+photographic detail, no 3D. Friendly simple faces with small dark eyes, thin brows, a soft nose line and a gentle
+smile; natural adult proportions.
+Palette: background pale ice blue #F2F9FE; big soft background blobs #E1F0FD; decorative leaves and tulips #A9D6FF
+with veins in #3E9BF0; accent blue #5AB6FF; brand blue #0272B1 (nurse's scrub top); navy hair #0B2744; white
+#FFFFFF; skin #FFC9A8 with a slightly darker shade. No other strong colours.
+Composition: generous empty space, large simple decorative leaves at the sides, one soft oversized medical symbol or
+card in the background where it helps (calendar card, home outline, heart, pill), as in the reference.
+
+CHARACTERS (keep identical in all images)
+- Nurse: a woman about 30 with long dark navy hair, white coat over a brand-blue (#0272B1) V-neck top, stethoscope.
+- Elderly patient: a woman about 70, short grey hair, soft round glasses, comfortable light-blue home clothes.
+
+(If hair must be covered, replace the hair sentence with: "wearing a navy-blue maghnaeh (#0B2744) that fully covers
+the hair" for the nurse and "wearing a light headscarf in pale blue" for the patient, in ALL images.)
+
+----------------------------------------------------------------
+NEGATIVE (apply to every image)
+----------------------------------------------------------------
+No text, letters, numbers, captions, watermarks or logos anywhere (cards and screens stay blank shapes). No red
+cross and no red medical symbols. No blood, wounds, needles in skin or anything distressing. No extra or deformed
+fingers, no duplicated limbs. No photorealism, no gradients mesh, no drop shadows, no busy backgrounds. Do not crop
+heads. Do not add a frame or border.
+
+----------------------------------------------------------------
+OUTPUT
+----------------------------------------------------------------
+WebP, quality about 85, sRGB, exactly the pixel size given, file name exactly as given. Under 120 KB each
+(images 1 and 7 under 180 KB). The background must reach all four edges and be the flat colour #F2F9FE at the edges
+(so the picture blends into the page). If your tool can also export true SVG, send the SVG too.
+
+1) hero-nurse-home.webp — 1200 x 1020
+   The nurse sits beside the elderly woman on a simple sofa and measures her blood pressure with an upper-arm
+   monitor; they smile at each other. Behind them a large soft house outline with a small heart.
+   IMPORTANT: on phones this image is cropped to a 2:1 horizontal strip from the vertical centre — keep both faces
+   and the blood-pressure cuff inside the middle 55% of the height.
+
+2) case-elderly-care.webp — 1200 x 900
+   The nurse helps the elderly woman take her daily medicine at a small round table: a glass of water and a weekly
+   pill organiser. Large soft pill shape in the background.
+
+3) case-after-discharge.webp — 1200 x 900
+   An older man about 55 (short dark hair, grey at the sides) rests in bed at home against pillows, one arm in a soft
+   support; the nurse stands beside the bed with a blank clipboard, talking with him. Soft window shape behind.
+
+4) case-wound-care.webp — 1200 x 900
+   The nurse, seated, wraps a clean white bandage around the elderly woman's forearm (nothing but clean bandage is
+   visible). A small tray with gauze rolls and an unlabelled bottle. Large soft plaster shape in the background.
+
+5) case-iv-serum.webp — 1200 x 900
+   The nurse adjusts the drip regulator of an IV bag on a simple stand beside the seated elderly woman; the tube goes
+   under a small dressing, no needle visible. Large soft water-drop shape in the background.
+
+6) nurse-portrait.webp — 1000 x 1050
+   Half-length of the nurse, standing, holding a blue medical bag, looking at the viewer with a calm friendly smile.
+   Leaves and a soft round blob behind, plenty of headroom.
+
+7) og-home-nursing.webp — 1200 x 630   (social sharing background)
+   The scene of image 1 composed with both people in the LEFT half; the right half is calm and almost empty (only the
+   pale background and one or two small leaves) — we add text there later.

@@ -31,16 +31,16 @@ if ( 'compact' === $variant ) :
 			$class = 'mns-tl__step';
 			if ( $terminal ) {
 				$class .= ' is-muted';
-			} elseif ( $n < $current ) {
+			} elseif ( $i < $current ) { // «stage» counts from zero: 5 means every step is done.
 				$class .= ' is-done';
-			} elseif ( $n === $current ) {
+			} elseif ( $i === $current ) {
 				$class .= ' is-current';
 			}
 			?>
 			<li class="<?php echo esc_attr( $class ); ?>">
 				<span class="mns-tl__dot" aria-hidden="true">
 					<?php
-					if ( ! $terminal && $n < $current ) {
+					if ( ! $terminal && $i < $current ) {
 						echo mns_icon( 'check' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
 					} else {
 						echo esc_html( MNS_Format::digits( $n ) );
@@ -58,13 +58,12 @@ endif;
 $events = ( isset( $events ) && is_array( $events ) ) ? $events : array();
 if ( empty( $events ) ) {
 	foreach ( $stages as $i => $label ) {
-		$n     = $i + 1;
 		$state = 'todo';
 		if ( $terminal ) {
 			$state = 'muted';
-		} elseif ( $n < $current ) {
+		} elseif ( $i < $current ) {
 			$state = 'done';
-		} elseif ( $n === $current ) {
+		} elseif ( $i === $current ) {
 			$state = 'current';
 		}
 		$events[] = array(

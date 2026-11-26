@@ -165,6 +165,8 @@ class MNS_Nurse_MyAccount {
 	}
 
 	/**
+	 * Sit directly under «درخواست پنل متخصص» when that item exists; otherwise before logout.
+	 *
 	 * @param array<string,string> $items Menu.
 	 * @return array<string,string>
 	 */
@@ -176,11 +178,22 @@ class MNS_Nurse_MyAccount {
 		$new      = array();
 		$inserted = false;
 		foreach ( $items as $key => $label ) {
-			if ( ! $inserted && 'customer-logout' === $key ) {
+			$new[ $key ] = $label;
+			if ( ! $inserted && 'specialist-dashboard' === $key ) {
 				$new[ self::ENDPOINT ] = self::label();
 				$inserted              = true;
 			}
-			$new[ $key ] = $label;
+		}
+		if ( ! $inserted ) {
+			$fallback = array();
+			foreach ( $new as $key => $label ) {
+				if ( 'customer-logout' === $key ) {
+					$fallback[ self::ENDPOINT ] = self::label();
+					$inserted                     = true;
+				}
+				$fallback[ $key ] = $label;
+			}
+			$new = $fallback;
 		}
 		if ( ! $inserted ) {
 			$new[ self::ENDPOINT ] = self::label();

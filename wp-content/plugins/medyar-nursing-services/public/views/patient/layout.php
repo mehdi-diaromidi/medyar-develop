@@ -39,26 +39,41 @@ if ( MNS_Nurse_Access::is_real_panel_user( 'patient' ) ) {
 	}
 	$phone_ui = '' !== $phone ? MNS_Format::mobile( $phone ) : '';
 	$unpaid_n = 0;
+	$unpaid   = array();
 	if ( class_exists( 'MNS_Invoices', true ) ) {
 		foreach ( MNS_Invoices::list_for_account( (int) $user->ID ) as $mns_inv ) {
 			if ( 'unpaid' === (string) $mns_inv['status'] ) {
-				$unpaid_n++;
+				$unpaid[] = array( 'number' => (string) $mns_inv['number'], 'amount' => (int) $mns_inv['amount'] );
+			}
+		}
+	}
+	$unpaid_n = count( $unpaid );
+} else {
+	// Static preview: the sample invoices (the sample dashboard already has its own alert).
+	$unpaid = array();
+	if ( 'dashboard' !== $page && ! MNS_Dev::is( 'empty' ) ) {
+		foreach ( (array) ( MNS_Static_Fixtures::get( 'patient/invoices' )['items'] ?? array() ) as $mns_inv ) {
+			if ( 'unpaid' === (string) $mns_inv['status'] ) {
+				$unpaid[] = array( 'number' => (string) $mns_inv['number'], 'amount' => (int) $mns_inv['amount'] );
 			}
 		}
 	}
 }
+$wallet_url = function_exists( 'wc_get_account_endpoint_url' )
+	? (string) wc_get_account_endpoint_url( 'wallet' )
+	: trailingslashit( $account ) . 'wallet/';
 $initial  = function_exists( 'mb_substr' ) ? mb_substr( $display, 0, 1 ) : substr( $display, 0, 1 );
 
 if ( ! is_array( $nav ) || empty( $nav ) ) {
 	$nav = array(
 		array( 'slug' => 'dashboard', 'label' => 'داشبورد', 'icon' => 'home' ),
 		array( 'slug' => 'new-order', 'label' => 'ثبت سفارش', 'icon' => 'plus' ),
-		array( 'slug' => 'orders', 'label' => 'سفارش‌های من', 'icon' => 'list' ),
-		array( 'slug' => 'patients', 'label' => 'بیماران من', 'icon' => 'users' ),
+		array( 'slug' => 'orders', 'label' => 'سفارش‌های من', 'icon' => 'orders' ),
+		array( 'slug' => 'patients', 'label' => 'کاربران من', 'icon' => 'users' ),
 		array( 'slug' => 'invoices', 'label' => 'فاکتورها و پرداخت‌ها', 'icon' => 'invoice' ),
-		array( 'slug' => 'recurring', 'label' => 'خدمات دوره‌ای', 'icon' => 'calendar' ),
-		array( 'slug' => 'loyalty', 'label' => 'کارت وفاداری و تخفیف', 'icon' => 'heart' ),
-		array( 'slug' => 'surveys', 'label' => 'پرسشنامه‌ها', 'icon' => 'star' ),
+		array( 'slug' => 'recurring', 'label' => 'خدمات دوره‌ای', 'icon' => 'recurring' ),
+		array( 'slug' => 'loyalty', 'label' => 'کارت وفاداری و تخفیف', 'icon' => 'gift' ),
+		array( 'slug' => 'surveys', 'label' => 'پرسشنامه‌ها', 'icon' => 'survey' ),
 	);
 }
 
@@ -95,6 +110,8 @@ if ( $show_wallet && null !== $balance_num ) {
 }
 
 $arrow_icon_class = is_rtl() ? 'drplus-icon-square-arrow-right' : 'drplus-icon-square-arrow-left';
+/* Links that leave the patient panel (Medyar account / wallet). */
+$exit_arrow_class = MNS_UI::exit_icon_class();
 
 if ( 'orders' === $page ) {
 	add_filter(
@@ -112,12 +129,12 @@ if ( 'orders' === $page ) {
 }
 ?>
 <div class="mns-dash<?php echo $show_bottom ? ' mns-dash--has-bottom' : ''; ?>" dir="rtl" data-mns-panel="patient" data-mns-page="<?php echo esc_attr( $page ); ?>">
-	<aside class="mns-dash__sidebar" data-mns-sidebar aria-label="<?php echo esc_attr__( 'منوی پنل بیمار', 'medyar-nursing-services' ); ?>">
+	<aside class="mns-dash__sidebar" data-mns-sidebar aria-label="<?php echo esc_attr__( 'منوی پنل کاربر', 'medyar-nursing-services' ); ?>">
 		<div class="mns-dash__sidebar-header">
-			<button type="button" class="mns-dash__sidebar-close" data-mns-sidebar-close aria-label="<?php echo esc_attr__( 'بستن منوی پنل بیمار', 'medyar-nursing-services' ); ?>">
+			<button type="button" class="mns-dash__sidebar-close" data-mns-sidebar-close aria-label="<?php echo esc_attr__( 'بستن منوی پنل کاربر', 'medyar-nursing-services' ); ?>">
 				<span aria-hidden="true"><?php echo mns_icon( 'x' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?></span>
 			</button>
-			<span class="mns-dash__role-badge"><?php echo esc_html__( 'پنل بیمار', 'medyar-nursing-services' ); ?></span>
+			<span class="mns-dash__role-badge"><?php echo esc_html__( 'پنل کاربر', 'medyar-nursing-services' ); ?></span>
 			<div class="mns-dash__user-avatar" data-mns-avatar="side">
 				<span class="mns-dash__user-avatar-fallback" aria-hidden="true"><?php echo mns_icon( 'user' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?></span>
 			</div>
@@ -126,10 +143,10 @@ if ( 'orders' === $page ) {
 				<div class="mns-dash__user-phone" data-mns-bind="mobile_display" dir="ltr"><?php echo esc_html( $phone_ui ); ?></div>
 			<?php endif; ?>
 			<?php if ( $show_wallet ) : ?>
-				<div class="mns-dash__user-wallet">
+				<a class="mns-dash__user-wallet mns-dash__user-wallet--link" href="<?php echo esc_url( $wallet_url ); ?>">
 					<span class="mns-dash__user-wallet-label"><?php echo esc_html__( 'موجودی شما:', 'medyar-nursing-services' ); ?></span>
 					<span class="mns-dash__user-wallet-value"><?php echo esc_html( $wallet_text ); ?></span>
-				</div>
+				</a>
 			<?php endif; ?>
 			<div class="mns-dash__sidebar-header-icons">
 				<img src="<?php echo esc_url( $header_icons ); ?>" alt="" />
@@ -137,7 +154,7 @@ if ( 'orders' === $page ) {
 		</div>
 
 		<div class="mns-dash__sidebar-body">
-			<nav class="mns-dash__nav" aria-label="<?php echo esc_attr__( 'منوی پنل بیمار', 'medyar-nursing-services' ); ?>">
+			<nav class="mns-dash__nav" aria-label="<?php echo esc_attr__( 'منوی پنل کاربر', 'medyar-nursing-services' ); ?>">
 				<ul>
 					<?php foreach ( $nav as $item ) : ?>
 						<?php
@@ -165,11 +182,18 @@ if ( 'orders' === $page ) {
 							</a>
 						</li>
 					<?php endforeach; ?>
-					<li>
+					<li class="mns-dash__nav-exit">
+						<a href="<?php echo esc_url( $wallet_url ); ?>" title="<?php echo esc_attr__( 'کیف پول من', 'medyar-nursing-services' ); ?>">
+							<span class="mns-dash__nav-icon" aria-hidden="true"><?php echo mns_icon( 'wallet' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?></span>
+							<span class="mns-dash__nav-label"><?php echo esc_html__( 'کیف پول من', 'medyar-nursing-services' ); ?></span>
+							<i class="mns-dash__nav-arrow <?php echo esc_attr( $exit_arrow_class ); ?>" aria-hidden="true"></i>
+						</a>
+					</li>
+					<li class="mns-dash__nav-exit">
 						<a href="<?php echo esc_url( $account ); ?>" title="<?php echo esc_attr__( 'پنل مدیار (حساب کاربری)', 'medyar-nursing-services' ); ?>" target="_self">
 							<span class="mns-dash__nav-icon" aria-hidden="true"><?php echo mns_icon( 'grid' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?></span>
 							<span class="mns-dash__nav-label"><?php echo esc_html__( 'پنل مدیار', 'medyar-nursing-services' ); ?></span>
-							<i class="mns-dash__nav-arrow <?php echo esc_attr( $arrow_icon_class ); ?>" aria-hidden="true"></i>
+							<i class="mns-dash__nav-arrow <?php echo esc_attr( $exit_arrow_class ); ?>" aria-hidden="true"></i>
 						</a>
 					</li>
 					<li class="mns-dash__nav-logout">
@@ -185,19 +209,10 @@ if ( 'orders' === $page ) {
 	</aside>
 
 	<main class="mns-dash__main" id="mns-main">
-		<section class="mns-mobile-profile" aria-label="<?php echo esc_attr__( 'پروفایل', 'medyar-nursing-services' ); ?>">
-			<span class="mns-mobile-profile__badge"><?php echo esc_html__( 'پنل بیمار', 'medyar-nursing-services' ); ?></span>
-			<div class="mns-mobile-profile__row">
-				<span class="mns-mobile-profile__avatar" aria-hidden="true"><?php echo mns_icon( 'user' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?></span>
-				<div class="mns-mobile-profile__text">
-					<strong class="mns-mobile-profile__name"><?php echo esc_html( $display ); ?></strong>
-					<?php if ( '' !== $phone_ui ) : ?>
-						<span class="mns-mobile-profile__phone" dir="ltr"><?php echo esc_html( $phone_ui ); ?></span>
-					<?php endif; ?>
-				</div>
-			</div>
-		</section>
 		<?php
+		if ( $unpaid ) {
+			require MNS_PLUGIN_DIR . 'public/views/patient/unpaid-card.php';
+		}
 		if ( MNS_Dev::is( 'loading' ) ) {
 			MNS_UI::skeleton( array( 'variant' => 'orders' === $page ? 'card' : 'detail', 'rows' => 4 ) );
 		} elseif ( MNS_Dev::is( 'error' ) ) {
@@ -226,7 +241,7 @@ if ( 'orders' === $page ) {
 		?>
 	<?php endif; ?>
 </div>
-<button type="button" class="mns-dash__sidebar-mobile-expand" data-mns-sidebar-expand aria-expanded="false" aria-label="<?php echo esc_attr__( 'باز کردن منوی پنل بیمار', 'medyar-nursing-services' ); ?>">
+<button type="button" class="mns-dash__sidebar-mobile-expand" data-mns-sidebar-expand aria-expanded="false" aria-label="<?php echo esc_attr__( 'باز کردن منوی پنل کاربر', 'medyar-nursing-services' ); ?>">
 	<i class="drplus-icon-double-arrow-<?php echo is_rtl() ? 'left' : 'right'; ?>" aria-hidden="true"></i>
 </button>
 <div class="mns-dash__backdrop" data-mns-sidebar-backdrop aria-hidden="true"></div>

@@ -22,19 +22,16 @@ if ( $use_real && class_exists( 'MNS_Invoices', true ) ) {
 		'services' => array(),
 	);
 	foreach ( $live as $inv ) {
-		$data['items'][] = array(
-			'id'         => (string) $inv['id'],
-			'number'     => (string) $inv['number'],
-			'status'     => (string) $inv['status'],
-			'amount'     => (int) $inv['amount'],
-			'patient_id' => '',
-			'service'    => '',
-			'when'       => (string) ( $inv['issued_at'] ?? '' ),
-		);
+		$item            = MNS_Patient_Invoices::live_item( $inv );
+		$data['items'][] = $item;
+		if ( '' !== $item['category'] ) {
+			$data['services'][ $item['category'] ] = $item['category_label'];
+		}
+		$data['patients'][ $item['patient_id'] ] = $item['patient_name'];
 	}
 	$items    = $data['items'];
-	$patients = array();
-	$services = array();
+	$patients = $data['patients'];
+	$services = $data['services'];
 } else {
 	$data     = MNS_Static_Fixtures::get( 'patient/invoices' );
 	$items    = isset( $data['items'] ) && is_array( $data['items'] ) ? $data['items'] : array();
@@ -69,17 +66,6 @@ if ( ! $use_real ) {
 	}
 }
 
-/* Unpaid summary is account-wide (not affected by filters). */
-$unpaid_all = array_values(
-	array_filter(
-		$items,
-		static function ( $row ) {
-			return 'paid' !== $row['status'];
-		}
-	)
-);
-$unpaid_sum = array_sum( array_map( static function ( $r ) { return (int) $r['amount']; }, $unpaid_all ) );
-
 $result      = MNS_Patient_Invoices::query( $items, $state );
 $counts      = $result['counts'];
 $tabs        = MNS_Patient_Invoices::tabs();
@@ -110,16 +96,16 @@ $ph          = MNS_Format::g2j( (int) MNS_Patient_Invoices::now( 'Y' ), (int) MN
 $chevron_svg = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m6 9 6 6 6-6"/></svg>';
 ?>
 <section class="mns-orders mns-orders--invoices<?php echo $no_items ? ' mns-orders--empty' : ''; ?>" data-mns-orders aria-labelledby="mns-inv-title">
-	<header class="mns-orders__head">
-		<div class="mns-orders__intro">
-			<h1 class="mns-orders__title" id="mns-inv-title">
-				<span class="mns-orders__title-icon" aria-hidden="true"><?php echo mns_icon( 'wallet' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?></span>
-				<span class="mns-orders__title-text"><?php echo esc_html__( 'فاکتورها و پرداخت‌ها', 'medyar-nursing-services' ); ?></span>
+	<header class="arp-refs__head mns-orders__head">
+		<div class="arp-refs__intro mns-orders__intro">
+			<h1 class="arp-refs__title mns-orders__title" id="mns-inv-title">
+				<span class="arp-refs__title-icon mns-orders__title-icon" aria-hidden="true"><?php echo mns_icon( 'invoice' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?></span>
+				<span class="arp-refs__title-text mns-orders__title-text"><?php echo esc_html__( 'فاکتورها و پرداخت‌ها', 'medyar-nursing-services' ); ?></span>
 				<?php if ( ! $no_items ) : ?>
 					<span class="mns-orders__count" data-mns-swap="count"><?php echo esc_html( MNS_Format::digits( $counts['all'] ) ); ?></span>
 				<?php endif; ?>
 			</h1>
-			<p class="mns-orders__lead"><?php echo esc_html__( 'فاکتور پرداخت‌نشده را بپردازید، به مبلغ اعتراض کنید یا فاکتور پرداخت‌شده را دانلود کنید.', 'medyar-nursing-services' ); ?></p>
+			<p class="arp-refs__lead mns-orders__lead"><?php echo esc_html__( 'فاکتور پرداخت‌نشده را بپردازید، به مبلغ اعتراض کنید یا فاکتور پرداخت‌شده را دانلود کنید.', 'medyar-nursing-services' ); ?></p>
 		</div>
 	</header>
 
@@ -132,42 +118,6 @@ $chevron_svg = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strok
 			<a class="mns-obtn mns-obtn--primary" href="<?php echo esc_url( MNS_Pages::panel_url( 'patient', 'new-order' ) ); ?>"><?php echo esc_html__( 'ثبت درخواست جدید', 'medyar-nursing-services' ); ?></a>
 		</div>
 	<?php else : ?>
-
-		<?php if ( ! empty( $unpaid_all ) ) : ?>
-			<div class="mns-inv-summary">
-				<?php if ( ! empty( $unpaid_all ) ) : ?>
-					<?php
-					$one = 1 === count( $unpaid_all ) && 'unpaid' === $unpaid_all[0]['status'];
-					?>
-					<div class="mns-inv-due" role="status">
-						<span class="mns-inv-due__icon" aria-hidden="true"><?php echo mns_icon( 'alert' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?></span>
-						<div class="mns-inv-due__text">
-							<strong>
-								<?php
-								/* translators: %s: count */
-								echo esc_html( sprintf( __( '%s فاکتور پرداخت‌نشده دارید', 'medyar-nursing-services' ), MNS_Format::digits( count( $unpaid_all ) ) ) );
-								?>
-							</strong>
-							<span>
-								<?php
-								/* translators: %s: amount */
-								echo esc_html( sprintf( __( 'مجموع: %s تومان (فقط جهت اطلاع). هر فاکتور جداگانه پرداخت می‌شود.', 'medyar-nursing-services' ), MNS_Format::number( $unpaid_sum ) ) );
-								?>
-							</span>
-						</div>
-						<?php if ( $one ) : ?>
-							<a class="mns-obtn mns-obtn--pay mns-inv-due__btn" href="<?php echo esc_url( MNS_Patient_Invoices::view_url( (string) $unpaid_all[0]['number'] ) . '#mns-pay' ); ?>"><?php echo esc_html__( 'پرداخت', 'medyar-nursing-services' ); ?></a>
-						<?php else : ?>
-							<a class="mns-obtn mns-obtn--outline mns-inv-due__btn" href="<?php echo esc_url( MNS_Patient_Invoices::url( $state, array( 'mns_tab' => 'unpaid', 'mns_p' => null ) ) ); ?>" data-mns-orders-nav>
-								<span><?php echo esc_html__( 'مشاهده پرداخت‌نشده‌ها', 'medyar-nursing-services' ); ?></span>
-								<?php echo mns_icon( 'chevron' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>
-							</a>
-						<?php endif; ?>
-					</div>
-				<?php endif; ?>
-
-			</div>
-		<?php endif; ?>
 
 		<div class="mns-orders__card">
 			<nav class="mns-otabs" aria-label="<?php echo esc_attr__( 'وضعیت فاکتورها', 'medyar-nursing-services' ); ?>" data-mns-swap="tabs">
@@ -188,9 +138,9 @@ $chevron_svg = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strok
 			</nav>
 
 			<div class="mns-otools__bar">
-				<label class="mns-otools__search">
+				<label class="arp-field-block__control mns-otools__search">
 					<span class="screen-reader-text"><?php echo esc_html__( 'جستجو با شماره فاکتور یا کد پیگیری سفارش', 'medyar-nursing-services' ); ?></span>
-					<span class="mns-otools__search-icon" aria-hidden="true"><?php echo mns_icon( 'search' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?></span>
+					<span class="arp-field-block__icon mns-otools__search-icon" aria-hidden="true"><?php echo mns_icon( 'search' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?></span>
 					<input type="search" name="q" form="mns-orders-filter" value="<?php echo esc_attr( $state['q'] ); ?>" placeholder="<?php echo esc_attr__( 'جستجو با شماره فاکتور یا کد پیگیری سفارش', 'medyar-nursing-services' ); ?>" data-mns-placeholder-mobile="<?php echo esc_attr__( 'شماره فاکتور یا کد پیگیری', 'medyar-nursing-services' ); ?>" maxlength="100" autocomplete="off" data-mns-orders-q>
 				</label>
 				<button type="button" class="mns-otools__more" data-mns-orders-filter-toggle aria-expanded="<?php echo $adv_filters ? 'true' : 'false'; ?>" aria-controls="mns-orders-filter">
@@ -199,7 +149,13 @@ $chevron_svg = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strok
 				</button>
 			</div>
 
-			<form class="arp-card arp-refs-filters arp-refs-filters--3 mns-ofilters" id="mns-orders-filter" method="get" action="<?php echo esc_url( $form_action ); ?>" role="search" data-mns-orders-form <?php echo $adv_filters ? '' : 'hidden'; ?>>
+			<div
+				class="mns-ofilters-collapse<?php echo $adv_filters ? ' is-open' : ''; ?>"
+				data-mns-ofilters-collapse
+				<?php echo $adv_filters ? '' : 'inert'; ?>
+			>
+			<div class="mns-ofilters-collapse__inner">
+			<form class="arp-card arp-refs-filters arp-refs-filters--3 mns-ofilters" id="mns-orders-filter" method="get" action="<?php echo esc_url( $form_action ); ?>" role="search" data-mns-orders-form>
 				<?php foreach ( $route_args as $k => $v ) : ?>
 					<input type="hidden" name="<?php echo esc_attr( (string) $k ); ?>" value="<?php echo esc_attr( (string) $v ); ?>">
 				<?php endforeach; ?>
@@ -224,7 +180,7 @@ $chevron_svg = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strok
 				<label class="arp-field-block">
 					<span class="arp-field-block__label"><?php echo esc_html__( 'نوع خدمت', 'medyar-nursing-services' ); ?></span>
 					<span class="arp-field-block__control arp-field-block__control--select">
-						<select name="service" class="arp-select-native" data-arp-select data-arp-autosubmit>
+						<select name="service" class="arp-select-native" data-mns-select data-mns-autosubmit>
 							<option value=""><?php echo esc_html__( 'همه خدمات', 'medyar-nursing-services' ); ?></option>
 							<?php foreach ( $services as $slug => $label ) : ?>
 								<option value="<?php echo esc_attr( $slug ); ?>" <?php selected( $state['service'], $slug ); ?>><?php echo esc_html( $label ); ?></option>
@@ -241,6 +197,8 @@ $chevron_svg = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strok
 				</div>
 				<button type="submit" class="screen-reader-text"><?php echo esc_html__( 'اعمال فیلتر', 'medyar-nursing-services' ); ?></button>
 			</form>
+			</div>
+			</div>
 
 			<div class="mns-olist" data-mns-orders-list data-mns-swap="list">
 				<?php if ( 0 === $result['filtered_total'] && $has_filters ) : ?>
@@ -257,7 +215,7 @@ $chevron_svg = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strok
 					<?php else : ?>
 						<div class="mns-olist__head" aria-hidden="true">
 							<span><?php echo esc_html__( 'شماره و تاریخ', 'medyar-nursing-services' ); ?></span>
-							<span><?php echo esc_html__( 'خدمت و بیمار', 'medyar-nursing-services' ); ?></span>
+							<span><?php echo esc_html__( 'خدمت و کاربر', 'medyar-nursing-services' ); ?></span>
 							<?php echo $sort_link( 'amount', __( 'مبلغ', 'medyar-nursing-services' ) ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>
 							<span><?php echo esc_html__( 'وضعیت', 'medyar-nursing-services' ); ?></span>
 							<span><?php echo esc_html__( 'اقدام', 'medyar-nursing-services' ); ?></span>
@@ -298,7 +256,7 @@ $chevron_svg = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strok
 								<thead>
 									<tr>
 										<th><span><?php echo esc_html__( 'شماره و تاریخ', 'medyar-nursing-services' ); ?></span></th>
-										<th><?php echo esc_html__( 'خدمت و بیمار', 'medyar-nursing-services' ); ?></th>
+										<th><?php echo esc_html__( 'خدمت و کاربر', 'medyar-nursing-services' ); ?></th>
 										<th class="arp-table__amount"><?php echo $sort_link( 'amount', __( 'مبلغ', 'medyar-nursing-services' ) ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?></th>
 										<th><?php echo esc_html__( 'وضعیت', 'medyar-nursing-services' ); ?></th>
 										<th><?php echo esc_html__( 'اقدام', 'medyar-nursing-services' ); ?></th>
