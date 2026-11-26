@@ -50,12 +50,11 @@ class MNS_Payments {
 	}
 
 	/**
-	 * Start (or reuse) a payment attempt for an unpaid invoice owned by $user_id.
+	 * The invoice and its order, only if this account may pay it right now.
 	 *
-	 * @return array{redirect_url:string,authority:string,attempt_id:int}
+	 * @return array{0:array<string,mixed>,1:array<string,mixed>}
 	 */
-	public static function start_pay( string $invoice_number, int $user_id ): array {
-		global $wpdb;
+	private static function payable_invoice( string $invoice_number, int $user_id ): array {
 		$inv = self::invoice_by_number( $invoice_number );
 		if ( ! $inv || (int) $inv['account_user_id'] !== $user_id ) {
 			throw MNS_Error::not_found();
@@ -70,10 +69,263 @@ class MNS_Payments {
 		if ( ! $order || 'invoiced' !== (string) $order['status'] ) {
 			throw MNS_Error::bad_state( 'وضعیت سفارش برای پرداخت مناسب نیست.' );
 		}
-
-		$amount = (int) $inv['amount'];
-		if ( $amount <= 0 ) {
+		if ( (int) $inv['amount'] <= 0 ) {
 			throw MNS_Error::validation( 'مبلغ فاکتور نامعتبر است.', 'amount' );
+		}
+		return array( $inv, $order );
+	}
+
+	/** The smallest amount sent to the gateway (toman). */
+	public const MIN_ONLINE = 1000;
+
+	/**
+	 * How much of an invoice the wallet can contribute when it cannot pay all of it (0 = no split).
+	 */
+	public static function wallet_part( int $amount, int $balance ): int {
+		if ( $balance <= 0 || $balance >= $amount ) {
+			return 0;
+		}
+		return max( 0, min( $balance, $amount - self::MIN_ONLINE ) );
+	}
+
+	/**
+	 * The wallet share saved with a gateway attempt.
+	 *
+	 * @param array<string,mixed> $attempt Attempt row.
+	 */
+	private static function attempt_wallet_part( array $attempt ): int {
+		$meta = json_decode( (string) ( $attempt['meta'] ?? '' ), true );
+		return is_array( $meta ) ? max( 0, (int) ( $meta['wallet'] ?? 0 ) ) : 0;
+	}
+
+	private static function wallet_lock_name( int $invoice_id ): string {
+		global $wpdb;
+		return $wpdb->prefix . 'mns_wallet_pay_' . $invoice_id;
+	}
+
+	/**
+	 * A verified gateway payment that was only part of the invoice: take the rest from the wallet and record it.
+	 * If that is no longer possible (balance spent, invoice changed or already paid), the money paid at the gateway
+	 * goes into the patient's wallet and the invoice stays as it is. Nothing is ever kept without a record.
+	 *
+	 * The wallet runs its own transaction, so this never runs inside MNS_DB::tx().
+	 *
+	 * @param array<string,mixed> $attempt Pending attempt row.
+	 * @return string success|to_wallet|failed|skipped
+	 */
+	private static function finalize_split( array $attempt, int $part, string $ref ): string {
+		global $wpdb;
+		$aid  = (int) $attempt['id'];
+		$iid  = (int) $attempt['invoice_id'];
+		$uid  = (int) $attempt['account_user_id'];
+		$lock = self::wallet_lock_name( $iid );
+		if ( 1 !== (int) $wpdb->get_var( $wpdb->prepare( 'SELECT GET_LOCK(%s, 10)', $lock ) ) ) {
+			return 'skipped'; // stays pending; the sweep finishes it.
+		}
+		$outcome = 'failed';
+		try {
+			$claimed = $wpdb->query(
+				$wpdb->prepare(
+					'UPDATE ' . MNS_DB::table( 'payment_attempts' ) . " SET status = 'processing', ref_id = %s, verified_at = %s, updated_at = %s WHERE id = %d AND status = 'pending'", // phpcs:ignore WordPress.DB.PreparedSQL
+					$ref,
+					MNS_Time::now_utc(),
+					MNS_Time::now_utc(),
+					$aid
+				)
+			);
+			if ( 1 !== (int) $claimed ) {
+				return 'skipped';
+			}
+			$inv    = $wpdb->get_row( $wpdb->prepare( 'SELECT * FROM ' . MNS_DB::table( 'invoices' ) . ' WHERE id = %d', $iid ), ARRAY_A ); // phpcs:ignore WordPress.DB.PreparedSQL
+			$online = (int) $attempt['amount'];
+			$wallet = null !== self::wallet_balance( $uid ) ? Wallet_Manager::get_instance() : null;
+			$why    = 'invoice_changed';
+
+			if ( $wallet && is_array( $inv ) && 'unpaid' === (string) $inv['status'] && (int) $inv['amount'] === $online + $part ) {
+				$code  = 'MNSW' . $iid . '-' . wp_generate_password( 8, false, false );
+				$taken = $wallet->reduce_balance(
+					$uid,
+					$part,
+					'spend',
+					array(
+						'status'           => 'completed',
+						'transaction_code' => $code,
+						'description'      => 'بخشی از فاکتور ' . (string) $inv['number'],
+					)
+				);
+				if ( is_wp_error( $taken ) ) {
+					$why = 'wallet_debit_failed';
+				} else {
+					$recorded = true;
+					try {
+						MNS_Invoices::record_payment( $iid, 'split', $ref, 0 );
+					} catch ( \Throwable $e ) {
+						$last     = self::latest_payment_for_invoice( $iid );
+						$recorded = $last && (string) ( $last['tracking'] ?? '' ) === $ref;
+						MNS_Log::error( 'split_pay_record_error', array( 'attempt_id' => $aid, 'invoice_id' => $iid, 'err' => $e->getMessage() ) );
+					}
+					if ( $recorded ) {
+						self::mark_attempt( $aid, 'paid', $ref, array( 'wallet' => $part, 'wallet_code' => $code ) );
+						$outcome = 'success';
+					} else {
+						$why  = 'record_failed';
+						$back = $wallet->add_balance(
+							$uid,
+							$part,
+							'refund_order',
+							array(
+								'status'           => 'completed',
+								'transaction_code' => 'MNSR' . substr( $code, 4 ),
+								'description'      => 'برگشت وجه فاکتور ' . (string) $inv['number'],
+							)
+						);
+						if ( is_wp_error( $back ) ) {
+							MNS_Log::error( 'split_pay_refund_failed', array( 'attempt_id' => $aid, 'invoice_id' => $iid, 'code' => $code, 'amount' => $part ) );
+							$why = 'refund_failed';
+						}
+					}
+				}
+			}
+
+			if ( 'success' !== $outcome ) {
+				$credit = $wallet
+					? $wallet->add_balance(
+						$uid,
+						$online,
+						'refund_order',
+						array(
+							'status'           => 'completed',
+							'transaction_code' => 'MNSG' . $aid, // one per attempt, so it can never be credited twice.
+							'description'      => 'مبلغ پرداخت درگاه که روی فاکتور ثبت نشد',
+						)
+					)
+					: null;
+				$ok     = $wallet && ! is_wp_error( $credit ) && 'refund_failed' !== $why;
+				self::mark_attempt( $aid, $ok ? 'paid_to_wallet' : 'paid_error', $ref, array( 'wallet' => $part, 'reason' => $why ) );
+				MNS_Log::error( $ok ? 'split_pay_moved_to_wallet' : 'split_pay_needs_manual_refund', array( 'attempt_id' => $aid, 'invoice_id' => $iid, 'online' => $online, 'reason' => $why ) );
+				$outcome = $ok ? 'to_wallet' : 'failed';
+			}
+		} finally {
+			$wpdb->query( $wpdb->prepare( 'SELECT RELEASE_LOCK(%s)', $lock ) );
+		}
+		if ( 'success' === $outcome ) {
+			self::sms_payment_ok( $iid );
+		}
+		return $outcome;
+	}
+
+	/**
+	 * The account's Toman wallet balance, or null when the wallet plugin is not available.
+	 */
+	public static function wallet_balance( int $user_id ): ?int {
+		if ( $user_id <= 0 || ! class_exists( 'Wallet_Manager' ) || ! is_callable( array( 'Wallet_Manager', 'get_instance' ) ) ) {
+			return null;
+		}
+		return (int) Wallet_Manager::get_instance()->get_balance( $user_id );
+	}
+
+	/**
+	 * Pay a whole invoice from the wallet. The amount always comes from the invoice row; `$seen_amount` is only
+	 * compared with it, so a patient never pays a figure that changed after the page was opened.
+	 *
+	 * The wallet runs its own transaction, so the order is: lock the invoice → take the money → record the payment.
+	 * If recording fails the money goes straight back.
+	 *
+	 * @return array{paid:bool}
+	 */
+	public static function pay_with_wallet( string $invoice_number, int $user_id, int $seen_amount ): array {
+		global $wpdb;
+		list( $inv ) = self::payable_invoice( $invoice_number, $user_id );
+		$iid         = (int) $inv['id'];
+		if ( null === self::wallet_balance( $user_id ) ) {
+			throw MNS_Error::bad_state( 'کیف پول در حال حاضر در دسترس نیست.' );
+		}
+
+		$lock = self::wallet_lock_name( $iid );
+		if ( 1 !== (int) $wpdb->get_var( $wpdb->prepare( 'SELECT GET_LOCK(%s, 0)', $lock ) ) ) {
+			throw MNS_Error::bad_state( 'پرداخت این فاکتور در حال انجام است. چند لحظه بعد صفحه را تازه کنید.' );
+		}
+		try {
+			// Read again under the lock: another request may have paid it a moment ago.
+			list( $inv ) = self::payable_invoice( $invoice_number, $user_id );
+			$amount      = (int) $inv['amount'];
+			if ( $seen_amount !== $amount ) {
+				throw MNS_Error::bad_state( 'مبلغ فاکتور تغییر کرده است. صفحه را تازه کنید.' );
+			}
+			if ( (int) self::wallet_balance( $user_id ) < $amount ) {
+				throw MNS_Error::bad_state( 'موجودی کیف پول کافی نیست.' );
+			}
+
+			$wallet = Wallet_Manager::get_instance();
+			$code   = 'MNSW' . $iid . '-' . wp_generate_password( 8, false, false );
+			$taken  = $wallet->reduce_balance(
+				$user_id,
+				$amount,
+				'spend',
+				array(
+					'status'           => 'completed',
+					'transaction_code' => $code,
+					'description'      => 'پرداخت فاکتور ' . (string) $inv['number'],
+				)
+			);
+			if ( is_wp_error( $taken ) ) {
+				MNS_Log::warn( 'wallet_pay_debit_failed', array( 'invoice_id' => $iid, 'err' => $taken->get_error_message() ) );
+				throw MNS_Error::bad_state( 'برداشت از کیف پول انجام نشد. دوباره تلاش کنید.' );
+			}
+
+			try {
+				MNS_Invoices::record_payment( $iid, 'wallet', $code, 0 );
+			} catch ( \Throwable $e ) {
+				// The payment row may already be saved and only a later step failed.
+				$last = self::latest_payment_for_invoice( $iid );
+				if ( ! $last || (string) ( $last['tracking'] ?? '' ) !== $code ) {
+					$back = $wallet->add_balance(
+						$user_id,
+						$amount,
+						'refund_order',
+						array(
+							'status'           => 'completed',
+							'transaction_code' => 'MNSR' . substr( $code, 4 ),
+							'description'      => 'برگشت وجه فاکتور ' . (string) $inv['number'],
+						)
+					);
+					MNS_Log::error(
+						is_wp_error( $back ) ? 'wallet_pay_refund_failed' : 'wallet_pay_refunded',
+						array( 'invoice_id' => $iid, 'code' => $code, 'amount' => $amount, 'err' => $e->getMessage() )
+					);
+					throw MNS_Error::server(
+						is_wp_error( $back )
+							? 'پرداخت ثبت نشد. برای برگشت مبلغ با پشتیبانی تماس بگیرید.'
+							: 'پرداخت ثبت نشد و مبلغ به کیف پول برگشت.'
+					);
+				}
+				MNS_Log::error( 'wallet_pay_after_record_failed', array( 'invoice_id' => $iid, 'err' => $e->getMessage() ) );
+			}
+		} finally {
+			$wpdb->query( $wpdb->prepare( 'SELECT RELEASE_LOCK(%s)', $lock ) );
+		}
+
+		self::sms_payment_ok( $iid );
+		return array( 'paid' => true );
+	}
+
+	/**
+	 * Start (or reuse) a payment attempt for an unpaid invoice owned by $user_id.
+	 *
+	 * @return array{redirect_url:string,authority:string,attempt_id:int}
+	 */
+	public static function start_pay( string $invoice_number, int $user_id, int $wallet_part = 0 ): array {
+		global $wpdb;
+		list( $inv, $order ) = self::payable_invoice( $invoice_number, $user_id );
+		$amount             = (int) $inv['amount'];
+		// Split payment: only the rest goes to the gateway. The wallet is charged after the gateway succeeds.
+		if ( $wallet_part > 0 ) {
+			if ( $wallet_part !== self::wallet_part( $amount, (int) self::wallet_balance( $user_id ) ) ) {
+				throw MNS_Error::bad_state( 'موجودی کیف پول یا مبلغ فاکتور تغییر کرده است. صفحه را تازه کنید.' );
+			}
+			$amount -= $wallet_part;
+		} else {
+			$wallet_part = 0;
 		}
 
 		$iid = (int) $inv['id'];
@@ -88,7 +340,9 @@ class MNS_Payments {
 			),
 			ARRAY_A
 		);
-		if ( is_array( $existing ) && ! empty( $existing['authority'] ) ) {
+		// An open attempt is reused only when it asks the gateway for the same split.
+		if ( is_array( $existing ) && ! empty( $existing['authority'] )
+			&& (int) $existing['amount'] === $amount && self::attempt_wallet_part( $existing ) === $wallet_part ) {
 			$auth = (string) $existing['authority'];
 			$redir = ( 0 === strpos( $auth, 'FAKE' ) )
 				? 'https://example.test/mns-fake-pay/' . rawurlencode( $auth )
@@ -106,7 +360,7 @@ class MNS_Payments {
 		$placeholder = 'PEND-' . wp_generate_password( 24, false, false );
 		$ins         = $wpdb->insert(
 			MNS_DB::table( 'payment_attempts' ),
-			array(
+			( $wallet_part > 0 ? array( 'meta' => wp_json_encode( array( 'wallet' => $wallet_part ) ) ) : array() ) + array(
 				'invoice_id'      => $iid,
 				'account_user_id' => $user_id,
 				'authority'       => $placeholder,
@@ -186,6 +440,16 @@ class MNS_Payments {
 		);
 	}
 
+	/** Remember where an open attempt was started from, keeping the rest of its meta. */
+	public static function mark_source( int $attempt_id, string $source ): void {
+		global $wpdb;
+		$table = MNS_DB::table( 'payment_attempts' );
+		$meta  = json_decode( (string) $wpdb->get_var( $wpdb->prepare( "SELECT meta FROM {$table} WHERE id = %d", $attempt_id ) ), true ); // phpcs:ignore WordPress.DB.PreparedSQL
+		$meta  = is_array( $meta ) ? $meta : array();
+		$meta['source'] = sanitize_key( $source );
+		$wpdb->update( $table, array( 'meta' => wp_json_encode( $meta ) ), array( 'id' => $attempt_id, 'status' => 'pending' ), array( '%s' ), array( '%d', '%s' ) );
+	}
+
 	/**
 	 * Public callback from Zarinpal (or Fake). Always redirects; never dumps data.
 	 *
@@ -218,9 +482,21 @@ class MNS_Payments {
 		);
 		$number = is_array( $inv ) ? (string) $inv['number'] : '';
 		$view   = $number ? MNS_Patient_Invoices::view_url( $number ) : $list_url;
+		// Started from the payment link: back to that page, which needs no login.
+		$meta = json_decode( (string) ( $attempt['meta'] ?? '' ), true );
+		if ( is_array( $inv ) && is_array( $meta ) && 'link' === ( $meta['source'] ?? '' ) ) {
+			$view = MNS_Pay_Link::url( $inv );
+		}
 
 		if ( 'paid' === (string) $attempt['status'] || 'paid_duplicate' === (string) $attempt['status'] ) {
 			return add_query_arg( array( 'mns_result' => 'success' ), $view );
+		}
+
+		if ( 'paid_to_wallet' === (string) $attempt['status'] ) {
+			return add_query_arg( array( 'mns_result' => 'credited' ), $view );
+		}
+		if ( 'processing' === (string) $attempt['status'] ) {
+			return add_query_arg( array( 'mns_result' => 'pending' ), $view );
 		}
 
 		if ( 'OK' !== strtoupper( $status ) ) {
@@ -243,6 +519,15 @@ class MNS_Payments {
 			if ( in_array( $now_status, array( 'paid', 'paid_duplicate' ), true ) ) {
 				return add_query_arg( array( 'mns_result' => 'success' ), $view );
 			}
+			if ( 'paid_to_wallet' === $now_status ) {
+				return add_query_arg( array( 'mns_result' => 'credited' ), $view );
+			}
+			if ( in_array( $now_status, array( 'pending', 'processing' ), true ) ) {
+				return add_query_arg( array( 'mns_result' => 'pending' ), $view );
+			}
+		}
+		if ( 'to_wallet' === $result ) {
+			return add_query_arg( array( 'mns_result' => 'credited' ), $view );
 		}
 		return add_query_arg( array( 'mns_result' => 'failed' ), $view );
 	}
@@ -251,7 +536,7 @@ class MNS_Payments {
 	 * Finalize a pending attempt after OK callback or successful inquiry.
 	 *
 	 * @param array<string,mixed> $attempt Attempt row.
-	 * @return string success|duplicate|failed|mismatch|skipped
+	 * @return string success|duplicate|failed|mismatch|skipped|to_wallet
 	 */
 	public static function finalize_attempt( array $attempt, string $gateway_status = 'OK' ): string {
 		$aid = (int) $attempt['id'];
@@ -286,6 +571,11 @@ class MNS_Payments {
 		}
 
 		$ref = sanitize_text_field( (string) ( $verify['ref_id'] ?? '' ) );
+
+		$part = self::attempt_wallet_part( $attempt );
+		if ( $part > 0 ) {
+			return self::finalize_split( $attempt, $part, $ref );
+		}
 
 		$outcome = 'failed';
 		try {
@@ -409,7 +699,7 @@ class MNS_Payments {
 		global $wpdb;
 		$rows = $wpdb->get_results(
 			$wpdb->prepare(
-				'SELECT * FROM ' . MNS_DB::table( 'payment_attempts' ) . " WHERE status IN ('paid_duplicate','amount_mismatch','paid_error') ORDER BY updated_at DESC LIMIT %d", // phpcs:ignore WordPress.DB.PreparedSQL
+				'SELECT * FROM ' . MNS_DB::table( 'payment_attempts' ) . " WHERE status IN ('paid_duplicate','amount_mismatch','paid_error','processing') ORDER BY updated_at DESC LIMIT %d", // phpcs:ignore WordPress.DB.PreparedSQL
 				$limit
 			),
 			ARRAY_A
@@ -496,12 +786,16 @@ class MNS_Payments {
 			MNS_Log::info( 'sms_payment_ok_no_phone', array( 'invoice_id' => $invoice_id ) );
 			return;
 		}
+		$number = (string) $inv['number'];
 		MNS_Sms::send(
 			MNS_Sms::EVT_PAYMENT_OK,
 			$phone,
 			array(
-				'number' => (string) $inv['number'],
+				'number' => $number,
+				'code'   => $number,
 				'amount' => (string) (int) $inv['amount'],
+				'role'   => 'patient',
+				'url'    => class_exists( 'MNS_Patient_Invoices' ) ? MNS_Patient_Invoices::view_url( $number ) : '',
 			),
 			'mns:payment_ok:' . $invoice_id . ':' . $phone
 		);

@@ -32,6 +32,7 @@ class MNS_Activator {
 		}
 		if ( class_exists( 'MNS_Payments', false ) || class_exists( 'MNS_Payments', true ) ) {
 			MNS_Payments::unschedule();
+			wp_clear_scheduled_hook( 'mns_invoice_remind_sweep' );
 		}
 	}
 

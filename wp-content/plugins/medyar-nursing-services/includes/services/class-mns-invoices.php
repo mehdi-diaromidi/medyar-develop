@@ -26,8 +26,8 @@ class MNS_Invoices {
 		if ( is_array( $already ) ) {
 			return $already;
 		}
-		$svc_pre = MNS_Services::get( (int) $order['service_id'] );
-		$amount_pre = $amount_override > 0 ? $amount_override : ( $svc_pre && isset( $svc_pre['price'] ) ? (int) $svc_pre['price'] : 0 );
+		$lines      = MNS_Pricing::order_lines( $order_id );
+		$amount_pre = $amount_override > 0 ? $amount_override : MNS_Pricing::total( $lines );
 		if ( $amount_pre <= 0 ) {
 			throw MNS_Error::validation( 'مبلغ نهایی فاکتور را وارد کنید (تومان).', 'amount' );
 		}
@@ -82,22 +82,12 @@ class MNS_Invoices {
 			throw MNS_Error::server( 'صدور فاکتور ممکن نشد.' );
 		}
 		$id = (int) $wpdb->insert_id;
-		$line_items = class_exists( 'MNS_Order_Items', true ) ? MNS_Order_Items::for_order( $order_id ) : array();
-		if ( $line_items ) {
-			$meta_items = array();
-			foreach ( $line_items as $li ) {
-				$meta_items[] = array(
-					'service_id' => (int) $li['service_id'],
-					'name'       => (string) $li['name'],
-					'is_extra'   => ! empty( $li['is_extra'] ),
-					'price_from' => (int) $li['price_from'],
-					'price_to'   => (int) $li['price_to'],
-				);
-			}
+		// The rows are stored on the invoice, so later price changes never touch it.
+		if ( $lines ) {
 			$wpdb->update(
 				MNS_DB::table( 'invoices' ),
 				array(
-					'meta'       => wp_json_encode( array( 'items' => $meta_items ) ),
+					'meta'       => wp_json_encode( array( 'lines' => $lines ) ),
 					'updated_at' => MNS_Time::now_utc(),
 				),
 				array( 'id' => $id ),
@@ -117,6 +107,8 @@ class MNS_Invoices {
 		} catch ( MNS_Error $e ) {
 			// Order may already be invoiced.
 		}
+		// Only for a newly issued invoice (an existing one returned early above).
+		do_action( 'mns_invoice_issued', $id );
 		$row = $wpdb->get_row( $wpdb->prepare( 'SELECT * FROM ' . MNS_DB::table( 'invoices' ) . ' WHERE id = %d', $id ), ARRAY_A ); // phpcs:ignore WordPress.DB.PreparedSQL
 		return is_array( $row ) ? $row : array( 'id' => $id, 'number' => $number );
 	}
@@ -215,7 +207,7 @@ class MNS_Invoices {
 		// (Was gated on non-existent MTW_Wallet class — fixed for T-F.5.)
 		// Supervisor fix: only ONLINE payments credit the nurse automatically. A manual (cash / card-to-card)
 		// payment may already be with the nurse, so crediting the wallet too could pay her twice (owner decision pending).
-		if ( 'zarinpal' === sanitize_key( $method ) && ! empty( $inv['nurse_user_id'] ) && (int) $inv['nurse_share'] > 0 ) {
+		if ( in_array( sanitize_key( $method ), array( 'zarinpal', 'wallet', 'split' ), true ) && ! empty( $inv['nurse_user_id'] ) && (int) $inv['nurse_share'] > 0 ) {
 			do_action( 'mns_nurse_share_credited', (int) $inv['nurse_user_id'], (int) $inv['nurse_share'], $invoice_id );
 		}
 		$fresh = $wpdb->get_row( $wpdb->prepare( 'SELECT * FROM ' . MNS_DB::table( 'invoices' ) . ' WHERE id = %d', $invoice_id ), ARRAY_A ); // phpcs:ignore WordPress.DB.PreparedSQL

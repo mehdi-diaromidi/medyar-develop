@@ -25,6 +25,15 @@ class MNS_REST_Payments {
 		);
 		register_rest_route(
 			MNS_REST::NS,
+			'/invoices/(?P<number>[A-Za-z0-9\-_]+)/pay-wallet',
+			array(
+				'methods'             => 'POST',
+				'callback'            => array( __CLASS__, 'pay_wallet' ),
+				'permission_callback' => array( 'MNS_REST', 'permission_patient' ),
+			)
+		);
+		register_rest_route(
+			MNS_REST::NS,
 			'/payments/return',
 			array(
 				'methods'             => 'GET',
@@ -45,8 +54,9 @@ class MNS_REST_Payments {
 		}
 		$number = sanitize_text_field( (string) $request['number'] );
 		// Ignore any client-supplied amount — server reads invoice row only.
+		// «wallet_part» is only compared with what the server works out from the balance.
 		try {
-			$out = MNS_Payments::start_pay( $number, $uid );
+			$out = MNS_Payments::start_pay( $number, $uid, absint( $request->get_param( 'wallet_part' ) ) );
 			return MNS_REST::success(
 				array(
 					'redirect_url' => (string) $out['redirect_url'],
@@ -58,6 +68,35 @@ class MNS_REST_Payments {
 			return MNS_REST::fail( $e, $request );
 		} catch ( \Throwable $e ) {
 			MNS_Log::error( 'invoice_pay_exception', array( 'err' => $e->getMessage() ) );
+			return MNS_REST::fail( MNS_Error::server(), $request );
+		}
+	}
+
+	/**
+	 * Pay from the wallet.
+	 *
+	 * @param WP_REST_Request $request Request.
+	 * @return WP_REST_Response
+	 */
+	public static function pay_wallet( $request ) {
+		$uid = get_current_user_id();
+		if ( ! MNS_REST::rate_limit( 'inv_pay_' . $uid, 10, 60 ) ) {
+			return MNS_REST::fail( MNS_Error::rate_limit(), $request );
+		}
+		$number = sanitize_text_field( (string) $request['number'] );
+		try {
+			$out = MNS_Payments::pay_with_wallet( $number, $uid, absint( $request->get_param( 'amount' ) ) );
+			return MNS_REST::success(
+				array(
+					'paid'         => ! empty( $out['paid'] ),
+					'redirect_url' => add_query_arg( 'mns_result', 'success', MNS_Patient_Invoices::view_url( $number ) ),
+				),
+				$request
+			);
+		} catch ( MNS_Error $e ) {
+			return MNS_REST::fail( $e, $request );
+		} catch ( \Throwable $e ) {
+			MNS_Log::error( 'invoice_wallet_pay_exception', array( 'err' => $e->getMessage() ) );
 			return MNS_REST::fail( MNS_Error::server(), $request );
 		}
 	}
