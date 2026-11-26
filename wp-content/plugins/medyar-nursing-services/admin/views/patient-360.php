@@ -2,6 +2,9 @@
 /**
  * Patient account 360 (T-L.1).
  *
+ * Same layout as the nurse profile (affiliate plugin style): summary cards, then main column (orders,
+ * invoices, surveys) and side boxes (notes, sub-patients, addresses, recurring). Styles: admin.css (.mns-n360).
+ *
  * @var array<string,mixed> $profile
  * @var int                 $uid
  */
@@ -15,9 +18,13 @@ $loy   = isset( $profile['loyalty'] ) && is_array( $profile['loyalty'] ) ? $prof
 $name  = (string) ( $profile['display_name'] ?? '' );
 
 MNS_Admin_Ui::header(
-	$name !== '' ? $name : ( 'حساب #' . $uid ),
+	'' !== $name ? $name : ( 'حساب #' . $uid ),
 	array_filter(
 		array(
+			array(
+				'label' => 'بازگشت به فهرست',
+				'url'   => MNS_Admin_Ui::url( MNS_Admin_Menu::SLUG_PATIENTS ),
+			),
 			array(
 				'label' => 'سفارش تلفنی',
 				'url'   => MNS_Admin_Ui::url( MNS_Admin_Menu::SLUG_MANUAL, array( 'lookup_mobile' => $phone ) ),
@@ -26,205 +33,184 @@ MNS_Admin_Ui::header(
 				'label' => 'تماس',
 				'url'   => 'tel:' . preg_replace( '/\D+/', '', $phone ),
 			) : null,
-			array(
-				'label' => 'بازگشت به لیست',
-				'url'   => MNS_Admin_Ui::url( MNS_Admin_Menu::SLUG_PATIENTS ),
-			),
 		)
 	)
 );
-?>
-<div class="mns-nurse-360 mns-patient-360">
-	<div class="mns-nurse-360__meta">
-		<p>
-			<?php if ( $phone ) : ?>
-				<span dir="ltr"><?php echo esc_html( MNS_Admin_Ui::phone( $phone ) ); ?></span>
-				·
-			<?php endif; ?>
-			سفارش‌ها: <?php echo esc_html( MNS_Admin_Ui::fa_n( (int) ( $profile['orders_n'] ?? 0 ) ) ); ?>
-			· پرداخت‌شده: <?php echo esc_html( MNS_Admin_Ui::money( (int) ( $profile['paid_sum'] ?? 0 ) ) ); ?>
-			· معوق: <?php echo esc_html( MNS_Admin_Ui::money( (int) ( $profile['unpaid_sum'] ?? 0 ) ) ); ?>
-			· وفاداری: <?php echo esc_html( MNS_Admin_Ui::fa_n( (int) ( $loy['filled'] ?? 0 ) ) . '/' . MNS_Admin_Ui::fa_n( (int) ( $loy['required'] ?? 5 ) ) ); ?>
-		</p>
-	</div>
 
-	<div class="mns-cards mns-cards--2">
-		<section class="mns-card">
-			<h2>بیماران زیر حساب</h2>
-			<table class="widefat striped">
-				<thead><tr><th>نام</th><th>گروه سنی</th><th>جنسیت</th><th>نوع</th></tr></thead>
-				<tbody>
-				<?php
-				$patients = isset( $profile['patients'] ) && is_array( $profile['patients'] ) ? $profile['patients'] : array();
-				if ( ! $patients ) :
-					?>
-					<tr><td colspan="4">موردی ثبت نشده.</td></tr>
-				<?php else : ?>
-					<?php foreach ( $patients as $pt ) : ?>
-						<tr>
-							<td><?php echo esc_html( (string) ( $pt['name'] ?? '' ) ); ?></td>
-							<td><?php
-							$ag = (string) ( $pt['age_group'] ?? '' );
-							$ag_map = array(
-								'adult'  => 'بزرگسال',
-								'child'  => 'کودک',
-								'infant' => 'نوزاد',
-								'elder'  => 'سالمند',
-							);
-							echo esc_html( $ag_map[ $ag ] ?? MNS_Admin_Ui::humanize_key( $ag ) );
-							?></td>
-							<td><?php echo esc_html( MNS_Admin_Ui::label( 'gender', (string) ( $pt['gender'] ?? '' ) ) ); ?></td>
-							<td><?php
-							$kind = (string) ( $pt['kind'] ?? '' );
-							$kind_map = array(
-								'self'  => 'خود حساب',
-								'other' => 'دیگری',
-							);
-							echo esc_html( $kind_map[ $kind ] ?? MNS_Admin_Ui::humanize_key( $kind ) );
-							?></td>
-						</tr>
-					<?php endforeach; ?>
-				<?php endif; ?>
-				</tbody>
-			</table>
-		</section>
+$list = static function ( string $key ) use ( $profile ): array {
+	return isset( $profile[ $key ] ) && is_array( $profile[ $key ] ) ? $profile[ $key ] : array();
+};
+$box_open  = static function ( string $heading ): void {
+	echo '<div class="postbox mns-box"><div class="postbox-header"><h2>' . esc_html( $heading ) . '</h2></div><div class="inside">';
+};
+$box_close = static function (): void {
+	echo '</div></div>';
+};
 
-		<section class="mns-card">
-			<h2>نشانی‌های استفاده‌شده</h2>
-			<?php
-			$addrs = isset( $profile['addresses'] ) && is_array( $profile['addresses'] ) ? $profile['addresses'] : array();
-			if ( ! $addrs ) :
-				?>
-				<p class="mns-muted">نشانی‌ای ثبت نشده.</p>
-			<?php else : ?>
-				<ul>
-					<?php foreach ( $addrs as $addr => $cnt ) : ?>
-						<li><?php echo esc_html( (string) $addr ); ?> <span class="mns-muted">(<?php echo esc_html( MNS_Admin_Ui::fa_n( (int) $cnt ) ); ?>)</span></li>
-					<?php endforeach; ?>
-				</ul>
-			<?php endif; ?>
-		</section>
-	</div>
+$unpaid  = (int) ( $profile['unpaid_sum'] ?? 0 );
+$loyalty = MNS_Admin_Ui::fa_n( (int) ( $loy['filled'] ?? 0 ) ) . ' از ' . MNS_Admin_Ui::fa_n( (int) ( $loy['required'] ?? 5 ) );
 
-	<section class="mns-card">
-		<h2>سفارش‌ها</h2>
-		<table class="widefat striped">
-			<thead><tr><th>کد</th><th>خدمت</th><th>تاریخ</th><th>وضعیت</th></tr></thead>
-			<tbody>
-			<?php
-			$orders = isset( $profile['orders'] ) && is_array( $profile['orders'] ) ? $profile['orders'] : array();
-			if ( ! $orders ) :
-				?>
-				<tr><td colspan="4">سفارشی نیست.</td></tr>
-			<?php else : ?>
-				<?php foreach ( $orders as $o ) : ?>
-					<?php
-					$oid = (int) ( $o['id'] ?? 0 );
-					$url = MNS_Admin_Ui::url( MNS_Admin_Menu::SLUG_MONITOR, array( 'action' => 'view', 'id' => $oid ) );
-					?>
-					<tr>
-						<td dir="ltr"><a href="<?php echo esc_url( $url ); ?>"><?php echo esc_html( (string) ( $o['code'] ?? $oid ) ); ?></a></td>
-						<td><?php echo esc_html( (string) ( $o['service_name'] ?? '' ) ); ?></td>
-						<td><?php echo esc_html( MNS_Admin_Ui::jdate( (string) ( $o['service_date'] ?? '' ) . ' 00:00:00', false ) ); ?></td>
-						<td><?php echo esc_html( MNS_Admin_Ui::label( 'order_status', (string) ( $o['status'] ?? '' ) ) ); ?></td>
-					</tr>
-				<?php endforeach; ?>
-			<?php endif; ?>
-			</tbody>
-		</table>
-	</section>
+echo '<div class="mns-n360 mns-patient-360">';
 
-	<div class="mns-cards mns-cards--2">
-		<section class="mns-card">
-			<h2>فاکتورها</h2>
-			<table class="widefat striped">
-				<thead><tr><th>شماره</th><th>مبلغ</th><th>وضعیت</th></tr></thead>
-				<tbody>
-				<?php
-				$invoices = isset( $profile['invoices'] ) && is_array( $profile['invoices'] ) ? $profile['invoices'] : array();
-				if ( ! $invoices ) :
-					?>
-					<tr><td colspan="3">فاکتوری نیست.</td></tr>
-				<?php else : ?>
-					<?php foreach ( $invoices as $inv ) : ?>
-						<tr>
-							<td dir="ltr"><?php echo esc_html( (string) ( $inv['number'] ?? $inv['id'] ?? '' ) ); ?></td>
-							<td><?php echo esc_html( MNS_Admin_Ui::money( (int) ( $inv['amount'] ?? 0 ) ) ); ?></td>
-							<td><?php echo esc_html( MNS_Admin_Ui::label( 'invoice_status', (string) ( $inv['status'] ?? '' ) ) ); ?></td>
-						</tr>
-					<?php endforeach; ?>
-				<?php endif; ?>
-				</tbody>
-			</table>
-		</section>
+MNS_Admin_Ui::stats(
+	array(
+		array( 'label' => 'سفارش‌ها', 'value' => MNS_Admin_Ui::fa_n( (int) ( $profile['orders_n'] ?? 0 ) ), 'meta' => '' !== $phone ? MNS_Admin_Ui::phone( $phone ) : 'بدون شماره' ),
+		array( 'label' => 'پرداخت‌شده', 'value' => MNS_Admin_Ui::money_num( (int) ( $profile['paid_sum'] ?? 0 ) ), 'unit' => 'تومان' ),
+		array( 'label' => 'معوق', 'value' => MNS_Admin_Ui::money_num( $unpaid ), 'unit' => 'تومان', 'tone' => $unpaid > 0 ? 'warn' : 'neutral', 'meta' => $unpaid > 0 ? 'نیازمند پیگیری' : 'بدهی ندارد' ),
+		array( 'label' => 'مهر وفاداری', 'value' => $loyalty ),
+	)
+);
 
-		<section class="mns-card">
-			<h2>نظرسنجی‌ها</h2>
-			<?php
-			$surveys = isset( $profile['surveys'] ) && is_array( $profile['surveys'] ) ? $profile['surveys'] : array();
-			$done    = isset( $surveys['done'] ) && is_array( $surveys['done'] ) ? $surveys['done'] : array();
-			$open    = isset( $surveys['open'] ) && is_array( $surveys['open'] ) ? $surveys['open'] : array();
-			?>
-			<p class="mns-muted">باز: <?php echo esc_html( MNS_Admin_Ui::fa_n( count( $open ) ) ); ?> · انجام‌شده: <?php echo esc_html( MNS_Admin_Ui::fa_n( count( $done ) ) ); ?></p>
-			<ul>
-				<?php foreach ( array_slice( $done, 0, 10 ) as $sv ) : ?>
-					<li>
-						<?php echo esc_html( (string) ( $sv['service'] ?? '' ) ); ?>
-						<?php if ( ! empty( $sv['comment'] ) ) : ?>
-							— <?php echo esc_html( (string) $sv['comment'] ); ?>
-						<?php endif; ?>
-					</li>
-				<?php endforeach; ?>
-			</ul>
-		</section>
-	</div>
+echo '<div class="mns-two"><div class="mns-two__main">';
 
-	<div class="mns-cards mns-cards--2">
-		<section class="mns-card">
-			<h2>دوره‌ای / وفاداری</h2>
-			<p>مهرها: <?php echo esc_html( MNS_Admin_Ui::fa_n( (int) ( $loy['filled'] ?? 0 ) ) . '/' . MNS_Admin_Ui::fa_n( (int) ( $loy['required'] ?? 5 ) ) ); ?></p>
-			<?php
-			$rec = isset( $profile['recurring'] ) && is_array( $profile['recurring'] ) ? $profile['recurring'] : array();
-			if ( ! $rec ) :
-				?>
-				<p class="mns-muted">برنامهٔ دوره‌ای فعال نیست.</p>
-			<?php else : ?>
-				<ul>
-					<?php foreach ( $rec as $r ) : ?>
-						<li>
-							#<?php echo esc_html( (string) ( $r['id'] ?? '' ) ); ?>
-							· وضعیت <?php echo esc_html( (string) ( $r['status'] ?? '' ) ); ?>
-							<?php if ( ! empty( $r['next_date'] ) ) : ?>
-								· بعدی <?php echo esc_html( MNS_Admin_Ui::jdate( (string) $r['next_date'] . ' 00:00:00', false ) ); ?>
-							<?php endif; ?>
-						</li>
-					<?php endforeach; ?>
-				</ul>
-			<?php endif; ?>
-		</section>
+/* ---------------------------------------------------------------- orders */
+$orders = $list( 'orders' );
+$box_open( 'سفارش‌ها' );
+if ( ! $orders ) {
+	MNS_Admin_Ui::empty_state( 'هنوز سفارشی ثبت نشده است.', 'dashicons-clipboard' );
+} else {
+	echo '<table class="widefat striped mns-compact"><thead><tr><th scope="col">کد</th><th scope="col">خدمت</th><th scope="col">تاریخ خدمت</th><th scope="col">وضعیت</th></tr></thead><tbody>';
+	foreach ( $orders as $o ) {
+		$oid  = (int) ( $o['id'] ?? 0 );
+		$url  = MNS_Admin_Ui::url( MNS_Admin_Menu::SLUG_MONITOR, array( 'action' => 'view', 'id' => $oid ) );
+		$date = (string) ( $o['service_date'] ?? '' );
+		echo '<tr><td><strong><a class="row-title" dir="ltr" href="' . esc_url( $url ) . '">' . esc_html( MNS_Admin_Ui::code( $o['code'] ?? $oid ) ) . '</a></strong></td>';
+		echo '<td>' . esc_html( (string) ( $o['service_name'] ?? '—' ) ) . '</td>';
+		echo '<td>' . esc_html( '' !== $date ? MNS_Admin_Ui::jdate( $date . ' 00:00:00', false ) : '—' ) . '</td>';
+		echo '<td>' . MNS_Admin_Ui::status_badge( (string) ( $o['status'] ?? '' ) ) . '</td></tr>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
+	}
+	echo '</tbody></table>';
+}
+$box_close();
 
-		<section class="mns-card">
-			<h2>یادداشت داخلی</h2>
-			<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>">
-				<input type="hidden" name="action" value="mns_patient_note" />
-				<input type="hidden" name="account_id" value="<?php echo esc_attr( (string) $uid ); ?>" />
-				<?php wp_nonce_field( 'mns_patient_note' ); ?>
-				<textarea name="note" rows="3" class="large-text" required></textarea>
-				<?php submit_button( 'افزودن یادداشت', 'secondary', 'submit', false ); ?>
-			</form>
-			<ul class="mns-notes-list">
-				<?php
-				$notes = isset( $profile['notes'] ) && is_array( $profile['notes'] ) ? $profile['notes'] : array();
-				foreach ( $notes as $n ) :
-					?>
-					<li>
-						<span class="mns-muted"><?php echo esc_html( MNS_Admin_Ui::jdate( (string) ( $n['created_at'] ?? '' ), true ) ); ?></span>
-						— <?php echo esc_html( (string) ( $n['note'] ?? '' ) ); ?>
-					</li>
-				<?php endforeach; ?>
-			</ul>
-		</section>
-	</div>
-</div>
-<?php
+/* ---------------------------------------------------------------- invoices */
+$invoices = $list( 'invoices' );
+$box_open( 'فاکتورها' );
+if ( ! $invoices ) {
+	MNS_Admin_Ui::empty_state( 'هنوز فاکتوری صادر نشده است.', 'dashicons-media-text' );
+} else {
+	echo '<table class="widefat striped mns-compact"><thead><tr><th scope="col">شماره</th><th scope="col">مبلغ</th><th scope="col">وضعیت</th></tr></thead><tbody>';
+	foreach ( $invoices as $inv ) {
+		echo '<tr><td><bdi dir="ltr">' . esc_html( (string) ( $inv['number'] ?? $inv['id'] ?? '' ) ) . '</bdi></td>';
+		echo '<td><strong>' . esc_html( MNS_Admin_Ui::money( (int) ( $inv['amount'] ?? 0 ) ) ) . '</strong></td>';
+		echo '<td>' . MNS_Admin_Ui::status_badge( (string) ( $inv['status'] ?? '' ) ) . '</td></tr>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
+	}
+	echo '</tbody></table>';
+}
+$box_close();
+
+/* ---------------------------------------------------------------- surveys */
+$surveys = $list( 'surveys' );
+$done    = isset( $surveys['done'] ) && is_array( $surveys['done'] ) ? $surveys['done'] : array();
+$open    = isset( $surveys['open'] ) && is_array( $surveys['open'] ) ? $surveys['open'] : array();
+$box_open( 'نظرسنجی‌ها' );
+echo '<p class="description mns-n360-lead">در انتظار پاسخ: ' . esc_html( MNS_Admin_Ui::fa_n( count( $open ) ) ) . ' · پاسخ‌داده‌شده: ' . esc_html( MNS_Admin_Ui::fa_n( count( $done ) ) ) . '</p>';
+if ( ! $done ) {
+	MNS_Admin_Ui::empty_state( 'هنوز نظری ثبت نشده است.', 'dashicons-star-filled' );
+} else {
+	echo '<table class="widefat striped mns-compact"><thead><tr><th scope="col">خدمت</th><th scope="col">نظر</th></tr></thead><tbody>';
+	foreach ( array_slice( $done, 0, 10 ) as $sv ) {
+		echo '<tr><td>' . esc_html( (string) ( $sv['service'] ?? '—' ) ) . '</td><td>' . ( ! empty( $sv['comment'] ) ? esc_html( (string) $sv['comment'] ) : '<span class="mns-muted">—</span>' ) . '</td></tr>';
+	}
+	echo '</tbody></table>';
+}
+$box_close();
+
+echo '</div><div class="mns-two__side">';
+
+/* ---------------------------------------------------------------- notes */
+$notes = $list( 'notes' );
+$box_open( 'یادداشت داخلی' );
+echo '<form method="post" action="' . esc_url( admin_url( 'admin-post.php' ) ) . '">';
+echo '<input type="hidden" name="action" value="mns_patient_note" /><input type="hidden" name="account_id" value="' . esc_attr( (string) $uid ) . '" />';
+wp_nonce_field( 'mns_patient_note' );
+echo '<p><label class="screen-reader-text" for="mns-patient-note">یادداشت داخلی</label><textarea name="note" id="mns-patient-note" rows="3" class="widefat" required placeholder="مثلاً: برای زمان مراجعه تلفنی هماهنگ شود."></textarea>';
+echo '<span class="description">فقط کارکنان مدیار این یادداشت را می‌بینند.</span></p><div class="mns-n360-actions">';
+submit_button( 'افزودن یادداشت', 'primary', 'submit', false );
+echo '</div></form>';
+if ( $notes ) {
+	echo '<ol class="mns-timeline mns-n360-notes">';
+	foreach ( $notes as $n ) {
+		echo '<li class="is-note"><div class="mns-timeline__head"><span class="mns-muted">' . esc_html( MNS_Admin_Ui::jdate( (string) ( $n['created_at'] ?? '' ), true ) ) . '</span></div>';
+		echo '<div class="mns-timeline__note">' . nl2br( esc_html( (string) ( $n['note'] ?? '' ) ) ) . '</div></li>';
+	}
+	echo '</ol>';
+}
+$box_close();
+
+/* ---------------------------------------------------------------- people under the account */
+$patients = $list( 'patients' );
+$ages     = array(
+	'adult'  => 'بزرگسال',
+	'child'  => 'کودک',
+	'infant' => 'نوزاد',
+	'elder'  => 'سالمند',
+);
+$kinds    = array(
+	'self'  => 'خود حساب',
+	'other' => 'دیگری',
+);
+$box_open( 'بیماران زیر حساب' );
+if ( ! $patients ) {
+	MNS_Admin_Ui::empty_state( 'بیماری ثبت نشده است.', 'dashicons-groups' );
+} else {
+	echo '<ul class="mns-n360-people">';
+	foreach ( $patients as $pt ) {
+		$ag   = (string) ( $pt['age_group'] ?? '' );
+		$kind = (string) ( $pt['kind'] ?? '' );
+		$bits = array_filter(
+			array(
+				$kinds[ $kind ] ?? ( '' !== $kind ? MNS_Admin_Ui::humanize_key( $kind ) : '' ),
+				$ages[ $ag ] ?? ( '' !== $ag ? MNS_Admin_Ui::humanize_key( $ag ) : '' ),
+				'' !== (string) ( $pt['gender'] ?? '' ) ? MNS_Admin_Ui::label( 'gender', (string) $pt['gender'] ) : '',
+			)
+		);
+		echo '<li><strong>' . esc_html( (string) ( $pt['name'] ?? '—' ) ) . '</strong><span class="mns-muted">' . esc_html( implode( ' · ', $bits ) ) . '</span></li>';
+	}
+	echo '</ul>';
+}
+$box_close();
+
+/* ---------------------------------------------------------------- addresses */
+$addrs = $list( 'addresses' );
+$box_open( 'نشانی‌های استفاده‌شده' );
+if ( ! $addrs ) {
+	MNS_Admin_Ui::empty_state( 'نشانی‌ای ثبت نشده است.', 'dashicons-location-alt' );
+} else {
+	echo '<ul class="mns-n360-people">';
+	foreach ( $addrs as $addr => $cnt ) {
+		echo '<li><span>' . esc_html( (string) $addr ) . '</span><span class="mns-muted">' . esc_html( MNS_Admin_Ui::fa_n( (int) $cnt ) ) . ' سفارش</span></li>';
+	}
+	echo '</ul>';
+}
+$box_close();
+
+/* ---------------------------------------------------------------- recurring */
+$rec        = $list( 'recurring' );
+$rec_states = array(
+	'active'    => 'فعال',
+	'paused'    => 'متوقف',
+	'cancelled' => 'لغوشده',
+	'ended'     => 'پایان‌یافته',
+);
+$box_open( 'دوره‌ای / وفاداری' );
+echo '<p class="mns-n360-lead">مهرها: <strong>' . esc_html( $loyalty ) . '</strong></p>';
+if ( ! $rec ) {
+	echo '<p class="description">برنامهٔ دوره‌ای فعالی ندارد.</p>';
+} else {
+	echo '<ul class="mns-n360-people">';
+	foreach ( $rec as $r ) {
+		$rs = (string) ( $r['status'] ?? '' );
+		echo '<li><strong>برنامهٔ ' . esc_html( MNS_Admin_Ui::fa_n( (int) ( $r['id'] ?? 0 ) ) ) . '</strong><span class="mns-muted">' . esc_html( $rec_states[ $rs ] ?? MNS_Admin_Ui::humanize_key( $rs ) );
+		if ( ! empty( $r['next_date'] ) ) {
+			echo esc_html( ' · نوبت بعدی ' . MNS_Admin_Ui::jdate( (string) $r['next_date'] . ' 00:00:00', false ) );
+		}
+		echo '</span></li>';
+	}
+	echo '</ul>';
+}
+$box_close();
+
+echo '</div></div></div>';
+
 MNS_Admin_Ui::footer();

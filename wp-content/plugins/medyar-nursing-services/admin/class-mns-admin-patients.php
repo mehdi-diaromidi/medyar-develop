@@ -83,7 +83,7 @@ class MNS_Admin_Patients {
 		echo '<form method="get">';
 		echo '<input type="hidden" name="page" value="' . esc_attr( MNS_Admin_Menu::SLUG_PATIENTS ) . '" />';
 		self::$table->views();
-		self::$table->search_box( 'جستجو', 'mns-patients' );
+		self::$table->search_box( 'جستجوی موبایل یا نام', 'mns-patients' );
 		self::$table->display();
 		echo '</form>';
 		MNS_Admin_Ui::footer();

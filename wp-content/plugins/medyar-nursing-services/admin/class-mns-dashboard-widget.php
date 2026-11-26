@@ -97,7 +97,7 @@ class MNS_Dashboard_Widget {
 
 		$links = array(
 			array( 'dashicons-dashboard', 'پیشخوان عملیاتی', $dash_url ),
-			array( 'dashicons-visibility', 'رصد مرکزی', MNS_Admin_Ui::url( MNS_Admin_Menu::SLUG_MONITOR ) ),
+			array( 'dashicons-visibility', 'سفارش‌ها', MNS_Admin_Ui::url( MNS_Admin_Menu::SLUG_MONITOR ) ),
 			array( 'dashicons-randomize', 'تخصیص', MNS_Admin_Ui::url( MNS_Admin_Menu::SLUG_ASSIGN ) ),
 			array( 'dashicons-phone', 'سفارش تلفنی', MNS_Admin_Ui::url( MNS_Admin_Menu::SLUG_MANUAL ) ),
 			array( 'dashicons-money-alt', 'مالی', MNS_Admin_Ui::url( MNS_Admin_Menu::SLUG_FINANCE ) ),

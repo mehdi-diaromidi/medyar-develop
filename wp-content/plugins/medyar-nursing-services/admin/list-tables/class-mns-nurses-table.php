@@ -61,17 +61,15 @@ class MNS_Nurses_Table extends MNS_List_Table_Base {
 	 */
 	public function get_columns() {
 		return array(
-			'cb'           => '<input type="checkbox" />',
-			'name'         => 'نام',
-			'status'       => 'وضعیت',
-			'gender'       => 'جنسیت',
-			'regions'      => 'شهر / مناطق',
-			'accepting'    => 'پذیرش',
-			'orders_30'    => 'سفارش ۳۰ روز',
-			'rating'       => 'امتیاز',
-			'cancel_rate'  => 'نرخ لغو',
-			'last_activity'=> 'آخرین فعالیت',
-			'applied_at'   => 'درخواست',
+			'cb'            => '<input type="checkbox" />',
+			'name'          => 'نام',
+			'status'        => 'وضعیت',
+			'gender'        => 'جنسیت',
+			'regions'       => 'شهر / مناطق',
+			'accepting'     => 'پذیرش',
+			'rating'        => 'امتیاز',
+			'last_activity' => 'آخرین فعالیت',
+			'applied_at'    => 'درخواست',
 		);
 	}
 
@@ -80,10 +78,8 @@ class MNS_Nurses_Table extends MNS_List_Table_Base {
 	 */
 	protected function get_sortable_columns() {
 		return array(
-			'orders_30'   => array( 'orders_30', true ),
-			'rating'      => array( 'rating', true ),
-			'cancel_rate' => array( 'cancel_rate', true ),
-			'applied_at'  => array( 'applied_at', true ),
+			'rating'     => array( 'rating', true ),
+			'applied_at' => array( 'applied_at', true ),
 		);
 	}
 
@@ -227,6 +223,7 @@ class MNS_Nurses_Table extends MNS_List_Table_Base {
 				'qualification'    => $f['qualification'],
 				'experience_min'   => $f['experience_min'],
 				'province'         => $f['province'],
+				'city_id'          => $f['city_id'],
 				'district_no'      => $f['district_no'],
 				'services_limited' => $f['services_limited'],
 				's'                => $f['s'],
@@ -258,36 +255,50 @@ class MNS_Nurses_Table extends MNS_List_Table_Base {
 		}
 		$display = class_exists( 'MNS_Admin_Ui', true ) ? MNS_Admin_Ui::nurse_display_name( $uid, $name ) : $name;
 		$url     = MNS_Admin_Ui::url( MNS_Admin_Menu::SLUG_NURSES, array( 'mns_nurse' => $uid ) );
+		$gender  = (string) ( $item['gender'] ?? '' );
 
-		$photo = '';
-		$fid   = (int) ( $item['profile_photo_file_id'] ?? 0 );
-		if ( $fid > 0 && class_exists( 'MNS_REST', true ) ) {
-			$src   = rest_url( MNS_REST::NS . '/files/' . $fid );
-			$photo = '<img class="mns-nurse-avatar" src="' . esc_url( $src ) . '" alt="" width="32" height="32" loading="lazy" /> ';
+		$fid = (int) ( $item['profile_photo_file_id'] ?? 0 );
+		$src = $fid > 0 ? MNS_Admin_Ui::file_url( $fid ) : '';
+		if ( '' !== $src ) {
+			$photo = '<img class="mns-nurse-avatar" src="' . esc_url( $src ) . '" alt="" width="32" height="32" loading="lazy" decoding="async" />';
+		} elseif ( class_exists( 'MNS_Nurse_Avatar', true ) ) {
+			$src   = MNS_Nurse_Avatar::default_url( 'female' === $gender ? 'female' : 'male' );
+			$photo = '<img class="mns-nurse-avatar" src="' . esc_url( $src ) . '" alt="" width="32" height="32" loading="lazy" decoding="async" />';
 		} else {
-			$photo = '<span class="mns-nurse-avatar mns-nurse-avatar--empty dashicons dashicons-admin-users" aria-hidden="true"></span> ';
+			$photo = '<span class="mns-nurse-avatar mns-nurse-avatar--empty dashicons dashicons-admin-users" aria-hidden="true"></span>';
 		}
 
 		$phone = (string) ( $item['phone'] ?? '' );
 		// If title already is the phone (login-like names), do not print it again.
 		$sub = '';
 		if ( $phone && false === strpos( $display, MNS_Admin_Ui::phone( $phone ) ) && 0 !== strpos( $name, 'mns_' ) ) {
-			$sub = '<div class="mns-muted" dir="ltr">' . esc_html( MNS_Admin_Ui::phone( $phone ) ) . '</div>';
+			$sub = '<span class="mns-nurse-cell__phone" dir="ltr">' . esc_html( MNS_Admin_Ui::phone( $phone ) ) . '</span>';
 		}
 
-		$out = $photo . '<a class="row-title" href="' . esc_url( $url ) . '"><strong>' . esc_html( $display ) . '</strong></a>' . $sub;
-
+		$chips = '';
 		$status = (string) ( $item['status'] ?? '' );
 		if ( 'pending' === $status ) {
-			$out .= ' ' . MNS_Admin_Ui::flag_chip( 'نیاز به بررسی', 'warn' );
+			$chips .= MNS_Admin_Ui::flag_chip( 'نیاز به بررسی', 'warn' );
 			$applied = (string) ( $item['applied_at'] ?? '' );
-			if ( $applied && ( time() - strtotime( $applied . ' UTC' ) ) > DAY_IN_SECONDS ) {
-				$out .= ' ' . MNS_Admin_Ui::flag_chip( 'در انتظار > ۲۴ ساعت', 'danger' );
+			if ( $applied && ( MNS_Time::now() - strtotime( $applied . ' UTC' ) ) > DAY_IN_SECONDS ) {
+				$chips .= MNS_Admin_Ui::flag_chip( 'در انتظار > ۲۴س', 'danger' );
 			}
 		}
 		if ( ! empty( $item['services_limited'] ) ) {
-			$out .= ' ' . MNS_Admin_Ui::flag_chip( 'خدمات محدود', 'info' );
+			$chips .= MNS_Admin_Ui::flag_chip( 'خدمات محدود', 'info' );
 		}
+		if ( '' !== $chips ) {
+			$chips = '<span class="mns-nurse-cell__chips">' . $chips . '</span>';
+		}
+
+		$out = '<span class="mns-nurse-cell">'
+			. $photo
+			. '<span class="mns-nurse-cell__body">'
+			. '<a class="row-title" href="' . esc_url( $url ) . '"><strong>' . esc_html( $display ) . '</strong></a>'
+			. $sub
+			. $chips
+			. '</span></span>';
+
 		$actions = array(
 			'view' => '<a href="' . esc_url( $url ) . '">پروفایل</a>',
 		);
@@ -299,14 +310,9 @@ class MNS_Nurses_Table extends MNS_List_Table_Base {
 	 * @param string              $col  Column.
 	 */
 	public function column_default( $item, $col ) {
-		$cancel_warn = 20;
 		$rating_warn = 4.0;
 		if ( class_exists( 'MNS_Settings', true ) ) {
-			$cw = MNS_Settings::get( 'nurse_cancel_rate_warn' );
 			$rw = MNS_Settings::get( 'nurse_rating_warn' );
-			if ( null !== $cw && '' !== $cw ) {
-				$cancel_warn = (int) $cw;
-			}
 			if ( null !== $rw && '' !== $rw ) {
 				$rating_warn = (float) $rw;
 			}
@@ -330,27 +336,18 @@ class MNS_Nurses_Table extends MNS_List_Table_Base {
 				}
 				return $html;
 			case 'accepting':
-				$on = ! empty( $item['accepting'] ) && 'approved' === (string) ( $item['status'] ?? '' );
-				$cls = $on ? 'mns-dot mns-dot--on' : 'mns-dot mns-dot--off';
+				$on    = ! empty( $item['accepting'] ) && 'approved' === (string) ( $item['status'] ?? '' );
+				$cls   = $on ? 'mns-dot mns-dot--on' : 'mns-dot mns-dot--off';
 				$title = $on ? 'پذیرش روشن' : 'پذیرش خاموش';
 				return '<span class="' . esc_attr( $cls ) . '" title="' . esc_attr( $title ) . '" aria-label="' . esc_attr( $title ) . '"></span>';
-			case 'orders_30':
-				return esc_html( MNS_Admin_Ui::fa_n( (int) ( $item['orders_30'] ?? 0 ) ) );
 			case 'rating':
 				$r = $item['rating'] ?? null;
 				if ( null === $r || '' === $r ) {
 					return '<span class="mns-muted">—</span>';
 				}
-				$rf = (float) $r;
+				$rf  = (float) $r;
 				$txt = esc_html( MNS_Admin_Ui::fa_n( number_format( $rf, 1 ) ) );
 				if ( $rf < $rating_warn ) {
-					return '<span class="mns-warn-text">' . $txt . '</span>';
-				}
-				return $txt;
-			case 'cancel_rate':
-				$rate = (int) ( $item['cancel_rate'] ?? 0 );
-				$txt  = esc_html( MNS_Admin_Ui::fa_n( $rate ) ) . '٪';
-				if ( $rate >= $cancel_warn ) {
 					return '<span class="mns-warn-text">' . $txt . '</span>';
 				}
 				return $txt;
@@ -492,21 +489,19 @@ class MNS_Nurses_Table extends MNS_List_Table_Base {
 				'نظام',
 				'مناطق',
 				'پذیرش',
-				'سفارش ۳۰ روز',
 				'امتیاز',
-				'نرخ لغو٪',
 				'آخرین فعالیت',
 				'درخواست',
 			)
 		);
 		foreach ( $rows as $r ) {
-			$labs = isset( $r['region_labels'] ) && is_array( $r['region_labels'] ) ? $r['region_labels'] : array();
+			$labs   = isset( $r['region_labels'] ) && is_array( $r['region_labels'] ) ? $r['region_labels'] : array();
 			$rating = $r['rating'] ?? null;
 			fputcsv(
 				$out,
 				array(
 					(int) ( $r['user_id'] ?? 0 ),
-					(string) ( $r['display_name'] ?? '' ),
+					MNS_Admin_Ui::nurse_display_name( (int) ( $r['user_id'] ?? 0 ), (string) ( $r['display_name'] ?? '' ) ),
 					(string) ( $r['phone'] ?? '' ),
 					(string) ( $r['user_email'] ?? '' ),
 					(string) ( $r['status'] ?? '' ),
@@ -517,9 +512,7 @@ class MNS_Nurses_Table extends MNS_List_Table_Base {
 					(string) ( $r['license_no'] ?? '' ),
 					implode( ' | ', $labs ),
 					! empty( $r['accepting'] ) ? '1' : '0',
-					(int) ( $r['orders_30'] ?? 0 ),
 					null === $rating ? '' : (string) $rating,
-					(int) ( $r['cancel_rate'] ?? 0 ),
 					(string) ( $r['last_activity'] ?? '' ),
 					(string) ( $r['applied_at'] ?? '' ),
 				)

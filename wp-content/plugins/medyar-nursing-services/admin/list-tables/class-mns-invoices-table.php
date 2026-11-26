@@ -41,7 +41,7 @@ class MNS_Invoices_Table extends MNS_List_Table_Base {
 	 */
 	public static function filters_from_request(): array {
 		// phpcs:disable WordPress.Security.NonceVerification.Recommended
-		return array(
+		$filters = array(
 			'view'        => isset( $_REQUEST['view'] ) ? sanitize_key( wp_unslash( (string) $_REQUEST['view'] ) ) : '',
 			'status'      => isset( $_REQUEST['status'] ) ? sanitize_key( wp_unslash( (string) $_REQUEST['status'] ) ) : '',
 			'nurse_id'    => isset( $_REQUEST['nurse_id'] ) ? absint( $_REQUEST['nurse_id'] ) : 0,
@@ -55,20 +55,26 @@ class MNS_Invoices_Table extends MNS_List_Table_Base {
 			'order'       => isset( $_REQUEST['order'] ) ? sanitize_key( wp_unslash( (string) $_REQUEST['order'] ) ) : '',
 		);
 		// phpcs:enable
+		// Opening the tab shows the work to do; a search or a filter from elsewhere looks through everything.
+		if ( '' === $filters['view'] && '' === $filters['s'] && ! $filters['nurse_id'] && '' === $filters['method']
+			&& '' === $filters['status'] && '' === $filters['date_from'] && '' === $filters['date_to'] ) {
+			$filters['view'] = 'unpaid';
+		}
+		if ( 'paid' === $filters['view'] && '' === $filters['orderby'] ) {
+			$filters['orderby'] = 'paid_at';
+		}
+		return $filters;
 	}
 
 	public function get_columns() {
 		return array(
-			'number'  => 'شماره',
-			'order'   => 'سفارش',
+			'number'  => 'فاکتور',
 			'patient' => 'بیمار',
 			'nurse'   => 'پرستار',
 			'amount'  => 'مبلغ',
-			'share'   => 'سهم پرستار',
 			'status'  => 'وضعیت',
-			'method'  => 'روش/پیگیری',
 			'issued'  => 'صدور',
-			'paid'    => 'پرداخت',
+			'next'    => 'کار بعدی',
 		);
 	}
 
@@ -76,30 +82,28 @@ class MNS_Invoices_Table extends MNS_List_Table_Base {
 		return array(
 			'amount' => array( 'amount', false ),
 			'issued' => array( 'issued_at', true ),
-			'paid'   => array( 'paid_at', false ),
 		);
 	}
 
 	protected function get_views() {
-		$counts = MNS_Admin_Finance_Stats::invoice_view_counts();
+		$counts  = MNS_Admin_Finance_Stats::invoice_view_counts();
 		$current = (string) ( $this->filters['view'] ?? '' );
-		$base = MNS_Admin_Ui::url( MNS_Admin_Menu::SLUG_FINANCE, array( 'tab' => 'invoices' ) );
-		$labels = array(
-			''         => 'همه',
-			'unpaid'   => 'پرداخت‌نشده',
-			'paid'     => 'پرداخت‌شده',
-			'followup' => 'نیازمند پیگیری',
+		$current = '' === $current ? 'all' : $current;
+		$labels  = array(
+			'unpaid' => 'منتظر پرداخت',
+			'ready'  => 'منتظر صدور فاکتور',
+			'paid'   => 'پرداخت‌شده',
+			'all'    => 'همه',
 		);
 		$views = array();
 		foreach ( $labels as $key => $lab ) {
-			$ck = '' === $key ? 'all' : $key;
-			$url = '' === $key ? $base : add_query_arg( 'view', $key, $base );
-			$views[ $key ? $key : 'all' ] = sprintf(
+			$url = MNS_Admin_Ui::url( MNS_Admin_Menu::SLUG_FINANCE, array( 'tab' => 'invoices', 'view' => $key ) );
+			$views[ $key ] = sprintf(
 				'<a href="%1$s"%2$s>%3$s <span class="count">(%4$s)</span></a>',
 				esc_url( $url ),
 				$current === $key ? ' class="current" aria-current="page"' : '',
 				esc_html( $lab ),
-				esc_html( MNS_Admin_Ui::fa_n( (int) ( $counts[ $ck ] ?? 0 ) ) )
+				esc_html( MNS_Admin_Ui::fa_n( (int) ( $counts[ $key ] ?? 0 ) ) )
 			);
 		}
 		return $views;
@@ -164,6 +168,8 @@ class MNS_Invoices_Table extends MNS_List_Table_Base {
 				'cash'     => 'نقدی',
 				'card'     => 'کارت‌به‌کارت',
 				'zarinpal' => 'زرین‌پال',
+				'wallet'   => 'کیف پول',
+				'split'    => 'کیف پول و زرین‌پال',
 			),
 			(string) $f['method'],
 			'mns-autosubmit'
@@ -193,59 +199,57 @@ class MNS_Invoices_Table extends MNS_List_Table_Base {
 	}
 
 	public function column_number( $item ) {
-		$num = (string) ( $item['number'] ?? '' );
-		$oid = (int) ( $item['order_id'] ?? 0 );
-		$url = MNS_Admin_Ui::url( MNS_Admin_Menu::SLUG_MONITOR, array( 'action' => 'view', 'id' => $oid ) );
-		$out = '<code dir="ltr">' . esc_html( $num ) . '</code>';
-		$actions = array(
-			'order' => '<a href="' . esc_url( $url ) . '">جزئیات سفارش</a>',
-		);
-		if ( 'unpaid' === (string) ( $item['status'] ?? '' ) ) {
-			$actions['pay'] = '<a href="#mns-pay-' . (int) $item['id'] . '">ثبت پرداخت</a>';
-		}
-		return $out . $this->row_actions( $actions );
+		$num  = (string) ( $item['number'] ?? '' );
+		$oid  = (int) ( $item['order_id'] ?? 0 );
+		$code = (string) ( $item['order_code'] ?? ( '#' . $oid ) );
+		$url  = MNS_Admin_Ui::url( MNS_Admin_Menu::SLUG_MONITOR, array( 'action' => 'view', 'id' => $oid ) );
+		return '<code dir="ltr">' . esc_html( $num ) . '</code><div class="mns-muted">سفارش <a href="' . esc_url( $url ) . '">' . esc_html( MNS_Admin_Ui::code( $code ) ) . '</a></div>';
 	}
 
 	public function column_default( $item, $col ) {
+		$paid = 'paid' === (string) ( $item['status'] ?? '' );
 		switch ( $col ) {
-			case 'order':
-				$code = (string) ( $item['order_code'] ?? ( '#' . (int) ( $item['order_id'] ?? 0 ) ) );
-				$url  = MNS_Admin_Ui::url( MNS_Admin_Menu::SLUG_MONITOR, array( 'action' => 'view', 'id' => (int) ( $item['order_id'] ?? 0 ) ) );
-				return '<a href="' . esc_url( $url ) . '" dir="ltr">' . esc_html( $code ) . '</a>';
 			case 'patient':
-				$name = (string) ( $item['patient_name'] ?? '' );
+				$name  = (string) ( $item['patient_name'] ?? '' );
 				$phone = (string) ( $item['contact_phone'] ?? '' );
 				return esc_html( $name ?: '—' ) . ( $phone ? '<div class="mns-muted" dir="ltr">' . esc_html( MNS_Admin_Ui::phone( $phone ) ) . '</div>' : '' );
 			case 'nurse':
 				return esc_html( MNS_Admin_Ui::nurse_display_name( (int) ( $item['nurse_user_id'] ?? 0 ) ) );
 			case 'amount':
-				return esc_html( MNS_Admin_Ui::money( $item['amount'] ?? 0 ) );
-			case 'share':
-				return esc_html( MNS_Admin_Ui::money( $item['nurse_share'] ?? 0 ) );
+				return '<strong>' . esc_html( MNS_Admin_Ui::money( $item['amount'] ?? 0 ) ) . '</strong><div class="mns-muted">سهم پرستار: ' . esc_html( MNS_Admin_Ui::money( $item['nurse_share'] ?? 0 ) ) . '</div>';
 			case 'status':
-				$st = (string) ( $item['status'] ?? '' );
-				return 'paid' === $st ? MNS_Admin_Ui::flag_chip( 'پرداخت‌شده', 'ok' ) : MNS_Admin_Ui::flag_chip( 'پرداخت‌نشده', 'warn' );
-			case 'method':
+				if ( ! $paid ) {
+					$issued = strtotime( (string) ( $item['issued_at'] ?? '' ) . ' UTC' );
+					$days   = $issued ? max( 0, (int) floor( ( MNS_Time::now() - $issued ) / DAY_IN_SECONDS ) ) : 0;
+					return MNS_Admin_Ui::flag_chip( 'منتظر پرداخت · ' . ( $days > 0 ? MNS_Admin_Ui::fa_n( $days ) . ' روز' : 'امروز' ), 'warn' );
+				}
+				$out = MNS_Admin_Ui::flag_chip( 'پرداخت‌شده', 'ok' );
 				$pay = isset( $item['payment'] ) && is_array( $item['payment'] ) ? $item['payment'] : null;
-				if ( ! $pay && 'paid' === (string) ( $item['status'] ?? '' ) && class_exists( 'MNS_Payments', true ) ) {
+				if ( ! $pay && class_exists( 'MNS_Payments', true ) ) {
 					$pay = MNS_Payments::latest_payment_for_invoice( (int) ( $item['id'] ?? 0 ) );
 				}
-				if ( ! is_array( $pay ) ) {
-					return '—';
+				$line = array();
+				if ( ! empty( $item['paid_at'] ) ) {
+					$line[] = MNS_Admin_Ui::jdate( (string) $item['paid_at'], true );
 				}
-				$out = esc_html( MNS_Admin_Ui::pay_method_label( (string) ( $pay['method'] ?? '' ) ) );
-				$track = (string) ( $pay['tracking'] ?? '' );
-				if ( '' === $track ) {
-					$track = (string) ( $pay['ref_id'] ?? '' );
+				if ( is_array( $pay ) ) {
+					$line[] = MNS_Admin_Ui::pay_method_label( (string) ( $pay['method'] ?? '' ) );
 				}
+				if ( $line ) {
+					$out .= '<div class="mns-muted">' . esc_html( implode( ' · ', $line ) ) . '</div>';
+				}
+				$track = is_array( $pay ) ? (string) ( $pay['tracking'] ?? ( $pay['ref_id'] ?? '' ) ) : '';
 				if ( '' !== $track ) {
-					$out .= ' / <code dir="ltr">' . esc_html( $track ) . '</code>';
+					$out .= '<div class="mns-muted">پیگیری: <code dir="ltr">' . esc_html( $track ) . '</code></div>';
 				}
 				return $out;
 			case 'issued':
 				return esc_html( MNS_Admin_Ui::jdate( (string) ( $item['issued_at'] ?? '' ), true ) );
-			case 'paid':
-				return ! empty( $item['paid_at'] ) ? esc_html( MNS_Admin_Ui::jdate( (string) $item['paid_at'], true ) ) : '—';
+			case 'next':
+				if ( ! $paid ) {
+					return '<a class="button button-small" href="#mns-pay-' . (int) $item['id'] . '">ثبت پرداخت دستی</a>';
+				}
+				return '<a href="' . esc_url( MNS_Admin_Ui::url( MNS_Admin_Menu::SLUG_MONITOR, array( 'action' => 'view', 'id' => (int) ( $item['order_id'] ?? 0 ) ) ) ) . '">جزئیات سفارش</a>';
 			default:
 				return '';
 		}

@@ -388,7 +388,7 @@ class MNS_Admin_Db_Status {
 
 				echo '<tr>';
 				echo '<td>' . esc_html( (string) $ver ) . '</td>';
-				echo '<td>' . esc_html( $time ? wp_date( 'Y-m-d H:i:s', $time ) : '—' ) . '</td>';
+				echo '<td>' . esc_html( $time ? MNS_Format::jdate_short( (int) $time ) . ' ' . MNS_Format::digits( wp_date( 'H:i', $time ) ) : '—' ) . '</td>';
 				echo '<td>' . esc_html( $ok ) . '</td>';
 				echo '<td><code>' . esc_html( $tabs ) . '</code></td>';
 				echo '<td>' . esc_html( $err ) . '</td>';

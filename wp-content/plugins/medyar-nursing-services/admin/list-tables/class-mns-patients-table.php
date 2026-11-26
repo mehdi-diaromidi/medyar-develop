@@ -210,8 +210,7 @@ class MNS_Patients_Table extends MNS_List_Table_Base {
 		}
 		$f = $this->filters;
 		echo '<div class="alignleft actions">';
-		echo '<input type="search" name="s" value="' . esc_attr( (string) ( $f['s'] ?? '' ) ) . '" placeholder="موبایل یا نام" />';
-		submit_button( 'فیلتر', '', '', false );
+		// UI polish: the duplicate name="s" field here overrode the search box above (same form); search lives in search_box() only.
 		$export_args = array_filter(
 			array(
 				'page'   => MNS_Admin_Menu::SLUG_PATIENTS,

@@ -229,6 +229,122 @@
 
 	window.MNS_Nurse_Picker = MNS_Nurse_Picker;
 
+	/**
+	 * Searchable category picker (admin service create/edit).
+	 * Expects data-categories JSON: [{key,label},…] and hidden name=category + name=category_label.
+	 */
+	function MNS_Cat_Picker( root ) {
+		if ( ! root || root.getAttribute( 'data-mns-cat-ready' ) ) {
+			return;
+		}
+		root.setAttribute( 'data-mns-cat-ready', '1' );
+		var input = root.querySelector( '[data-mns-cat-input]' );
+		var list = root.querySelector( '[data-mns-cat-list]' );
+		var keyIn = root.querySelector( 'input[type="hidden"][name="category"]' );
+		var labIn = root.querySelector( 'input[type="hidden"][name="category_label"]' );
+		var cats = [];
+		try {
+			cats = JSON.parse( root.getAttribute( 'data-categories' ) || '[]' ) || [];
+		} catch ( err ) {
+			cats = [];
+		}
+		if ( ! input || ! list || ! keyIn || ! labIn ) {
+			return;
+		}
+		var selectedLabel = labIn.value || keyIn.value || '';
+
+		function escAttr( s ) {
+			return String( s || '' ).replace( /&/g, '&amp;' ).replace( /"/g, '&quot;' ).replace( /</g, '&lt;' );
+		}
+
+		function render( q ) {
+			var qq = String( q || '' ).trim().toLowerCase();
+			var html = '';
+			var n = 0;
+			cats.forEach( function ( row ) {
+				var key = String( row.key || '' );
+				var lab = String( row.label || key );
+				var hay = ( lab + ' ' + key ).toLowerCase();
+				if ( qq && hay.indexOf( qq ) < 0 ) {
+					return;
+				}
+				if ( n >= 50 ) {
+					return;
+				}
+				n++;
+				var active = key === keyIn.value ? ' is-active' : '';
+				html += '<button type="button" class="mns-picker-item' + active + '" role="option" data-key="' +
+					escAttr( key ) + '" data-label="' + escAttr( lab ) + '"><span>' + escAttr( lab ) +
+					'</span> <code class="mns-muted" dir="ltr">' + escAttr( key ) + '</code></button>';
+			} );
+			list.innerHTML = html || '<span class="mns-muted">دسته‌ای یافت نشد</span>';
+			list.hidden = false;
+			input.setAttribute( 'aria-expanded', 'true' );
+		}
+
+		function pick( key, lab ) {
+			keyIn.value = key || '';
+			labIn.value = lab || '';
+			selectedLabel = lab || key || '';
+			input.value = selectedLabel;
+			list.hidden = true;
+			input.setAttribute( 'aria-expanded', 'false' );
+		}
+
+		input.addEventListener( 'focus', function () {
+			render( input.value );
+		} );
+		input.addEventListener( 'input', function () {
+			render( input.value );
+		} );
+		input.addEventListener( 'keydown', function ( e ) {
+			if ( e.key === 'Escape' ) {
+				list.hidden = true;
+				input.setAttribute( 'aria-expanded', 'false' );
+				input.value = selectedLabel;
+			}
+		} );
+		list.addEventListener( 'click', function ( e ) {
+			var btn = e.target.closest && e.target.closest( '.mns-picker-item' );
+			if ( ! btn ) {
+				return;
+			}
+			pick( btn.getAttribute( 'data-key' ) || '', btn.getAttribute( 'data-label' ) || '' );
+		} );
+		document.addEventListener( 'click', function ( e ) {
+			if ( ! root.contains( e.target ) ) {
+				list.hidden = true;
+				input.setAttribute( 'aria-expanded', 'false' );
+				if ( keyIn.value ) {
+					input.value = selectedLabel;
+				}
+			}
+		} );
+		var form = root.closest( 'form' );
+		if ( form ) {
+			form.addEventListener( 'submit', function ( e ) {
+				if ( keyIn.value ) {
+					return;
+				}
+				// No catalog yet (first service): accept typed label and slugify a key.
+				if ( ! cats.length ) {
+					var typed = String( input.value || '' ).trim();
+					if ( typed ) {
+						labIn.value = typed;
+						keyIn.value = typed.toLowerCase().replace( /[^a-z0-9]+/g, '_' ).replace( /^_|_$/g, '' ) || 'other';
+						return;
+					}
+				}
+				e.preventDefault();
+				input.focus();
+				render( input.value );
+				window.alert( 'لطفاً یک دسته از فهرست انتخاب کنید.' );
+			} );
+		}
+	}
+
+	window.MNS_Cat_Picker = MNS_Cat_Picker;
+
 	document.addEventListener( 'click', function ( e ) {
 		var mnsConfirm = e.target.closest && e.target.closest( '[data-mns-confirm]' );
 		if ( mnsConfirm ) {
@@ -324,6 +440,129 @@
 			select.form.submit();
 		}
 	} );
+
+	/*
+	 * Light AJAX forms: <form data-mns-ajax> posts to the same admin-post handler with X-MNS-Ajax;
+	 * MNS_Admin_Ui::redirect()/fail() answer JSON. The page stays put, the result shows beside the button.
+	 * Options: data-mns-ajax-remove="tr" (drop that ancestor on success),
+	 *          data-mns-ajax-note="selector" (prepend the typed note to that list; created after the form if missing).
+	 */
+	function escHtml( str ) {
+		return String( str ).replace( /[&<>"']/g, function ( c ) {
+			return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ c ];
+		} );
+	}
+
+	function announce( msg ) {
+		var live = document.getElementById( 'mns-admin-live' );
+		if ( live ) {
+			live.textContent = msg;
+		}
+	}
+
+	// Header menus (<details class="mns-menu">): close on outside click / Escape.
+	document.addEventListener( 'click', function ( e ) {
+		each( 'details.mns-menu[open]', function ( d ) {
+			if ( ! d.contains( e.target ) ) {
+				d.removeAttribute( 'open' );
+			}
+		} );
+	} );
+	document.addEventListener( 'keydown', function ( e ) {
+		if ( 'Escape' === e.key ) {
+			each( 'details.mns-menu[open]', function ( d ) {
+				d.removeAttribute( 'open' );
+			} );
+		}
+	} );
+
+	document.addEventListener( 'submit', function ( e ) {
+		var form = e.target;
+		if ( ! form.matches || ! form.matches( 'form[data-mns-ajax]' ) || ! window.fetch ) {
+			return;
+		}
+		e.preventDefault();
+		e.stopImmediatePropagation();
+		var btn = e.submitter || form.querySelector( '[type="submit"]' );
+		var fd = new FormData( form );
+		if ( btn && btn.name && ! fd.has( btn.name ) ) {
+			fd.append( btn.name, btn.value || '1' );
+		}
+		var status = form.querySelector( '.mns-ajax-status' );
+		if ( ! status ) {
+			status = document.createElement( 'span' );
+			status.className = 'mns-ajax-status';
+			status.setAttribute( 'role', 'status' );
+			if ( btn && btn.parentNode ) {
+				btn.parentNode.insertBefore( status, btn.nextSibling );
+			} else {
+				form.appendChild( status );
+			}
+		}
+		var noteField = form.querySelector( 'textarea[name="note"], input[name="note"]' );
+		var noteText = noteField ? noteField.value.trim() : '';
+		status.className = 'mns-ajax-status is-busy';
+		status.textContent = 'در حال ذخیره…';
+		if ( btn ) {
+			btn.disabled = true;
+		}
+		fetch( form.getAttribute( 'action' ), { method: 'POST', body: fd, credentials: 'same-origin', headers: { 'X-MNS-Ajax': '1' } } )
+			.then( function ( r ) { return r.json().catch( function () { return null; } ); } )
+			.then( function ( p ) {
+				if ( btn ) {
+					btn.disabled = false;
+				}
+				var ok = !! ( p && p.success );
+				var msg = p && p.data && p.data.message ? p.data.message : ( ok ? 'ذخیره شد.' : 'ذخیره نشد؛ دوباره تلاش کنید.' );
+				status.className = 'mns-ajax-status ' + ( ok ? 'is-ok' : 'is-error' );
+				status.textContent = msg;
+				announce( msg );
+				if ( ! ok ) {
+					return;
+				}
+				setTimeout( function () {
+					if ( status.classList.contains( 'is-ok' ) ) {
+						status.textContent = '';
+						status.className = 'mns-ajax-status';
+					}
+				}, 3500 );
+				var removeSel = form.getAttribute( 'data-mns-ajax-remove' );
+				if ( removeSel ) {
+					var gone = form.closest( removeSel );
+					if ( gone ) {
+						gone.classList.add( 'mns-row-done' );
+						setTimeout( function () { gone.remove(); }, 400 );
+					}
+				}
+				var noteSel = form.getAttribute( 'data-mns-ajax-note' );
+				if ( noteSel !== null && noteText ) {
+					var list = noteSel ? document.querySelector( noteSel ) : null;
+					if ( ! list ) {
+						list = document.createElement( 'ul' );
+						list.className = 'mns-timeline mns-ajax-notes';
+						form.parentNode.insertBefore( list, form.nextSibling );
+					}
+					var li = document.createElement( 'li' );
+					li.className = 'is-note is-new';
+					li.innerHTML = '<div class="mns-timeline__head"><strong>شما</strong><span class="mns-muted">همین حالا</span></div><div class="mns-timeline__note">' + escHtml( noteText ) + '</div>';
+					list.insertBefore( li, list.firstChild );
+					var empty = list.parentNode && list.parentNode.querySelector( '.mns-empty' );
+					if ( empty ) {
+						empty.remove();
+					}
+				}
+				if ( noteField ) {
+					noteField.value = '';
+				}
+			} )
+			.catch( function () {
+				if ( btn ) {
+					btn.disabled = false;
+				}
+				status.className = 'mns-ajax-status is-error';
+				status.textContent = 'اتصال برقرار نشد؛ دوباره تلاش کنید.';
+			} );
+	}, true );
 
 	document.addEventListener( 'submit', function ( e ) {
 		var form = e.target;
@@ -434,7 +673,8 @@
 	}
 
 	function faMoney( n ) {
-		return String( n ).replace( /\B(?=(\d{3})+(?!\d))/g, ',' );
+		// UI polish: Persian digits, same separator as PHP MNS_Admin_Ui::money().
+		return String( parseInt( n, 10 ) || 0 ).replace( /\B(?=(\d{3})+(?!\d))/g, ',' ).replace( /\d/g, function ( d ) { return '۰۱۲۳۴۵۶۷۸۹'[ d ]; } );
 	}
 
 	function initManualOrder() {
@@ -495,7 +735,7 @@
 				cat.services.forEach( function ( svc, idx ) {
 					var id = String( svc.id );
 					ph += '<label><input type="checkbox" name="primary_services[]" value="' + id + '" data-price-from="' + svc.price_from + '" data-price-to="' + svc.price_to + '" data-requires-rx="' + ( svc.requires_rx ? '1' : '0' ) + '"' + ( idx === 0 ? ' checked' : '' ) + ' /> ' +
-						svc.name + ' <span class="mns-muted">(' + faMoney( svc.price_from ) + '–' + faMoney( svc.price_to ) + ')</span></label>';
+						'<span class="mns-svc-name">' + svc.name + '</span> <span class="mns-muted mns-svc-range">' + faMoney( svc.price_from ) + ' تا ' + faMoney( svc.price_to ) + ' تومان</span></label>';
 				} );
 				cats.forEach( function ( oc ) {
 					if ( String( oc.slug ) === String( cat.slug ) ) {
@@ -505,7 +745,7 @@
 					( oc.services || [] ).forEach( function ( svc ) {
 						extraCount++;
 						block += '<label data-mns-extra-item data-search-text="' + ( svc.name + ' ' + oc.label ).replace( /"/g, '' ) + '"><input type="checkbox" name="extra_services[]" value="' + String( svc.id ) + '" data-price-from="' + svc.price_from + '" data-price-to="' + svc.price_to + '" data-requires-rx="' + ( svc.requires_rx ? '1' : '0' ) + '" /> ' +
-							svc.name + ' <span class="mns-muted">(' + faMoney( svc.price_from ) + '–' + faMoney( svc.price_to ) + ')</span></label>';
+							'<span class="mns-svc-name">' + svc.name + '</span> <span class="mns-muted mns-svc-range">' + faMoney( svc.price_from ) + ' تا ' + faMoney( svc.price_to ) + ' تومان</span></label>';
 					} );
 					if ( block ) {
 						eh += '<details class="mns-manual-extra-cat" open data-mns-extra-cat><summary><span>' + oc.label + '</span> <span class="mns-muted" data-mns-extra-count>۰</span></summary><div class="mns-manual-svc-list mns-manual-svc-list--extra">' + block + '</div></details>';
@@ -943,12 +1183,38 @@
 		}
 	}
 
+	function initRejectForm() {
+		each( '[data-mns-reject-form]', function ( form ) {
+			var sel = form.querySelector( '[data-mns-reject-preset]' );
+			var noteWrap = form.querySelector( '[data-mns-reject-note]' );
+			var note = form.querySelector( '#reject_note' );
+			if ( ! sel || ! noteWrap ) {
+				return;
+			}
+			function sync() {
+				var other = sel.value === '__other__';
+				noteWrap.hidden = ! other;
+				if ( note ) {
+					if ( other ) {
+						note.setAttribute( 'required', 'required' );
+					} else {
+						note.removeAttribute( 'required' );
+						note.value = '';
+					}
+				}
+			}
+			sel.addEventListener( 'change', sync );
+			sync();
+		} );
+	}
+
 	initLocations();
 	initSuggestPicks();
 	initAssignBoard();
 	initManualOrder();
 	initNurseSvcFilter();
 	initServiceAdmin();
+	initRejectForm();
 
 	each( '[data-mns-weights]', function ( root ) {
 		function refresh() {
@@ -967,14 +1233,34 @@
 			var el = root.querySelector( '[data-mns-weight-sum]' );
 			if ( el ) {
 				el.textContent = String( sum ).replace( /\d/g, function ( d ) { return '۰۱۲۳۴۵۶۷۸۹'[ d ]; } );
+				el.parentNode.classList.toggle( 'mns-warn-text', sum !== 100 );
 			}
 		}
+		refresh();
 		each( '[data-mns-weight]', function ( input ) {
 			if ( root.contains( input ) ) {
 				input.addEventListener( 'input', refresh );
 			}
 		} );
 		refresh();
+	} );
+
+	each( '[data-mns-reset-default]', function ( button ) {
+		button.addEventListener( 'click', function () {
+			var field = document.getElementById( button.getAttribute( 'data-mns-reset-default' ) );
+			if ( ! field ) {
+				return;
+			}
+			var value = button.getAttribute( 'data-default' );
+			if ( field.type === 'checkbox' ) {
+				field.checked = value === '1';
+			} else {
+				field.value = value;
+			}
+			field.dispatchEvent( new Event( 'change', { bubbles: true } ) );
+			button.parentNode.hidden = true;
+			field.focus();
+		} );
 	} );
 
 	each( '[data-mns-settings-form]', function ( form ) {
@@ -994,6 +1280,10 @@
 		MNS_Nurse_Picker( root );
 	} );
 
+	each( '[data-mns-cat-picker]', function ( root ) {
+		MNS_Cat_Picker( root );
+	} );
+
 	if ( ! document.getElementById( 'mns-admin-live' ) ) {
 		var live = document.createElement( 'div' );
 		live.id = 'mns-admin-live';
@@ -1003,12 +1293,85 @@
 	}
 
 	/* T-L.2 global search */
+	/* Jalali calendar on admin date fields; without Persian WooCommerce the field stays a typed date. */
+	( function initDatePickers() {
+		var $ = window.jQuery;
+		if ( ! $ || ! $.fn || ! $.fn.persianDatepicker ) {
+			return;
+		}
+		var latin = function ( value ) {
+			return String( value || '' ).replace( /[\u06F0-\u06F9]/g, function ( d ) { return String( d.charCodeAt( 0 ) - 0x06F0 ); } ).trim();
+		};
+		var arrow = function ( d ) {
+			return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="' + d + '"/></svg>';
+		};
+		Array.prototype.forEach.call( document.querySelectorAll( 'input.mns-date-input' ), function ( input ) {
+			var value = latin( input.value );
+			var valid = /^\d{4}\/\d{1,2}\/\d{1,2}$/.test( value );
+			input.value = valid ? value : '';
+			input.setAttribute( 'autocomplete', 'off' );
+			input.setAttribute( 'dir', 'ltr' );
+			var options = {
+				theme: 'mnsa',
+				formatDate: 'YYYY/0M/0D',
+				cellWidth: 36,
+				cellHeight: 32,
+				fontSize: 13,
+				closeOnBlur: false,
+				calendarPosition: { x: 0, y: 4 },
+				prevArrow: arrow( 'm9 6 6 6-6 6' ),
+				nextArrow: arrow( 'm15 6-6 6 6 6' ),
+				onShow: function ( calendar ) {
+					var rect = input.getBoundingClientRect();
+					var width = calendar.outerWidth();
+					var maxLeft = document.documentElement.clientWidth - width - 8;
+					var left = Math.max( 8, Math.min( rect.right - width, maxLeft ) );
+					this.calendarPosition.x = left - rect.left;
+				},
+				onSelect: function () {
+					this.selectedDate = input.value;
+					input.dispatchEvent( new Event( 'change', { bubbles: true } ) );
+				}
+			};
+			if ( valid ) {
+				options.selectedDate = value;
+			}
+			$( input ).persianDatepicker( options );
+			var picker = $( input ).data( 'persianDatepicker' );
+			if ( picker && ! valid ) {
+				/* an empty field leaves the library without a month («undefined» cells): start at today */
+				input.value = '';
+				picker.persianDate = picker.now();
+				picker.persianDate.formatDate = options.formatDate;
+				picker.render();
+			}
+			input.addEventListener( 'keydown', function ( e ) {
+				if ( e.key === 'Backspace' || e.key === 'Delete' ) {
+					e.preventDefault();
+					input.value = '';
+				}
+			} );
+		} );
+	}() );
+
 	( function initGlobalSearch() {
 		var wrap = document.querySelector( '.mns-admin-wrap, .wrap' );
 		if ( ! wrap || ! cfg.ajaxUrl || ! cfg.searchNonce ) {
 			return;
 		}
 		if ( document.getElementById( 'mns-global-search' ) ) {
+			return;
+		}
+		// Service editor: keep the title row WP-native (h1 + page-title-action only).
+		if ( /[?&]page=mns-services\b/.test( window.location.search ) && /[?&]edit=/.test( window.location.search ) ) {
+			return;
+		}
+		// Order monitor has its own search and filters.
+		if ( /[?&]page=mns-monitor\b/.test( window.location.search ) ) {
+			return;
+		}
+		// Nurses list/detail: ARP-style title row — no global search field.
+		if ( /[?&]page=mns-nurses\b/.test( window.location.search ) ) {
 			return;
 		}
 		var box = document.createElement( 'div' );
@@ -1018,7 +1381,12 @@
 			'<input type="search" id="mns-gs-input" class="mns-global-search__input" placeholder="جستجو ( / ) — کد، موبایل، نام…" autocomplete="off" />' +
 			'<div class="mns-global-search__drop" id="mns-gs-drop" hidden></div>';
 		var header = wrap.querySelector( 'h1' );
-		if ( header && header.parentNode ) {
+		var headerEnd = wrap.querySelector( 'hr.wp-header-end' );
+		if ( headerEnd && headerEnd.parentNode === wrap ) {
+			// UI polish: sit on the title row (inline-end side) instead of splitting title and its action buttons.
+			box.classList.add( 'mns-global-search--head' );
+			wrap.insertBefore( box, headerEnd );
+		} else if ( header && header.parentNode ) {
 			header.parentNode.insertBefore( box, header.nextSibling );
 		} else {
 			wrap.insertBefore( box, wrap.firstChild );
@@ -1431,3 +1799,648 @@
 
 	window.MNSAdmin = window.MNSAdmin || cfg;
 } )();
+
+/* =====================================================================
+   Service editor (one page): checklist blocks, patient questions, option chips, live preview.
+   Markup: admin/views/service-edit.php ([data-mns-svc-ed]).
+   ===================================================================== */
+( function () {
+	var form = document.querySelector( '[data-mns-svc-ed]' );
+	if ( ! form ) {
+		return;
+	}
+	function $( sel, root ) { return ( root || form ).querySelector( sel ); }
+	function $$( sel, root ) { return Array.prototype.slice.call( ( root || form ).querySelectorAll( sel ) ); }
+	function parse( attr, fb ) { try { return JSON.parse( form.getAttribute( attr ) || '' ) || fb; } catch ( e ) { return fb; } }
+	function clone( o ) { return JSON.parse( JSON.stringify( o ) ); }
+	function fa( v ) { return String( v == null ? '' : v ).replace( /\d/g, function ( d ) { return '۰۱۲۳۴۵۶۷۸۹'[ d ]; } ); }
+	function en( v ) { return String( v == null ? '' : v ).replace( /[۰-۹]/g, function ( d ) { return '۰۱۲۳۴۵۶۷۸۹'.indexOf( d ); } ).replace( /[٠-٩]/g, function ( d ) { return '٠١٢٣٤٥٦٧٨٩'.indexOf( d ); } ); }
+	function h( tag, cls, text ) {
+		var n = document.createElement( tag );
+		if ( cls ) { n.className = cls; }
+		if ( text != null ) { n.textContent = text; }
+		return n;
+	}
+	function icon( name ) { var s = h( 'span', 'dashicons dashicons-' + name ); s.setAttribute( 'aria-hidden', 'true' ); return s; }
+	function iconBtn( name, label, cls ) {
+		var b = h( 'button', 'mns-ed-ibtn' + ( cls ? ' ' + cls : '' ) );
+		b.type = 'button';
+		b.setAttribute( 'aria-label', label );
+		b.title = label;
+		b.appendChild( icon( name ) );
+		return b;
+	}
+	function money( v ) { var n = parseInt( en( v ).replace( /\D/g, '' ), 10 ) || 0; return fa( n.toLocaleString( 'en-US' ) ); }
+
+	var TYPES = parse( 'data-types', {} );
+	var QTYPES = parse( 'data-q-types', {} );
+	var PARTS = parse( 'data-vital-parts', {} );
+	var DEFAULT_STEPS = parse( 'data-cl-default', [] );
+	var cl = parse( 'data-cl', { mode: 'none', steps: [] } );
+	if ( ! Array.isArray( cl.steps ) ) { cl.steps = []; }
+	var questions = parse( 'data-questions', [] );
+	var active = 0;
+	var dirty = false;
+
+	var sectionsHost = $( '[data-mns-clb2-sections]' );
+	var qList = $( '[data-mns-qb-list]' );
+	var modeEl = $( '[data-mns-ed-cl-mode]' );
+	var dirtyEl = $( '[data-mns-ed-dirty]' );
+
+	function touch( isChecklist ) {
+		dirty = true;
+		if ( isChecklist && cl.mode !== 'custom' ) { cl.mode = 'custom'; }
+		if ( dirtyEl ) { dirtyEl.textContent = 'تغییرات ذخیره‌نشده دارید'; dirtyEl.classList.add( 'is-dirty' ); }
+		paintMode();
+		preview();
+		counts();
+	}
+	window.addEventListener( 'beforeunload', function ( e ) {
+		if ( dirty ) { e.preventDefault(); e.returnValue = ''; }
+	} );
+	form.addEventListener( 'input', function ( e ) {
+		if ( e.target.closest( '[data-mns-clb2], [data-mns-qb]' ) ) { return; }
+		touch( false );
+	} );
+	form.addEventListener( 'change', function ( e ) {
+		if ( e.target.closest( '[data-mns-clb2], [data-mns-qb]' ) ) { return; }
+		touch( false );
+	} );
+
+	/* ---------- chip editor (options lists) ---------- */
+	function chipEditor( host, values, onChange, placeholder ) {
+		host.innerHTML = '';
+		host.classList.add( 'mns-chipedit' );
+		function draw() {
+			host.innerHTML = '';
+			values.forEach( function ( v, i ) {
+				var c = h( 'span', 'mns-chipedit__chip' );
+				c.appendChild( h( 'span', '', v ) );
+				var x = h( 'button', 'mns-chipedit__x', '×' );
+				x.type = 'button';
+				x.setAttribute( 'aria-label', 'حذف ' + v );
+				x.addEventListener( 'click', function () { values.splice( i, 1 ); draw(); onChange( values ); } );
+				c.appendChild( x );
+				host.appendChild( c );
+			} );
+			var inp = h( 'input', 'mns-chipedit__in' );
+			inp.type = 'text';
+			inp.placeholder = placeholder || 'گزینهٔ جدید + Enter';
+			inp.addEventListener( 'keydown', function ( e ) {
+				if ( e.key === 'Enter' || e.key === ',' || e.key === '،' ) {
+					e.preventDefault();
+					add();
+				} else if ( e.key === 'Backspace' && inp.value === '' && values.length ) {
+					values.pop(); draw(); onChange( values );
+				}
+			} );
+			inp.addEventListener( 'blur', add );
+			function add() {
+				var v = inp.value.trim();
+				if ( v && values.indexOf( v ) < 0 ) { values.push( v ); draw(); onChange( values ); host.querySelector( 'input' ).focus(); }
+				else { inp.value = ''; }
+			}
+			host.appendChild( inp );
+		}
+		draw();
+	}
+	$$( '[data-mns-chipedit]' ).forEach( function ( box ) {
+		var src = $( '[data-mns-chipedit-src]', box );
+		var ui = $( '[data-mns-chipedit-ui]', box );
+		var vals = src.value.split( /\r?\n/ ).map( function ( s ) { return s.trim(); } ).filter( Boolean );
+		chipEditor( ui, vals, function ( v ) { src.value = v.join( '\n' ); touch( false ); } );
+	} );
+
+	/* ---------- checklist builder ---------- */
+	function newField( type ) {
+		var label = { check: 'مورد جدید', choice: 'سؤال انتخابی', multi: 'چند انتخابی', number: 'عدد', text: 'متن کوتاه', note: 'توضیحات', bp: 'فشار خون', vitals: 'علائم حیاتی', pain: 'شدت درد بیمار', photo: 'عکس', extra: 'خدمت اضافه', guide: 'متن راهنما برای پرستار' }[ type ] || 'مورد جدید';
+		var f = { key: '', type: type, label: label, help: '', shared: false, required: type !== 'guide' && type !== 'note' && type !== 'photo' && type !== 'extra' };
+		if ( type === 'extra' ) { f.price = 0; f.max_qty = 1; }
+		if ( type === 'choice' || type === 'multi' ) { f.options = [ 'گزینه ۱', 'گزینه ۲' ]; }
+		if ( type === 'number' ) { f.unit = ''; f.min = null; f.max = null; f.warn_min = null; f.warn_max = null; }
+		if ( type === 'vitals' ) { f.parts = [ 'bp', 'pulse', 'temp' ]; }
+		if ( type === 'photo' ) { f.max_count = 1; }
+		if ( type === 'guide' ) { f.tone = 'info'; }
+		if ( type === 'text' || type === 'note' ) { f.max_len = type === 'note' ? 1000 : 200; }
+		return f;
+	}
+	function move( arr, from, to ) {
+		if ( to < 0 || to >= arr.length ) { return; }
+		var x = arr.splice( from, 1 )[ 0 ];
+		arr.splice( to, 0, x );
+	}
+	var drag = null;
+
+	function settingsFor( f, onChange ) {
+		var box = h( 'div', 'mns-clb2__set' );
+		function row( label, control ) {
+			var r = h( 'label', 'mns-clb2__setrow' );
+			r.appendChild( h( 'span', '', label ) );
+			r.appendChild( control );
+			box.appendChild( r );
+		}
+		function input( val, cb, attrs ) {
+			var i = h( 'input' );
+			i.type = 'text';
+			i.value = val == null ? '' : fa( val );
+			Object.keys( attrs || {} ).forEach( function ( k ) { i.setAttribute( k, attrs[ k ] ); } );
+			i.addEventListener( 'input', function () { cb( i.value ); onChange(); } );
+			return i;
+		}
+		if ( f.type !== 'guide' ) {
+			row( 'راهنمای کوتاه زیر سؤال', input( f.help, function ( v ) { f.help = v; }, { placeholder: 'اختیاری' } ) );
+		}
+		if ( f.type === 'choice' || f.type === 'multi' ) {
+			var ce = h( 'div' );
+			chipEditor( ce, f.options || ( f.options = [] ), function () { syncNormal(); onChange(); } );
+			row( 'گزینه‌ها', ce );
+			if ( f.type === 'choice' ) {
+				var sel = h( 'select' );
+				var syncNormal = function () {
+					sel.innerHTML = '';
+					var o0 = h( 'option', '', '— ندارد —' ); o0.value = ''; sel.appendChild( o0 );
+					( f.options || [] ).forEach( function ( o ) { var op = h( 'option', '', o ); op.value = o; if ( f.normal === o ) { op.selected = true; } sel.appendChild( op ); } );
+					if ( f.normal && ( f.options || [] ).indexOf( f.normal ) < 0 ) { f.normal = ''; }
+				};
+				syncNormal();
+				sel.addEventListener( 'change', function () { f.normal = sel.value; onChange(); } );
+				row( 'پاسخ معمول (برای دکمهٔ «همه عادی»)', sel );
+			} else {
+				var syncNormal = function () {};
+			}
+		}
+		if ( f.type === 'number' ) {
+			var num = function ( k ) { return input( f[ k ], function ( v ) { v = en( v ).trim(); f[ k ] = v === '' ? null : parseFloat( v ); }, { inputmode: 'decimal', dir: 'ltr', class: 'mns-clb2__num' } ); };
+			row( 'واحد', input( f.unit, function ( v ) { f.unit = v; }, { placeholder: 'مثلاً mmHg یا °C' } ) );
+			var rng = h( 'span', 'mns-clb2__range' );
+			rng.appendChild( h( 'small', '', 'حداقل ممکن' ) ); rng.appendChild( num( 'min' ) );
+			rng.appendChild( h( 'small', '', 'حداکثر ممکن' ) ); rng.appendChild( num( 'max' ) );
+			row( 'بازهٔ مجاز', rng );
+			var nrm = h( 'span', 'mns-clb2__range' );
+			nrm.appendChild( h( 'small', '', 'از' ) ); nrm.appendChild( num( 'warn_min' ) );
+			nrm.appendChild( h( 'small', '', 'تا' ) ); nrm.appendChild( num( 'warn_max' ) );
+			row( 'بازهٔ طبیعی (بیرون از آن هشدار)', nrm );
+		}
+		if ( f.type === 'vitals' ) {
+			var parts = h( 'span', 'mns-clb2__parts' );
+			Object.keys( PARTS ).forEach( function ( p ) {
+				var l = h( 'label' );
+				var c = h( 'input' ); c.type = 'checkbox'; c.checked = ( f.parts || [] ).indexOf( p ) > -1;
+				c.addEventListener( 'change', function () {
+					f.parts = Object.keys( PARTS ).filter( function ( k ) { var cb = parts.querySelector( '[data-p="' + k + '"]' ); return cb && cb.checked; } );
+					onChange();
+				} );
+				c.setAttribute( 'data-p', p );
+				l.appendChild( c ); l.appendChild( document.createTextNode( PARTS[ p ] ) );
+				parts.appendChild( l );
+			} );
+			row( 'موارد اندازه‌گیری', parts );
+		}
+		if ( f.type === 'photo' ) {
+			var mc = h( 'select' );
+			[ 1, 2, 3, 4 ].forEach( function ( n ) { var o = h( 'option', '', fa( n ) ); o.value = n; if ( ( f.max_count || 1 ) === n ) { o.selected = true; } mc.appendChild( o ); } );
+			mc.addEventListener( 'change', function () { f.max_count = parseInt( mc.value, 10 ); onChange(); } );
+			row( 'حداکثر تعداد عکس', mc );
+		}
+		if ( f.type === 'extra' ) {
+			row( 'قیمت هر بار (تومان)', input( f.price, function ( v ) { f.price = parseInt( en( v ).replace( /\D+/g, '' ), 10 ) || 0; }, { inputmode: 'numeric', dir: 'ltr', placeholder: 'مثلاً ۸۰۰۰۰' } ) );
+			var mq = h( 'select' );
+			for ( var q = 1; q <= 20; q++ ) { var qo = h( 'option', '', fa( q ) ); qo.value = q; if ( ( f.max_qty || 1 ) === q ) { qo.selected = true; } mq.appendChild( qo ); }
+			mq.addEventListener( 'change', function () { f.max_qty = parseInt( mq.value, 10 ); onChange(); } );
+			row( 'بیشترین تعداد در یک مراجعه', mq );
+		}
+		if ( f.type === 'guide' ) {
+			var tone = h( 'select' );
+			[ [ 'info', 'آبی (اطلاع)' ], [ 'warn', 'زرد (هشدار)' ] ].forEach( function ( t ) { var o = h( 'option', '', t[ 1 ] ); o.value = t[ 0 ]; if ( ( f.tone || 'info' ) === t[ 0 ] ) { o.selected = true; } tone.appendChild( o ); } );
+			tone.addEventListener( 'change', function () { f.tone = tone.value; onChange(); } );
+			row( 'رنگ', tone );
+		}
+		return box;
+	}
+
+	function fieldRow( f, si, fi ) {
+		var sec = cl.steps[ si ];
+		var li = h( 'li', 'mns-clb2__f mns-clb2__f--' + f.type );
+		li.setAttribute( 'data-fi', fi );
+		var top = h( 'div', 'mns-clb2__frow' );
+		var handle = h( 'span', 'mns-clb2__handle dashicons dashicons-menu' );
+		handle.title = 'کشیدن برای جابه‌جایی';
+		handle.addEventListener( 'mousedown', function () { li.draggable = true; } );
+		li.addEventListener( 'dragstart', function ( e ) { drag = { si: si, fi: fi }; li.classList.add( 'is-drag' ); e.dataTransfer.effectAllowed = 'move'; try { e.dataTransfer.setData( 'text/plain', 'f' ); } catch ( err ) {} } );
+		li.addEventListener( 'dragend', function () { li.draggable = false; li.classList.remove( 'is-drag' ); drag = null; } );
+		li.addEventListener( 'dragover', function ( e ) { if ( drag ) { e.preventDefault(); li.classList.add( 'is-over' ); } } );
+		li.addEventListener( 'dragleave', function () { li.classList.remove( 'is-over' ); } );
+		li.addEventListener( 'drop', function ( e ) {
+			e.preventDefault();
+			li.classList.remove( 'is-over' );
+			if ( ! drag ) { return; }
+			var item = cl.steps[ drag.si ].fields.splice( drag.fi, 1 )[ 0 ];
+			var to = fi;
+			if ( drag.si === si && drag.fi < fi ) { to = fi - 1; }
+			var r = li.getBoundingClientRect();
+			if ( e.clientY > r.top + r.height / 2 ) { to++; }
+			cl.steps[ si ].fields.splice( to, 0, item );
+			drag = null;
+			touch( true );
+			renderSections();
+		} );
+		top.appendChild( handle );
+		var tmeta = TYPES[ f.type ] || [ f.type, 'marker' ];
+		var badge = h( 'span', 'mns-clb2__type' );
+		badge.appendChild( icon( tmeta[ 1 ] ) );
+		badge.appendChild( h( 'span', '', tmeta[ 0 ] ) );
+		top.appendChild( badge );
+		var lab = h( f.type === 'guide' ? 'textarea' : 'input', 'mns-clb2__label' );
+		if ( f.type !== 'guide' ) { lab.type = 'text'; } else { lab.rows = 2; }
+		lab.value = f.label || '';
+		lab.setAttribute( 'aria-label', 'عنوان' );
+		lab.maxLength = f.type === 'guide' ? 300 : 120;
+		lab.addEventListener( 'input', function () { f.label = lab.value; touch( true ); } );
+		top.appendChild( lab );
+		if ( f.type === 'extra' ) {
+			/* the price stands where «required» would: an extra is never required */
+			var priceTag = h( 'span', 'mns-clb2__req', '' );
+			var showPrice = function () { priceTag.textContent = '+ ' + fa( Number( f.price || 0 ).toLocaleString( 'en-US' ) ) + ( ( f.max_qty || 1 ) > 1 ? ' × ' + fa( f.max_qty ) : '' ); };
+			showPrice();
+			li.addEventListener( 'input', showPrice );
+			li.addEventListener( 'change', showPrice );
+			top.appendChild( priceTag );
+		} else if ( f.type !== 'guide' ) {
+			var req = h( 'label', 'mns-clb2__req' );
+			var rc = h( 'input' ); rc.type = 'checkbox'; rc.checked = !! f.required;
+			rc.addEventListener( 'change', function () { f.required = rc.checked; touch( true ); } );
+			req.appendChild( rc ); req.appendChild( document.createTextNode( 'الزامی' ) );
+			top.appendChild( req );
+		}
+		/* shared between services: with several services in one order it is asked only in the first one */
+		var once = h( 'label', 'mns-clb2__req mns-clb2__shared' );
+		once.title = 'اگر یک سفارش چند خدمت داشته باشد، موردِ مشترک با همین نوع و همین متن فقط در اولین خدمت نشان داده می‌شود.';
+		var oc = h( 'input' ); oc.type = 'checkbox'; oc.checked = !! f.shared;
+		oc.addEventListener( 'change', function () { f.shared = oc.checked; touch( true ); } );
+		once.appendChild( oc ); once.appendChild( document.createTextNode( 'مشترک' ) );
+		top.appendChild( once );
+		var more = iconBtn( 'admin-generic', 'تنظیمات', 'mns-clb2__more' );
+		var up = iconBtn( 'arrow-up-alt2', 'بالا' );
+		var down = iconBtn( 'arrow-down-alt2', 'پایین' );
+		var del = iconBtn( 'trash', 'حذف', 'is-danger' );
+		up.addEventListener( 'click', function () { move( sec.fields, fi, fi - 1 ); touch( true ); renderSections(); } );
+		down.addEventListener( 'click', function () { move( sec.fields, fi, fi + 1 ); touch( true ); renderSections(); } );
+		del.addEventListener( 'click', function () { sec.fields.splice( fi, 1 ); touch( true ); renderSections(); } );
+		top.appendChild( more ); top.appendChild( up ); top.appendChild( down ); top.appendChild( del );
+		li.appendChild( top );
+		var set = settingsFor( f, function () { touch( true ); } );
+		set.hidden = true;
+		more.addEventListener( 'click', function () { set.hidden = ! set.hidden; more.classList.toggle( 'is-on', ! set.hidden ); } );
+		li.appendChild( set );
+		return li;
+	}
+
+	function renderSections() {
+		sectionsHost.innerHTML = '';
+		if ( ! cl.steps.length ) {
+			var empty = h( 'div', 'mns-clb2__empty' );
+			empty.appendChild( h( 'p', '', 'این خدمت چک‌لیست ندارد.' ) );
+			empty.appendChild( h( 'p', '', 'با «بخش جدید» شروع کنید یا «بازگشت به پیش‌فرض» را بزنید.' ) );
+			sectionsHost.appendChild( empty );
+		}
+		cl.steps.forEach( function ( s, si ) {
+			if ( ! Array.isArray( s.fields ) ) { s.fields = []; }
+			var card = h( 'div', 'mns-clb2__sec' + ( si === active ? ' is-active' : '' ) );
+			card.addEventListener( 'focusin', function () { setActive( si ); } );
+			card.addEventListener( 'click', function () { setActive( si ); } );
+			var head = h( 'div', 'mns-clb2__shead' );
+			head.appendChild( h( 'span', 'mns-clb2__num', fa( si + 1 ) ) );
+			var title = h( 'input', 'mns-clb2__stitle' );
+			title.type = 'text'; title.value = s.title || ''; title.placeholder = 'عنوان بخش'; title.maxLength = 120;
+			title.addEventListener( 'input', function () { s.title = title.value; touch( true ); } );
+			head.appendChild( title );
+			var after = h( 'label', 'mns-clb2__after' );
+			var ac = h( 'input' ); ac.type = 'checkbox'; ac.checked = s.needs === 'ended';
+			ac.addEventListener( 'change', function () { s.needs = ac.checked ? 'ended' : ''; s.locked_hint = ac.checked ? 'بعد از پایان خدمت باز می‌شود' : ''; touch( true ); } );
+			after.appendChild( ac ); after.appendChild( document.createTextNode( 'بعد از پایان خدمت' ) );
+			head.appendChild( after );
+			var up = iconBtn( 'arrow-up-alt2', 'بالا' ), down = iconBtn( 'arrow-down-alt2', 'پایین' ), del = iconBtn( 'trash', 'حذف بخش', 'is-danger' );
+			up.addEventListener( 'click', function ( e ) { e.stopPropagation(); move( cl.steps, si, si - 1 ); active = Math.max( 0, si - 1 ); touch( true ); renderSections(); } );
+			down.addEventListener( 'click', function ( e ) { e.stopPropagation(); move( cl.steps, si, si + 1 ); active = Math.min( cl.steps.length - 1, si + 1 ); touch( true ); renderSections(); } );
+			del.addEventListener( 'click', function ( e ) {
+				e.stopPropagation();
+				if ( s.fields.length && ! window.confirm( 'این بخش و ' + fa( s.fields.length ) + ' جزء آن حذف شود؟' ) ) { return; }
+				cl.steps.splice( si, 1 ); active = 0; touch( true ); renderSections();
+			} );
+			head.appendChild( up ); head.appendChild( down ); head.appendChild( del );
+			card.appendChild( head );
+			var hint = h( 'input', 'mns-clb2__shint' );
+			hint.type = 'text'; hint.value = s.hint || ''; hint.placeholder = 'توضیح کوتاه زیر عنوان (اختیاری)';
+			hint.addEventListener( 'input', function () { s.hint = hint.value; touch( true ); } );
+			card.appendChild( hint );
+			var ul = h( 'ol', 'mns-clb2__fields' );
+			s.fields.forEach( function ( f, fi ) { ul.appendChild( fieldRow( f, si, fi ) ); } );
+			ul.addEventListener( 'dragover', function ( e ) { if ( drag ) { e.preventDefault(); } } );
+			ul.addEventListener( 'drop', function ( e ) {
+				if ( ! drag || e.target !== ul ) { return; }
+				e.preventDefault();
+				var item = cl.steps[ drag.si ].fields.splice( drag.fi, 1 )[ 0 ];
+				s.fields.push( item ); drag = null; touch( true ); renderSections();
+			} );
+			if ( ! s.fields.length ) {
+				var em = h( 'li', 'mns-clb2__fempty', 'از نوار بالا یک جزء به این بخش اضافه کنید.' );
+				ul.appendChild( em );
+			}
+			card.appendChild( ul );
+			sectionsHost.appendChild( card );
+		} );
+	}
+	function setActive( si ) {
+		if ( active === si ) { return; }
+		active = si;
+		$$( '.mns-clb2__sec', sectionsHost ).forEach( function ( c, i ) { c.classList.toggle( 'is-active', i === si ); } );
+	}
+	$$( '[data-add-field]' ).forEach( function ( b ) {
+		b.addEventListener( 'click', function () {
+			if ( ! cl.steps.length ) { cl.steps.push( { key: '', title: 'بخش جدید', hint: '', needs: '', fields: [] } ); active = 0; }
+			var sec = cl.steps[ Math.min( active, cl.steps.length - 1 ) ];
+			sec.fields.push( newField( b.getAttribute( 'data-add-field' ) ) );
+			touch( true );
+			renderSections();
+			var last = sectionsHost.querySelectorAll( '.mns-clb2__sec' )[ Math.min( active, cl.steps.length - 1 ) ];
+			var inputs = last ? last.querySelectorAll( '.mns-clb2__label' ) : [];
+			if ( inputs.length ) { inputs[ inputs.length - 1 ].focus(); inputs[ inputs.length - 1 ].select(); }
+		} );
+	} );
+	var addSec = $( '[data-add-section]' );
+	if ( addSec ) {
+		addSec.addEventListener( 'click', function () {
+			cl.steps.push( { key: '', title: 'بخش جدید', hint: '', needs: '', fields: [] } );
+			active = cl.steps.length - 1;
+			touch( true );
+			renderSections();
+			var t = sectionsHost.querySelectorAll( '.mns-clb2__stitle' );
+			if ( t.length ) { t[ t.length - 1 ].focus(); t[ t.length - 1 ].select(); }
+		} );
+	}
+	var resetBtn = $( '[data-mns-ed-cl-reset]' );
+	if ( resetBtn ) {
+		resetBtn.addEventListener( 'click', function () {
+			if ( ! DEFAULT_STEPS.length ) { window.alert( 'برای این خدمت چک‌لیست پیش‌فرض نوشته نشده است.' ); return; }
+			if ( cl.mode === 'custom' && ! window.confirm( 'تغییرات چک‌لیست کنار گذاشته شود و پیش‌فرض برگردد؟' ) ) { return; }
+			cl = { mode: 'default', steps: clone( DEFAULT_STEPS ) };
+			active = 0;
+			touch( false );
+			renderSections();
+		} );
+	}
+	function paintMode() {
+		if ( ! modeEl ) { return; }
+		var map = { 'default': [ 'پیش‌فرض این خدمت', 'is-default' ], custom: [ 'ویرایش‌شده توسط ادمین', 'is-custom' ], none: [ 'بدون چک‌لیست', 'is-none' ] };
+		var m = map[ cl.mode ] || map.custom;
+		modeEl.textContent = m[ 0 ];
+		modeEl.className = 'mns-ed-mode ' + m[ 1 ];
+		if ( resetBtn ) { resetBtn.hidden = cl.mode === 'default' || ! DEFAULT_STEPS.length; }
+	}
+
+	/* ---------- patient questions builder ---------- */
+	function renderQuestions() {
+		qList.innerHTML = '';
+		if ( ! questions.length ) {
+			qList.appendChild( h( 'p', 'mns-qb__empty', 'سؤال اختصاصی ندارد.' ) );
+		}
+		questions.forEach( function ( q, qi ) {
+			var card = h( 'div', 'mns-qb__q' );
+			var top = h( 'div', 'mns-qb__top' );
+			top.appendChild( h( 'span', 'mns-clb2__type', QTYPES[ q.type ] || q.type ) );
+			var lab = h( 'input', 'mns-clb2__label' );
+			lab.type = 'text'; lab.value = q.label || ''; lab.placeholder = 'متن سؤال'; lab.maxLength = 120;
+			lab.addEventListener( 'input', function () { q.label = lab.value; touch( false ); } );
+			top.appendChild( lab );
+			var req = h( 'label', 'mns-clb2__req' );
+			var rc = h( 'input' ); rc.type = 'checkbox'; rc.checked = !! q.required;
+			rc.addEventListener( 'change', function () { q.required = rc.checked; touch( false ); } );
+			req.appendChild( rc ); req.appendChild( document.createTextNode( 'الزامی' ) );
+			top.appendChild( req );
+			var up = iconBtn( 'arrow-up-alt2', 'بالا' ), down = iconBtn( 'arrow-down-alt2', 'پایین' ), del = iconBtn( 'trash', 'حذف', 'is-danger' );
+			up.addEventListener( 'click', function () { move( questions, qi, qi - 1 ); touch( false ); renderQuestions(); } );
+			down.addEventListener( 'click', function () { move( questions, qi, qi + 1 ); touch( false ); renderQuestions(); } );
+			del.addEventListener( 'click', function () { questions.splice( qi, 1 ); touch( false ); renderQuestions(); } );
+			top.appendChild( up ); top.appendChild( down ); top.appendChild( del );
+			card.appendChild( top );
+			var body = h( 'div', 'mns-clb2__set' );
+			var help = h( 'input' ); help.type = 'text'; help.value = q.help || ''; help.placeholder = 'راهنمای کوتاه برای بیمار (اختیاری)';
+			help.addEventListener( 'input', function () { q.help = help.value; touch( false ); } );
+			var hr = h( 'label', 'mns-clb2__setrow' ); hr.appendChild( h( 'span', '', 'راهنما' ) ); hr.appendChild( help ); body.appendChild( hr );
+			if ( q.type === 'choice' || q.type === 'multi' ) {
+				var ce = h( 'div' );
+				chipEditor( ce, q.options || ( q.options = [] ), function () { touch( false ); } );
+				var orow = h( 'div', 'mns-clb2__setrow' ); orow.appendChild( h( 'span', '', 'گزینه‌ها' ) ); orow.appendChild( ce ); body.appendChild( orow );
+			}
+			if ( q.type === 'number' ) {
+				var unit = h( 'input' ); unit.type = 'text'; unit.value = q.unit || ''; unit.placeholder = 'مثلاً کیلوگرم';
+				unit.addEventListener( 'input', function () { q.unit = unit.value; touch( false ); } );
+				var ur = h( 'label', 'mns-clb2__setrow' ); ur.appendChild( h( 'span', '', 'واحد' ) ); ur.appendChild( unit ); body.appendChild( ur );
+			}
+			card.appendChild( body );
+			qList.appendChild( card );
+		} );
+	}
+	$$( '[data-add-q]' ).forEach( function ( b ) {
+		b.addEventListener( 'click', function () {
+			var t = b.getAttribute( 'data-add-q' );
+			var q = { key: '', type: t, label: '', help: '', required: false };
+			if ( t === 'choice' || t === 'multi' ) { q.options = [ 'گزینه ۱', 'گزینه ۲' ]; }
+			questions.push( q );
+			touch( false );
+			renderQuestions();
+			var l = qList.querySelectorAll( '.mns-clb2__label' );
+			if ( l.length ) { l[ l.length - 1 ].focus(); }
+		} );
+	} );
+
+	/* ---------- live preview ---------- */
+	var pvPatient = $( '[data-mns-ed-pv-patient]' );
+	var pvNurse = $( '[data-mns-ed-pv-nurse]' );
+	$$( '[data-mns-ed-pv]' ).forEach( function ( tab ) {
+		tab.addEventListener( 'click', function () {
+			var which = tab.getAttribute( 'data-mns-ed-pv' );
+			$$( '[data-mns-ed-pv]' ).forEach( function ( t ) { var on = t === tab; t.classList.toggle( 'is-active', on ); t.setAttribute( 'aria-selected', on ? 'true' : 'false' ); } );
+			pvPatient.hidden = which !== 'patient';
+			pvNurse.hidden = which !== 'nurse';
+		} );
+	} );
+	/* the highest price: base + every «extra» of the checklist at its highest count */
+	function maxPrice() {
+		var total = parseInt( en( ( $( '[data-mns-ed-pfrom]' ) || {} ).value || '' ).replace( /[^0-9]/g, '' ), 10 ) || 0;
+		( cl.steps || [] ).forEach( function ( s ) {
+			( s.fields || [] ).forEach( function ( f ) { if ( f.type === 'extra' ) { total += ( Number( f.price ) || 0 ) * ( Number( f.max_qty ) || 1 ); } } );
+		} );
+		return total;
+	}
+	function preview() {
+		var name = ( $( '[data-mns-ed-name]' ) || {} ).value || '—';
+		var catSel = $( '[data-mns-ed-cat]' );
+		var cat = catSel && catSel.selectedIndex > -1 ? catSel.options[ catSel.selectedIndex ].text : '';
+		var on = ( $( '[data-mns-ed-active]' ) || {} ).checked;
+		pvPatient.innerHTML = '';
+		var card = h( 'div', 'mns-pv-svc' + ( on ? '' : ' is-off' ) );
+		card.appendChild( h( 'span', 'mns-pv-svc__cat', cat ) );
+		card.appendChild( h( 'strong', 'mns-pv-svc__name', name ) );
+		card.appendChild( h( 'span', 'mns-pv-svc__price', 'از ' + money( ( $( '[data-mns-ed-pfrom]' ) || {} ).value ) + ' تا ' + money( String( maxPrice() ) ) + ' تومان' ) );
+		var tags = h( 'span', 'mns-pv-svc__tags' );
+		if ( ( $( '[data-mns-ed-flag="requires_rx"]' ) || {} ).checked ) { tags.appendChild( h( 'span', 'mns-pv-tag', 'با نسخه' ) ); }
+		if ( ( $( '[data-mns-ed-flag="manual_assign"]' ) || {} ).checked ) { tags.appendChild( h( 'span', 'mns-pv-tag mns-pv-tag--warm', 'هماهنگی با پشتیبانی' ) ); }
+		if ( ! on ) { tags.appendChild( h( 'span', 'mns-pv-tag mns-pv-tag--off', 'در کاتالوگ دیده نمی‌شود' ) ); }
+		if ( tags.childNodes.length ) { card.appendChild( tags ); }
+		pvPatient.appendChild( card );
+		if ( questions.length ) {
+			pvPatient.appendChild( h( 'p', 'mns-pv-h', 'سؤال‌ها در مرحلهٔ «جزئیات خدمت»' ) );
+			questions.forEach( function ( q ) {
+				var r = h( 'div', 'mns-pv-q' );
+				r.appendChild( h( 'span', '', ( q.label || 'سؤال بدون متن' ) + ( q.required ? ' *' : '' ) ) );
+				if ( ( q.type === 'choice' || q.type === 'multi' ) && q.options ) {
+					var ch = h( 'span', 'mns-pv-q__opts' );
+					q.options.slice( 0, 4 ).forEach( function ( o ) { ch.appendChild( h( 'span', 'mns-pv-chip', o ) ); } );
+					r.appendChild( ch );
+				} else if ( q.type === 'check' ) {
+					var yn = h( 'span', 'mns-pv-q__opts' ); yn.appendChild( h( 'span', 'mns-pv-chip', 'بله' ) ); yn.appendChild( h( 'span', 'mns-pv-chip', 'خیر' ) ); r.appendChild( yn );
+				} else {
+					r.appendChild( h( 'span', 'mns-pv-input', q.type === 'number' ? ( q.unit || 'عدد' ) : '' ) );
+				}
+				pvPatient.appendChild( r );
+			} );
+		}
+		pvNurse.innerHTML = '';
+		if ( ! cl.steps.length ) { pvNurse.appendChild( h( 'p', 'mns-pv-empty', 'چک‌لیستی ندارد.' ) ); }
+		cl.steps.forEach( function ( s, i ) {
+			var sec = h( 'div', 'mns-pv-sec' );
+			var t = h( 'p', 'mns-pv-sec__t' );
+			t.appendChild( h( 'b', '', fa( i + 1 ) ) );
+			t.appendChild( h( 'span', '', s.title || 'بخش بدون عنوان' ) );
+			if ( s.needs === 'ended' ) { t.appendChild( icon( 'lock' ) ); }
+			sec.appendChild( t );
+			( s.fields || [] ).forEach( function ( f ) {
+				if ( f.type === 'guide' ) { sec.appendChild( h( 'p', 'mns-pv-guide' + ( f.tone === 'warn' ? ' is-warn' : '' ), f.label ) ); return; }
+				var r = h( 'div', 'mns-pv-f' );
+				r.appendChild( icon( ( TYPES[ f.type ] || [ '', 'marker' ] )[ 1 ] ) );
+				r.appendChild( h( 'span', '', ( f.label || '' ) + ( f.required ? ' *' : '' ) ) );
+				if ( f.type === 'vitals' && f.parts ) { r.appendChild( h( 'small', '', f.parts.map( function ( p ) { return PARTS[ p ]; } ).join( '، ' ) ) ); }
+				if ( f.type === 'number' && f.unit ) { r.appendChild( h( 'small', '', f.unit ) ); }
+				sec.appendChild( r );
+			} );
+			pvNurse.appendChild( sec );
+		} );
+	}
+	function counts() {
+		var n = 0;
+		cl.steps.forEach( function ( s ) { n += ( s.fields || [] ).filter( function ( f ) { return f.type !== 'guide'; } ).length; } );
+		var a = $( '[data-mns-ed-count-cl]' ), b = $( '[data-mns-ed-count-q]' );
+		if ( a ) { a.textContent = fa( n ); }
+		if ( b ) { b.textContent = fa( questions.length ); }
+	}
+
+	/* ---------- category label + active label follow the controls ---------- */
+	var catSel = $( '[data-mns-ed-cat]' ), catLabel = $( '[data-mns-ed-catlabel]' );
+	if ( catSel && catLabel ) {
+		catSel.addEventListener( 'change', function () { catLabel.value = catSel.options[ catSel.selectedIndex ].text; } );
+	}
+	var act = $( '[data-mns-ed-active]' ), actLabel = $( '[data-mns-ed-active-label]' );
+	if ( act && actLabel ) {
+		act.addEventListener( 'change', function () { actLabel.textContent = act.checked ? 'فعال در کاتالوگ بیمار' : 'غیرفعال'; } );
+	}
+
+	/* ---------- submit: check, then serialize the builders ---------- */
+	function problem() {
+		for ( var i = 0; i < cl.steps.length; i++ ) {
+			var s = cl.steps[ i ];
+			if ( ! ( s.title || '' ).trim() ) { return 'عنوان بخش ' + fa( i + 1 ) + ' خالی است.'; }
+			if ( ! s.fields.length ) { return 'بخش «' + s.title + '» هیچ جزئی ندارد.'; }
+			for ( var j = 0; j < s.fields.length; j++ ) {
+				var f = s.fields[ j ];
+				if ( ! ( f.label || '' ).trim() ) { return 'یکی از اجزای بخش «' + s.title + '» عنوان ندارد.'; }
+				if ( ( f.type === 'choice' || f.type === 'multi' ) && ( f.options || [] ).length < 2 ) { return '«' + f.label + '» حداقل دو گزینه لازم دارد.'; }
+				if ( f.type === 'vitals' && ! ( f.parts || [] ).length ) { return 'برای «' + f.label + '» حداقل یک مورد اندازه‌گیری انتخاب کنید.'; }
+			}
+		}
+		for ( var k = 0; k < questions.length; k++ ) {
+			var q = questions[ k ];
+			if ( ! ( q.label || '' ).trim() ) { return 'متن سؤال ' + fa( k + 1 ) + ' خالی است.'; }
+			if ( ( q.type === 'choice' || q.type === 'multi' ) && ( q.options || [] ).length < 2 ) { return 'سؤال «' + q.label + '» حداقل دو گزینه لازم دارد.'; }
+		}
+		return '';
+	}
+	form.addEventListener( 'submit', function ( e ) {
+		var err = problem();
+		var msg = $( '[data-mns-ed-dirty]' );
+		if ( err ) {
+			e.preventDefault();
+			if ( msg ) { msg.textContent = err; msg.classList.add( 'is-error' ); }
+			window.alert( err );
+			return;
+		}
+		var payload;
+		if ( cl.mode === 'default' ) { payload = { v: 2, mode: 'default' }; }
+		else if ( ! cl.steps.length ) { payload = { v: 2, mode: 'none', steps: [] }; }
+		else { payload = { v: 2, mode: 'custom', steps: cl.steps }; }
+		$( '[data-mns-ed-cl-json]' ).value = cl.mode === 'none' && ! dirty ? '' : JSON.stringify( payload );
+		$( '[data-mns-ed-q-json]' ).value = JSON.stringify( questions );
+		dirty = false;
+	}, true );
+
+	renderSections();
+	renderQuestions();
+	paintMode();
+	preview();
+	counts();
+}() );
+
+/* SMS settings: insert-var + segment counter (ARP parity). */
+( function () {
+	'use strict';
+	var FA = '\u06F0\u06F1\u06F2\u06F3\u06F4\u06F5\u06F6\u06F7\u06F8\u06F9';
+	function toFa( n ) {
+		return String( n ).replace( /\d/g, function ( d ) {
+			return FA.charAt( Number( d ) );
+		} );
+	}
+	function each( sel, fn ) {
+		Array.prototype.forEach.call( document.querySelectorAll( sel ), fn );
+	}
+	function initCounters() {
+		each( '.mns-sms-counter', function ( out ) {
+			var area = document.getElementById( out.getAttribute( 'data-for' ) );
+			if ( ! area ) {
+				return;
+			}
+			function sync() {
+				var text = area.value;
+				var unicode = /[^\x00-\x7F]/.test( text );
+				var single = unicode ? 70 : 160;
+				var multi = unicode ? 67 : 153;
+				var len = text.length;
+				var parts = len <= single ? ( len ? 1 : 0 ) : Math.ceil( len / multi );
+				out.textContent = toFa( len ) + ' \u06A9\u0627\u0631\u0627\u06A9\u062A\u0631 \u2014 ' + toFa( parts ) + ' \u067E\u06CC\u0627\u0645\u06A9 (\u067E\u06CC\u0634 \u0627\u0632 \u062C\u0627\u06CC\u06AF\u0632\u06CC\u0646\u06CC \u0645\u062A\u063A\u06CC\u0631\u0647\u0627)';
+			}
+			area.addEventListener( 'input', sync );
+			sync();
+		} );
+	}
+	document.addEventListener( 'click', function ( e ) {
+		var btn = e.target.closest && e.target.closest( '.mns-insert-var' );
+		if ( ! btn ) {
+			return;
+		}
+		var area = document.getElementById( btn.getAttribute( 'data-target' ) );
+		var token = btn.getAttribute( 'data-var' );
+		if ( ! area || ! token ) {
+			return;
+		}
+		var start = area.selectionStart || area.value.length;
+		var end = area.selectionEnd || start;
+		area.value = area.value.slice( 0, start ) + token + area.value.slice( end );
+		area.focus();
+		area.selectionStart = area.selectionEnd = start + token.length;
+		area.dispatchEvent( new Event( 'input' ) );
+	} );
+	if ( document.readyState === 'loading' ) {
+		document.addEventListener( 'DOMContentLoaded', initCounters );
+	} else {
+		initCounters();
+	}
+}() );

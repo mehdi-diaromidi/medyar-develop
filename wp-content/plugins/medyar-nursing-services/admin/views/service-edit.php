@@ -1,6 +1,10 @@
 <?php
 /**
- * Service edit tabs (T-K.1). Expects $edit array.
+ * Service editor — one page, four sections + live preview, one save (replaces the six tabs).
+ *
+ * Sections: details & price · operational rules · nurse checklist (block builder) · patient order form
+ * (option lists + custom questions). A read-only developer section shows the stored JSON.
+ * The side column previews what the patient and the nurse will see, live, and holds the save button.
  *
  * @var array<string,mixed> $edit
  */
@@ -12,194 +16,236 @@ if ( ! defined( 'ABSPATH' ) ) {
 $id       = (int) ( $edit['id'] ?? 0 );
 $cfg      = is_array( $edit['config'] ?? null ) ? $edit['config'] : array();
 $of       = isset( $cfg['order_fields'] ) && is_array( $cfg['order_fields'] ) ? $cfg['order_fields'] : array();
-$cl       = is_array( $edit['checklist'] ?? null ) ? $edit['checklist'] : array();
-$cfg_json = wp_json_encode( $cfg, JSON_UNESCAPED_UNICODE | JSON_PRETTY_PRINT );
-$tab      = isset( $_GET['tab'] ) ? sanitize_key( (string) $_GET['tab'] ) : 'basics'; // phpcs:ignore WordPress.Security.NonceVerification.Recommended
-$tabs     = array(
-	'basics'    => 'مشخصات',
-	'pricing'   => 'قیمت و قواعد',
-	'checklist' => 'چک‌لیست',
-	'fields'    => 'فیلدهای فرم سفارش',
-	'preview'   => 'پیش‌نمایش',
-	'advanced'  => 'خروجی/ورودی قالب',
+$resolved = class_exists( 'MNS_Checklist', true ) ? MNS_Checklist::resolve( $edit ) : array( 'mode' => 'none', 'steps' => array() );
+$def      = class_exists( 'MNS_Checklist_Defaults', true ) ? MNS_Checklist::with_shared_flags( MNS_Checklist_Defaults::for_service( $edit ) ) : array();
+$cl_mode  = (string) ( $resolved['mode'] ?? 'none' );
+$cl_mode  = in_array( $cl_mode, array( 'default', 'none' ), true ) ? $cl_mode : 'custom';
+$questions = class_exists( 'MNS_Service_Questions', true ) ? MNS_Service_Questions::for_service( $edit ) : array();
+$enc      = static function ( $v ): string {
+	$j = wp_json_encode( $v, JSON_UNESCAPED_UNICODE );
+	return is_string( $j ) ? $j : '[]';
+};
+
+$cats = array();
+foreach ( MNS_Services::categories() as $c ) {
+	$cats[ (string) $c['slug'] ] = (string) $c['label'];
+}
+$cur_cat = (string) ( $edit['category'] ?? '' );
+if ( '' !== $cur_cat && ! isset( $cats[ $cur_cat ] ) ) {
+	$cats[ $cur_cat ] = (string) ( $edit['category_label'] ?? $cur_cat );
+}
+
+$types = array(
+	'check'     => array( 'تیک', 'yes' ),
+	'choice'    => array( 'انتخاب یکی', 'marker' ),
+	'multi'     => array( 'انتخاب چندتایی', 'forms' ),
+	'number'    => array( 'فیلد عددی', 'calculator' ),
+	'text'      => array( 'متن کوتاه', 'editor-textcolor' ),
+	'note'      => array( 'توضیح چندخطی', 'text' ),
+	'bp'        => array( 'فشار خون', 'heart' ),
+	'vitals'    => array( 'علائم حیاتی', 'performance' ),
+	'pain'      => array( 'شدت درد', 'chart-line' ),
+	'photo'     => array( 'عکس', 'camera' ),
+	'extra'     => array( 'خدمت اضافه (با قیمت)', 'money-alt' ),
+	'guide'     => array( 'متن راهنما', 'info-outline' ),
 );
-if ( ! isset( $tabs[ $tab ] ) ) {
-	$tab = 'basics';
+$vital_parts = array();
+foreach ( MNS_Checklist::VITAL_PARTS as $k => $m ) {
+	$vital_parts[ $k ] = $m[0];
 }
+$fixed_labels = array(
+	'serum_types' => 'انواع سرم',
+	'rx_types'    => 'انواع نسخه/دارو',
+	'vein_access' => 'وضعیت رگ',
+	'allergy'     => 'حساسیت',
+);
+$flag_icons = array(
+	'requires_rx'          => 'media-document',
+	'needs_explicit_nurse' => 'shield',
+	'manual_assign'        => 'admin-users',
+	'has_drug_step'        => 'clipboard',
+);
+$money_in = static function ( $v ): string {
+	return number_format( (int) $v );
+};
+?>
+<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>" class="mns-svc-ed" data-mns-svc-ed
+	data-cl="<?php echo esc_attr( $enc( array( 'mode' => $cl_mode, 'steps' => array_values( (array) ( $resolved['steps'] ?? array() ) ) ) ) ); ?>"
+	data-cl-default="<?php echo esc_attr( $enc( $def ) ); ?>"
+	data-questions="<?php echo esc_attr( $enc( $questions ) ); ?>"
+	data-types="<?php echo esc_attr( $enc( $types ) ); ?>"
+	data-q-types="<?php echo esc_attr( $enc( MNS_Service_Questions::TYPES ) ); ?>"
+	data-vital-parts="<?php echo esc_attr( $enc( $vital_parts ) ); ?>">
+	<?php wp_nonce_field( 'mns_service_save' ); ?>
+	<input type="hidden" name="action" value="mns_service_save" />
+	<input type="hidden" name="service_id" value="<?php echo esc_attr( (string) $id ); ?>" />
+	<input type="hidden" name="flags_section" value="1" />
+	<input type="hidden" name="checklist_json" value="" data-mns-ed-cl-json />
+	<input type="hidden" name="questions_json" value="" data-mns-ed-q-json />
+	<input type="hidden" name="category_label" value="<?php echo esc_attr( (string) ( $edit['category_label'] ?? '' ) ); ?>" data-mns-ed-catlabel />
 
-echo '<nav class="nav-tab-wrapper mns-tabs">';
-foreach ( $tabs as $slug => $lab ) {
-	$url = MNS_Admin_Ui::url( MNS_Admin_Services::SLUG, array( 'edit' => $id, 'tab' => $slug ) );
-	printf(
-		'<a href="%1$s" class="nav-tab%2$s">%3$s</a>',
-		esc_url( $url ),
-		$slug === $tab ? ' nav-tab-active' : '',
-		esc_html( $lab )
-	);
-}
-echo '</nav>';
+	<div class="mns-svc-ed__main">
 
-echo '<form method="post" action="' . esc_url( admin_url( 'admin-post.php' ) ) . '" class="mns-panel mns-svc-edit" data-mns-svc-edit>';
-wp_nonce_field( 'mns_service_save' );
-echo '<input type="hidden" name="action" value="mns_service_save" />';
-echo '<input type="hidden" name="service_id" value="' . esc_attr( (string) $id ) . '" />';
+		<?php /* ---------------- 1. Details & price ---------------- */ ?>
+		<section class="postbox mns-box mns-svc-ed__sec" id="mns-ed-basics">
+			<div class="postbox-header"><h2>مشخصات و قیمت</h2></div>
+			<div class="inside">
+				<div class="mns-ed-grid">
+					<label class="mns-ed-field mns-ed-field--wide">
+						<span>نام خدمت</span>
+						<input type="text" name="name" required maxlength="120" value="<?php echo esc_attr( (string) MNS_Admin_Ui::old( 'name', $edit['name'] ?? '' ) ); ?>" data-mns-ed-name />
+					</label>
+					<label class="mns-ed-field">
+						<span>دسته</span>
+						<select name="category" data-mns-ed-cat>
+							<?php foreach ( $cats as $slug => $lab ) : ?>
+								<option value="<?php echo esc_attr( $slug ); ?>" <?php selected( $cur_cat, $slug ); ?>><?php echo esc_html( $lab ); ?></option>
+							<?php endforeach; ?>
+						</select>
+					</label>
+					<div class="mns-ed-field">
+						<span>وضعیت</span>
+						<label class="mns-switch mns-ed-switch">
+							<input type="checkbox" name="active" value="1" <?php checked( ! empty( $edit['active'] ) ); ?> data-mns-ed-active />
+							<span class="mns-switch__ui" aria-hidden="true"></span>
+							<span data-mns-ed-active-label><?php echo ! empty( $edit['active'] ) ? 'فعال در کاتالوگ بیمار' : 'غیرفعال'; ?></span>
+						</label>
+					</div>
+					<div class="mns-ed-field mns-ed-field--wide">
+						<span>هزینهٔ پایه (تومان)</span>
+						<div class="mns-ed-range">
+							<input type="text" name="price_from" class="mns-money" inputmode="numeric" dir="ltr" value="<?php echo esc_attr( $money_in( $edit['price_from'] ?? 0 ) ); ?>" aria-label="هزینهٔ پایه" data-mns-ed-pfrom />
+						</div>
+						<small>
+							بازه‌ای که بیمار می‌بیند: از <b><?php echo esc_html( MNS_Admin_Ui::money( (int) ( $edit['price_from'] ?? 0 ) ) ); ?></b> تا <b><?php echo esc_html( MNS_Admin_Ui::money( (int) ( $edit['price_to'] ?? 0 ) ) ); ?></b>.
+							حداکثر = هزینهٔ پایه + همهٔ «خدمت اضافه»های چک‌لیست در بیشترین تعدادشان (پس از ذخیره به‌روز می‌شود). اقلام مصرفی در بازه حساب نمی‌شوند.
+						</small>
+					</div>
+					<label class="mns-ed-field">
+						<span>ترتیب نمایش</span>
+						<input type="number" name="sort" min="0" class="small-text" value="<?php echo esc_attr( (string) (int) ( $edit['sort'] ?? 0 ) ); ?>" />
+					</label>
+					<div class="mns-ed-field">
+						<span>شناسه</span>
+						<code dir="ltr"><?php echo esc_html( (string) ( $edit['slug'] ?? '' ) ); ?></code>
+					</div>
+				</div>
+			</div>
+		</section>
 
-if ( 'basics' === $tab ) {
-	echo '<table class="form-table" role="presentation"><tbody>';
-	printf( '<tr><th><label for="svc-name">نام</label></th><td><input name="name" id="svc-name" class="regular-text" required value="%s" /></td></tr>', esc_attr( (string) MNS_Admin_Ui::old( 'name', $edit['name'] ?? '' ) ) );
-	echo '<tr><th>شناسه</th><td><code dir="ltr">' . esc_html( (string) ( $edit['slug'] ?? '' ) ) . '</code><p class="description">فقط هنگام ساخت قابل تنظیم است.</p></td></tr>';
-	printf( '<tr><th><label for="svc-catk">کلید دسته</label></th><td><input name="category" id="svc-catk" class="regular-text" dir="ltr" value="%s" /></td></tr>', esc_attr( (string) MNS_Admin_Ui::old( 'category', $edit['category'] ?? '' ) ) );
-	printf( '<tr><th><label for="svc-cat">برچسب دسته</label></th><td><input name="category_label" id="svc-cat" class="regular-text" value="%s" /></td></tr>', esc_attr( (string) MNS_Admin_Ui::old( 'category_label', $edit['category_label'] ?? '' ) ) );
-	$act_on = ! empty( $edit['active'] );
-	$old_act = MNS_Admin_Ui::old( 'active', $act_on ? '1' : '' );
-	$act_on  = ( '1' === (string) $old_act || true === $old_act );
-	echo '<tr><th>وضعیت</th><td><label><input type="checkbox" name="active" value="1" ' . checked( $act_on, true, false ) . ' /> فعال در کاتالوگ بیمار</label></td></tr>';
-	printf( '<tr><th><label for="svc-sort">ترتیب</label></th><td><input name="sort" id="svc-sort" type="number" class="small-text" value="%s" /></td></tr>', esc_attr( (string) (int) MNS_Admin_Ui::old( 'sort', $edit['sort'] ?? 0 ) ) );
-	echo '</tbody></table>';
-}
+		<?php /* ---------------- 2. Operational rules ---------------- */ ?>
+		<section class="postbox mns-box mns-svc-ed__sec" id="mns-ed-rules">
+			<div class="postbox-header"><h2>قواعد عملیاتی</h2></div>
+			<div class="inside">
+				<div class="mns-ed-rules">
+					<?php
+					foreach ( MNS_Admin_Services::FLAG_META as $k => $meta ) :
+						if ( 'checklist_draft' === $k ) {
+							continue;
+						}
+						?>
+						<label class="mns-ed-rule">
+							<span class="dashicons dashicons-<?php echo esc_attr( $flag_icons[ $k ] ?? 'admin-generic' ); ?>" aria-hidden="true"></span>
+							<span class="mns-ed-rule__text"><strong><?php echo esc_html( $meta['label'] ); ?></strong><small><?php echo esc_html( $meta['help'] ); ?></small></span>
+							<span class="mns-switch">
+								<input type="checkbox" name="<?php echo esc_attr( $k ); ?>" value="1" <?php checked( ! empty( $edit[ $k ] ) ); ?> data-mns-ed-flag="<?php echo esc_attr( $k ); ?>" />
+								<span class="mns-switch__ui" aria-hidden="true"></span>
+							</span>
+						</label>
+					<?php endforeach; ?>
+				</div>
+			</div>
+		</section>
 
-if ( 'pricing' === $tab ) {
-	// Preserve basics when saving from this tab.
-	echo '<input type="hidden" name="name" value="' . esc_attr( (string) ( $edit['name'] ?? '' ) ) . '" />';
-	echo '<input type="hidden" name="category_label" value="' . esc_attr( (string) ( $edit['category_label'] ?? '' ) ) . '" />';
-	if ( ! empty( $edit['active'] ) ) {
-		echo '<input type="hidden" name="active" value="1" />';
-	}
-	echo '<input type="hidden" name="flags_section" value="1" />';
-	echo '<table class="form-table" role="presentation"><tbody>';
-	echo '<tr><th>بازه قیمت (تومان)</th><td>';
-	printf(
-		'<input name="price_from" class="regular-text mns-money" inputmode="numeric" value="%s" /> تا <input name="price_to" class="regular-text mns-money" inputmode="numeric" value="%s" />',
-		esc_attr( (string) (int) MNS_Admin_Ui::old( 'price_from', $edit['price_from'] ?? 0 ) ),
-		esc_attr( (string) (int) MNS_Admin_Ui::old( 'price_to', $edit['price_to'] ?? 0 ) )
-	);
-	echo '<p class="description">مبلغ نهایی هنگام صدور فاکتور وارد می‌شود؛ این بازهٔ پیشنهادی آزمایشی است.</p></td></tr>';
-	echo '<tr><th>فلگ‌های عملیاتی</th><td class="mns-checkgrid">';
-	foreach ( MNS_Admin_Services::FLAG_META as $k => $meta ) {
-		if ( 'checklist_draft' === $k ) {
-			continue;
-		}
-		$on = ! empty( $edit[ $k ] );
-		echo '<label title="' . esc_attr( $meta['help'] ) . '"><input type="checkbox" name="' . esc_attr( $k ) . '" value="1" ' . checked( $on, true, false ) . ' /> ' . esc_html( $meta['label'] ) . '<span class="description"> — ' . esc_html( $meta['help'] ) . '</span></label>';
-	}
-	echo '</td></tr></tbody></table>';
-	if ( ! empty( $edit['checklist_draft'] ) ) {
-		echo '<input type="hidden" name="checklist_draft" value="1" />';
-	}
-	echo '<input type="hidden" name="checklist_json" value="' . esc_attr( (string) wp_json_encode( $cl, JSON_UNESCAPED_UNICODE ) ) . '" />';
-}
+		<?php /* ---------------- 3. Nurse checklist ---------------- */ ?>
+		<section class="postbox mns-box mns-svc-ed__sec" id="mns-ed-checklist">
+			<div class="postbox-header">
+				<h2>چک‌لیست پرستار</h2>
+				<span class="mns-ed-head-tools">
+					<span class="mns-ed-mode" data-mns-ed-cl-mode></span>
+					<label class="mns-ed-draft"><input type="checkbox" name="checklist_draft" value="1" <?php checked( ! empty( $edit['checklist_draft'] ) ); ?> /> پیش‌نویس (هنوز تأیید بالینی نشده)</label>
+					<button type="button" class="button button-small" data-mns-ed-cl-reset>بازگشت به پیش‌فرض</button>
+				</span>
+			</div>
+			<div class="inside">
+				<p class="mns-ed-hint">پرستار این چک‌لیست را حین خدمت پر می‌کند. از نوار زیر یک جزء را به بخشِ انتخاب‌شده اضافه کنید؛ ترتیب را با کشیدن ⋮⋮ یا دکمه‌های بالا/پایین عوض کنید.</p>
+				<div class="mns-clb2" data-mns-clb2>
+					<div class="mns-clb2__palette" role="toolbar" aria-label="اجزای چک‌لیست" data-mns-clb2-palette>
+						<button type="button" class="mns-clb2__pal mns-clb2__pal--section" data-add-section><span class="dashicons dashicons-plus-alt2" aria-hidden="true"></span>بخش جدید</button>
+						<?php foreach ( $types as $t => $meta ) : ?>
+							<button type="button" class="mns-clb2__pal" data-add-field="<?php echo esc_attr( $t ); ?>"><span class="dashicons dashicons-<?php echo esc_attr( $meta[1] ); ?>" aria-hidden="true"></span><?php echo esc_html( $meta[0] ); ?></button>
+						<?php endforeach; ?>
+					</div>
+					<div class="mns-clb2__sections" data-mns-clb2-sections></div>
+				</div>
+			</div>
+		</section>
 
-if ( 'checklist' === $tab ) {
-	echo '<input type="hidden" name="name" value="' . esc_attr( (string) ( $edit['name'] ?? '' ) ) . '" />';
-	echo '<input type="hidden" name="category_label" value="' . esc_attr( (string) ( $edit['category_label'] ?? '' ) ) . '" />';
-	echo '<input type="hidden" name="edit_tab" value="checklist" />';
-	if ( ! empty( $edit['active'] ) ) {
-		echo '<input type="hidden" name="active" value="1" />';
-	}
-	foreach ( array( 'requires_rx', 'needs_explicit_nurse', 'manual_assign', 'has_drug_step' ) as $fk ) {
-		if ( ! empty( $edit[ $fk ] ) ) {
-			echo '<input type="hidden" name="' . esc_attr( $fk ) . '" value="1" />';
-		}
-	}
-	echo '<input type="hidden" name="price_from" value="' . esc_attr( (string) (int) ( $edit['price_from'] ?? 0 ) ) . '" />';
-	echo '<input type="hidden" name="price_to" value="' . esc_attr( (string) (int) ( $edit['price_to'] ?? 0 ) ) . '" />';
-	$view = MNS_PLUGIN_DIR . 'admin/views/service-checklist-builder.php';
-	if ( is_readable( $view ) ) {
-		require $view;
-	}
-}
+		<?php /* ---------------- 4. Patient order form ---------------- */ ?>
+		<section class="postbox mns-box mns-svc-ed__sec" id="mns-ed-order">
+			<div class="postbox-header"><h2>فرم سفارش بیمار</h2></div>
+			<div class="inside">
+				<?php if ( $of ) : ?>
+					<h3 class="mns-ed-sub">گزینه‌های سؤال‌های ثابت</h3>
+					<div class="mns-ed-lists">
+						<?php
+						foreach ( $of as $okey => $vals ) :
+							$lines = array();
+							foreach ( (array) $vals as $v ) {
+								$lines[] = is_array( $v ) ? (string) ( $v['label'] ?? $v['value'] ?? '' ) : (string) $v;
+							}
+							?>
+							<div class="mns-ed-list" data-mns-chipedit>
+								<span class="mns-ed-list__title"><?php echo esc_html( $fixed_labels[ $okey ] ?? $okey ); ?></span>
+								<textarea name="order_fields[<?php echo esc_attr( (string) $okey ); ?>]" hidden data-mns-chipedit-src><?php echo esc_textarea( implode( "\n", array_filter( $lines ) ) ); ?></textarea>
+								<div class="mns-chipedit" data-mns-chipedit-ui></div>
+							</div>
+						<?php endforeach; ?>
+					</div>
+				<?php endif; ?>
+				<h3 class="mns-ed-sub">سؤال‌های اختصاصی این خدمت</h3>
+				<p class="mns-ed-hint">در مرحلهٔ «جزئیات خدمت» از بیمار پرسیده می‌شود و پاسخ‌ها در جزئیات سفارش برای ادمین و پرستار دیده می‌شود.</p>
+				<div class="mns-qb" data-mns-qb>
+					<div class="mns-qb__list" data-mns-qb-list></div>
+					<div class="mns-qb__add" role="toolbar" aria-label="افزودن سؤال">
+						<span>افزودن سؤال:</span>
+						<?php foreach ( MNS_Service_Questions::TYPES as $qt => $ql ) : ?>
+							<button type="button" class="button button-small" data-add-q="<?php echo esc_attr( $qt ); ?>"><?php echo esc_html( $ql ); ?></button>
+						<?php endforeach; ?>
+					</div>
+				</div>
+			</div>
+		</section>
 
-if ( 'fields' === $tab ) {
-	echo '<input type="hidden" name="name" value="' . esc_attr( (string) ( $edit['name'] ?? '' ) ) . '" />';
-	echo '<input type="hidden" name="category_label" value="' . esc_attr( (string) ( $edit['category_label'] ?? '' ) ) . '" />';
-	if ( ! empty( $edit['active'] ) ) {
-		echo '<input type="hidden" name="active" value="1" />';
-	}
-	foreach ( array( 'requires_rx', 'needs_explicit_nurse', 'manual_assign', 'has_drug_step', 'checklist_draft' ) as $fk ) {
-		if ( ! empty( $edit[ $fk ] ) ) {
-			echo '<input type="hidden" name="' . esc_attr( $fk ) . '" value="1" />';
-		}
-	}
-	echo '<input type="hidden" name="price_from" value="' . esc_attr( (string) (int) ( $edit['price_from'] ?? 0 ) ) . '" />';
-	echo '<input type="hidden" name="price_to" value="' . esc_attr( (string) (int) ( $edit['price_to'] ?? 0 ) ) . '" />';
-	echo '<input type="hidden" name="checklist_json" value="' . esc_attr( (string) wp_json_encode( $cl, JSON_UNESCAPED_UNICODE ) ) . '" />';
-	echo '<p class="description">هر فهرست: یک گزینه در هر خط. بدون JSON خام.</p>';
-	$keys = array_unique( array_merge( array( 'serum_types', 'rx_types', 'vein_access', 'allergy' ), array_keys( $of ) ) );
-	echo '<table class="form-table" role="presentation"><tbody>';
-	foreach ( $keys as $key ) {
-		$vals = $of[ $key ] ?? array();
-		$lines = array();
-		if ( is_array( $vals ) ) {
-			foreach ( $vals as $v ) {
-				if ( is_array( $v ) ) {
-					$lines[] = (string) ( $v['label'] ?? $v['value'] ?? '' );
-				} else {
-					$lines[] = (string) $v;
-				}
-			}
-		}
-		$lab = array(
-			'serum_types' => 'انواع سرم',
-			'rx_types'    => 'انواع دارو/نسخه',
-			'vein_access' => 'دسترسی وریدی',
-			'allergy'     => 'حساسیت',
-		);
-		$title = $lab[ $key ] ?? $key;
-		echo '<tr><th><label for="of-' . esc_attr( $key ) . '">' . esc_html( $title ) . '</label></th>';
-		echo '<td><textarea name="order_fields[' . esc_attr( $key ) . ']" id="of-' . esc_attr( $key ) . '" rows="4" class="large-text">' . esc_textarea( implode( "\n", $lines ) ) . '</textarea></td></tr>';
-	}
-	echo '</tbody></table>';
-}
+		<?php /* ---------------- Developer (read-only) ---------------- */ ?>
+		<details class="mns-ed-dev">
+			<summary><span class="dashicons dashicons-editor-code" aria-hidden="true"></span>اطلاعات فنی (فقط‌خواندنی)</summary>
+			<p class="mns-ed-hint">برای عیب‌یابی؛ تغییرات را از بخش‌های بالا انجام دهید.</p>
+			<textarea class="large-text code" rows="10" dir="ltr" readonly><?php echo esc_textarea( (string) wp_json_encode( array( 'checklist' => $edit['checklist'] ?? null, 'config' => $cfg ), JSON_UNESCAPED_UNICODE | JSON_PRETTY_PRINT ) ); ?></textarea>
+		</details>
+	</div>
 
-if ( 'preview' === $tab ) {
-	$resolved = class_exists( 'MNS_Checklist', true ) ? MNS_Checklist::resolve( $edit ) : array( 'steps' => array(), 'items' => array(), 'mode' => '' );
-	echo '<div class="mns-svc-preview">';
-	echo '<div class="mns-svc-preview__card"><h3>نمای بیمار</h3>';
-	echo '<strong>' . esc_html( (string) ( $edit['name'] ?? '' ) ) . '</strong>';
-	echo '<p>' . esc_html( MNS_Admin_Ui::money( $edit['price_from'] ?? 0 ) ) . ' – ' . esc_html( MNS_Admin_Ui::money( $edit['price_to'] ?? 0 ) ) . '</p>';
-	echo '<p class="mns-muted">' . esc_html( (string) ( $edit['category_label'] ?? '' ) ) . '</p></div>';
-	echo '<div class="mns-svc-preview__card"><h3>نمای پرستار — چک‌لیست</h3>';
-	echo '<p class="mns-muted">' . esc_html( class_exists( 'MNS_Checklist', true ) ? MNS_Checklist::mode_label( $edit ) : '' ) . '</p>';
-	if ( ! empty( $resolved['steps'] ) ) {
-		foreach ( $resolved['steps'] as $st ) {
-			echo '<h4>' . esc_html( (string) ( $st['title'] ?? '' ) ) . '</h4><ul>';
-			foreach ( (array) ( $st['fields'] ?? array() ) as $f ) {
-				$req = ! empty( $f['required'] ) ? ' *' : '';
-				echo '<li>' . esc_html( (string) ( $f['label'] ?? '' ) . $req ) . ' <span class="mns-muted">(' . esc_html( (string) ( $f['type'] ?? '' ) ) . ')</span></li>';
-			}
-			echo '</ul>';
-		}
-	} else {
-		echo '<p class="mns-muted">چک‌لیستی تعریف نشده.</p>';
-	}
-	echo '</div></div>';
-	echo '<p class="description">پیش‌نمایش فقط‌خواندنی است؛ برای ذخیره به تب دیگر بروید.</p>';
-}
-
-if ( 'advanced' === $tab ) {
-	echo '<input type="hidden" name="name" value="' . esc_attr( (string) ( $edit['name'] ?? '' ) ) . '" />';
-	echo '<input type="hidden" name="category_label" value="' . esc_attr( (string) ( $edit['category_label'] ?? '' ) ) . '" />';
-	if ( ! empty( $edit['active'] ) ) {
-		echo '<input type="hidden" name="active" value="1" />';
-	}
-	foreach ( array( 'requires_rx', 'needs_explicit_nurse', 'manual_assign', 'has_drug_step', 'checklist_draft' ) as $fk ) {
-		if ( ! empty( $edit[ $fk ] ) ) {
-			echo '<input type="hidden" name="' . esc_attr( $fk ) . '" value="1" />';
-		}
-	}
-	echo '<input type="hidden" name="price_from" value="' . esc_attr( (string) (int) ( $edit['price_from'] ?? 0 ) ) . '" />';
-	echo '<input type="hidden" name="price_to" value="' . esc_attr( (string) (int) ( $edit['price_to'] ?? 0 ) ) . '" />';
-	echo '<input type="hidden" name="edit_tab" value="advanced" />';
-	$cl_json = wp_json_encode( $cl, JSON_UNESCAPED_UNICODE | JSON_PRETTY_PRINT );
-	echo '<details open class="mns-advanced"><summary>قالب چک‌لیست (JSON)</summary>';
-	echo '<textarea name="checklist_json" rows="16" class="large-text code" dir="ltr">' . esc_textarea( (string) $cl_json ) . '</textarea>';
-	echo '<p class="description">قالب v2 یا فهرست رشتهٔ قدیمی. پس از ذخیره اعتبارسنجی می‌شود.</p></details>';
-	echo '<details class="mns-advanced"><summary>پیکربندی سفارش (JSON)</summary>';
-	echo '<textarea name="config" rows="10" class="large-text code" dir="ltr">' . esc_textarea( (string) $cfg_json ) . '</textarea>';
-	echo '<p class="description">در صورت JSON نامعتبر، ذخیره رد می‌شود و مقدار قبلی می‌ماند.</p></details>';
-}
-
-if ( 'preview' !== $tab ) {
-	submit_button( 'ذخیره خدمت' );
-}
-echo '</form>';
+	<?php /* ---------------- Side: navigation, live preview, save ---------------- */ ?>
+	<aside class="mns-svc-ed__side">
+		<div class="mns-svc-ed__sticky">
+			<nav class="mns-ed-nav" aria-label="بخش‌ها">
+				<a href="#mns-ed-basics">مشخصات و قیمت</a>
+				<a href="#mns-ed-rules">قواعد عملیاتی</a>
+				<a href="#mns-ed-checklist">چک‌لیست پرستار <span class="mns-count" data-mns-ed-count-cl>۰</span></a>
+				<a href="#mns-ed-order">فرم سفارش بیمار <span class="mns-count" data-mns-ed-count-q>۰</span></a>
+			</nav>
+			<div class="mns-ed-preview">
+				<div class="mns-ed-preview__tabs" role="tablist">
+					<button type="button" role="tab" aria-selected="true" class="is-active" data-mns-ed-pv="patient">نمای بیمار</button>
+					<button type="button" role="tab" aria-selected="false" data-mns-ed-pv="nurse">نمای پرستار</button>
+				</div>
+				<div class="mns-ed-preview__body" data-mns-ed-pv-patient></div>
+				<div class="mns-ed-preview__body" data-mns-ed-pv-nurse hidden></div>
+			</div>
+			<div class="mns-ed-save">
+				<span class="mns-ed-save__state" data-mns-ed-dirty>همه‌چیز ذخیره شده است</span>
+				<button type="submit" class="button button-primary button-large">ذخیرهٔ خدمت</button>
+			</div>
+		</div>
+	</aside>
+</form>

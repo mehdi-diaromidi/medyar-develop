@@ -23,48 +23,46 @@ if ( $unassigned_m <= 0 ) {
 	$unassigned_m = 120;
 }
 
+$near_meta = $near_un > 0
+	? MNS_Admin_Ui::fa_n( $near_un ) . ' سفارش تا ' . MNS_Admin_Ui::fa_n( $unassigned_m ) . ' دقیقهٔ دیگر شروع می‌شود'
+	: ( $stats['unassigned'] ? 'هیچ‌کدام به‌زودی شروع نمی‌شود' : 'صف خالی است' );
+
+// One stat-card component for every screen (MNS_Admin_Ui::stats); colour only when a number needs attention.
 $kpis = array(
 	array(
-		'icon'  => 'dashicons-calendar-alt',
 		'label' => 'سفارش‌های امروز',
 		'value' => MNS_Admin_Ui::fa_n( $stats['today'] ),
-		'meta'  => 'در حال انجام: ' . MNS_Admin_Ui::fa_n( $stats['in_progress'] ),
+		'meta'  => MNS_Admin_Ui::fa_n( $stats['in_progress'] ) . ' در حال انجام',
 		'url'   => MNS_Admin_Ui::url( MNS_Admin_Menu::SLUG_MONITOR, array( 'view' => 'today' ) ),
-		'tone'  => 'blue',
 	),
 	array(
-		'icon'  => 'dashicons-warning',
-		'label' => 'بدون تخصیص',
+		'label' => 'بدون پرستار',
 		'value' => MNS_Admin_Ui::fa_n( $stats['unassigned'] ),
-		'meta'  => $near_un > 0
-			? 'شروع تا ' . MNS_Admin_Ui::fa_n( $unassigned_m ) . ' دقیقه: ' . MNS_Admin_Ui::fa_n( $near_un )
-			: ( $stats['unassigned'] ? 'صف تخصیص' : 'صف خالی است' ),
+		'meta'  => $near_meta,
 		'url'   => MNS_Admin_Ui::url( MNS_Admin_Menu::SLUG_ASSIGN ),
-		'tone'  => $stats['unassigned'] ? 'orange' : 'green',
+		'tone'  => $near_un > 0 ? 'danger' : ( $stats['unassigned'] ? 'warn' : 'neutral' ),
 	),
 	array(
-		'icon'  => 'dashicons-flag',
 		'label' => 'نیازمند بررسی',
 		'value' => MNS_Admin_Ui::fa_n( $stats['needs_review'] ),
-		'meta'  => 'رصد مرکزی',
+		'meta'  => $stats['needs_review'] ? 'منتظر بازبینی پشتیبانی' : 'موردی نیست',
 		'url'   => MNS_Admin_Ui::url( MNS_Admin_Menu::SLUG_MONITOR, array( 'view' => 'needs_review' ) ),
-		'tone'  => 'teal',
+		'tone'  => $stats['needs_review'] ? 'warn' : 'neutral',
 	),
 	array(
-		'icon'  => 'dashicons-money-alt',
 		'label' => 'پرداخت‌نشده',
-		'value' => MNS_Admin_Ui::money( $unpaid['amount'] ),
-		'meta'  => MNS_Admin_Ui::fa_n( $unpaid['count'] ) . ' فاکتور',
-		'url'   => MNS_Admin_Ui::url( MNS_Admin_Menu::SLUG_FINANCE, array( 'tab' => 'unpaid' ) ),
-		'tone'  => $unpaid['count'] > 0 ? 'red' : 'green',
+		'value' => MNS_Admin_Ui::money_num( $unpaid['amount'] ),
+		'unit'  => 'تومان',
+		'meta'  => MNS_Admin_Ui::fa_n( $unpaid['count'] ) . ' فاکتور باز',
+		'url'   => MNS_Admin_Ui::url( MNS_Admin_Menu::SLUG_FINANCE, array( 'tab' => 'invoices', 'view' => 'unpaid' ) ),
+		'tone'  => $unpaid['count'] > 0 ? 'danger' : 'neutral',
 	),
 	array(
-		'icon'  => 'dashicons-groups',
 		'label' => 'عضویت در انتظار',
 		'value' => MNS_Admin_Ui::fa_n( $stats['nurses_pending'] ),
-		'meta'  => 'صف تأیید پرستار',
+		'meta'  => $stats['nurses_pending'] ? 'منتظر بررسی مدارک' : 'صف خالی است',
 		'url'   => MNS_Admin_Ui::url( MNS_Admin_Menu::SLUG_NURSES, array( 'mns_status' => 'pending' ) ),
-		'tone'  => 'purple',
+		'tone'  => $stats['nurses_pending'] ? 'warn' : 'neutral',
 	),
 );
 
@@ -72,45 +70,24 @@ MNS_Admin_Ui::header(
 	'پیشخوان عملیاتی',
 	array(
 		array( 'label' => 'سفارش تلفنی', 'url' => MNS_Admin_Ui::url( MNS_Admin_Menu::SLUG_MANUAL ) ),
-		array( 'label' => 'رصد مرکزی', 'url' => MNS_Admin_Ui::url( MNS_Admin_Menu::SLUG_MONITOR ) ),
+		array( 'label' => 'همهٔ سفارش‌ها', 'url' => MNS_Admin_Ui::url( MNS_Admin_Menu::SLUG_MONITOR ) ),
 	)
 );
 ?>
-	<div class="mns-alert-bar" role="region" aria-label="هشدارهای عملیاتی">
-		<?php if ( $alerts ) : ?>
-			<?php foreach ( $alerts as $alert ) : ?>
-				<a class="mns-alert-bar__item mns-alert-bar__item--<?php echo esc_attr( $alert['tone'] ); ?>" href="<?php echo esc_url( $alert['url'] ); ?>">
-					<strong><?php echo esc_html( MNS_Admin_Ui::fa_n( (int) $alert['count'] ) ); ?></strong>
-					<span><?php echo esc_html( $alert['label'] ); ?></span>
-				</a>
-			<?php endforeach; ?>
-		<?php else : ?>
-			<span class="mns-alert-bar__item mns-alert-bar__item--ok">
-				<span class="dashicons dashicons-yes-alt" aria-hidden="true"></span>
-				<span>همه‌چیز مرتب است</span>
-			</span>
-		<?php endif; ?>
-		<?php if ( current_user_can( 'manage_options' ) ) : ?>
-			<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>" class="mns-alert-bar__test">
-				<input type="hidden" name="action" value="mns_digest_test" />
-				<?php wp_nonce_field( 'mns_digest_test' ); ?>
-				<button type="submit" class="button button-small">ارسال آزمایشی خلاصهٔ هشدار</button>
-			</form>
-		<?php endif; ?>
-	</div>
+	<?php if ( $alerts ) : ?>
+		<div class="notice notice-warning inline mns-alerts" role="region" aria-label="هشدارهای عملیاتی">
+			<p>
+				<span class="mns-alerts__title">نیازمند توجه:</span>
+				<?php foreach ( $alerts as $alert ) : ?>
+					<a class="mns-alerts__item mns-alerts__item--<?php echo esc_attr( $alert['tone'] ); ?>" href="<?php echo esc_url( $alert['url'] ); ?>"><strong><?php echo esc_html( MNS_Admin_Ui::fa_n( (int) $alert['count'] ) ); ?></strong> <?php echo esc_html( $alert['label'] ); ?></a>
+				<?php endforeach; ?>
+			</p>
+		</div>
+	<?php else : ?>
+		<div class="notice notice-success inline mns-alerts"><p>همه‌چیز مرتب است؛ هشداری نیست.</p></div>
+	<?php endif; ?>
 
-	<div class="mns-kpis">
-		<?php foreach ( $kpis as $kpi ) : ?>
-			<a class="mns-kpi mns-kpi--<?php echo esc_attr( $kpi['tone'] ); ?>" href="<?php echo esc_url( $kpi['url'] ); ?>">
-				<span class="mns-kpi__icon dashicons <?php echo esc_attr( $kpi['icon'] ); ?>" aria-hidden="true"></span>
-				<span class="mns-kpi__body">
-					<span class="mns-kpi__label"><?php echo esc_html( $kpi['label'] ); ?></span>
-					<span class="mns-kpi__value"><?php echo esc_html( $kpi['value'] ); ?></span>
-					<span class="mns-kpi__meta"><?php echo esc_html( $kpi['meta'] ); ?></span>
-				</span>
-			</a>
-		<?php endforeach; ?>
-	</div>
+	<?php MNS_Admin_Ui::stats( $kpis ); ?>
 
 	<div class="postbox mns-box mns-today-board">
 		<div class="postbox-header">
@@ -129,10 +106,10 @@ MNS_Admin_Ui::header(
 						<div class="mns-today-board__col">
 							<div class="mns-today-board__head">
 								<strong><?php echo esc_html( $slot_label ); ?></strong>
-								<span class="mns-muted"><?php echo esc_html( MNS_Admin_Ui::fa_n( count( $col_orders ) ) ); ?></span>
+								<?php echo MNS_Admin_Ui::count_pill( count( $col_orders ) ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>
 							</div>
 							<?php if ( ! $col_orders ) : ?>
-								<p class="mns-muted mns-today-board__empty">—</p>
+								<p class="mns-today-board__empty">خالی</p>
 							<?php else : ?>
 								<ul class="mns-today-board__list">
 									<?php foreach ( $col_orders as $row ) : ?>
@@ -151,19 +128,18 @@ MNS_Admin_Ui::header(
 										$svc    = (string) ( $row['service_name'] ?? '' );
 										?>
 										<li class="mns-today-board__card">
-											<a class="mns-today-board__main" href="<?php echo esc_url( $detail ); ?>">
-												<span class="mns-chip mns-chip--<?php echo esc_attr( $chip['tone'] ); ?>"><?php echo esc_html( $chip['label'] ); ?></span>
-												<strong dir="ltr"><?php echo esc_html( class_exists( 'MNS_Format', true ) ? MNS_Format::digits( (string) $row['code'] ) : (string) $row['code'] ); ?></strong>
-												<span class="mns-muted"><?php echo esc_html( $name ); ?></span>
-												<span class="mns-muted"><?php echo esc_html( $svc ? $svc : '—' ); ?></span>
-											</a>
-											<div class="mns-today-board__acts">
+												<a class="mns-today-board__main" href="<?php echo esc_url( $detail ); ?>">
+													<span class="mns-today-board__top">
+														<strong><?php echo esc_html( MNS_Admin_Ui::code( $row['code'] ) ); ?></strong>
+														<span class="mns-chip mns-chip--<?php echo esc_attr( $chip['tone'] ); ?>"><?php echo esc_html( $chip['label'] ); ?></span>
+													</span>
+													<span class="mns-today-board__name"><?php echo esc_html( $name ); ?></span>
+													<span class="mns-muted"><?php echo esc_html( $svc ? $svc : '—' ); ?></span>
+												</a>
 												<?php if ( $phone ) : ?>
-													<a class="button button-small mns-phone-btn" href="tel:<?php echo esc_attr( is_string( $tel ) ? $tel : $phone ); ?>" title="تماس سریع" dir="ltr"><?php echo esc_html( MNS_Admin_Ui::phone( $phone ) ); ?></a>
+													<a class="mns-today-board__tel" href="tel:<?php echo esc_attr( is_string( $tel ) ? $tel : $phone ); ?>" title="تماس با بیمار"><span class="dashicons dashicons-phone" aria-hidden="true"></span><bdi><?php echo esc_html( MNS_Admin_Ui::phone( $phone ) ); ?></bdi></a>
 												<?php endif; ?>
-												<a class="button button-small" href="<?php echo esc_url( $detail ); ?>">جزئیات</a>
-											</div>
-										</li>
+											</li>
 									<?php endforeach; ?>
 								</ul>
 							<?php endif; ?>
@@ -174,13 +150,7 @@ MNS_Admin_Ui::header(
 		</div>
 	</div>
 
-	<div class="mns-toolbar">
-		<a class="button button-primary" href="<?php echo esc_url( MNS_Admin_Ui::url( MNS_Admin_Menu::SLUG_MANUAL ) ); ?>"><span class="dashicons dashicons-phone" aria-hidden="true"></span>سفارش تلفنی</a>
-		<a class="button" href="<?php echo esc_url( MNS_Admin_Ui::url( MNS_Admin_Menu::SLUG_ASSIGN ) ); ?>"><span class="dashicons dashicons-randomize" aria-hidden="true"></span>تخصیص</a>
-		<a class="button" href="<?php echo esc_url( MNS_Admin_Ui::url( MNS_Admin_Menu::SLUG_FINANCE ) ); ?>"><span class="dashicons dashicons-money-alt" aria-hidden="true"></span>مالی</a>
-	</div>
-
-	<div class="mns-grid">
+	<div class="mns-grid mns-grid--stack">
 		<div class="postbox mns-box">
 			<div class="postbox-header">
 				<h2>صف بدون تخصیص</h2>
@@ -198,7 +168,7 @@ MNS_Admin_Ui::header(
 								<th>خدمت</th>
 								<th>زمان</th>
 								<th>محل</th>
-								<th></th>
+								<th><span class="screen-reader-text">اقدام</span></th>
 							</tr>
 						</thead>
 						<tbody>
@@ -215,15 +185,15 @@ MNS_Admin_Ui::header(
 							?>
 							<tr>
 								<td>
-									<a href="<?php echo esc_url( $detail ); ?>"><strong dir="ltr"><?php echo esc_html( class_exists( 'MNS_Format', true ) ? MNS_Format::digits( (string) $r['code'] ) : (string) $r['code'] ); ?></strong></a>
+									<a href="<?php echo esc_url( $detail ); ?>"><strong><?php echo esc_html( MNS_Admin_Ui::code( $r['code'] ) ); ?></strong></a>
 								</td>
 								<td><?php echo esc_html( MNS_Admin_Ui::display_person_name( (string) ( $r['patient_name'] ?? '' ) ) ); ?></td>
 								<td><?php echo esc_html( (string) ( $r['service_name'] ?? '—' ) ); ?></td>
-								<td><?php echo esc_html( MNS_Admin_Ui::service_day( (string) $r['service_date'] ) . ' · ' . MNS_Admin_Ui::slot_label( (string) $r['slot_id'] ) ); ?></td>
+								<td class="mns-nowrap"><?php echo esc_html( MNS_Admin_Ui::service_day( (string) $r['service_date'] ) . ' · ' . MNS_Admin_Ui::slot_label( (string) $r['slot_id'] ) ); ?></td>
 								<td><?php echo esc_html( MNS_Admin_Ui::area_label( (string) ( $r['province_code'] ?? '' ), (int) ( $r['city_id'] ?? 0 ), (int) ( $r['district_no'] ?? 0 ) ) ); ?></td>
-								<td>
+								<td class="mns-row-actions">
 									<?php if ( $phone ) : ?>
-										<a class="button button-small" href="tel:<?php echo esc_attr( $phone ); ?>" dir="ltr">تماس</a>
+										<a class="button button-small" href="tel:<?php echo esc_attr( $phone ); ?>">تماس</a>
 									<?php endif; ?>
 									<a class="button button-small" href="<?php echo esc_url( $detail ); ?>">پیگیری</a>
 								</td>
@@ -268,7 +238,7 @@ MNS_Admin_Ui::header(
 							$nid = (int) ( $r['nurse_user_id'] ?? 0 );
 							?>
 							<tr>
-								<td><a href="<?php echo esc_url( $detail ); ?>"><strong dir="ltr"><?php echo esc_html( class_exists( 'MNS_Format', true ) ? MNS_Format::digits( (string) $r['code'] ) : (string) $r['code'] ); ?></strong></a></td>
+								<td><a href="<?php echo esc_url( $detail ); ?>"><strong><?php echo esc_html( MNS_Admin_Ui::code( $r['code'] ) ); ?></strong></a></td>
 								<td><?php echo esc_html( MNS_Admin_Ui::display_person_name( (string) ( $r['patient_name'] ?? '' ) ) ); ?></td>
 								<td><?php echo esc_html( (string) ( $r['service_name'] ?? '—' ) ); ?></td>
 								<td>
@@ -299,9 +269,21 @@ MNS_Admin_Ui::header(
 					<div class="mns-chart-wrap">
 						<?php echo MNS_Admin_Stats::chart_svg_14( $chart ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>
 					</div>
+					<p class="mns-chart-legend">
+						<span><i class="mns-chart-legend__swatch mns-chart-legend__swatch--bar" aria-hidden="true"></i>تعداد سفارش ثبت‌شده</span>
+						<span><i class="mns-chart-legend__swatch mns-chart-legend__swatch--line" aria-hidden="true"></i>درآمد پرداخت‌شده</span>
+					</p>
 				<?php endif; ?>
 			</div>
 		</div>
 	</div>
+	<?php if ( current_user_can( 'manage_options' ) ) : ?>
+		<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>" class="mns-page-tools">
+			<input type="hidden" name="action" value="mns_digest_test" />
+			<?php wp_nonce_field( 'mns_digest_test' ); ?>
+			<span class="dashicons dashicons-email" aria-hidden="true"></span>
+			<button type="submit" class="button-link">ارسال آزمایشی خلاصهٔ هشدارها به ادمین‌ها</button>
+		</form>
+	<?php endif; ?>
 <?php
 MNS_Admin_Ui::footer();

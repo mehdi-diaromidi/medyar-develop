@@ -45,11 +45,10 @@ class MNS_Admin_Audit {
 		$pages = max( 1, (int) ceil( $total / $f['per'] ) );
 
 		MNS_Admin_Ui::header( 'گزارش تغییرات' );
-		echo '<p class="mns-lead">چه کسی، چه زمانی، چه تغییری روی سفارش/پرستار/خدمت/تنظیمات اعمال کرده.</p>';
 
 		echo '<form method="get" class="mns-filters">';
 		echo '<input type="hidden" name="page" value="' . esc_attr( self::SLUG ) . '" />';
-		printf( '<input type="number" name="actor" class="small-text" placeholder="شناسه عامل" value="%s" /> ', esc_attr( $f['actor'] ? (string) $f['actor'] : '' ) );
+		printf( '<input type="number" name="actor" class="mns-num-wide" placeholder="شناسهٔ کاربر" aria-label="شناسهٔ کاربر انجام‌دهنده" value="%s" /> ', esc_attr( $f['actor'] ? (string) $f['actor'] : '' ) );
 		MNS_Admin_Ui::keyed_select(
 			'entity',
 			array(
@@ -63,9 +62,16 @@ class MNS_Admin_Audit {
 			),
 			$f['entity']
 		);
-		printf( '<input type="text" name="action_key" class="regular-text" placeholder="عملیات" value="%s" dir="ltr" /> ', esc_attr( $f['action'] ) );
-		printf( '<input type="text" class="mns-date-input" name="date_from" value="%s" placeholder="از تاریخ" /> ', esc_attr( MNS_Admin_Ui::jalali_ymd_input( $f['date_from'] ) ) );
-		printf( '<input type="text" class="mns-date-input" name="date_to" value="%s" placeholder="تا تاریخ" /> ', esc_attr( MNS_Admin_Ui::jalali_ymd_input( $f['date_to'] ) ) );
+		// UI polish: pick the action by its Persian label instead of typing a technical key.
+		$act_opts = array( '' => 'همه عملیات‌ها' ) + MNS_Admin_Ui::label_options( 'audit_action' );
+		if ( '' !== (string) $f['action'] && ! isset( $act_opts[ (string) $f['action'] ] ) ) {
+			$act_opts[ (string) $f['action'] ] = MNS_Admin_Ui::label( 'audit_action', (string) $f['action'] );
+		}
+		echo '<label class="screen-reader-text" for="mns-audit-action">عملیات</label>';
+		MNS_Admin_Ui::keyed_select( 'action_key', $act_opts, (string) $f['action'], '', 'mns-audit-action' );
+		echo ' ';
+		printf( '<input type="text" class="mns-date-input" name="date_from" value="%s" placeholder="از تاریخ" dir="ltr" autocomplete="off" aria-label="از تاریخ" /> ', esc_attr( MNS_Admin_Ui::jalali_ymd_input( $f['date_from'] ) ) );
+		printf( '<input type="text" class="mns-date-input" name="date_to" value="%s" placeholder="تا تاریخ" dir="ltr" autocomplete="off" aria-label="تا تاریخ" /> ', esc_attr( MNS_Admin_Ui::jalali_ymd_input( $f['date_to'] ) ) );
 		submit_button( 'فیلتر', '', 'filter_action', false );
 		$export = wp_nonce_url(
 			add_query_arg(

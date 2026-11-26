@@ -22,6 +22,7 @@ class MNS_Admin_Monitor {
 		add_action( 'admin_post_mns_monitor_edit', array( __CLASS__, 'handle_edit' ) );
 		add_action( 'admin_post_mns_monitor_issue', array( __CLASS__, 'handle_issue' ) );
 		add_action( 'admin_post_mns_monitor_pay', array( __CLASS__, 'handle_pay' ) );
+		add_action( 'admin_post_mns_monitor_pay_sms', array( __CLASS__, 'handle_pay_sms' ) );
 		add_action( 'admin_post_mns_monitor_bulk', array( __CLASS__, 'handle_bulk' ) );
 		add_action( 'admin_post_mns_monitor_bulk_assign_confirm', array( __CLASS__, 'handle_bulk_assign_confirm' ) );
 		add_filter( 'set_screen_option_mns_orders_per_page', array( __CLASS__, 'set_per_page' ), 10, 3 );
@@ -150,19 +151,14 @@ class MNS_Admin_Monitor {
 
 		$bubbles = MNS_Admin_Stats::bubbles();
 		MNS_Admin_Ui::header(
-			'رصد مرکزی',
+			'سفارش‌ها',
 			array(
 				array( 'label' => 'تخصیص', 'url' => MNS_Admin_Ui::url( MNS_Admin_Menu::SLUG_ASSIGN ) ),
 				array( 'label' => 'سفارش تلفنی', 'url' => MNS_Admin_Ui::url( MNS_Admin_Menu::SLUG_MANUAL ) ),
 			)
 		);
 
-		echo '<div class="mns-summary">';
-		echo '<div class="mns-summary__item"><span class="mns-muted">بدون تخصیص</span><strong>' . esc_html( MNS_Admin_Ui::fa_n( $bubbles['unassigned'] ) ) . '</strong></div>';
-		echo '<div class="mns-summary__item"><span class="mns-muted">نیازمند بررسی</span><strong>' . esc_html( MNS_Admin_Ui::fa_n( $bubbles['needs_review'] ) ) . '</strong></div>';
-		echo '<div class="mns-summary__item"><span class="mns-muted">در حال انجام</span><strong>' . esc_html( MNS_Admin_Ui::fa_n( $bubbles['in_progress'] ) ) . '</strong></div>';
-		echo '<div class="mns-summary__item"><span class="mns-muted">امروز</span><strong>' . esc_html( MNS_Admin_Ui::fa_n( $bubbles['today'] ) ) . '</strong></div>';
-		echo '</div>';
+		// Summary cards removed: the status views below already show the same counts.
 
 		if ( ! empty( $_GET['mns_bulk_preview'] ) ) { // phpcs:ignore WordPress.Security.NonceVerification.Recommended
 			$pack = get_transient( 'mns_bulk_assign_preview_' . get_current_user_id() );
@@ -231,9 +227,11 @@ class MNS_Admin_Monitor {
 
 	private static function render_detail( int $id ): void {
 		global $wpdb;
+		// A finished visit that has no invoice yet (finished before invoices became automatic) gets one now.
+		MNS_Pricing::invoice_when_finished( $id );
 		$row = $wpdb->get_row( $wpdb->prepare( 'SELECT * FROM ' . MNS_DB::table( 'orders' ) . ' WHERE id = %d', $id ), ARRAY_A ); // phpcs:ignore WordPress.DB.PreparedSQL
 		if ( ! is_array( $row ) ) {
-			MNS_Admin_Ui::header( 'رصد مرکزی' );
+			MNS_Admin_Ui::header( 'سفارش‌ها' );
 			echo '<div class="notice notice-error inline"><p>سفارش یافت نشد.</p></div>';
 			MNS_Admin_Ui::footer();
 			return;
@@ -298,9 +296,9 @@ class MNS_Admin_Monitor {
 		$chips_html  = self::detail_alert_chips( $row );
 
 		MNS_Admin_Ui::header(
-			'سفارش ' . (string) $row['code'],
+			'سفارش ' . MNS_Admin_Ui::code( $row['code'] ),
 			array(
-				array( 'label' => 'بازگشت به رصد', 'url' => MNS_Admin_Ui::url( MNS_Admin_Menu::SLUG_MONITOR ) ),
+				array( 'label' => 'بازگشت به سفارش‌ها', 'url' => MNS_Admin_Ui::url( MNS_Admin_Menu::SLUG_MONITOR ) ),
 				array( 'label' => 'صف تخصیص', 'url' => MNS_Admin_Ui::url( MNS_Admin_Menu::SLUG_ASSIGN ) ),
 			)
 		);
@@ -309,7 +307,10 @@ class MNS_Admin_Monitor {
 		echo MNS_Admin_Ui::status_badge( $status ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
 		// phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
 		echo $chips_html;
-		echo ' <span class="mns-muted">' . esc_html( MNS_Admin_Ui::source_label( (string) ( $row['source'] ?? '' ) ) ) . '</span>';
+		$src_label = MNS_Admin_Ui::source_label( (string) ( $row['source'] ?? '' ) );
+		if ( '—' !== $src_label ) {
+			echo ' <span class="mns-muted">منبع: ' . esc_html( $src_label ) . '</span>';
+		}
 		if ( $phone ) {
 			echo ' <a class="button button-small" href="tel:' . esc_attr( $phone ) . '"><span class="dashicons dashicons-phone" aria-hidden="true"></span>تماس</a>';
 		}
@@ -330,9 +331,16 @@ class MNS_Admin_Monitor {
 									<th>نشانی</th>
 									<td>
 										<?php echo '' !== $address ? esc_html( $address ) : '<span class="mns-muted">—</span>'; ?>
+										<?php $point = MNS_Geo_Point::for_order( $row ); ?>
 										<?php if ( $address ) : ?>
 											<button type="button" class="button button-small mns-copy" data-copy="<?php echo esc_attr( $address ); ?>">کپی نشانی</button>
-											<a class="button button-small" target="_blank" rel="noopener noreferrer" href="<?php echo esc_url( 'https://www.google.com/maps/search/?api=1&query=' . rawurlencode( $address ) ); ?>">نقشه</a>
+											<?php if ( ! $point ) : ?>
+												<a class="button button-small" target="_blank" rel="noopener noreferrer" href="<?php echo esc_url( MNS_Geo_Point::map_url( null, $address ) ); ?>">نقشه</a>
+											<?php endif; ?>
+										<?php endif; ?>
+										<?php if ( $point ) : ?>
+											<a class="button button-small" target="_blank" rel="noopener noreferrer" href="<?php echo esc_url( MNS_Geo_Point::map_url( $point ) ); ?>">موقعیت ثبت‌شدهٔ بیمار</a>
+											<button type="button" class="button button-small mns-copy" data-copy="<?php echo esc_attr( MNS_Geo_Point::pair( $point ) ); ?>">کپی مختصات</button>
 										<?php endif; ?>
 									</td>
 								</tr>
@@ -441,14 +449,20 @@ class MNS_Admin_Monitor {
 							<table class="widefat striped">
 								<thead><tr><th>مرحله</th><th>وضعیت</th><th>باز کردن</th></tr></thead>
 								<tbody>
-								<?php foreach ( array( 'checklist', 'drug', 'report' ) as $step_key ) : ?>
+								<?php $step_keys = MNS_Order_Items::needs_drug( (int) $id ) ? array( 'checklist', 'drug', 'report' ) : array( 'checklist', 'report' ); ?>
+								<?php foreach ( $step_keys as $step_key ) : ?>
 									<?php
 									$st = is_array( $steps[ $step_key ] ?? null ) ? (string) ( $steps[ $step_key ]['state'] ?? 'locked' ) : 'locked';
 									?>
 									<tr>
 										<td><?php echo esc_html( MNS_Admin_Ui::label( 'step', $step_key ) ); ?></td>
-										<td><?php echo MNS_Admin_Ui::flag_chip( MNS_Admin_Ui::label( 'step_state', $st ), 'locked' === $st ? 'neutral' : 'ok' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?></td>
+										<td><?php echo MNS_Admin_Ui::flag_chip( MNS_Admin_Ui::label( 'step_state', $st ), in_array( $st, array( 'locked', 'none' ), true ) ? 'neutral' : 'ok' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?></td>
 										<td>
+											<?php if ( 'locked' !== $st ) : ?>
+												<span class="mns-muted">—</span>
+											<?php else : ?>
+											<details class="mns-unlock">
+											<summary class="button button-small">باز کردن…</summary>
 											<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>" class="mns-inline-form mns-unlock-form">
 												<?php wp_nonce_field( 'mns_monitor_unlock' ); ?>
 												<input type="hidden" name="action" value="mns_monitor_unlock" />
@@ -458,12 +472,14 @@ class MNS_Admin_Monitor {
 												<input type="text" id="mns-unlock-<?php echo esc_attr( $step_key ); ?>" name="unlock_reason" class="regular-text" placeholder="دلیل باز کردن" required maxlength="200" />
 												<?php submit_button( 'باز کردن', 'secondary', 'submit', false, array( 'data-mns-confirm' => 'این مرحله برای پرستار باز شود؟' ) ); ?>
 											</form>
+											</details>
+											<?php endif; ?>
 										</td>
 									</tr>
 								<?php endforeach; ?>
 								</tbody>
 							</table>
-							<?php self::render_step_snapshot( $steps, $status ); ?>
+							<?php self::render_step_snapshot( array_intersect_key( $steps, array_flip( $step_keys ) ), $status ); ?>
 						</div>
 					</div>
 
@@ -509,8 +525,10 @@ class MNS_Admin_Monitor {
 												<div class="mns-timeline__note"><?php echo esc_html( $note_txt ); ?></div>
 											<?php elseif ( ! empty( $log['from_status'] ) || ! empty( $log['to_status'] ) ) : ?>
 												<div class="mns-timeline__note">
-													<?php echo MNS_Admin_Ui::status_badge( (string) ( $log['from_status'] ?? '' ) ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>
-													→
+													<?php if ( ! empty( $log['from_status'] ) ) : ?>
+														<?php echo MNS_Admin_Ui::status_badge( (string) $log['from_status'] ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>
+														<span class="mns-arrow" aria-label="به">←</span>
+													<?php endif; ?>
 													<?php echo MNS_Admin_Ui::status_badge( (string) ( $log['to_status'] ?? '' ) ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>
 												</div>
 											<?php endif; ?>
@@ -616,7 +634,7 @@ class MNS_Admin_Monitor {
 									<?php submit_button( 'پایان خدمت', 'secondary', 'submit', false, array( 'data-mns-confirm' => 'پایان خدمت ثبت شود؟' ) ); ?>
 								</form>
 							<?php endif; ?>
-							<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>">
+							<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>" data-mns-ajax data-mns-ajax-note="">
 								<?php wp_nonce_field( 'mns_monitor_note' ); ?>
 								<input type="hidden" name="action" value="mns_monitor_note" />
 								<input type="hidden" name="order_id" value="<?php echo esc_attr( (string) $id ); ?>" />
@@ -664,11 +682,24 @@ class MNS_Admin_Monitor {
 									<h3 class="mns-subhead">تلاش‌های پرداخت</h3>
 									<ul class="mns-plain-list">
 										<?php foreach ( $att_rows as $a ) : ?>
-											<li><code><?php echo esc_html( (string) ( $a['status'] ?? '' ) ); ?></code> <span class="mns-muted"><?php echo esc_html( MNS_Admin_Ui::rel( (string) ( $a['created_at'] ?? '' ) ) ); ?></span></li>
+											<li><strong><?php echo esc_html( MNS_Admin_Ui::label( 'attempt_status', (string) ( $a['status'] ?? '' ) ) ); ?></strong> <span class="mns-muted"><?php echo esc_html( MNS_Admin_Ui::rel( (string) ( $a['created_at'] ?? '' ) ) ); ?></span></li>
 										<?php endforeach; ?>
 									</ul>
 								<?php endif; ?>
 								<?php if ( 'unpaid' === (string) $inv['status'] ) : ?>
+										<h3 class="mns-subhead">پیوند پرداخت</h3>
+										<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>" class="mns-paylink">
+											<?php wp_nonce_field( 'mns_monitor_pay_sms' ); ?>
+											<input type="hidden" name="action" value="mns_monitor_pay_sms" />
+											<input type="hidden" name="order_id" value="<?php echo esc_attr( (string) $id ); ?>" />
+											<input type="hidden" name="invoice_id" value="<?php echo esc_attr( (string) (int) $inv['id'] ); ?>" />
+											<input type="text" class="large-text" dir="ltr" readonly aria-label="پیوند پرداخت" value="<?php echo esc_attr( MNS_Pay_Link::url( $inv ) ); ?>" />
+											<span class="mns-paylink__row">
+												<button type="button" class="button" data-copy="<?php echo esc_attr( MNS_Pay_Link::url( $inv ) ); ?>">کپی پیوند</button>
+												<?php submit_button( 'ارسال پیامک به بیمار', 'secondary', 'submit', false, array( 'data-mns-confirm' => 'پیامک پیوند پرداخت برای بیمار ارسال شود؟' ) ); ?>
+											</span>
+											<p class="description">بیمار با این پیوند بدون ورود به حساب پرداخت می‌کند. پیامک خودکار هم هنگام صدور فاکتور ارسال می‌شود.</p>
+										</form>
 									<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>">
 										<?php wp_nonce_field( 'mns_monitor_pay' ); ?>
 										<input type="hidden" name="action" value="mns_monitor_pay" />
@@ -689,7 +720,7 @@ class MNS_Admin_Monitor {
 										<input type="hidden" name="order_id" value="<?php echo esc_attr( (string) $id ); ?>" />
 										<label class="mns-label" for="inv_amount">مبلغ فاکتور (تومان)</label>
 										<input type="text" class="regular-text mns-money" name="amount" id="inv_amount" value="<?php echo esc_attr( $suggest_amt > 0 ? number_format_i18n( $suggest_amt ) : '' ); ?>" />
-										<p class="description">پیشنهاد از میانگین بازهٔ اقلام: <?php echo esc_html( MNS_Admin_Ui::money( $suggest_amt ) ); ?></p>
+										<p class="description">محاسبه‌شده از هزینهٔ پایه، خدمات اضافه و اقلام مصرفی: <?php echo esc_html( MNS_Admin_Ui::money( $suggest_amt ) ); ?></p>
 										<?php submit_button( 'صدور فاکتور', 'primary', 'submit', false, array( 'data-mns-confirm' => 'فاکتور صادر شود؟' ) ); ?>
 									</form>
 								<?php endif; ?>
@@ -702,7 +733,7 @@ class MNS_Admin_Monitor {
 							<div class="postbox-header"><h2>ویرایش سفارش</h2></div>
 							<div class="inside">
 								<details class="mns-details-fold" open>
-									<summary>فیلدهای قابل ویرایش (ثبت‌شده / تخصیص‌یافته)</summary>
+									<summary>فیلدهای قابل ویرایش (ثبت‌شده / تخصیص پرستار)</summary>
 									<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>">
 										<?php wp_nonce_field( 'mns_monitor_edit' ); ?>
 										<input type="hidden" name="action" value="mns_monitor_edit" />
@@ -736,6 +767,9 @@ class MNS_Admin_Monitor {
 										<input type="text" class="regular-text" dir="ltr" name="contact_phone" id="edit_phone" value="<?php echo esc_attr( (string) MNS_Admin_Ui::old( 'contact_phone', $phone ) ); ?>" />
 										<label class="mns-label" for="edit_address">نشانی</label>
 										<textarea class="large-text" name="address" id="edit_address" rows="3"><?php echo esc_textarea( (string) MNS_Admin_Ui::old( 'address', $address ) ); ?></textarea>
+										<?php if ( MNS_Geo_Point::for_order( $row ) ) : ?>
+											<p class="description">با تغییر نشانی، موقعیتی که بیمار روی نقشه ثبت کرده از این سفارش برداشته می‌شود.</p>
+										<?php endif; ?>
 										<label class="mns-label" for="edit_notes">یادداشت بیمار</label>
 										<textarea class="large-text" name="notes" id="edit_notes" rows="3"><?php echo esc_textarea( (string) MNS_Admin_Ui::old( 'notes', (string) ( $row['notes'] ?? '' ) ) ); ?></textarea>
 										<?php if ( $ess ) : ?>
@@ -793,12 +827,76 @@ class MNS_Admin_Monitor {
 			return '';
 		}
 		$out = '';
+		if ( 'drug' === $step_key && isset( $block['sections']['drugs'] ) && is_array( $block['sections']['drugs'] ) ) {
+			$sec  = $block['sections'];
+			$out .= '<p class="mns-muted">وضعیت: ' . esc_html( MNS_Admin_Ui::label( 'step_state', $state ) ) . '</p>';
+			$file = static function ( $ids ): string {
+				$links = array();
+				foreach ( (array) $ids as $i => $fid ) {
+					$url     = add_query_arg( '_wpnonce', wp_create_nonce( 'wp_rest' ), rest_url( 'mns/v1/files/' . (int) $fid ) );
+					$links[] = '<a href="' . esc_url( $url ) . '" target="_blank" rel="noopener">عکس ' . esc_html( MNS_Format::digits( (string) ( $i + 1 ) ) ) . '</a>';
+				}
+				return $links ? implode( '، ', $links ) : '—';
+			};
+			$out .= '<ul class="mns-plain-list">';
+			foreach ( $sec['drugs'] as $d ) {
+				$route = (string) $d['route'] . ( '' !== (string) ( $d['route__other'] ?? '' ) ? ' (' . $d['route__other'] . ')' : '' );
+				$out  .= '<li><strong>' . esc_html( (string) $d['name'] ) . '</strong> · ' . esc_html( implode( ' · ', array_filter( array( (string) $d['dose'], $route, (string) $d['status'], MNS_Drug_Step::YES === $d['needs'] ? 'نیازمند تأیید پزشک' : '', (string) $d['note'] ) ) ) ) . ' · ' . $file( $d['photos'] ) . '</li>';
+			}
+			$out .= '</ul>';
+			if ( 'rx' === ( $sec['path'] ?? '' ) ) {
+				$out .= '<p>نسخه: ' . $file( $sec['rx_photos'] ?? array() ) . ( ! empty( $sec['rx_doctor'] ) ? ' · ' . esc_html( (string) $sec['rx_doctor'] ) : '' ) . '</p>';
+			}
+			if ( ! empty( $sec['consult'] ) ) {
+				$c    = $sec['consult'];
+				$out .= '<p><strong>مشاورهٔ پزشک: ' . esc_html( MNS_Drug_Step::RESULTS[ $c['result'] ] ?? '' ) . '</strong> · ' . esc_html( (string) $c['at'] ) . ' UTC' . ( ! empty( $c['note'] ) ? ' · ' . esc_html( (string) $c['note'] ) : '' ) . '</p>';
+			}
+			if ( ! empty( $sec['attempts'] ) ) {
+				$out .= '<p class="mns-muted">تماس بی‌پاسخ: ' . esc_html( MNS_Format::digits( (string) count( $sec['attempts'] ) ) ) . ' بار</p>';
+			}
+			return $out;
+		}
+		if ( 'report' === $step_key && isset( $block['sections']['values'] ) && is_array( $block['sections']['values'] ) ) {
+			$values = $block['sections']['values'];
+			$out   .= '<p class="mns-muted">وضعیت: ' . esc_html( MNS_Admin_Ui::label( 'step_state', $state ) ) . '</p>';
+			foreach ( MNS_Report_Form::visible_steps( $values ) as $st ) {
+				// A section this order's report did not have (or left empty) is not listed.
+				if ( 'extra' === $st['key'] && ! array_intersect_key( $values, array_flip( array_column( $st['fields'], 'key' ) ) ) ) {
+					continue;
+				}
+				$out .= '<p><strong>' . esc_html( (string) $st['title'] ) . '</strong></p><ul class="mns-plain-list">';
+				foreach ( $st['fields'] as $f ) {
+					$raw = $values[ $f['key'] ] ?? '';
+					if ( 'photo' === $f['type'] ) {
+						$disp = array() === (array) $raw || '' === $raw ? '—' : MNS_Format::digits( (string) count( (array) $raw ) ) . ' عکس';
+					} elseif ( 'check' === $f['type'] ) {
+						$disp = '' === $raw ? '—' : 'تأیید';
+					} else {
+						$disp    = '' === $raw ? '—' : (string) $raw;
+						$written = (string) ( $values[ $f['key'] . MNS_Checklist::OTHER_SUFFIX ] ?? '' );
+						$disp   .= '' !== $written ? ' — ' . $written : '';
+					}
+					$out .= '<li>' . esc_html( (string) $f['label'] ) . ': <strong>' . esc_html( $disp ) . '</strong></li>';
+				}
+				$out .= '</ul>';
+			}
+			return $out;
+		}
 		if ( 'checklist' === $step_key && ! empty( $block['by_service'] ) && is_array( $block['by_service'] ) ) {
 			$tpl = isset( $block['tpl'] ) && is_array( $block['tpl'] ) ? $block['tpl'] : array();
 			$out .= '<p class="mns-muted">وضعیت: ' . esc_html( MNS_Admin_Ui::label( 'step_state', $state ) ) . '</p>';
 			if ( ! empty( $block['notes'] ) ) {
 				$out .= '<p><strong>یادداشت پرستار:</strong> ' . esc_html( (string) $block['notes'] ) . '</p>';
 			}
+			$bought = MNS_Pricing::clean_consumables( $block['consumables'] ?? array() );
+			if ( $bought ) {
+				$out .= '<p><strong>اقلام مصرفی تهیه‌شده توسط پرستار</strong></p><ul class="mns-plain-list">';
+				foreach ( $bought as $row ) {
+					$out .= '<li>' . esc_html( $row['name'] ) . ': <strong>' . esc_html( MNS_Admin_Ui::money( $row['amount'] ) ) . '</strong>' . ( '' !== $row['note'] ? ' — ' . esc_html( $row['note'] ) : '' ) . '</li>';
+				}
+				$out .= '</ul>';
+			}
+			$asked = array();
 			foreach ( $block['by_service'] as $sid => $entry ) {
 				if ( ! is_array( $entry ) ) {
 					continue;
@@ -806,7 +904,23 @@ class MNS_Admin_Monitor {
 				$sid_s  = (string) $sid;
 				$values = isset( $entry['values'] ) && is_array( $entry['values'] ) ? $entry['values'] : array();
 				$acks   = isset( $entry['warn_ack'] ) && is_array( $entry['warn_ack'] ) ? $entry['warn_ack'] : array();
-				$steps  = isset( $tpl[ $sid_s ]['steps'] ) && is_array( $tpl[ $sid_s ]['steps'] ) ? $tpl[ $sid_s ]['steps'] : array();
+				$steps  = isset( $tpl[ $sid_s ]['steps'] ) && is_array( $tpl[ $sid_s ]['steps'] ) ? MNS_Checklist::supported_steps( $tpl[ $sid_s ]['steps'] ) : array();
+				$kept   = array();
+				foreach ( MNS_Checklist::once_per_order( $steps, $asked ) as $st ) {
+					$kept = array_merge( $kept, array_column( $st['fields'], 'key' ) );
+				}
+				foreach ( $steps as $i => $st ) {
+					// A shared item asked in an earlier service is listed here only if this one holds its own answer.
+					$steps[ $i ]['fields'] = array_values(
+						array_filter(
+							(array) $st['fields'],
+							static function ( $f ) use ( $kept, $values ): bool {
+								return in_array( $f['key'] ?? '', $kept, true ) || isset( $values[ $f['key'] ?? '' ] );
+							}
+						)
+					);
+				}
+				$steps  = array_values( array_filter( $steps, static function ( $st ): bool { return ! empty( $st['fields'] ); } ) );
 				$svc    = class_exists( 'MNS_Services', true ) ? MNS_Services::get( (int) $sid_s ) : null;
 				$title  = $svc ? (string) ( $svc['name'] ?? $sid_s ) : $sid_s;
 				$out   .= '<div class="mns-cl-ans"><h4>' . esc_html( $title ) . '</h4>';
@@ -841,6 +955,13 @@ class MNS_Admin_Monitor {
 							if ( ! empty( $f['unit'] ) && '' !== $disp ) {
 								$disp .= ' ' . (string) $f['unit'];
 							}
+						}
+						if ( 'extra' === (string) ( $f['type'] ?? '' ) && '—' !== $disp ) {
+							$disp = MNS_Format::digits( $disp ) . ' بار · هر بار ' . MNS_Admin_Ui::money( (int) ( $f['price'] ?? 0 ) );
+						}
+						$written = trim( (string) ( $values[ $fkey . ( 'extra' === (string) ( $f['type'] ?? '' ) ? MNS_Checklist::NOTE_SUFFIX : MNS_Checklist::OTHER_SUFFIX ) ] ?? '' ) );
+						if ( '' !== $written ) {
+							$disp .= ' — ' . $written;
 						}
 						$flag = ! empty( $acks[ $fkey ] ) ? ' <span class="mns-flag-chip mns-flag-chip--neutral">عدد تأییدشده با هشدار</span>' : '';
 						$out .= '<li>' . esc_html( $flab ) . ': <strong>' . esc_html( $disp ) . '</strong>' . $flag . '</li>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
@@ -918,22 +1039,12 @@ class MNS_Admin_Monitor {
 	 */
 	private static function edit_date_options( int $horizon ): array {
 		$tz  = wp_timezone();
-		$now = new DateTimeImmutable( 'now', $tz );
+		$now = MNS_Time::dt( 'now', $tz );
 		$out = array();
-		$months   = class_exists( 'MNS_Format', true ) ? MNS_Format::month_names() : array();
-		$weekdays = class_exists( 'MNS_Format', true ) ? MNS_Format::weekday_names() : array();
 		for ( $i = 0; $i <= $horizon; $i++ ) {
 			$day = $now->modify( '+' . $i . ' days' );
 			$rel = 0 === $i ? 'امروز' : ( 1 === $i ? 'فردا' : '' );
-			$j   = class_exists( 'MNS_Format', true ) ? MNS_Format::g2j( (int) $day->format( 'Y' ), (int) $day->format( 'n' ), (int) $day->format( 'j' ) ) : array( 1400, 1, 1 );
-			$wd  = $weekdays[ ( (int) $day->format( 'w' ) + 1 ) % 7 ] ?? '';
-			if ( '' === $rel ) {
-				$rel = $wd;
-			}
-			$label = $rel . '، ' . ( class_exists( 'MNS_Format', true ) ? MNS_Format::digits( (string) $j[2] ) : (string) $j[2] );
-			if ( isset( $months[ $j[1] ] ) ) {
-				$label .= ' ' . $months[ $j[1] ];
-			}
+			$label = MNS_Format::jdate_short( $day->format( 'Y-m-d' ) . ' 12:00:00' ) . ( '' !== $rel ? ' (' . $rel . ')' : '' );
 			$out[] = array(
 				'id'    => $day->format( 'Y-m-d' ),
 				'label' => $label,
@@ -1024,7 +1135,7 @@ class MNS_Admin_Monitor {
 		$slot   = (string) ( $row['slot_id'] ?? '' );
 		$date   = (string) ( $row['service_date'] ?? '' );
 		$start  = ( $date && $slot ) ? MNS_Time::slot_start_ts( $date, $slot ) : 0;
-		return $start > 0 && $start - time() <= ( $mins * 60 ) && $start > time();
+		return $start > 0 && $start - MNS_Time::now() <= ( $mins * 60 ) && $start > MNS_Time::now();
 	}
 
 	private static function order_is_late( array $row ): bool {
@@ -1039,7 +1150,7 @@ class MNS_Admin_Monitor {
 		$slot  = (string) ( $row['slot_id'] ?? '' );
 		$date  = (string) ( $row['service_date'] ?? '' );
 		$start = ( $date && $slot ) ? MNS_Time::slot_start_ts( $date, $slot ) : 0;
-		return $start > 0 && time() >= ( $start + ( $mins * 60 ) );
+		return $start > 0 && MNS_Time::now() >= ( $start + ( $mins * 60 ) );
 	}
 
 	private static function detail_alert_chips( array $row ): string {
@@ -1057,25 +1168,7 @@ class MNS_Admin_Monitor {
 	}
 
 	private static function suggested_invoice_amount( array $row, $svc ): int {
-		if ( class_exists( 'MNS_Admin_Finance_Stats', true ) ) {
-			$sug = MNS_Admin_Finance_Stats::suggested_amount( $row );
-			if ( $sug > 0 ) {
-				return $sug;
-			}
-		}
-		$items = class_exists( 'MNS_Order_Items', true ) ? MNS_Order_Items::for_order( (int) $row['id'] ) : array();
-		$sum   = 0;
-		if ( $items ) {
-			foreach ( $items as $li ) {
-				$sum += (int) round( ( (int) ( $li['price_from'] ?? 0 ) + (int) ( $li['price_to'] ?? 0 ) ) / 2 );
-			}
-		} elseif ( is_array( $svc ) ) {
-			$sum = (int) round( ( (int) ( $svc['price_from'] ?? 0 ) + (int) ( $svc['price_to'] ?? 0 ) ) / 2 );
-		}
-		if ( $sum <= 0 ) {
-			return 0;
-		}
-		return (int) ( round( $sum / 10000 ) * 10000 );
+		return MNS_Pricing::order_total( (int) $row['id'] );
 	}
 
 	private static function render_nurse_picker( string $input_name, int $selected_id ): void {
@@ -1245,6 +1338,9 @@ class MNS_Admin_Monitor {
 		if ( false === $r ) {
 			throw MNS_Error::server();
 		}
+		if ( isset( $fields['address'] ) ) {
+			MNS_Geo_Point::set_order( $row, null ); // the old pin belongs to the old address.
+		}
 		$actor = get_current_user_id();
 		foreach ( $edits as $e ) {
 			$wpdb->insert(
@@ -1321,6 +1417,21 @@ class MNS_Admin_Monitor {
 		} catch ( MNS_Error $e ) {
 			MNS_Admin_Ui::fail( MNS_Admin_Menu::SLUG_MONITOR, $e->getMessage(), $back, wp_unslash( $_POST ) );
 		}
+	}
+
+	public static function handle_pay_sms(): void {
+		self::guard_post( 'mns_monitor_pay_sms' );
+		$oid     = isset( $_POST['order_id'] ) ? (int) $_POST['order_id'] : 0;
+		$invoice = isset( $_POST['invoice_id'] ) ? (int) $_POST['invoice_id'] : 0;
+		$back    = self::detail_back( $oid );
+		$result  = MNS_Invoice_Sms::resend( $invoice );
+		if ( empty( $result['ok'] ) ) {
+			MNS_Admin_Ui::fail( MNS_Admin_Menu::SLUG_MONITOR, $result['message'], $back );
+		}
+		if ( class_exists( 'MNS_Audit', true ) ) {
+			MNS_Audit::log( 'invoice', 'order', $oid, null, array( 'invoice_id' => $invoice, 'sms' => 'pay_link' ) );
+		}
+		MNS_Admin_Ui::redirect( MNS_Admin_Menu::SLUG_MONITOR, 'pay_sms_sent', $back );
 	}
 
 	public static function handle_pay(): void {

@@ -2,6 +2,10 @@
 /**
  * Nurse 360 profile (T-I.2). Expects $user_id (int) and $row (array).
  *
+ * Layout follows the affiliate plugin's admin screens: title + title actions, one identity bar, tabs,
+ * then "referral edit" columns (main content + side boxes), striped list tables with status views,
+ * and a timeline for history and notes. Styles: assets/css/admin.css (.mns-n360).
+ *
  * @var int                  $user_id
  * @var array<string,mixed>  $row
  */
@@ -44,103 +48,149 @@ if ( '' === $phone ) {
 $title = $user ? (string) $user->display_name : ( 'پرستار #' . $user_id );
 $title = MNS_Admin_Ui::nurse_display_name( $user_id, $title );
 
-MNS_Admin_Ui::header(
-	$title,
-	array( array( 'label' => 'بازگشت به فهرست', 'url' => MNS_Admin_Ui::url( MNS_Admin_Menu::SLUG_NURSES ) ) )
-);
+/** URL of one tab of this profile. */
+$tab_url = static function ( string $slug, array $extra = array() ) use ( $user_id ): string {
+	return MNS_Admin_Ui::url(
+		MNS_Admin_Menu::SLUG_NURSES,
+		array_merge(
+			array(
+				'mns_nurse' => $user_id,
+				'tab'       => $slug,
+			),
+			$extra
+		)
+	);
+};
+
+$gender     = (string) ( $row['gender'] ?? '' );
+$avatar_fid = (int) ( $row['profile_photo_file_id'] ?? 0 );
+$avatar_url = $avatar_fid > 0 ? MNS_Admin_Ui::file_url( $avatar_fid ) : '';
+if ( '' === $avatar_url && class_exists( 'MNS_Nurse_Avatar', true ) ) {
+	$avatar_url = MNS_Nurse_Avatar::default_url( $gender );
+}
+
+$actions = array( array( 'label' => 'بازگشت به فهرست', 'url' => MNS_Admin_Ui::url( MNS_Admin_Menu::SLUG_NURSES ) ) );
+if ( ! function_exists( 'is_plugin_active' ) ) {
+	require_once ABSPATH . 'wp-admin/includes/plugin.php';
+}
+if ( is_plugin_active( 'login-as-user/login-as-user.php' ) || class_exists( 'Login_As_User', false ) ) {
+	$actions[] = array(
+		'label' => 'ورود به‌جای کاربر',
+		'url'   => html_entity_decode( wp_nonce_url( admin_url( 'user-edit.php?user_id=' . $user_id . '&action=login_as_user' ), 'login_as_user_' . $user_id ) ),
+	);
+}
+
+MNS_Admin_Ui::header( $title, $actions );
 
 $reject_reasons = class_exists( 'MNS_Settings', true ) ? MNS_Settings::get( 'nurse_reject_reasons' ) : array();
 if ( ! is_array( $reject_reasons ) ) {
 	$reject_reasons = array();
 }
 
-// Sticky action bar.
-echo '<div class="mns-nurse-actions mns-nurse-actions--sticky">';
-echo MNS_Admin_Ui::status_badge( $status ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
-if ( ! empty( $row['accepting'] ) && 'approved' === $status ) {
-	echo ' ' . MNS_Admin_Ui::flag_chip( 'پذیرش روشن', 'ok' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
-} elseif ( 'approved' === $status ) {
-	echo ' ' . MNS_Admin_Ui::flag_chip( 'پذیرش خاموش', 'warn' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
+echo '<div class="mns-n360">';
+
+/* ---------------------------------------------------------------- identity bar (all tabs) */
+$applied = (string) ( $row['applied_at'] ?? '' );
+echo '<div class="mns-n360-id">';
+echo '<div class="mns-n360-id__who">';
+if ( $avatar_url ) {
+	echo '<img class="mns-n360-id__avatar" src="' . esc_url( $avatar_url ) . '" alt="" width="48" height="48" />';
 }
-echo '<span class="mns-nurse-actions__btns">';
-if ( 'pending' === $status ) {
-	echo '<form method="post" action="' . esc_url( admin_url( 'admin-post.php' ) ) . '" class="mns-inline-form">';
-	wp_nonce_field( 'mns_nurse_mod' );
-	echo '<input type="hidden" name="action" value="mns_nurse_approve" /><input type="hidden" name="user_id" value="' . esc_attr( (string) $user_id ) . '" />';
-	submit_button( 'تأیید', 'primary small', 'submit', false, array( 'data-mns-confirm' => 'عضویت تأیید شود؟' ) );
-	echo '</form>';
+echo '<dl class="mns-n360-id__facts">';
+echo '<div><dt>وضعیت</dt><dd>' . MNS_Admin_Ui::status_badge( $status ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
+if ( 'approved' === $status ) {
+	echo ' ' . MNS_Admin_Ui::flag_chip( ! empty( $row['accepting'] ) ? 'پذیرش روشن' : 'پذیرش خاموش', ! empty( $row['accepting'] ) ? 'ok' : 'warn' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
+}
+echo '</dd></div>';
+echo '<div><dt>موبایل</dt><dd>';
+if ( '' !== $phone ) {
+	echo '<a dir="ltr" href="tel:' . esc_attr( preg_replace( '/\D+/', '', $phone ) ?: $phone ) . '">' . esc_html( MNS_Admin_Ui::phone( $phone ) ) . '</a>';
+} else {
+	echo '<span class="mns-muted">—</span>';
+}
+echo '</dd></div>';
+echo '<div><dt>تاریخ درخواست</dt><dd>' . esc_html( '' !== $applied ? MNS_Admin_Ui::jdate( $applied, true ) : '—' );
+if ( '' !== $applied ) {
+	echo ' <span class="mns-muted">' . esc_html( MNS_Admin_Ui::rel( $applied ) ) . '</span>';
+}
+echo '</dd></div>';
+echo '</dl></div>';
+
+echo '<div class="mns-n360-id__actions">';
+if ( 'pending' === $status && 'review' !== $tab ) {
+	echo '<a class="button button-primary" href="' . esc_url( $tab_url( 'review' ) ) . '">بررسی درخواست</a>';
 }
 if ( 'approved' === $status ) {
-	echo '<a class="button button-small" href="#mns-suspend-box">تعلیق</a> ';
-	echo '<a class="button button-small" href="#mns-accepting-box">خاموش پذیرش</a> ';
+	echo '<a class="button" href="' . esc_url( $tab_url( 'overview' ) . '#mns-accepting-box' ) . '">خاموش‌کردن پذیرش</a>';
+	echo '<a class="button mns-btn-danger-outline" href="' . esc_url( $tab_url( 'overview' ) . '#mns-suspend-box' ) . '">تعلیق</a>';
 }
 if ( 'suspended' === $status ) {
-	echo '<form method="post" action="' . esc_url( admin_url( 'admin-post.php' ) ) . '" class="mns-inline-form">';
+	echo '<form method="post" action="' . esc_url( admin_url( 'admin-post.php' ) ) . '">';
 	wp_nonce_field( 'mns_nurse_mod' );
 	echo '<input type="hidden" name="action" value="mns_nurse_reinstate" /><input type="hidden" name="user_id" value="' . esc_attr( (string) $user_id ) . '" />';
-	submit_button( 'بازگردانی', 'primary small', 'submit', false );
+	submit_button( 'بازگردانی', 'primary', 'submit', false );
 	echo '</form>';
 }
-if ( function_exists( 'is_plugin_active' ) ) {
-	// login-as-user optional.
-	$lau = 'login-as-user/login-as-user.php';
-	if ( ! function_exists( 'is_plugin_active' ) ) {
-		require_once ABSPATH . 'wp-admin/includes/plugin.php';
-	}
-	if ( is_plugin_active( $lau ) || class_exists( 'Login_As_User', false ) ) {
-		$url = wp_nonce_url( admin_url( 'user-edit.php?user_id=' . $user_id . '&action=login_as_user' ), 'login_as_user_' . $user_id );
-		echo ' <a class="button button-small" href="' . esc_url( $url ) . '">ورود به‌جای کاربر</a>';
-	}
-}
-echo '</span></div>';
+echo '</div></div>';
 
 $tabs = array(
-	'overview'     => 'نمای کلی',
-	'coverage'     => 'پوشش',
-	'performance'  => 'عملکرد',
-	'earnings'     => 'درآمد',
-	'orders'       => 'سفارش‌ها',
-	'notes'        => 'یادداشت‌ها',
+	'overview'    => 'نمای کلی',
+	'coverage'    => 'پوشش',
+	'performance' => 'عملکرد',
+	'earnings'    => 'درآمد',
+	'orders'      => 'سفارش‌ها',
+	'notes'       => 'یادداشت‌ها',
 );
 if ( 'pending' === $status ) {
 	$tabs = array( 'review' => 'بررسی درخواست' ) + $tabs;
 }
-echo '<nav class="nav-tab-wrapper wp-clearfix mns-tabs">';
+echo '<nav class="nav-tab-wrapper wp-clearfix mns-tabs" aria-label="منوی فرعی">';
 foreach ( $tabs as $slug => $lab ) {
-	$url = MNS_Admin_Ui::url(
-		MNS_Admin_Menu::SLUG_NURSES,
-		array(
-			'mns_nurse' => $user_id,
-			'tab'       => $slug,
-		)
-	);
 	printf(
 		'<a href="%1$s" class="nav-tab%2$s"%3$s>%4$s</a>',
-		esc_url( $url ),
+		esc_url( $tab_url( $slug ) ),
 		$slug === $tab ? ' nav-tab-active' : '',
 		$slug === $tab ? ' aria-current="page"' : '',
 		esc_html( $lab )
 	);
 }
 echo '</nav>';
+echo '<div class="mns-tab-body">';
 
 $file_labels = array(
-	'national_card'  => 'کارت ملی',
-	'license'        => 'پروانه / نظام',
-	'license_card'   => 'پروانه / نظام',
-	'military_card'  => 'کارت پایان خدمت',
-	'photo'          => 'عکس پرسنلی',
-	'profile_photo'  => 'عکس پرسنلی',
-	'cv'             => 'رزومه',
+	'national_card' => 'کارت ملی',
+	'license'       => 'پروانه / نظام',
+	'license_card'  => 'پروانه / نظام',
+	'military_card' => 'کارت پایان خدمت',
+	'photo'         => 'عکس پرسنلی',
+	'profile_photo' => 'عکس پرسنلی',
+	'cv'            => 'رزومه',
 );
 
-if ( 'overview' === $tab ) {
-	$nid = (string) ( $row['national_id'] ?? '' );
-	$nid_ok = MNS_Admin_Ui::national_id_valid( $nid );
-	$qual = (string) ( $row['qualification'] ?? '' );
+/** Postbox open / close, same markup everywhere on this profile. */
+$box_open  = static function ( string $heading, string $id = '', string $link_label = '', string $link_url = '' ): void {
+	echo '<div class="postbox mns-box"' . ( '' !== $id ? ' id="' . esc_attr( $id ) . '"' : '' ) . '><div class="postbox-header"><h2>' . esc_html( $heading ) . '</h2>';
+	if ( '' !== $link_url ) {
+		echo '<a class="mns-box__link" href="' . esc_url( $link_url ) . '">' . esc_html( $link_label ) . '</a>';
+	}
+	echo '</div><div class="inside">';
+};
+$box_close = static function (): void {
+	echo '</div></div>';
+};
+/** One label/value row of a details table; $value_html must already be escaped. */
+$detail = static function ( string $label, string $value_html ): void {
+	echo '<tr><th scope="row">' . esc_html( $label ) . '</th><td>' . ( '' !== trim( $value_html ) ? $value_html : '<span class="mns-muted">—</span>' ) . '</td></tr>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
+};
 
-	$contract_lab = '—';
-	$cid = (int) ( $row['contract_version_id'] ?? 0 );
+/* ================================================================= overview */
+if ( 'overview' === $tab ) {
+	$nid    = (string) ( $row['national_id'] ?? '' );
+	$nid_ok = MNS_Admin_Ui::national_id_valid( $nid );
+	$qual   = (string) ( $row['qualification'] ?? '' );
+
+	$contract_lab = '';
+	$cid          = (int) ( $row['contract_version_id'] ?? 0 );
 	if ( $cid > 0 ) {
 		global $wpdb;
 		$ct = MNS_DB::table( 'contract_versions' );
@@ -150,121 +200,129 @@ if ( 'overview' === $tab ) {
 		}
 	}
 
-	echo '<div class="mns-grid">';
-	echo '<div class="postbox mns-box"><div class="postbox-header"><h2>ثبت‌نام</h2></div><div class="inside">';
-	echo '<table class="mns-details widefat striped">';
-	echo '<tr><th>نام</th><td>' . esc_html( $title ) . '</td></tr>';
-	echo '<tr><th>موبایل</th><td dir="ltr">' . esc_html( $phone ? MNS_Admin_Ui::phone( $phone ) : '—' ) . '</td></tr>';
-	echo '<tr><th>ایمیل</th><td dir="ltr">' . esc_html( $user ? (string) $user->user_email : '—' ) . '</td></tr>';
-	echo '<tr><th>جنسیت</th><td>' . esc_html( MNS_Admin_Ui::gender_label( (string) ( $row['gender'] ?? '' ) ) ) . '</td></tr>';
-	echo '<tr><th>کد ملی</th><td dir="ltr">' . esc_html( MNS_Admin_Ui::phone( $nid ) ) . ' ';
-	echo $nid_ok ? MNS_Admin_Ui::flag_chip( 'کد ملی معتبر ✓', 'ok' ) : MNS_Admin_Ui::flag_chip( 'کد ملی نامعتبر ✗', 'danger' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
-	echo '</td></tr>';
-	echo '<tr><th>شماره نظام</th><td dir="ltr">' . esc_html( (string) ( $row['license_no'] ?? '' ) ) . '</td></tr>';
-	echo '<tr><th>مدرک</th><td>' . esc_html( MNS_Admin_Ui::qualification_label( $qual ) ) . '</td></tr>';
-	echo '<tr><th>سابقه</th><td>' . esc_html( MNS_Admin_Ui::experience_label( $row['experience'] ?? '' ) ) . '</td></tr>';
-	echo '<tr><th>محل کار</th><td>' . esc_html( (string) ( $row['workplace'] ?? '' ) ) . '</td></tr>';
-	echo '<tr><th>درباره</th><td>' . esc_html( (string) ( $row['about'] ?? '' ) ) . '</td></tr>';
-	echo '<tr><th>قرارداد</th><td>' . esc_html( $contract_lab );
-	if ( ! empty( $row['contract_accepted_at'] ) ) {
-		echo '<div class="mns-muted">پذیرش: ' . esc_html( MNS_Admin_Ui::jdate( (string) $row['contract_accepted_at'], true ) ) . '</div>';
-	}
-	echo '</td></tr>';
-	echo '<tr><th>درخواست</th><td>' . esc_html( MNS_Admin_Ui::jdate( (string) ( $row['applied_at'] ?? '' ), true ) ) . '</td></tr>';
-	if ( ! empty( $row['reject_note'] ) ) {
-		echo '<tr><th>دلیل رد</th><td>' . esc_html( (string) $row['reject_note'] ) . '</td></tr>';
-	}
-	echo '</table></div></div>';
+	echo '<div class="mns-two"><div class="mns-two__main">';
 
-	echo '<div class="postbox mns-box"><div class="postbox-header"><h2>عکس و مدارک</h2></div><div class="inside">';
+	$box_open( 'اطلاعات حرفه‌ای' );
+	echo '<table class="mns-details" role="presentation">';
+	$detail( 'جنسیت', esc_html( MNS_Admin_Ui::gender_label( $gender ) ) );
+	$detail(
+		'کد ملی',
+		'' === $nid ? '' : '<bdi dir="ltr">' . esc_html( MNS_Admin_Ui::phone( $nid ) ) . '</bdi> ' . MNS_Admin_Ui::flag_chip( $nid_ok ? 'معتبر' : 'نامعتبر', $nid_ok ? 'ok' : 'danger' )
+	);
+	$detail( 'شماره نظام', '' === (string) ( $row['license_no'] ?? '' ) ? '' : '<bdi dir="ltr">' . esc_html( (string) $row['license_no'] ) . '</bdi>' );
+	$detail( 'مدرک', esc_html( MNS_Admin_Ui::qualification_label( $qual ) ) );
+	$detail( 'سابقه', esc_html( MNS_Admin_Ui::experience_label( $row['experience'] ?? '' ) ) );
+	$detail( 'محل کار', esc_html( (string) ( $row['workplace'] ?? '' ) ) );
+	$detail( 'درباره', nl2br( esc_html( (string) ( $row['about'] ?? '' ) ) ) );
+	$detail( 'ایمیل', $user && '' !== (string) $user->user_email ? '<bdi dir="ltr">' . esc_html( (string) $user->user_email ) . '</bdi>' : '' );
+	$accepted = ! empty( $row['contract_accepted_at'] )
+		? '<br /><span class="mns-muted">پذیرش: ' . esc_html( MNS_Admin_Ui::jdate( (string) $row['contract_accepted_at'], true ) ) . '</span>'
+		: '';
+	$detail( 'قرارداد', '' === $contract_lab ? $accepted : esc_html( $contract_lab ) . $accepted );
+	if ( ! empty( $row['reject_note'] ) ) {
+		$detail( 'دلیل رد', esc_html( (string) $row['reject_note'] ) );
+	}
+	echo '</table>';
+	$box_close();
+
+	$audit = MNS_Admin_Stats::nurse_audit( $user_id );
+	$box_open( 'تاریخچه وضعیت' );
+	echo '<ol class="mns-timeline">';
+	foreach ( (array) $audit as $a ) {
+		$actor = MNS_Admin_Ui::user_name( (int) ( $a['actor_user_id'] ?? 0 ) );
+		$when  = (string) ( $a['created_at'] ?? '' );
+		echo '<li><div class="mns-timeline__head"><strong>' . esc_html( $actor ) . '</strong> — ' . esc_html( MNS_Admin_Ui::label( 'audit_action', (string) ( $a['action'] ?? '' ) ) );
+		echo ' <span class="mns-muted">' . esc_html( MNS_Admin_Ui::jdate( $when, true ) . ' · ' . MNS_Admin_Ui::rel( $when ) ) . '</span></div></li>';
+	}
+	if ( '' !== $applied ) {
+		echo '<li class="is-start"><div class="mns-timeline__head"><strong>' . esc_html( $title ) . '</strong> درخواست عضویت را ثبت کرد <span class="mns-muted">' . esc_html( MNS_Admin_Ui::jdate( $applied, true ) ) . '</span></div></li>';
+	}
+	echo '</ol>';
+	$box_close();
+
+	echo '</div><div class="mns-two__side">';
+
+	$box_open( 'عکس و مدارک' );
 	$pfid = (int) ( $row['profile_photo_file_id'] ?? 0 );
-	if ( $pfid > 0 ) {
-		$purl = rest_url( MNS_REST::NS . '/files/' . $pfid );
-		echo '<div class="mns-photo-preview"><img src="' . esc_url( $purl ) . '" alt="" /></div>';
-		echo '<p>';
-		echo ! empty( $row['photo_approved'] ) ? MNS_Admin_Ui::flag_chip( 'عکس تأییدشده', 'ok' ) : MNS_Admin_Ui::flag_chip( 'عکس تأیید نشده', 'warn' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
-		echo '</p>';
-		if ( empty( $row['photo_approved'] ) ) {
-			echo '<form method="post" action="' . esc_url( admin_url( 'admin-post.php' ) ) . '" class="mns-inline-form">';
+	if ( $pfid > 0 && empty( $row['photo_approved'] ) ) {
+		echo '<div class="mns-n360-photo">' . MNS_Admin_Ui::flag_chip( 'عکس تأیید نشده', 'warn' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
+		foreach ( array( array( 'تأیید عکس', 'secondary small', false ), array( 'رد عکس', 'delete small', true ) ) as $btn ) {
+			echo '<form method="post" action="' . esc_url( admin_url( 'admin-post.php' ) ) . '">';
 			wp_nonce_field( 'mns_nurse_mod' );
 			echo '<input type="hidden" name="action" value="mns_nurse_photo_approve" /><input type="hidden" name="user_id" value="' . esc_attr( (string) $user_id ) . '" />';
-			submit_button( 'تأیید عکس', 'secondary small', 'submit', false );
-			echo '</form> ';
-			echo '<form method="post" action="' . esc_url( admin_url( 'admin-post.php' ) ) . '" class="mns-inline-form">';
-			wp_nonce_field( 'mns_nurse_mod' );
-			echo '<input type="hidden" name="action" value="mns_nurse_photo_approve" /><input type="hidden" name="user_id" value="' . esc_attr( (string) $user_id ) . '" /><input type="hidden" name="photo_reject" value="1" />';
-			submit_button( 'رد عکس', 'delete small', 'submit', false );
+			if ( $btn[2] ) {
+				echo '<input type="hidden" name="photo_reject" value="1" />';
+			}
+			submit_button( $btn[0], $btn[1], 'submit', false );
 			echo '</form>';
 		}
-	} else {
-		MNS_Admin_Ui::empty_state( 'عکس پروفایل ندارد.', 'dashicons-format-image' );
+		echo '</div>';
 	}
-	echo '<h3 class="mns-subhead">مدارک</h3>';
 	if ( ! $files ) {
-		MNS_Admin_Ui::empty_state( 'مدرکی پیوست نشده.', 'dashicons-media-document' );
+		MNS_Admin_Ui::empty_state( 'مدرکی پیوست نشده است.', 'dashicons-media-document' );
 	} else {
-		echo '<ul class="mns-doc-list mns-doc-list--preview">';
+		echo '<ul class="mns-n360-files">';
 		foreach ( $files as $kind => $fid ) {
 			$fid = (int) $fid;
-			$url = $fid > 0 ? rest_url( MNS_REST::NS . '/files/' . $fid ) : '';
-			$lab = $file_labels[ (string) $kind ] ?? (string) $kind;
-			echo '<li><strong>' . esc_html( $lab ) . '</strong> ';
-			if ( $url ) {
-				echo '<a class="button button-small" href="' . esc_url( $url ) . '" target="_blank" rel="noopener">مشاهده / PDF</a>';
-				echo '<div class="mns-doc-inline"><img src="' . esc_url( $url ) . '" alt="" loading="lazy" onerror="this.style.display=\'none\'" /></div>';
+			$url = $fid > 0 ? MNS_Admin_Ui::file_url( $fid ) : '';
+			if ( '' === $url ) {
+				continue;
 			}
-			echo '</li>';
+			$frow = class_exists( 'MNS_Files', true ) ? MNS_Files::get( $fid ) : null;
+			echo '<li>';
+			if ( MNS_Admin_Ui::file_is_image( $frow ) ) {
+				echo '<img src="' . esc_url( $url ) . '" alt="" width="40" height="40" loading="lazy" />';
+			} else {
+				echo '<span class="dashicons dashicons-media-document" aria-hidden="true"></span>';
+			}
+			echo '<span>' . esc_html( $file_labels[ (string) $kind ] ?? (string) $kind ) . '</span>';
+			echo '<a href="' . esc_url( $url ) . '" target="_blank" rel="noopener">مشاهده</a></li>';
 		}
 		echo '</ul>';
 	}
-	echo '</div></div>';
-
-	$audit = MNS_Admin_Stats::nurse_audit( $user_id );
-	echo '<div class="postbox mns-box mns-box--full"><div class="postbox-header"><h2>تاریخچه وضعیت</h2></div><div class="inside">';
-	if ( ! $audit ) {
-		MNS_Admin_Ui::empty_state( 'هنوز رخدادی ثبت نشده.', 'dashicons-backup' );
-	} else {
-		echo '<ol class="mns-timeline">';
-		foreach ( $audit as $a ) {
-			$actor = MNS_Admin_Ui::user_name( (int) ( $a['actor_user_id'] ?? 0 ) );
-			$act   = (string) ( $a['action'] ?? '' );
-			echo '<li><strong>' . esc_html( $act ) . '</strong> · ' . esc_html( $actor );
-			echo '<div class="mns-muted">' . esc_html( MNS_Admin_Ui::jdate( (string) ( $a['created_at'] ?? '' ), true ) ) . ' — ' . esc_html( MNS_Admin_Ui::rel( (string) ( $a['created_at'] ?? '' ) ) ) . '</div>';
-			echo '</li>';
-		}
-		echo '</ol>';
-	}
-	echo '</div></div></div>';
+	$box_close();
 
 	if ( 'approved' === $status ) {
-		echo '<div id="mns-suspend-box" class="postbox mns-box"><div class="postbox-header"><h2>تعلیق</h2></div><div class="inside">';
-		echo '<form method="post" action="' . esc_url( admin_url( 'admin-post.php' ) ) . '">';
-		wp_nonce_field( 'mns_nurse_mod' );
-		echo '<input type="hidden" name="action" value="mns_nurse_suspend" /><input type="hidden" name="user_id" value="' . esc_attr( (string) $user_id ) . '" />';
-		echo '<label class="mns-label" for="suspend_reason">دلیل (اجباری)</label>';
-		echo '<textarea name="suspend_reason" id="suspend_reason" required rows="2" class="large-text"></textarea>';
-		submit_button( 'تعلیق', 'delete', 'submit', false, array( 'data-mns-confirm' => 'پرستار تعلیق شود؟' ) );
-		echo '</form></div></div>';
-
-		echo '<div id="mns-accepting-box" class="postbox mns-box"><div class="postbox-header"><h2>خاموش‌کردن پذیرش</h2></div><div class="inside">';
-		echo '<form method="post" action="' . esc_url( admin_url( 'admin-post.php' ) ) . '">';
-		wp_nonce_field( 'mns_nurse_mod' );
-		echo '<input type="hidden" name="action" value="mns_nurse_accepting_off" /><input type="hidden" name="user_id" value="' . esc_attr( (string) $user_id ) . '" />';
-		echo '<label class="mns-label" for="accepting_reason">دلیل (اجباری)</label>';
-		echo '<textarea name="accepting_reason" id="accepting_reason" required rows="2" class="large-text"></textarea>';
-		submit_button( 'خاموش‌کردن پذیرش', 'secondary', 'submit', false, array( 'data-mns-confirm' => 'پذیرش خاموش شود؟' ) );
-		echo '</form></div></div>';
+		$moderation = array(
+			array( 'mns-accepting-box', 'خاموش‌کردن پذیرش', 'mns_nurse_accepting_off', 'accepting_reason', 'secondary', 'پذیرش خاموش شود؟', 'سفارش تازه‌ای به پرستار پیشنهاد نمی‌شود.' ),
+			array( 'mns-suspend-box', 'تعلیق', 'mns_nurse_suspend', 'suspend_reason', 'delete', 'پرستار تعلیق شود؟', 'دسترسی پرستار به پنل بسته می‌شود.' ),
+		);
+		foreach ( $moderation as $m ) {
+			$box_open( $m[1], $m[0] );
+			echo '<form method="post" action="' . esc_url( admin_url( 'admin-post.php' ) ) . '">';
+			wp_nonce_field( 'mns_nurse_mod' );
+			echo '<input type="hidden" name="action" value="' . esc_attr( $m[2] ) . '" /><input type="hidden" name="user_id" value="' . esc_attr( (string) $user_id ) . '" />';
+			echo '<p><label class="mns-label" for="' . esc_attr( $m[3] ) . '">دلیل (اجباری)</label>';
+			echo '<textarea name="' . esc_attr( $m[3] ) . '" id="' . esc_attr( $m[3] ) . '" required rows="2" class="widefat"></textarea>';
+			echo '<span class="description">' . esc_html( $m[6] ) . '</span></p>';
+			echo '<div class="mns-n360-actions">';
+			submit_button( $m[1], $m[4], 'submit', false, array( 'data-mns-confirm' => $m[5] ) );
+			echo '</div></form>';
+			$box_close();
+		}
 	}
+
+	echo '</div></div>';
 }
 
+/* ================================================================= review */
 if ( 'review' === $tab ) {
 	require MNS_PLUGIN_DIR . 'admin/views/nurse-review.php';
 }
 
+/* ================================================================= coverage */
 if ( 'coverage' === $tab ) {
-	$bundle = class_exists( 'MNS_Nurse_Schedule', true ) ? MNS_Nurse_Schedule::availability_bundle( $user_id ) : array();
+	$bundle  = class_exists( 'MNS_Nurse_Schedule', true ) ? MNS_Nurse_Schedule::availability_bundle( $user_id ) : array();
 	$regions = isset( $bundle['regions'] ) && is_array( $bundle['regions'] ) ? $bundle['regions'] : MNS_Nurse_Regions::list_for( $user_id );
 	$slots   = isset( $bundle['slots'] ) && is_array( $bundle['slots'] ) ? $bundle['slots'] : array();
+	$slots   = array_values(
+		array_filter(
+			$slots,
+			static function ( $s ) {
+				return empty( $s['closed'] );
+			}
+		)
+	);
 	$days    = isset( $bundle['days'] ) && is_array( $bundle['days'] ) ? $bundle['days'] : array();
 	$days14  = array_slice(
 		array_values(
@@ -279,88 +337,88 @@ if ( 'coverage' === $tab ) {
 		14
 	);
 
-	echo '<div class="mns-grid">';
-	echo '<div class="postbox mns-box"><div class="postbox-header"><h2>مناطق (فقط‌خواندنی)</h2></div><div class="inside">';
+	$box_open( 'مناطق' );
+	echo '<p class="description mns-n360-lead">پرستار مناطق را خودش مدیریت می‌کند؛ اینجا فقط نمایش داده می‌شود.</p>';
 	if ( empty( $regions ) ) {
-		MNS_Admin_Ui::empty_state( 'منطقه‌ای ثبت نشده.', 'dashicons-location-alt' );
+		MNS_Admin_Ui::empty_state( 'منطقه‌ای ثبت نشده است.', 'dashicons-location-alt' );
 	} else {
+		echo '<table class="widefat striped mns-compact"><thead><tr><th scope="col" class="mns-n360-col-city">شهر</th><th scope="col">پوشش</th></tr></thead><tbody>';
 		foreach ( $regions as $reg ) {
-			$prov = (string) ( $reg['prov'] ?? $reg['province_code'] ?? '' );
-			$city = (int) ( $reg['city_id'] ?? 0 );
+			$prov  = (string) ( $reg['prov'] ?? $reg['province_code'] ?? '' );
+			$city  = (int) ( $reg['city_id'] ?? 0 );
 			$label = (string) ( $reg['city'] ?? '' );
 			if ( '' === $label ) {
 				$label = MNS_Admin_Ui::area_label( $prov, $city, 0 );
 			}
-			$dists = isset( $reg['districts'] ) && is_array( $reg['districts'] ) ? $reg['districts'] : array();
-			echo '<div class="mns-region-group"><strong>' . esc_html( $label ) . '</strong> ';
+			$dists = isset( $reg['districts'] ) && is_array( $reg['districts'] ) ? array_map( 'intval', $reg['districts'] ) : array();
+			sort( $dists );
+			echo '<tr><td><strong>' . esc_html( $label ) . '</strong></td><td>';
 			if ( empty( $dists ) ) {
-				echo '<span class="mns-chip">همه مناطق</span> ';
+				echo MNS_Admin_Ui::flag_chip( 'همهٔ مناطق', 'ok' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
 			} else {
-				foreach ( $dists as $dno ) {
-					echo '<span class="mns-chip">' . esc_html( MNS_Admin_Ui::area_label( $prov, $city, (int) $dno ) ) . '</span> ';
-				}
+				echo esc_html( ( 1 === count( $dists ) ? 'منطقهٔ ' : 'منطقه‌های ' ) . implode( '، ', array_map( array( 'MNS_Admin_Ui', 'fa_n' ), $dists ) ) );
+				echo ' <span class="mns-muted">(' . esc_html( MNS_Admin_Ui::fa_n( count( $dists ) ) ) . ' منطقه)</span>';
 			}
-			echo '</div>';
+			echo '</td></tr>';
 		}
+		echo '</tbody></table>';
 	}
-	echo '<p class="description">ادمین مناطق را ویرایش نمی‌کند؛ پرستار خودش مدیریت می‌کند.</p>';
-	echo '</div></div>';
+	$box_close();
 
-	echo '<div class="postbox mns-box"><div class="postbox-header"><h2>پذیرش</h2></div><div class="inside">';
-	echo ! empty( $row['accepting'] ) ? MNS_Admin_Ui::flag_chip( 'روشن', 'ok' ) : MNS_Admin_Ui::flag_chip( 'خاموش', 'warn' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
-	echo '</div></div>';
-
-	echo '<div class="postbox mns-box mns-box--full"><div class="postbox-header"><h2>برنامه ۱۴ روز آینده (فقط‌خواندنی)</h2></div><div class="inside">';
+	$box_open( 'برنامه ۱۴ روز آینده' );
 	if ( empty( $days14 ) || empty( $slots ) ) {
 		MNS_Admin_Ui::empty_state( 'برنامه‌ای برای نمایش نیست.', 'dashicons-calendar-alt' );
 	} else {
-		echo '<div class="mns-sched-scroll"><table class="widefat striped mns-sched-grid"><thead><tr><th>روز</th>';
+		$weekdays = array( 'یکشنبه', 'دوشنبه', 'سه‌شنبه', 'چهارشنبه', 'پنجشنبه', 'جمعه', 'شنبه' );
+		echo '<p class="mns-n360-legend"><span><i class="mns-cell-on"></i>آماده</span><span><i class="mns-cell-order"></i>دارای سفارش</span><span><i class="mns-cell-off"></i>خاموش</span></p>';
+		echo '<div class="mns-sched-scroll"><table class="widefat mns-compact mns-sched-grid"><thead><tr><th scope="col">روز</th>';
 		foreach ( $slots as $sl ) {
-			if ( ! empty( $sl['closed'] ) ) {
-				continue;
-			}
-			echo '<th>' . esc_html( MNS_Admin_Ui::slot_label( (string) ( $sl['id'] ?? '' ) ) ) . '</th>';
+			echo '<th scope="col">' . esc_html( MNS_Admin_Ui::slot_label( (string) ( $sl['id'] ?? '' ) ) ) . '</th>';
 		}
 		echo '</tr></thead><tbody>';
 		foreach ( $days14 as $day ) {
-			$on = isset( $day['on'] ) && is_array( $day['on'] ) ? $day['on'] : array();
+			$on   = isset( $day['on'] ) && is_array( $day['on'] ) ? $day['on'] : array();
 			$ords = isset( $day['orders'] ) && is_array( $day['orders'] ) ? $day['orders'] : array();
-			echo '<tr><th scope="row">' . esc_html( MNS_Admin_Ui::service_day( (string) ( $day['iso'] ?? '' ) ) ) . '</th>';
+			$iso  = substr( (string) ( $day['iso'] ?? '' ), 0, 10 );
+			$ts   = strtotime( $iso . ' 12:00:00 UTC' );
+			echo '<tr><th scope="row">';
+			if ( $ts ) {
+				echo '<strong>' . esc_html( $weekdays[ (int) gmdate( 'w', $ts ) ] ) . '</strong> ';
+			}
+			echo '<span class="mns-muted">' . esc_html( MNS_Admin_Ui::service_day( $iso ) ) . '</span></th>';
 			foreach ( $slots as $sl ) {
-				if ( ! empty( $sl['closed'] ) ) {
-					continue;
-				}
 				$sid = (string) ( $sl['id'] ?? '' );
 				$cls = 'mns-cell-off';
 				$lab = 'خاموش';
+				$txt = '—';
 				if ( in_array( $sid, $ords, true ) ) {
 					$cls = 'mns-cell-order';
-					$lab = 'سفارش';
+					$lab = 'دارای سفارش';
+					$txt = 'سفارش';
 				} elseif ( in_array( $sid, $on, true ) ) {
 					$cls = 'mns-cell-on';
-					$lab = 'روشن';
+					$lab = 'آماده';
+					$txt = '✓';
 				}
-				echo '<td class="' . esc_attr( $cls ) . '"><span class="screen-reader-text">' . esc_html( $lab ) . '</span></td>';
+				echo '<td class="' . esc_attr( $cls ) . '" title="' . esc_attr( $lab ) . '"><span aria-hidden="true">' . esc_html( $txt ) . '</span><span class="screen-reader-text">' . esc_html( $lab ) . '</span></td>';
 			}
 			echo '</tr>';
 		}
 		echo '</tbody></table></div>';
-		echo '<p class="mns-muted"><span class="mns-cell-on mns-legend"></span> روشن · <span class="mns-cell-order mns-legend"></span> دارای سفارش · <span class="mns-cell-off mns-legend"></span> خاموش</p>';
 	}
-	echo '</div></div>';
+	$box_close();
 
-	// Services checklist.
 	global $wpdb;
 	$mine = $wpdb->get_col( $wpdb->prepare( 'SELECT service_id FROM ' . MNS_DB::table( 'nurse_services' ) . ' WHERE nurse_id = %d', $user_id ) ); // phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared
 	$mine = array_map( 'intval', is_array( $mine ) ? $mine : array() );
 	$cats = class_exists( 'MNS_Services', true ) ? MNS_Services::categories() : array();
 
-	echo '<div class="postbox mns-box mns-box--full"><div class="postbox-header"><h2>خدمات مجاز</h2></div><div class="inside">';
-	echo '<p class="description">خالی = همهٔ خدمات مگر نیازمند صلاحیت صریح. ادمین فقط این فهرست را ویرایش می‌کند.</p>';
+	$box_open( 'خدمات مجاز' );
+	echo '<p class="description mns-n360-lead">اگر چیزی انتخاب نشود، پرستار همهٔ خدمات را دارد، مگر خدمت‌هایی که صلاحیت صریح می‌خواهند.</p>';
 	echo '<form method="post" action="' . esc_url( admin_url( 'admin-post.php' ) ) . '">';
 	wp_nonce_field( 'mns_nurse_mod' );
 	echo '<input type="hidden" name="action" value="mns_nurse_services" /><input type="hidden" name="user_id" value="' . esc_attr( (string) $user_id ) . '" />';
-	echo '<p><label>جستجو <input type="search" data-mns-svc-filter placeholder="نام خدمت…" class="regular-text" /></label></p>';
+	echo '<p><label class="screen-reader-text" for="mns-svc-search">جستجوی خدمت</label><input type="search" id="mns-svc-search" data-mns-svc-filter placeholder="جستجوی خدمت…" class="regular-text" /></p>';
 	foreach ( $cats as $cat ) {
 		$services = isset( $cat['services'] ) && is_array( $cat['services'] ) ? $cat['services'] : array();
 		if ( empty( $services ) ) {
@@ -371,65 +429,91 @@ if ( 'coverage' === $tab ) {
 		echo ' <button type="button" class="button-link" data-mns-cat-all="' . esc_attr( $cat_slug ) . '">انتخاب همهٔ دسته</button></summary>';
 		echo '<div class="mns-checkgrid" data-mns-cat="' . esc_attr( $cat_slug ) . '">';
 		foreach ( $services as $svc ) {
-			$sid = (int) ( $svc['id'] ?? 0 );
+			$sid  = (int) ( $svc['id'] ?? 0 );
 			$name = (string) ( $svc['name'] ?? '' );
 			$need = ! empty( $svc['needs_explicit_nurse'] );
 			echo '<label data-mns-svc-name="' . esc_attr( mb_strtolower( $name ) ) . '">';
 			echo '<input type="checkbox" name="service_ids[]" value="' . esc_attr( (string) $sid ) . '" ' . checked( in_array( $sid, $mine, true ), true, false ) . ' />';
 			echo '<span>' . esc_html( $name );
 			if ( $need ) {
-				echo ' ' . MNS_Admin_Ui::flag_chip( 'نیازمند صلاحیت صریح', 'warn' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
+				echo ' ' . MNS_Admin_Ui::flag_chip( 'صلاحیت صریح', 'warn' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
 			}
 			echo '</span></label>';
 		}
 		echo '</div></details>';
 	}
-	submit_button( 'ذخیره خدمات مجاز', 'primary' );
-	echo '</form></div></div></div>';
+	echo '<div class="mns-n360-actions">';
+	submit_button( 'ذخیره خدمات مجاز', 'primary', 'submit', false );
+	echo '</div></form>';
+	$box_close();
 }
 
+/* ================================================================= performance */
 if ( 'performance' === $tab ) {
 	$perf = MNS_Admin_Stats::nurse_performance( $user_id );
-	echo '<div class="mns-summary">';
-	echo '<div class="mns-summary__item"><span class="mns-muted">تکمیل (۹۰ روز)</span><strong>' . esc_html( MNS_Admin_Ui::fa_n( (int) $perf['completed'] ) ) . '</strong></div>';
-	echo '<div class="mns-summary__item"><span class="mns-muted">نرخ تکمیل</span><strong>' . esc_html( null === $perf['completion_rate'] ? '—' : MNS_Admin_Ui::fa_n( (int) $perf['completion_rate'] ) . '٪' ) . '</strong></div>';
-	echo '<div class="mns-summary__item"><span class="mns-muted">نرخ لغو (سهم پرستار)</span><strong>' . esc_html( null === $perf['cancel_rate'] ? '—' : MNS_Admin_Ui::fa_n( (int) $perf['cancel_rate'] ) . '٪' ) . '</strong></div>';
-	echo '<div class="mns-summary__item"><span class="mns-muted">امتیاز</span><strong>' . esc_html( null === $perf['rating'] ? '—' : MNS_Admin_Ui::fa_n( number_format( (float) $perf['rating'], 1 ) ) ) . '</strong></div>';
-	echo '</div>';
-	echo '<div class="mns-grid">';
-	echo '<div class="postbox mns-box"><div class="postbox-header"><h2>به تفکیک وضعیت</h2></div><div class="inside"><table class="widefat striped">';
+	$none = 'هنوز داده‌ای نیست';
+	MNS_Admin_Ui::stats(
+		array(
+			array( 'label' => 'خدمت تکمیل‌شده', 'value' => MNS_Admin_Ui::fa_n( (int) $perf['completed'] ), 'meta' => '۹۰ روز اخیر' ),
+			array( 'label' => 'نرخ تکمیل', 'value' => null === $perf['completion_rate'] ? '—' : MNS_Admin_Ui::fa_n( (int) $perf['completion_rate'] ) . '٪', 'meta' => null === $perf['completion_rate'] ? $none : '۹۰ روز اخیر' ),
+			array(
+				'label' => 'نرخ لغو',
+				'value' => null === $perf['cancel_rate'] ? '—' : MNS_Admin_Ui::fa_n( (int) $perf['cancel_rate'] ) . '٪',
+				'meta'  => 'لغوهایی که مقصر آن پرستار بوده',
+				'tone'  => ( null !== $perf['cancel_rate'] && (int) $perf['cancel_rate'] >= 20 ) ? 'warn' : 'neutral',
+			),
+			array(
+				'label' => 'امتیاز',
+				'value' => null === $perf['rating'] ? '—' : MNS_Admin_Ui::fa_n( number_format( (float) $perf['rating'], 1 ) ),
+				'unit'  => null === $perf['rating'] ? '' : 'از ۵',
+				'meta'  => MNS_Admin_Ui::fa_n( (int) $perf['rating_count'] ) . ' نظر',
+			),
+		)
+	);
+	echo '<div class="mns-grid mns-n360-grid">';
+	$box_open( 'به تفکیک وضعیت' );
+	echo '<table class="widefat striped mns-compact"><tbody>';
 	foreach ( (array) $perf['by_status'] as $st => $c ) {
-		echo '<tr><th>' . esc_html( MNS_Admin_Ui::status_label( (string) $st ) ) . '</th><td>' . esc_html( MNS_Admin_Ui::fa_n( (int) $c ) ) . '</td></tr>';
+		echo '<tr><td>' . MNS_Admin_Ui::status_badge( (string) $st ) . '</td><td class="mns-n360-num">' . esc_html( MNS_Admin_Ui::fa_n( (int) $c ) ) . '</td></tr>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
 	}
 	if ( empty( $perf['by_status'] ) ) {
-		echo '<tr><td colspan="2">سفارشی در ۹۰ روز نیست.</td></tr>';
+		echo '<tr><td colspan="2" class="mns-muted">در ۹۰ روز اخیر سفارشی نبوده است.</td></tr>';
 	}
-	echo '</table>';
-	echo '<p>میانگین مدت خدمت: <strong>' . esc_html( null === $perf['avg_duration_min'] ? '—' : MNS_Admin_Ui::fa_n( (int) $perf['avg_duration_min'] ) . ' دقیقه' ) . '</strong></p>';
-	echo '<p>تأخیر در شروع: <strong>' . esc_html( MNS_Admin_Ui::fa_n( (int) $perf['late_starts'] ) ) . '</strong></p>';
-	echo '<p class="description mns-muted">خدمت‌هایی که بیش از ۳۰ دقیقه بعد از شروع بازهٔ زمانی آغاز شدند (۹۰ روز).</p>';
-	echo '</div></div>';
-	echo '<div class="postbox mns-box"><div class="postbox-header"><h2>امتیازها</h2></div><div class="inside">';
-	$axes = array( 'science' => 'علمی', 'ethics' => 'اخلاق', 'order' => 'نظم' );
-	echo '<table class="widefat striped">';
-	foreach ( $axes as $k => $lab ) {
+	echo '<tr><td>میانگین مدت خدمت</td><td class="mns-n360-num">' . esc_html( null === $perf['avg_duration_min'] ? '—' : MNS_Admin_Ui::fa_n( (int) $perf['avg_duration_min'] ) . ' دقیقه' ) . '</td></tr>';
+	echo '<tr><td>تأخیر در شروع</td><td class="mns-n360-num">' . esc_html( MNS_Admin_Ui::fa_n( (int) $perf['late_starts'] ) ) . '</td></tr>';
+	echo '</tbody></table>';
+	echo '<p class="description">تأخیر یعنی شروع خدمت بیش از ۳۰ دقیقه بعد از آغاز بازهٔ زمانی.</p>';
+	$box_close();
+
+	$box_open( 'امتیازها' );
+	echo '<table class="widefat striped mns-compact"><tbody>';
+	foreach ( array( 'science' => 'علمی', 'ethics' => 'اخلاق', 'order' => 'نظم' ) as $k => $lab ) {
 		$v = $perf['rating_axes'][ $k ] ?? null;
-		echo '<tr><th>' . esc_html( $lab ) . '</th><td>' . esc_html( null === $v ? '—' : MNS_Admin_Ui::fa_n( number_format( (float) $v, 1 ) ) ) . '</td></tr>';
+		echo '<tr><td>' . esc_html( $lab ) . '</td><td class="mns-n360-num">' . esc_html( null === $v ? '—' : MNS_Admin_Ui::fa_n( number_format( (float) $v, 1 ) ) . ' از ۵' ) . '</td></tr>';
 	}
-	echo '</table>';
-	echo '<p class="mns-muted">تعداد نظر: ' . esc_html( MNS_Admin_Ui::fa_n( (int) $perf['rating_count'] ) ) . '</p>';
-	echo '</div></div>';
-	echo '<div class="postbox mns-box mns-box--full"><div class="postbox-header"><h2>۱۲ هفته خدمت</h2></div><div class="inside">';
-	echo MNS_Admin_Stats::nurse_weeks_svg( $perf['weeks12'] ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
-	echo '</div></div></div>';
+	echo '</tbody></table>';
+	echo '<p class="description">میانگین نظرسنجی بیماران؛ تعداد نظر: ' . esc_html( MNS_Admin_Ui::fa_n( (int) $perf['rating_count'] ) ) . '</p>';
+	$box_close();
+	echo '</div>';
+
+	$weeks = (array) $perf['weeks12'];
+	$total = array_sum( array_map( 'intval', array_column( $weeks, 'count' ) ) );
+	$box_open( '۱۲ هفته خدمت' );
+	if ( $total <= 0 ) {
+		MNS_Admin_Ui::empty_state( 'در ۱۲ هفتهٔ اخیر خدمتی ثبت نشده است.', 'dashicons-chart-bar' );
+	} else {
+		echo '<div class="mns-chart-wrap">' . MNS_Admin_Stats::nurse_weeks_svg( $weeks ) . '</div>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
+	}
+	$box_close();
 }
 
+/* ================================================================= earnings */
 if ( 'earnings' === $tab ) {
-	$dash = class_exists( 'MNS_Nurse_Dashboard', true ) ? MNS_Nurse_Dashboard::build( $user_id ) : array();
+	$dash   = class_exists( 'MNS_Nurse_Dashboard', true ) ? MNS_Nurse_Dashboard::build( $user_id ) : array();
 	$wallet = isset( $dash['wallet'] ) && is_array( $dash['wallet'] ) ? $dash['wallet'] : null;
 	global $wpdb;
-	$it = MNS_DB::table( 'invoices' );
-	$paid = $wpdb->get_row(
+	$it     = MNS_DB::table( 'invoices' );
+	$paid   = $wpdb->get_row(
 		$wpdb->prepare(
 			"SELECT COUNT(*) AS n, COALESCE(SUM(nurse_share),0) AS amount FROM {$it} WHERE nurse_user_id = %d AND status = 'paid'", // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
 			$user_id
@@ -450,62 +534,91 @@ if ( 'earnings' === $tab ) {
 		),
 		ARRAY_A
 	);
-	echo '<div class="mns-summary">';
-	echo '<div class="mns-summary__item"><span class="mns-muted">پرداخت‌شده</span><strong>' . esc_html( MNS_Admin_Ui::money( (int) ( $paid['amount'] ?? 0 ) ) ) . '</strong><div class="mns-muted">' . esc_html( MNS_Admin_Ui::fa_n( (int) ( $paid['n'] ?? 0 ) ) ) . ' فاکتور</div></div>';
-	echo '<div class="mns-summary__item"><span class="mns-muted">در انتظار</span><strong>' . esc_html( MNS_Admin_Ui::money( (int) ( $unpaid['amount'] ?? 0 ) ) ) . '</strong><div class="mns-muted">' . esc_html( MNS_Admin_Ui::fa_n( (int) ( $unpaid['n'] ?? 0 ) ) ) . ' فاکتور</div></div>';
+	$earn = array(
+		array( 'label' => 'پرداخت‌شده', 'value' => MNS_Admin_Ui::money_num( (int) ( $paid['amount'] ?? 0 ) ), 'unit' => 'تومان', 'meta' => MNS_Admin_Ui::fa_n( (int) ( $paid['n'] ?? 0 ) ) . ' فاکتور' ),
+		array(
+			'label' => 'در انتظار پرداخت',
+			'value' => MNS_Admin_Ui::money_num( (int) ( $unpaid['amount'] ?? 0 ) ),
+			'unit'  => 'تومان',
+			'meta'  => MNS_Admin_Ui::fa_n( (int) ( $unpaid['n'] ?? 0 ) ) . ' فاکتور',
+			'tone'  => (int) ( $unpaid['n'] ?? 0 ) > 0 ? 'warn' : 'neutral',
+		),
+	);
 	if ( is_array( $wallet ) ) {
-		$avail = $wallet['available'] ?? null;
-		echo '<div class="mns-summary__item"><span class="mns-muted">کیف پول</span><strong>' . esc_html( null === $avail ? '—' : MNS_Admin_Ui::money( (int) $avail ) ) . '</strong></div>';
+		$avail  = $wallet['available'] ?? null;
+		$earn[] = array( 'label' => 'موجودی کیف پول', 'value' => null === $avail ? '—' : MNS_Admin_Ui::money_num( (int) $avail ), 'unit' => null === $avail ? '' : 'تومان', 'meta' => 'قابل برداشت' );
 	}
-	echo '</div>';
-	if ( class_exists( 'Wallet_Manager', false ) ) {
-		echo '<p><a class="button" href="' . esc_url( admin_url( 'admin.php?page=mtw-wallet&user_id=' . $user_id ) ) . '">مدیریت کیف‌پول / برداشت‌ها</a></p>';
-	}
-	echo '<div class="postbox mns-box"><div class="postbox-header"><h2>آخرین فاکتورها</h2></div><div class="inside">';
+	MNS_Admin_Ui::stats( $earn );
+
+	$invoice_states = array(
+		'paid'      => array( 'پرداخت‌شده', '#0F766E' ),
+		'unpaid'    => array( 'در انتظار پرداخت', '#EA580C' ),
+		'cancelled' => array( 'لغوشده', '#E11D48' ),
+		'void'      => array( 'باطل‌شده', '#64748B' ),
+	);
+	$box_open(
+		'آخرین فاکتورها',
+		'',
+		class_exists( 'Wallet_Manager', false ) ? 'کیف پول و برداشت‌ها' : '',
+		class_exists( 'Wallet_Manager', false ) ? admin_url( 'admin.php?page=mtw-wallet&user_id=' . $user_id ) : ''
+	);
 	if ( empty( $recent ) ) {
-		MNS_Admin_Ui::empty_state( 'فاکتوری نیست.', 'dashicons-money-alt' );
+		MNS_Admin_Ui::empty_state( 'هنوز فاکتوری برای این پرستار صادر نشده است.', 'dashicons-money-alt' );
 	} else {
-		echo '<table class="widefat striped"><thead><tr><th>شناسه</th><th>وضعیت</th><th>سهم</th><th>صدور</th><th>پرداخت</th></tr></thead><tbody>';
+		echo '<table class="widefat striped mns-compact"><thead><tr><th scope="col">شناسه</th><th scope="col">وضعیت</th><th scope="col">سهم پرستار</th><th scope="col">صدور</th><th scope="col">پرداخت</th></tr></thead><tbody>';
 		foreach ( $recent as $inv ) {
+			$st = (string) ( $inv['status'] ?? '' );
+			$sv = $invoice_states[ $st ] ?? array( MNS_Admin_Ui::label( 'value', $st ), '#64748B' );
 			echo '<tr>';
-			echo '<td dir="ltr">#' . esc_html( (string) (int) ( $inv['id'] ?? 0 ) ) . '</td>';
-			echo '<td>' . esc_html( (string) ( $inv['status'] ?? '' ) ) . '</td>';
-			echo '<td>' . esc_html( MNS_Admin_Ui::money( (int) ( $inv['nurse_share'] ?? 0 ) ) ) . '</td>';
+			echo '<td><bdi>#' . esc_html( MNS_Admin_Ui::fa_n( (int) ( $inv['id'] ?? 0 ) ) ) . '</bdi></td>';
+			echo '<td>' . MNS_Admin_Ui::badge( $sv[0], $sv[1] ) . '</td>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
+			echo '<td><strong>' . esc_html( MNS_Admin_Ui::money( (int) ( $inv['nurse_share'] ?? 0 ) ) ) . '</strong></td>';
 			echo '<td>' . esc_html( MNS_Admin_Ui::jdate( (string) ( $inv['issued_at'] ?? '' ), true ) ) . '</td>';
 			echo '<td>' . esc_html( ! empty( $inv['paid_at'] ) ? MNS_Admin_Ui::jdate( (string) $inv['paid_at'], true ) : '—' ) . '</td>';
 			echo '</tr>';
 		}
 		echo '</tbody></table>';
 	}
-	echo '</div></div>';
+	$box_close();
 }
 
+/* ================================================================= orders */
 if ( 'orders' === $tab ) {
 	$ostatus = isset( $_GET['ostatus'] ) ? sanitize_key( wp_unslash( (string) $_GET['ostatus'] ) ) : ''; // phpcs:ignore WordPress.Security.NonceVerification.Recommended
 	global $wpdb;
-	$ot = MNS_DB::table( 'orders' );
-	$sql = "SELECT * FROM {$ot} WHERE nurse_user_id = %d";
+	$ot     = MNS_DB::table( 'orders' );
+	$counts = array();
+	foreach ( (array) $wpdb->get_results( $wpdb->prepare( "SELECT status, COUNT(*) AS n FROM {$ot} WHERE nurse_user_id = %d GROUP BY status", $user_id ), ARRAY_A ) as $c ) { // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+		$counts[ (string) $c['status'] ] = (int) $c['n'];
+	}
+	$sql    = "SELECT * FROM {$ot} WHERE nurse_user_id = %d";
 	$params = array( $user_id );
 	if ( $ostatus ) {
-		$sql .= ' AND status = %s';
+		$sql     .= ' AND status = %s';
 		$params[] = $ostatus;
 	}
-	$sql .= ' ORDER BY service_date DESC, id DESC LIMIT 50';
+	$sql  .= ' ORDER BY service_date DESC, id DESC LIMIT 50';
 	$orows = $wpdb->get_results( $wpdb->prepare( $sql, $params ), ARRAY_A ); // phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared
 	$orows = MNS_Admin_Stats::hydrate_orders( is_array( $orows ) ? $orows : array() );
-	echo '<form method="get" class="mns-filters">';
-	echo '<input type="hidden" name="page" value="mns-nurses" />';
-	echo '<input type="hidden" name="mns_nurse" value="' . esc_attr( (string) $user_id ) . '" />';
-	echo '<input type="hidden" name="tab" value="orders" />';
-	MNS_Admin_Ui::keyed_select( 'ostatus', MNS_Admin_Ui::status_options( true ), $ostatus, 'mns-autosubmit' );
-	submit_button( 'فیلتر', '', 'filter_action', false );
-	echo '</form>';
-	echo '<table class="widefat striped"><thead><tr><th>کد</th><th>خدمت</th><th>زمان</th><th>وضعیت</th><th>چک‌لیست</th></tr></thead><tbody>';
+
+	$views = array( '' => array( 'همه', array_sum( $counts ) ) );
+	foreach ( $counts as $st => $n ) {
+		$views[ $st ] = array( MNS_Admin_Ui::status_label( $st ), $n );
+	}
+	echo '<ul class="subsubsub">';
+	$i = 0;
+	foreach ( $views as $st => $v ) {
+		$current = (string) $st === $ostatus;
+		echo '<li>' . ( $i++ ? ' | ' : '' ) . '<a href="' . esc_url( $tab_url( 'orders', '' === (string) $st ? array() : array( 'ostatus' => $st ) ) ) . '"' . ( $current ? ' class="current" aria-current="page"' : '' ) . '>' . esc_html( $v[0] ) . ' <span class="count">(' . esc_html( MNS_Admin_Ui::fa_n( (int) $v[1] ) ) . ')</span></a></li>';
+	}
+	echo '</ul>';
+
+	echo '<table class="wp-list-table widefat striped mns-n360-orders"><thead><tr><th scope="col">کد</th><th scope="col">خدمت</th><th scope="col">زمان</th><th scope="col">وضعیت</th><th scope="col">چک‌لیست</th></tr></thead><tbody>';
 	if ( empty( $orows ) ) {
-		echo '<tr><td colspan="5">سفارشی یافت نشد.</td></tr>';
+		echo '<tr><td colspan="5">سفارشی با این مشخصات پیدا نشد.</td></tr>';
 	}
 	foreach ( $orows as $o ) {
-		$url = MNS_Admin_Ui::url(
+		$url    = MNS_Admin_Ui::url(
 			MNS_Admin_Menu::SLUG_MONITOR,
 			array(
 				'action' => 'view',
@@ -514,40 +627,54 @@ if ( 'orders' === $tab ) {
 		);
 		$st_raw = json_decode( (string) ( $o['steps'] ?? '' ), true );
 		$cl_st  = is_array( $st_raw['checklist'] ?? null ) ? (string) ( $st_raw['checklist']['state'] ?? '' ) : '';
-		$cl_lab = '' === $cl_st ? '—' : MNS_Admin_Ui::label( 'step_state', $cl_st );
 		echo '<tr>';
-		echo '<td><a href="' . esc_url( $url ) . '" dir="ltr">' . esc_html( (string) ( $o['code'] ?? '' ) ) . '</a></td>';
-		echo '<td>' . esc_html( (string) ( $o['service_name'] ?? '' ) ) . '</td>';
-		echo '<td>' . esc_html( MNS_Admin_Ui::service_day( (string) ( $o['service_date'] ?? '' ) ) . ' · ' . MNS_Admin_Ui::slot_label( (string) ( $o['slot_id'] ?? '' ) ) ) . '</td>';
+		echo '<td><strong><a class="row-title" href="' . esc_url( $url ) . '" dir="ltr">' . esc_html( MNS_Admin_Ui::code( $o['code'] ?? '' ) ) . '</a></strong></td>';
+		echo '<td>' . esc_html( (string) ( $o['service_name'] ?? '—' ) ) . '</td>';
+		echo '<td>' . esc_html( MNS_Admin_Ui::service_day( (string) ( $o['service_date'] ?? '' ) ) ) . '<br /><span class="mns-muted">' . esc_html( MNS_Admin_Ui::slot_label( (string) ( $o['slot_id'] ?? '' ) ) ) . '</span></td>';
 		echo '<td>' . MNS_Admin_Ui::status_badge( (string) ( $o['status'] ?? '' ) ) . '</td>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
-		echo '<td><a href="' . esc_url( $url ) . '#اجرای-خدمت">' . esc_html( $cl_lab ) . '</a></td>';
+		if ( '' === $cl_st ) {
+			echo '<td><span class="mns-muted">—</span></td>';
+		} else {
+			echo '<td><a href="' . esc_url( $url ) . '#اجرای-خدمت">' . esc_html( MNS_Admin_Ui::label( 'step_state', $cl_st ) ) . '</a></td>';
+		}
 		echo '</tr>';
 	}
 	echo '</tbody></table>';
+	if ( count( $orows ) >= 50 ) {
+		echo '<p class="description">۵۰ سفارش آخر نمایش داده می‌شود.</p>';
+	}
 }
 
+/* ================================================================= notes */
 if ( 'notes' === $tab ) {
 	$notes = class_exists( 'MNS_Notes', true ) ? MNS_Notes::list( 'nurse', $user_id, 50 ) : array();
-	echo '<div class="postbox mns-box"><div class="postbox-header"><h2>یادداشت جدید</h2></div><div class="inside">';
-	echo '<form method="post" action="' . esc_url( admin_url( 'admin-post.php' ) ) . '">';
+	echo '<div class="mns-two"><div class="mns-two__main">';
+	$box_open( 'تایم‌لاین' );
+	if ( empty( $notes ) ) {
+		MNS_Admin_Ui::empty_state( 'هنوز یادداشتی ثبت نشده است.', 'dashicons-edit' );
+	}
+	echo '<ol class="mns-timeline" data-mns-notes>';
+	foreach ( (array) $notes as $n ) {
+		echo '<li class="is-note"><div class="mns-timeline__head"><strong>' . esc_html( MNS_Admin_Ui::user_name( (int) ( $n['user_id'] ?? 0 ) ) ) . '</strong> <span class="mns-muted">' . esc_html( MNS_Admin_Ui::jdate( (string) ( $n['created_at'] ?? '' ), true ) ) . '</span></div>';
+		echo '<div class="mns-timeline__note">' . nl2br( esc_html( (string) ( $n['note'] ?? '' ) ) ) . '</div></li>';
+	}
+	echo '</ol>';
+	$box_close();
+	echo '</div><div class="mns-two__side">';
+	$box_open( 'یادداشت جدید' );
+	echo '<form method="post" action="' . esc_url( admin_url( 'admin-post.php' ) ) . '" data-mns-ajax data-mns-ajax-note="[data-mns-notes]">';
 	wp_nonce_field( 'mns_nurse_mod' );
 	echo '<input type="hidden" name="action" value="mns_nurse_note" /><input type="hidden" name="user_id" value="' . esc_attr( (string) $user_id ) . '" />';
-	echo '<textarea name="note" required rows="3" class="large-text" placeholder="یادداشت داخلی…"></textarea>';
-	submit_button( 'افزودن یادداشت', 'primary' );
-	echo '</form></div></div>';
-	echo '<div class="postbox mns-box"><div class="postbox-header"><h2>تایم‌لاین</h2></div><div class="inside">';
-	if ( empty( $notes ) ) {
-		MNS_Admin_Ui::empty_state( 'یادداشتی نیست.', 'dashicons-edit' );
-	} else {
-		echo '<ol class="mns-timeline">';
-		foreach ( $notes as $n ) {
-			echo '<li>' . esc_html( (string) ( $n['note'] ?? '' ) );
-			echo '<div class="mns-muted">' . esc_html( MNS_Admin_Ui::user_name( (int) ( $n['user_id'] ?? 0 ) ) ) . ' · ' . esc_html( MNS_Admin_Ui::jdate( (string) ( $n['created_at'] ?? '' ), true ) ) . '</div>';
-			echo '</li>';
-		}
-		echo '</ol>';
-	}
+	echo '<p><label class="mns-label" for="mns-nurse-note">یادداشت داخلی</label><textarea name="note" id="mns-nurse-note" required rows="4" class="widefat" placeholder="مثلاً: مدارک تلفنی پیگیری شد."></textarea>';
+	echo '<span class="description">فقط کارکنان مدیار این یادداشت را می‌بینند.</span></p>';
+	echo '<div class="mns-n360-actions">';
+	submit_button( 'افزودن یادداشت', 'primary', 'submit', false );
+	echo '</div></form>';
+	$box_close();
 	echo '</div></div>';
 }
+
+echo '</div>'; // .mns-tab-body
+echo '</div>'; // .mns-n360
 
 MNS_Admin_Ui::footer();

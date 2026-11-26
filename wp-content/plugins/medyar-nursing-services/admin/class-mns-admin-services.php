@@ -82,6 +82,10 @@ class MNS_Admin_Services {
 			if ( isset( $_POST['order_fields'] ) && is_array( $_POST['order_fields'] ) ) {
 				$config['order_fields'] = self::parse_order_fields_post();
 			}
+			if ( isset( $_POST['questions_json'] ) && '' !== trim( (string) wp_unslash( $_POST['questions_json'] ) ) && class_exists( 'MNS_Service_Questions', true ) ) {
+				$q_raw = json_decode( (string) wp_unslash( $_POST['questions_json'] ), true );
+				$config['questions'] = MNS_Service_Questions::sanitize_admin( is_array( $q_raw ) ? $q_raw : array() );
+			}
 
 			$confirm_cl = ! empty( $_POST['confirm_checklist'] );
 			$draft      = ! empty( $_POST['checklist_draft'] );
@@ -97,9 +101,6 @@ class MNS_Admin_Services {
 			);
 			if ( isset( $_POST['price_from'] ) ) {
 				$payload['price_from'] = absint( preg_replace( '/\D+/', '', (string) $_POST['price_from'] ) );
-			}
-			if ( isset( $_POST['price_to'] ) ) {
-				$payload['price_to'] = absint( preg_replace( '/\D+/', '', (string) $_POST['price_to'] ) );
 			}
 			if ( ! empty( $_POST['flags_section'] ) ) {
 				$payload['has_drug_step']        = ! empty( $_POST['has_drug_step'] );
@@ -192,7 +193,6 @@ class MNS_Admin_Services {
 					'category_label' => isset( $_POST['category_label'] ) ? wp_unslash( (string) $_POST['category_label'] ) : '',
 					'active'         => ! empty( $_POST['active'] ),
 					'price_from'     => isset( $_POST['price_from'] ) ? absint( preg_replace( '/\D+/', '', (string) $_POST['price_from'] ) ) : 0,
-					'price_to'       => isset( $_POST['price_to'] ) ? absint( preg_replace( '/\D+/', '', (string) $_POST['price_to'] ) ) : 0,
 				)
 			);
 			$id = (int) ( $fresh['id'] ?? 0 );
@@ -421,7 +421,6 @@ class MNS_Admin_Services {
 				),
 			)
 		);
-		echo '<p class="mns-lead">کاتالوگ آزمایشی/پیش‌نویس است؛ قیمت و چک‌لیست را قبل از عملیات تأیید کنید. حذف خدمت ممکن نیست — فقط غیرفعال کنید.</p>';
 
 		echo '<form method="get" class="mns-filters">';
 		echo '<input type="hidden" name="page" value="' . esc_attr( self::SLUG ) . '" />';
@@ -471,24 +470,26 @@ class MNS_Admin_Services {
 				$heading .= ' · قدیمی / غیرفعال';
 			}
 			echo '<div class="postbox mns-box mns-svc-cat-card" data-mns-cat-card>';
-			echo '<div class="postbox-header"><h2>' . esc_html( $heading ) . ' <span class="mns-muted">(' . esc_html( MNS_Admin_Ui::fa_n( $active_n ) ) . ' فعال از ' . esc_html( MNS_Admin_Ui::fa_n( $total_n ) ) . ')</span></h2></div>';
-			echo '<div class="inside">';
-			echo '<div class="mns-svc-cat-tools">';
-			echo '<form method="post" action="' . esc_url( admin_url( 'admin-post.php' ) ) . '" class="mns-inline-form">';
+			echo '<div class="postbox-header"><h2>' . esc_html( $heading ) . ' <span class="mns-muted">' . esc_html( MNS_Admin_Ui::fa_n( $active_n ) ) . ' فعال از ' . esc_html( MNS_Admin_Ui::fa_n( $total_n ) ) . '</span></h2>';
+			// Category tools live in a small header menu instead of a permanent toolbar above every table.
+			echo '<details class="mns-menu"><summary class="button button-small"><span class="dashicons dashicons-admin-generic" aria-hidden="true"></span>مدیریت دسته</summary><div class="mns-menu__panel">';
+			echo '<form method="post" action="' . esc_url( admin_url( 'admin-post.php' ) ) . '" class="mns-menu__row">';
 			wp_nonce_field( 'mns_service_cat' );
 			echo '<input type="hidden" name="action" value="mns_service_cat" />';
 			echo '<input type="hidden" name="cat_op" value="rename" />';
 			echo '<input type="hidden" name="cat_label" value="' . esc_attr( $raw_label ) . '" />';
-			echo '<input type="text" name="cat_label_new" value="' . esc_attr( $raw_label ) . '" class="regular-text" aria-label="نام دسته" /> ';
-			submit_button( 'تغییر نام دسته', 'secondary small', 'submit', false );
-			echo '</form> ';
-			echo '<form method="post" action="' . esc_url( admin_url( 'admin-post.php' ) ) . '" class="mns-inline-form">';
+			echo '<label class="mns-label">نام دسته<input type="text" name="cat_label_new" value="' . esc_attr( $raw_label ) . '" class="regular-text" /></label>';
+			submit_button( 'تغییر نام', 'secondary', 'submit', false );
+			echo '</form>';
+			echo '<form method="post" action="' . esc_url( admin_url( 'admin-post.php' ) ) . '" class="mns-menu__row mns-menu__row--danger">';
 			wp_nonce_field( 'mns_service_cat' );
 			echo '<input type="hidden" name="action" value="mns_service_cat" />';
 			echo '<input type="hidden" name="cat_op" value="deactivate" />';
 			echo '<input type="hidden" name="cat_label" value="' . esc_attr( $raw_label ) . '" />';
-			submit_button( 'غیرفعال‌کردن کل دسته', 'delete small', 'submit', false, array( 'data-mns-confirm' => 'همهٔ خدمت‌های این دسته غیرفعال شوند؟' ) );
-			echo '</form></div>';
+			submit_button( 'غیرفعال‌کردن همهٔ خدمت‌های این دسته', 'delete', 'submit', false, array( 'data-mns-confirm' => 'همهٔ خدمت‌های این دسته غیرفعال شوند؟' ) );
+			echo '</form>';
+			echo '</div></details></div>';
+			echo '<div class="inside">';
 
 			echo '<table class="widefat striped mns-compact mns-svc-table"><thead><tr>';
 			echo '<th class="mns-svc-handle-col"></th><th>نام</th><th>بازه قیمت</th><th>ویژگی‌ها</th><th>فعال</th><th></th></tr></thead>';
@@ -552,20 +553,24 @@ class MNS_Admin_Services {
 		$id  = (int) ( $row['id'] ?? 0 );
 		$url = MNS_Admin_Ui::url( self::SLUG, array( 'edit' => $id ) );
 		$chips = '';
+		// Only what differs from the normal case is shown: no chip for the default checklist.
 		if ( class_exists( 'MNS_Checklist', true ) ) {
-			$chips .= '<span class="mns-flag-wrap">' . MNS_Admin_Ui::flag_chip( MNS_Checklist::mode_label( $row ), 'info' ) . '</span>';
+			$mode = MNS_Checklist::mode_label( $row );
+			if ( 'پیش‌فرض' !== $mode ) {
+				$chips .= '<span class="mns-flag-wrap">' . MNS_Admin_Ui::flag_chip( $mode, 'info' ) . '</span>';
+			}
 		}
 		foreach ( self::FLAG_META as $k => $meta ) {
-			if ( empty( $row[ $k ] ) ) {
+			if ( 'checklist_draft' === $k || empty( $row[ $k ] ) ) {
 				continue;
 			}
-			$chips .= '<span class="mns-flag-wrap" title="' . esc_attr( $meta['help'] ) . '">' . MNS_Admin_Ui::flag_chip( $meta['label'], 'checklist_draft' === $k ? 'neutral' : ( 'requires_rx' === $k || 'has_drug_step' === $k ? 'info' : 'warn' ) ) . '</span>';
+			$chips .= '<span class="mns-flag-wrap" title="' . esc_attr( $meta['help'] ) . '">' . MNS_Admin_Ui::flag_chip( $meta['label'], 'requires_rx' === $k || 'has_drug_step' === $k ? 'info' : 'warn' ) . '</span>';
 		}
 		echo '<tr data-svc-id="' . esc_attr( (string) $id ) . '">';
 		echo '<td class="mns-svc-handle" title="جابه‌جایی"><span class="dashicons dashicons-menu" aria-hidden="true"></span></td>';
 		echo '<td><strong>' . esc_html( (string) ( $row['name'] ?? '' ) ) . '</strong><div class="mns-muted"><code dir="ltr">' . esc_html( (string) ( $row['slug'] ?? '' ) ) . '</code></div></td>';
 		echo '<td>';
-		echo '<form method="post" action="' . esc_url( admin_url( 'admin-post.php' ) ) . '" class="mns-inline-form mns-svc-price">';
+		echo '<form method="post" action="' . esc_url( admin_url( 'admin-post.php' ) ) . '" class="mns-inline-form mns-svc-price" data-mns-ajax>';
 		wp_nonce_field( 'mns_service_save' );
 		echo '<input type="hidden" name="action" value="mns_service_save" />';
 		echo '<input type="hidden" name="service_id" value="' . esc_attr( (string) $id ) . '" />';
@@ -580,9 +585,9 @@ class MNS_Admin_Services {
 			}
 		}
 		printf(
-			'<input name="price_from" class="small-text mns-money" inputmode="numeric" value="%s" aria-label="از" /> – <input name="price_to" class="small-text mns-money" inputmode="numeric" value="%s" aria-label="تا" /> ',
-			esc_attr( (string) (int) ( $row['price_from'] ?? 0 ) ),
-			esc_attr( (string) (int) ( $row['price_to'] ?? 0 ) )
+			'<input type="text" name="price_from" class="mns-price-input mns-money" inputmode="numeric" dir="ltr" value="%s" aria-label="هزینهٔ پایه (تومان)" /> <span class="mns-muted">تا %s</span> ',
+			esc_attr( number_format( (int) ( $row['price_from'] ?? 0 ) ) ),
+			esc_html( MNS_Admin_Ui::money( (int) ( $row['price_to'] ?? 0 ) ) )
 		);
 		submit_button( 'ذخیره', 'secondary small', 'submit', false );
 		echo '</form></td>';
@@ -603,13 +608,26 @@ class MNS_Admin_Services {
 		wp_nonce_field( 'mns_service_create' );
 		echo '<input type="hidden" name="action" value="mns_service_create" />';
 		echo '<table class="form-table" role="presentation"><tbody>';
-		printf( '<tr><th><label for="svc-name">نام</label></th><td><input name="name" id="svc-name" class="regular-text" required value="%s" /></td></tr>', esc_attr( (string) MNS_Admin_Ui::old( 'name', '' ) ) );
-		printf( '<tr><th><label for="svc-slug">شناسه (فقط هنگام ساخت)</label></th><td><input name="slug" id="svc-slug" class="regular-text" dir="ltr" value="%s" /><p class="description">انگلیسی، یکتا؛ بعداً عوض نمی‌شود.</p></td></tr>', esc_attr( (string) MNS_Admin_Ui::old( 'slug', '' ) ) );
-		printf( '<tr><th><label for="svc-catk">کلید دسته</label></th><td><input name="category" id="svc-catk" class="regular-text" dir="ltr" value="%s" /></td></tr>', esc_attr( (string) MNS_Admin_Ui::old( 'category', '' ) ) );
-		printf( '<tr><th><label for="svc-cat">برچسب دسته</label></th><td><input name="category_label" id="svc-cat" class="regular-text" value="%s" /></td></tr>', esc_attr( (string) MNS_Admin_Ui::old( 'category_label', '' ) ) );
+		$cat_key = (string) MNS_Admin_Ui::old( 'category', '' );
+		$cat_lab = (string) MNS_Admin_Ui::old( 'category_label', '' );
+		$cat_json = wp_json_encode( MNS_Services::category_choices(), JSON_UNESCAPED_UNICODE );
+		printf( '<tr><th><label for="svc-name">نام</label></th><td><input type="text" name="name" id="svc-name" class="regular-text" required value="%s" /></td></tr>', esc_attr( (string) MNS_Admin_Ui::old( 'name', '' ) ) );
+		printf( '<tr><th><label for="svc-slug">شناسه (فقط هنگام ساخت)</label></th><td><input type="text" name="slug" id="svc-slug" class="regular-text" dir="ltr" value="%s" /><p class="description">انگلیسی، یکتا؛ بعداً عوض نمی‌شود.</p></td></tr>', esc_attr( (string) MNS_Admin_Ui::old( 'slug', '' ) ) );
+		echo '<tr><th><label for="svc-cat-search-new">دسته</label></th><td>';
+		echo '<div class="mns-cat-picker" data-mns-cat-picker data-categories="' . esc_attr( (string) $cat_json ) . '">';
+		printf( '<input type="hidden" name="category" value="%s" />', esc_attr( $cat_key ) );
+		printf( '<input type="hidden" name="category_label" value="%s" />', esc_attr( $cat_lab ) );
+		printf(
+			'<input type="search" id="svc-cat-search-new" class="regular-text" data-mns-cat-input placeholder="جستجوی دسته…" value="%s" autocomplete="off" aria-autocomplete="list" aria-expanded="false" />',
+			esc_attr( $cat_lab !== '' ? $cat_lab : $cat_key )
+		);
+		echo '<div class="mns-picker-list" data-mns-cat-list hidden role="listbox"></div>';
+		echo '</div>';
+		echo '<p class="description">از دسته‌های موجود انتخاب کنید.</p>';
+		echo '</td></tr>';
 		echo '<tr><th>وضعیت</th><td><label><input type="checkbox" name="active" value="1" checked /> فعال</label></td></tr>';
-		echo '<tr><th>بازه قیمت</th><td>';
-		printf( '<input name="price_from" class="small-text mns-money" value="%s" /> تا <input name="price_to" class="small-text mns-money" value="%s" />', esc_attr( (string) MNS_Admin_Ui::old( 'price_from', '' ) ), esc_attr( (string) MNS_Admin_Ui::old( 'price_to', '' ) ) );
+		echo '<tr><th>هزینهٔ پایه (تومان)</th><td>';
+		printf( '<input type="text" name="price_from" class="regular-text mns-money" value="%s" /><p class="description">حداکثر قیمت از «خدمت اضافه»های چک‌لیست حساب می‌شود.</p>', esc_attr( (string) MNS_Admin_Ui::old( 'price_from', '' ) ) );
 		echo '</td></tr></tbody></table>';
 		submit_button( 'ساخت خدمت' );
 		echo '</form>';
@@ -630,7 +648,7 @@ class MNS_Admin_Services {
 		);
 		$used = MNS_Services::used_on_orders( $id );
 		if ( $used ) {
-			echo '<div class="notice notice-info"><p>این خدمت در سفارش‌ها استفاده شده؛ حذف ممکن نیست — فقط غیرفعال کنید.</p></div>';
+			echo '<div class="notice notice-warning"><p>این خدمت در سفارش‌ها استفاده شده؛ حذف ممکن نیست — فقط غیرفعال کنید.</p></div>';
 		}
 		if ( is_readable( $view ) ) {
 			/** @var array<string,mixed> $edit */

@@ -103,9 +103,11 @@ class MNS_Admin_Nurses {
 		self::guard();
 		check_admin_referer( 'mns_nurse_mod' );
 		$uid  = isset( $_POST['user_id'] ) ? absint( $_POST['user_id'] ) : 0;
-		$note = isset( $_POST['reject_note'] ) ? sanitize_textarea_field( wp_unslash( (string) $_POST['reject_note'] ) ) : '';
+		$note   = isset( $_POST['reject_note'] ) ? sanitize_textarea_field( wp_unslash( (string) $_POST['reject_note'] ) ) : '';
 		$preset = isset( $_POST['reject_preset'] ) ? sanitize_text_field( wp_unslash( (string) $_POST['reject_preset'] ) ) : '';
-		if ( '' === trim( $note ) && '' !== $preset ) {
+		if ( '__other__' === $preset ) {
+			// Free-text only — reject_note must carry the reason.
+		} elseif ( '' === trim( $note ) && '' !== $preset ) {
 			$note = $preset;
 		}
 		if ( '' === trim( $note ) ) {
@@ -327,12 +329,7 @@ class MNS_Admin_Nurses {
 
 		MNS_Admin_Ui::header( 'عضویت پرستاران' );
 		self::render_flash();
-		echo '<div class="mns-summary">';
-		echo '<div class="mns-summary__item"><span class="mns-muted">کل</span><strong>' . esc_html( MNS_Admin_Ui::fa_n( (int) ( $counts['all'] ?? 0 ) ) ) . '</strong></div>';
-		echo '<div class="mns-summary__item"><span class="mns-muted">در انتظار</span><strong>' . esc_html( MNS_Admin_Ui::fa_n( (int) ( $counts['pending'] ?? 0 ) ) ) . '</strong></div>';
-		echo '<div class="mns-summary__item"><span class="mns-muted">در دسترس</span><strong>' . esc_html( MNS_Admin_Ui::fa_n( (int) ( $counts['accepting'] ?? 0 ) ) ) . '</strong></div>';
-		echo '<div class="mns-summary__item"><span class="mns-muted">بدون منطقه</span><strong>' . esc_html( MNS_Admin_Ui::fa_n( (int) ( $counts['no_region'] ?? 0 ) ) ) . '</strong></div>';
-		echo '</div>';
+		// Summary cards removed: the status views below already show the same counts.
 		echo '<form method="get">';
 		echo '<input type="hidden" name="page" value="mns-nurses" />';
 		self::$table->views();
@@ -374,15 +371,17 @@ class MNS_Admin_Nurses {
 			MNS_Admin_Ui::footer();
 			return;
 		}
-		echo '<form method="post" action="' . esc_url( admin_url( 'admin-post.php' ) ) . '" class="mns-box postbox"><div class="inside">';
+		echo '<div class="mns-settle"><div class="postbox mns-box"><div class="postbox-header"><h2>تعلیق گروهی</h2></div><div class="inside">';
+		echo '<form method="post" action="' . esc_url( admin_url( 'admin-post.php' ) ) . '">';
 		wp_nonce_field( 'mns_nurse_bulk_suspend' );
 		echo '<input type="hidden" name="action" value="mns_nurse_bulk_suspend" />';
 		echo '<input type="hidden" name="nurse_ids_csv" value="' . esc_attr( implode( ',', $ids ) ) . '" />';
-		echo '<p>تعداد انتخاب‌شده: <strong>' . esc_html( MNS_Admin_Ui::fa_n( count( $ids ) ) ) . '</strong></p>';
+		echo '<div class="mns-summary"><div class="mns-summary__item"><span class="mns-muted">تعداد انتخاب‌شده</span><strong>' . esc_html( MNS_Admin_Ui::fa_n( count( $ids ) ) ) . '</strong></div></div>';
 		echo '<label class="mns-label" for="suspend_reason">دلیل تعلیق (اجباری)</label>';
 		echo '<textarea name="suspend_reason" id="suspend_reason" required rows="3" class="large-text"></textarea>';
-		submit_button( 'تعلیق همه', 'delete', 'submit', true, array( 'data-mns-confirm' => 'پرستاران انتخاب‌شده تعلیق شوند؟' ) );
-		echo '</div></form>';
+		echo '<p class="mns-form-actions">';
+		submit_button( 'تعلیق همه', 'delete', 'submit', false, array( 'data-mns-confirm' => 'پرستاران انتخاب‌شده تعلیق شوند؟' ) );
+		echo '</p></form></div></div></div>';
 		MNS_Admin_Ui::footer();
 	}
 

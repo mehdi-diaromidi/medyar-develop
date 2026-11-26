@@ -32,24 +32,26 @@ abstract class MNS_List_Table_Base extends WP_List_Table {
 	 * @param string $html Raw HTML snippet.
 	 */
 	public static function fa_digits_in_html( string $html ): string {
-		if ( class_exists( 'MNS_Format', true ) && method_exists( 'MNS_Format', 'digits' ) ) {
-			return (string) preg_replace_callback(
+		if ( ! class_exists( 'MNS_Format', true ) || ! method_exists( 'MNS_Format', 'digits' ) ) {
+			return $html;
+		}
+		// Only visible text between tags: hrefs (paged=2), entities (&#038;), size/value attrs stay Latin.
+		$parts = preg_split( '/(<[^>]*>|&#?[a-z0-9]+;)/i', $html, -1, PREG_SPLIT_DELIM_CAPTURE );
+		if ( ! is_array( $parts ) ) {
+			return $html;
+		}
+		foreach ( $parts as $i => $part ) {
+			if ( '' === $part || '<' === $part[0] || '&' === $part[0] ) {
+				continue;
+			}
+			$parts[ $i ] = (string) preg_replace_callback(
 				'/\d+/',
 				static function ( $m ) {
 					return MNS_Format::digits( $m[0] );
 				},
-				$html
+				$part
 			);
 		}
-		if ( class_exists( 'MNS_Admin_Ui', true ) && method_exists( 'MNS_Admin_Ui', 'fa_n' ) ) {
-			return (string) preg_replace_callback(
-				'/\d+/',
-				static function ( $m ) {
-					return MNS_Admin_Ui::fa_n( $m[0] );
-				},
-				$html
-			);
-		}
-		return $html;
+		return implode( '', $parts );
 	}
 }

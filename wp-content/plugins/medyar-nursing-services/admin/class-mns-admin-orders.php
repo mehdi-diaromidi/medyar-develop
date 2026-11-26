@@ -102,7 +102,7 @@ class MNS_Admin_Orders {
 					$filters = self::filter_from_post( wp_unslash( $_POST ) );
 					ob_start();
 					self::render_context_body( $row, $next, self::next_oid_after( $next, $filters ), $filters );
-					$html = ob_get_clean();
+					$html = MNS_Admin_Ui::decorate( (string) ob_get_clean() );
 				}
 			}
 			wp_send_json_success(
@@ -228,32 +228,32 @@ class MNS_Admin_Orders {
 			'تخصیص سفارش‌ها',
 			array(
 				array( 'label' => 'سفارش تلفنی', 'url' => MNS_Admin_Ui::url( MNS_Admin_Menu::SLUG_MANUAL ) ),
-				array( 'label' => 'رصد مرکزی', 'url' => MNS_Admin_Ui::url( MNS_Admin_Menu::SLUG_MONITOR ) ),
+				array( 'label' => 'سفارش‌ها', 'url' => MNS_Admin_Ui::url( MNS_Admin_Menu::SLUG_MONITOR ) ),
 			)
 		);
-
-		echo '<div class="mns-summary">';
-		echo '<div class="mns-summary__item"><span class="mns-muted">صف بدون پرستار</span><strong>' . esc_html( MNS_Admin_Ui::fa_n( count( $queue ) ) ) . '</strong></div>';
-		echo '<div class="mns-summary__item"><span class="mns-muted">حالت سیستم</span><strong>' . esc_html( 'auto' === $mode ? 'خودکار' : 'دستی' ) . '</strong></div>';
-		echo '<div class="mns-summary__item"><span class="mns-muted">SLA بدون تخصیص</span><strong>' . esc_html( MNS_Admin_Ui::fa_n( (int) MNS_Settings::get( 'admin_alert_unassigned_min' ) ) ) . ' دقیقه</strong></div>';
-		echo '</div>';
+		MNS_Admin_Ui::lead( 'سفارش را از صف انتخاب کنید، پرستار را تخصیص دهید؛ سفارش بعدی خودکار باز می‌شود.' );
 
 		echo '<div class="mns-assign-board" data-mns-assign-board>';
 
 		/* Queue (inline-start / راست در RTL) */
-		echo '<aside class="mns-assign-board__queue postbox mns-box"><div class="postbox-header"><h2>صف تخصیص</h2></div><div class="inside">';
+		echo '<aside class="mns-assign-board__queue postbox mns-box"><div class="postbox-header"><h2>صف تخصیص ' . MNS_Admin_Ui::count_pill( count( $queue ) ) . '</h2></div><div class="inside">';
 
 		echo '<form method="get" class="mns-assign-filters">';
 		echo '<input type="hidden" name="page" value="' . esc_attr( MNS_Admin_Menu::SLUG_ASSIGN ) . '" />';
-		echo '<div class="mns-filters">';
-		echo '<label class="screen-reader-text" for="mns-af-date">تاریخ خدمت</label>';
-		echo '<input type="date" class="mns-date-input mns-autosubmit" name="date" id="mns-af-date" value="' . esc_attr( $filters['date'] ) . '" />';
+		echo '<div class="mns-assign-filters__grid">';
+		echo '<label class="mns-assign-field" for="mns-af-date"><span class="mns-assign-field__label">تاریخ خدمت</span>';
+		echo '<input type="text" class="mns-date-input" name="date" id="mns-af-date" dir="ltr" autocomplete="off" placeholder="۱۴۰۵/۰۹/۰۱" value="' . esc_attr( MNS_Admin_Ui::jalali_ymd_input( (string) $filters['date'] ) ) . '" /></label>';
 		$dist_opts = array( '0' => 'همه مناطق' );
 		for ( $d = 1; $d <= 22; ++$d ) {
 			$dist_opts[ (string) $d ] = MNS_Admin_Ui::area_label( 'THR', 1, $d );
 		}
+		echo '<label class="mns-assign-field"><span class="mns-assign-field__label">منطقه</span>';
 		MNS_Admin_Ui::keyed_select( 'district', $dist_opts, (string) $filters['district'], 'mns-autosubmit' );
+		echo '</label>';
+		echo '<label class="mns-assign-field"><span class="mns-assign-field__label">دسته</span>';
 		MNS_Admin_Ui::keyed_select( 'category', self::category_filter_options(), $filters['category'], 'mns-autosubmit' );
+		echo '</label>';
+		echo '<label class="mns-assign-field"><span class="mns-assign-field__label">مرتب‌سازی</span>';
 		MNS_Admin_Ui::keyed_select(
 			'sort',
 			array(
@@ -263,28 +263,31 @@ class MNS_Admin_Orders {
 			$filters['sort'],
 			'mns-autosubmit'
 		);
-		submit_button( 'اعمال', '', 'filter_action', false );
-		echo '</div></form>';
+		echo '</label>';
+		echo '<div class="mns-assign-filters__actions">';
+		submit_button( 'اعمال فیلتر', 'secondary', 'filter_action', false );
+		echo '</div></div></form>';
+		$deadline = (int) MNS_Settings::get( 'admin_alert_unassigned_min' );
+		echo '<p class="mns-assign-config"><span class="dashicons dashicons-admin-settings" aria-hidden="true"></span><span>حالت: <strong>' . esc_html( 'auto' === $mode ? 'خودکار' : 'دستی' ) . '</strong> · مهلت: <strong>' . esc_html( MNS_Admin_Ui::fa_n( $deadline > 0 ? $deadline : 120 ) ) . ' دقیقه</strong></span></p>';
 
 		self::render_bulk_block( $queue, $filters );
 
 		echo '<ul class="mns-assign-queue" role="list">';
 		if ( empty( $queue ) ) {
-			echo '<li>';
+			echo '<li class="mns-assign-queue__empty">';
 			MNS_Admin_Ui::empty_state( 'صف خالی است — همه سفارش‌ها تخصیص یافته‌اند.' );
 			echo '</li>';
 		} else {
 			foreach ( $queue as $row ) {
-				$oid   = (int) $row['id'];
-				$url   = MNS_Admin_Ui::url( MNS_Admin_Menu::SLUG_ASSIGN, array_merge( $filter, array( 'oid' => $oid ) ) );
+				$oid    = (int) $row['id'];
+				$url    = MNS_Admin_Ui::url( MNS_Admin_Menu::SLUG_ASSIGN, array_merge( $filter, array( 'oid' => $oid ) ) );
 				$active = $oid === $selected_id;
 				echo '<li class="mns-assign-queue__item' . ( $active ? ' is-active' : '' ) . '">';
 				echo '<a class="mns-assign-queue__link" href="' . esc_url( $url ) . '" data-mns-queue-link data-oid="' . esc_attr( (string) $oid ) . '">';
-				echo '<span class="mns-assign-queue__code" dir="ltr"><strong>' . esc_html( (string) $row['code'] ) . '</strong></span>';
-				echo '<span class="mns-muted">' . esc_html( (string) ( $row['service_name'] ?? '—' ) ) . '</span>';
-				echo '<span class="mns-muted">' . esc_html( MNS_Admin_Ui::jdate( (string) $row['service_date'] ) . ' · ' . MNS_Admin_Ui::slot_label( (string) $row['slot_id'] ) ) . '</span>';
+				echo '<span class="mns-assign-queue__top"><strong class="mns-assign-queue__code">' . esc_html( MNS_Admin_Ui::code( $row['code'] ) ) . '</strong><span class="mns-assign-queue__ago">' . esc_html( MNS_Admin_Ui::ago( (string) $row['created_at'] ) ) . '</span></span>';
+				echo '<span class="mns-assign-queue__svc">' . esc_html( (string) ( $row['service_name'] ?? '—' ) ) . '</span>';
+				echo '<span class="mns-assign-queue__when">' . esc_html( MNS_Admin_Ui::jdate( (string) $row['service_date'] ) . ' · ' . MNS_Admin_Ui::slot_label( (string) $row['slot_id'] ) ) . '</span>';
 				echo '<span class="mns-assign-queue__chips">' . self::sla_chips_html( $row ) . '</span>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
-				echo '<span class="mns-muted">' . esc_html( MNS_Admin_Ui::ago( (string) $row['created_at'] ) ) . '</span>';
 				echo '</a></li>';
 			}
 		}
@@ -317,10 +320,11 @@ class MNS_Admin_Orders {
 		$detail         = MNS_Admin_Ui::url( MNS_Admin_Menu::SLUG_MONITOR, array( 'action' => 'view', 'id' => $order_id ) );
 		$sugs           = MNS_Assignment::suggestions( $order_id );
 
+		echo '<div class="mns-assign-zone mns-assign-zone--detail">';
 		echo '<div class="mns-assign-detail-head">';
-		echo '<p><a class="row-title" href="' . esc_url( $detail ) . '" dir="ltr"><strong>' . esc_html( (string) $row['code'] ) . '</strong></a>';
-		echo ' ' . MNS_Admin_Ui::status_badge( (string) $row['status'] ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
-		echo ' ' . self::sla_chips_html( $row ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
+		echo '<p class="mns-assign-detail-title"><a class="row-title" href="' . esc_url( $detail ) . '"><strong>' . esc_html( MNS_Admin_Ui::code( $row['code'] ) ) . '</strong></a>';
+		echo MNS_Admin_Ui::status_badge( (string) $row['status'] ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
+		echo '<span class="mns-assign-detail-chips">' . self::sla_chips_html( $row ) . '</span>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
 		echo '</p>';
 		echo '<dl class="mns-assign-meta">';
 		echo '<div><dt>بیمار</dt><dd>' . esc_html( (string) ( $row['patient_name'] ?? '—' ) ) . '</dd></div>';
@@ -328,18 +332,22 @@ class MNS_Admin_Orders {
 		echo '<div><dt>زمان</dt><dd>' . esc_html( MNS_Admin_Ui::jdate( (string) $row['service_date'] ) . ' · ' . MNS_Admin_Ui::slot_label( (string) $row['slot_id'] ) ) . '</dd></div>';
 		echo '<div><dt>محل</dt><dd>' . esc_html( MNS_Admin_Ui::area_label( (string) $row['province_code'], (int) $row['city_id'], (int) $row['district_no'] ) ) . '</dd></div>';
 		echo '<div><dt>جنسیت</dt><dd>' . esc_html( MNS_Admin_Ui::label( 'gender', (string) $row['gender_pref'] ) ) . '</dd></div>';
-		echo '<div><dt>تماس</dt><dd><a class="mns-phone" href="tel:' . esc_attr( (string) $row['contact_phone'] ) . '" dir="ltr">' . esc_html( MNS_Admin_Ui::phone( (string) $row['contact_phone'] ) ) . '</a>';
-		echo ' <button type="button" class="button button-small mns-copy" data-copy="' . esc_attr( (string) $row['contact_phone'] ) . '">کپی</button></dd></div>';
+		echo '<div><dt>تماس</dt><dd class="mns-assign-meta__phone"><a class="mns-phone" href="tel:' . esc_attr( (string) $row['contact_phone'] ) . '" dir="ltr">' . esc_html( MNS_Admin_Ui::phone( (string) $row['contact_phone'] ) ) . '</a>';
+		echo '<button type="button" class="button button-small mns-copy" data-copy="' . esc_attr( (string) $row['contact_phone'] ) . '">کپی</button></dd></div>';
 		echo '</dl>';
-		echo '</div>';
+		echo '</div></div>';
 
+		echo '<div class="mns-assign-zone mns-assign-zone--suggest">';
 		echo '<h3 class="mns-assign-subtitle">پیشنهاد سیستم</h3>';
 		echo '<ul class="mns-assign-suggestions">';
 		foreach ( $sugs as $i => $s ) {
 			$nid = (int) ( $s['user_id'] ?? 0 );
-			echo '<li class="mns-assign-suggestion">';
+			echo '<li class="mns-assign-suggestion' . ( 0 === $i ? ' is-best' : '' ) . '">';
 			echo '<div class="mns-assign-suggestion__head"><strong>' . esc_html( MNS_Admin_Ui::nurse_display_name( $nid, (string) ( $s['name'] ?? '' ) ) ) . '</strong>';
-			echo self::suggestion_chips_html( $s, $i ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
+			echo '<span class="mns-assign-suggestion__chips">' . self::suggestion_chips_html( $s, $i ) . '</span>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
+			if ( ! empty( $s['breakdown'] ) ) {
+				echo '<span class="mns-assign-suggestion__why">' . esc_html( (string) $s['breakdown'] ) . '</span>';
+			}
 			echo '</div>';
 			echo '<form method="post" action="' . esc_url( admin_url( 'admin-post.php' ) ) . '" class="mns-assign-suggest-form">';
 			wp_nonce_field( 'mns_order_assign' );
@@ -354,12 +362,15 @@ class MNS_Admin_Orders {
 			echo '</form></li>';
 		}
 		if ( ! $sugs ) {
-			echo '<li class="mns-muted">' . esc_html( self::assign_gap_message( $order_id ) ) . '</li>';
-			echo '<li><button type="button" class="button" data-mns-focus-nurse-picker>انتخاب دستی پرستار</button></li>';
+			echo '<li class="mns-assign-gap">';
+			echo '<p class="mns-assign-gap__msg">' . esc_html( self::assign_gap_message( $order_id ) ) . '</p>';
+			echo '<button type="button" class="button button-secondary" data-mns-focus-nurse-picker>انتخاب دستی پرستار</button>';
+			echo '</li>';
 		}
-		echo '</ul>';
+		echo '</ul></div>';
 
 		$first_nid = ! empty( $sugs[0]['user_id'] ) ? (int) $sugs[0]['user_id'] : 0;
+		echo '<div class="mns-assign-zone mns-assign-zone--action">';
 		echo '<form method="post" action="' . esc_url( admin_url( 'admin-post.php' ) ) . '" class="mns-assign-main" data-mns-assign-main data-order-id="' . esc_attr( (string) $order_id ) . '">';
 		wp_nonce_field( 'mns_order_assign' );
 		echo '<input type="hidden" name="action" value="mns_order_assign" />';
@@ -370,12 +381,18 @@ class MNS_Admin_Orders {
 		}
 		echo '<h3 class="mns-assign-subtitle">پرستار دیگر</h3>';
 		self::render_nurse_picker( 'nurse_id', $first_nid );
-		echo '<p><label><input type="checkbox" name="force" value="1" ' . checked( ! empty( MNS_Admin_Ui::old( 'force' ) ), true, false ) . ' /> اجبار (خارج از واجد شرایط)</label></p>';
+		$force_on = ! empty( MNS_Admin_Ui::old( 'force' ) );
+		echo '<details class="mns-fold"' . ( $force_on ? ' open' : '' ) . '><summary>تخصیص خارج از شرایط (اجباری)</summary>';
+		echo '<p><label><input type="checkbox" name="force" value="1" ' . checked( $force_on, true, false ) . ' /> پرستار واجد شرایط نیست؛ با این حال تخصیص داده شود</label></p>';
 		echo '<label class="mns-label" for="assign_force_reason">دلیل اجبار</label>';
-		echo '<textarea class="large-text" name="force_reason" id="assign_force_reason" rows="2" placeholder="در صورت تیک اجبار، الزامی است">' . esc_textarea( (string) MNS_Admin_Ui::old( 'force_reason' ) ) . '</textarea>';
-		submit_button( 'تخصیص پرستار انتخاب‌شده', 'primary', 'submit', false );
-		echo '</form>';
+		echo '<textarea class="large-text" name="force_reason" id="assign_force_reason" rows="2" placeholder="برای تخصیص اجباری الزامی است">' . esc_textarea( (string) MNS_Admin_Ui::old( 'force_reason' ) ) . '</textarea>';
+		echo '</details>';
+		echo '<p class="mns-form-actions mns-assign-main__actions">';
+		submit_button( 'تخصیص پرستار انتخاب‌شده', 'primary large', 'submit', false );
+		echo '</p>';
+		echo '</form></div>';
 
+		echo '<div class="mns-assign-zone mns-assign-zone--danger">';
 		echo '<form method="post" action="' . esc_url( admin_url( 'admin-post.php' ) ) . '" class="mns-assign-cancel">';
 		wp_nonce_field( 'mns_order_cancel' );
 		echo '<input type="hidden" name="action" value="mns_order_cancel" />';
@@ -384,10 +401,13 @@ class MNS_Admin_Orders {
 		if ( $next_oid > 0 ) {
 			echo '<input type="hidden" name="next_oid" value="' . esc_attr( (string) $next_oid ) . '" />';
 		}
-		echo '<label class="mns-label" for="cancel_reason_assign">لغو سفارش</label>';
-		echo '<textarea name="reason" id="cancel_reason_assign" class="large-text" rows="2" required placeholder="دلیل لغو">' . esc_textarea( (string) MNS_Admin_Ui::old( 'reason' ) ) . '</textarea>';
-		submit_button( 'لغو', 'delete', 'submit', false, array( 'data-mns-confirm' => 'این سفارش لغو شود؟' ) );
-		echo '</form>';
+		echo '<details class="mns-fold mns-fold--danger"' . ( '' !== (string) MNS_Admin_Ui::old( 'reason' ) ? ' open' : '' ) . '><summary>لغو سفارش</summary>';
+		echo '<label class="mns-label" for="cancel_reason_assign">دلیل لغو</label>';
+		echo '<textarea name="reason" id="cancel_reason_assign" class="large-text" rows="2" required placeholder="مثلاً: بیمار تماس گرفت و منصرف شد">' . esc_textarea( (string) MNS_Admin_Ui::old( 'reason' ) ) . '</textarea>';
+		echo '<p class="mns-form-actions">';
+		submit_button( 'لغو سفارش', 'delete', 'submit', false, array( 'data-mns-confirm' => 'این سفارش لغو شود؟' ) );
+		echo '</p></details>';
+		echo '</form></div>';
 	}
 
 	/**
@@ -428,7 +448,7 @@ class MNS_Admin_Orders {
 			$best = $p['best'];
 			$oid  = (int) $row['id'];
 			echo '<tr>';
-			echo '<td dir="ltr">' . esc_html( (string) $row['code'] ) . '</td>';
+			echo '<td dir="ltr">' . esc_html( MNS_Admin_Ui::code( $row['code'] ) ) . '</td>';
 			if ( $best && ! empty( $best['user_id'] ) ) {
 				echo '<td>' . esc_html( MNS_Admin_Ui::nurse_display_name( (int) $best['user_id'], (string) ( $best['name'] ?? '' ) ) );
 				echo '<input type="hidden" name="assign[' . esc_attr( (string) $oid ) . ']" value="' . esc_attr( (string) (int) $best['user_id'] ) . '" /></td>';
@@ -471,10 +491,23 @@ class MNS_Admin_Orders {
 		$reason = (string) ( $suggestion['reason'] ?? '' );
 		if ( '' !== $reason ) {
 			$tone = 0 === $index ? 'ok' : 'neutral';
-			$out .= MNS_Admin_Ui::flag_chip( $reason, $tone );
+			$chip = MNS_Admin_Ui::flag_chip( $reason, $tone );
+			$open = array_values( array_filter( array_map( 'intval', (array) ( $suggestion['open_ids'] ?? array() ) ) ) );
+			if ( $open ) {
+				// One open order → that order; several → the order list filtered to this nurse's open orders.
+				$one  = 1 === count( $open );
+				$url  = MNS_Admin_Ui::url(
+					MNS_Admin_Menu::SLUG_MONITOR,
+					$one
+						? array( 'action' => 'view', 'id' => $open[0] )
+						: array( 'view' => 'open', 'nurse_id' => (int) ( $suggestion['user_id'] ?? 0 ) )
+				);
+				$chip = '<a class="mns-chip-link" href="' . esc_url( $url ) . '" title="' . esc_attr( $one ? 'دیدن سفارش' : 'دیدن سفارش‌های باز این پرستار' ) . '">' . $chip . '</a>';
+			}
+			$out .= $chip;
 		}
 		if ( 0 === $index ) {
-			$out .= MNS_Admin_Ui::flag_chip( 'بارکم‌تر امروز', 'ok' );
+			$out .= MNS_Admin_Ui::flag_chip( 'بهترین گزینه', 'ok' );
 		}
 		return $out;
 	}
@@ -522,12 +555,14 @@ class MNS_Admin_Orders {
 		$slot  = (string) ( $row['slot_id'] ?? '' );
 		$date  = (string) ( $row['service_date'] ?? '' );
 		$start = ( $date && $slot ) ? MNS_Time::slot_start_ts( $date, $slot ) : 0;
-		if ( $start > 0 && $start > time() && ( $start - time() ) <= ( $thresh * 60 ) ) {
+		if ( $start > 0 && $start > MNS_Time::now() && ( $start - MNS_Time::now() ) <= ( $thresh * 60 ) ) {
 			$out .= MNS_Admin_Ui::flag_chip( 'شروع نزدیک', 'warn' );
 		}
-		$created = isset( $row['created_at'] ) ? strtotime( get_gmt_from_date( (string) $row['created_at'] ) . ' UTC' ) : 0;
-		if ( $created > 0 && ( time() - $created ) >= ( $thresh * 60 ) ) {
-			$out .= MNS_Admin_Ui::flag_chip( 'انتظار + SLA', 'danger' );
+		// created_at is stored in UTC.
+		$created = ! empty( $row['created_at'] ) ? (int) strtotime( (string) $row['created_at'] . ' UTC' ) : 0;
+		$days    = max( 1, (int) MNS_Settings::get( 'long_wait_days' ) );
+		if ( $created > 0 && ( MNS_Time::now() - $created ) >= ( $days * DAY_IN_SECONDS ) ) {
+			$out .= MNS_Admin_Ui::flag_chip( 'انتظار طولانی', 'danger' );
 		}
 		$out .= MNS_Admin_Ui::flag_chip( 'بدون پرستار', 'danger' );
 		return $out;
@@ -551,7 +586,7 @@ class MNS_Admin_Orders {
 			$sort = 'wait';
 		}
 		return array(
-			'date'     => isset( $src['date'] ) ? sanitize_text_field( (string) $src['date'] ) : '',
+			'date'     => isset( $src['date'] ) ? MNS_Admin_Ui::parse_service_date_filter( sanitize_text_field( (string) $src['date'] ) ) : '',
 			'district' => isset( $src['district'] ) ? (int) $src['district'] : 0,
 			'category' => isset( $src['category'] ) ? sanitize_key( (string) $src['category'] ) : '',
 			'sort'     => $sort,

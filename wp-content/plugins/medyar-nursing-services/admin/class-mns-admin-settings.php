@@ -55,6 +55,24 @@ class MNS_Admin_Settings {
 			$raw['invoice_remind'] = $r;
 		}
 
+		// SMS tab: admin recipients are checkboxes — empty submit must clear the list.
+		if ( 'sms' === $tab ) {
+			$ids = array();
+			if ( isset( $raw['sms_admins'] ) && is_array( $raw['sms_admins'] ) ) {
+				foreach ( $raw['sms_admins'] as $id ) {
+					$uid = absint( $id );
+					if ( ! $uid ) {
+						continue;
+					}
+					$user = get_userdata( $uid );
+					if ( $user && in_array( 'administrator', (array) $user->roles, true ) ) {
+						$ids[] = (string) $uid;
+					}
+				}
+			}
+			$raw['sms_admins'] = array_values( array_unique( $ids ) );
+		}
+
 		$tab_keys = array();
 		foreach ( $defs as $key => $def ) {
 			if ( MNS_Settings::ui_group( $key, $def ) === $tab ) {
@@ -152,6 +170,13 @@ class MNS_Admin_Settings {
 			),
 			60
 		);
+		// Switched to automatic: assign the orders already waiting in the queue right away.
+		if ( 'auto' === (string) MNS_Settings::get( 'assignment_mode' ) && class_exists( 'MNS_Assignment', true ) ) {
+			try {
+				MNS_Assignment::sweep( 30 );
+			} catch ( \Throwable $e ) { // phpcs:ignore Generic.CodeAnalysis.EmptyStatement.DetectedCatch
+			}
+		}
 		MNS_Admin_Ui::redirect( MNS_Admin_Menu::SLUG_SETTINGS, 'saved', array( 'tab' => $tab ) );
 	}
 
@@ -220,6 +245,36 @@ class MNS_Admin_Settings {
 		return $out;
 	}
 
+	/** The settings tab row, shared with the change log screen (its last tab). */
+	public static function tabs_html( string $current ): string {
+		$filled = array();
+		foreach ( MNS_Settings::definitions() as $key => $def ) {
+			$filled[ MNS_Settings::ui_group( $key, $def ) ] = true;
+		}
+		$tabs = array();
+		if ( MNS_Roles::user_can_page( MNS_Admin_Menu::SLUG_SETTINGS ) ) {
+			foreach ( MNS_Settings::groups() as $gid => $label ) {
+				if ( ! empty( $filled[ $gid ] ) || 'sms' === $gid ) {
+					$tabs[ $gid ] = array( MNS_Admin_Ui::url( MNS_Admin_Menu::SLUG_SETTINGS, array( 'tab' => $gid ) ), $label );
+				}
+			}
+		}
+		if ( MNS_Roles::user_can_page( MNS_Admin_Menu::SLUG_AUDIT ) ) {
+			$tabs['audit'] = array( MNS_Admin_Ui::url( MNS_Admin_Menu::SLUG_AUDIT ), 'گزارش تغییرات' );
+		}
+		$html = '';
+		foreach ( $tabs as $id => $tab ) {
+			$html .= sprintf(
+				'<a href="%1$s" class="nav-tab%2$s"%3$s>%4$s</a>',
+				esc_url( $tab[0] ),
+				$id === $current ? ' nav-tab-active' : '',
+				$id === $current ? ' aria-current="page"' : '',
+				esc_html( $tab[1] )
+			);
+		}
+		return '<nav class="nav-tab-wrapper wp-clearfix mns-tabs mns-tabs--compact" aria-label="بخش‌های تنظیمات">' . $html . '</nav>';
+	}
+
 	public static function render_page(): void {
 		if ( ! MNS_Roles::user_can_page( MNS_Admin_Menu::SLUG_SETTINGS ) && ! MNS_Roles::user_can_page( MNS_Admin_Menu::SLUG_SMS ) ) {
 			wp_die( esc_html( 'شما اجازهٔ این کار را ندارید.' ) );
@@ -252,51 +307,172 @@ class MNS_Admin_Settings {
 		}
 		$tab = MNS_Admin_Ui::current_tab( $tabs );
 
-		MNS_Admin_Ui::header(
-			'تنظیمات',
-			array(
-				array(
-					'label' => 'گزارش تغییرات',
-					'url'   => MNS_Admin_Ui::url( MNS_Admin_Menu::SLUG_AUDIT, array( 'entity' => 'setting' ) ),
-				),
-			)
-		);
+		MNS_Admin_Ui::header( 'تنظیمات' );
 		if ( is_array( $flash ) ) {
 			echo '<div class="notice notice-success inline is-dismissible"><p>ذخیره شد: ' . esc_html( MNS_Admin_Ui::fa_n( (int) $flash['saved'] ) ) . ' مورد.</p></div>';
 		}
-		echo '<p class="mns-lead">تنظیمات عملیاتی. کلید فنی فقط در تب پیشرفته یا راهنمای فیلد دیده می‌شود.</p>';
-		MNS_Admin_Ui::tabs( MNS_Admin_Menu::SLUG_SETTINGS, $tabs, $tab );
+		echo self::tabs_html( $tab ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- escaped where built.
 
+		echo '<div class="mns-set mns-tab-body"><div class="mns-set__main">';
 		if ( 'sms' === $tab ) {
 			self::render_sms_tab( $by_g['sms'] ?? array(), $errors );
-			self::render_history_panel( 'sms' );
-			MNS_Admin_Ui::footer();
+		} else {
+			echo '<form method="post" action="' . esc_url( admin_url( 'admin-post.php' ) ) . '" data-mns-settings-form>';
+			wp_nonce_field( 'mns_settings_save' );
+			echo '<input type="hidden" name="action" value="mns_settings_save" />';
+			echo '<input type="hidden" name="tab" value="' . esc_attr( $tab ) . '" />';
+			echo '<input type="hidden" name="mns_bool_section" value="1" />';
+			self::card_start( (string) ( $tabs[ $tab ] ?? '' ), self::lead_for( $tab ) );
+			if ( 'slots' === $tab ) {
+				self::render_slots_editor( MNS_Settings::get( 'slots' ), $errors['slots'] ?? '' );
+			} else {
+				self::render_blocks( $tab, $by_g[ $tab ] ?? array(), $errors );
+			}
+			echo '</section>';
+			submit_button( 'ذخیره تنظیمات' );
+			echo '</form>';
+		}
+		echo '</div><aside class="mns-set__side">';
+		self::render_checks( $tab );
+		if ( 'sms' === $tab ) {
+			self::render_sms_test();
+		}
+		self::render_history_panel();
+		echo '</aside></div>';
+		MNS_Admin_Ui::footer();
+	}
+
+	private static function card_start( string $title, string $lead ): void {
+		echo '<section class="mns-set-card"><h2 class="title">' . esc_html( $title ) . '</h2>';
+		if ( '' !== $lead ) {
+			echo '<p class="mns-set-card__lead">' . esc_html( $lead ) . '</p>';
+		}
+	}
+
+	private static function lead_for( string $tab ): string {
+		$leads = array(
+			'assignment' => 'سفارش تازه چطور به پرستار برسد و تا چند روز جلوتر بتوان سفارش ثبت کرد.',
+			'slots'      => 'ساعت‌هایی که بیمار هنگام ثبت سفارش انتخاب می‌کند.',
+			'regions'    => 'جاهایی که خدمت ارائه می‌شود.',
+			'finance'    => 'فاکتور، سهم پرستار و هزینه‌های جانبی.',
+			'alerts'     => 'چه وقت پیشخوان به شما هشدار بدهد.',
+			'loyalty'    => 'نشان پرستاران، تخفیف بیماران و خدمات تکراری.',
+			'advanced'   => 'این موارد به‌ندرت تغییر می‌کنند. اگر مطمئن نیستید، دست نزنید.',
+			'general'    => 'تنظیماتی که در همهٔ بخش‌ها استفاده می‌شود.',
+		);
+		return $leads[ $tab ] ?? '';
+	}
+
+	/**
+	 * The fields of a tab in small titled groups. Every field of the tab is printed (unlisted ones go last).
+	 *
+	 * @param array<string,array<string,mixed>> $defs   Definitions of the tab.
+	 * @param array<string,string>              $errors Errors.
+	 */
+	private static function render_blocks( string $tab, array $defs, array $errors ): void {
+		$plan = array(
+			'assignment' => array(
+				array( 'روش تخصیص', 'پرستار چطور انتخاب شود.', array( 'assignment_mode', 'asg_weights' ) ),
+				array( 'ظرفیت و زمان‌بندی', 'محدودیت‌های ثبت و شروع خدمت.', array( 'slot_capacity', 'schedule_horizon', 'order_horizon', 'start_before_minutes', 'long_wait_days' ) ),
+				array( 'سفارش و عضویت', '', array( 'order_code_digits', 'nurse_reject_reasons' ) ),
+			),
+			'regions'    => array(
+				array( 'استان‌ها و مناطق', '', array( 'reg_active', 'reg_districts' ) ),
+			),
+			'finance'    => array(
+				array( 'فاکتور', 'صدور، شماره‌گذاری و یادآوری.', array( 'invoice_after', 'invoice_number', 'invoice_remind' ) ),
+				array( 'سهم و هزینه‌ها', '', array( 'nurse_share_percent', 'consult_fee', 'pricing_night', 'pricing_holiday', 'pricing_urgent' ) ),
+				array( 'اجرای خدمت', '', array( 'exe_long_minutes' ) ),
+			),
+			'alerts'     => array(
+				array( 'سفارش‌ها', '', array( 'admin_alert_unassigned_min', 'admin_alert_late_min' ) ),
+				array( 'عملکرد پرستاران', '', array( 'nurse_cancel_rate_warn', 'nurse_rating_warn' ) ),
+			),
+			'loyalty'    => array(
+				array( 'نشان و تخفیف', '', array( 'badge_threshold', 'badge_min_surveys', 'loyalty_n', 'disc_combine' ) ),
+				array( 'خدمات دوره‌ای', '', array( 'rec_lead_days', 'rec_max' ) ),
+			),
+			'advanced'   => array(
+				array( 'تخفیف و نرخ', '', array( 'a13_rate', 'disc_first' ) ),
+				array( 'محدودیت فایل‌ها', 'بزرگ‌ترین فایلی که کاربر می‌تواند بفرستد.', array( 'fil_doc_max', 'fil_photo_max', 'fil_report_max' ) ),
+			),
+		);
+
+		$blocks = $plan[ $tab ] ?? array();
+		$listed = array();
+		foreach ( $blocks as $block ) {
+			$listed = array_merge( $listed, $block[2] );
+		}
+		$rest = array_diff( array_keys( $defs ), $listed, array( 'slots' ) );
+		if ( $rest ) {
+			$blocks[] = array( $blocks ? 'سایر' : '', '', array_values( $rest ) );
+		}
+		$blocks = array_values(
+			array_filter(
+				$blocks,
+				static function ( $block ) use ( $defs ): bool {
+					return (bool) array_intersect( $block[2], array_keys( $defs ) );
+				}
+			)
+		);
+		foreach ( $blocks as $i => $block ) {
+			echo '<div class="mns-set-block">';
+			if ( count( $blocks ) > 1 ) {
+				echo '<h3 class="mns-set-block__title">' . esc_html( MNS_Admin_Ui::fa_n( $i + 1 ) . '. ' . $block[0] ) . '</h3>';
+			}
+			if ( '' !== $block[1] ) {
+				echo '<p class="description mns-set-block__hint">' . esc_html( $block[1] ) . '</p>';
+			}
+			echo '<table class="form-table" role="presentation"><tbody>';
+			foreach ( $block[2] as $key ) {
+				if ( isset( $defs[ $key ] ) ) {
+					self::render_field_row( $key, $defs[ $key ], $errors[ $key ] ?? '' );
+				}
+			}
+			echo '</tbody></table></div>';
+		}
+	}
+
+	/** Side box: is what this tab controls in working order? */
+	private static function render_checks( string $tab ): void {
+		$checks = array(); // array( ok, sentence ).
+		if ( 'assignment' === $tab ) {
+			$auto     = 'auto' === (string) MNS_Settings::get( 'assignment_mode' );
+			$checks[] = array( true, $auto ? 'تخصیص خودکار است.' : 'تخصیص دستی است؛ سفارش‌ها در صفحهٔ «تخصیص» منتظر می‌مانند.' );
+			$sum      = array_sum( array_map( 'intval', (array) MNS_Settings::get( 'asg_weights' ) ) );
+			$checks[] = array( 100 === $sum, 100 === $sum ? 'جمع وزن‌های رتبه‌بندی ۱۰۰ است.' : 'جمع وزن‌های رتبه‌بندی ۱۰۰ نیست.' );
+		} elseif ( 'slots' === $tab ) {
+			$error    = MNS_Settings::slots_business_error( (array) MNS_Settings::get( 'slots' ) );
+			$checks[] = array( null === $error, null === $error ? 'بازه‌ها هم‌پوشانی ندارند.' : (string) $error );
+		} elseif ( 'sms' === $tab ) {
+			$on       = (bool) MNS_Settings::get( 'sms_enabled' );
+			$checks[] = array( $on, $on ? 'ارسال پیامک روشن است.' : 'ارسال پیامک خاموش است.' );
+			$events   = array_keys( MNS_Sms::events_catalog() );
+			$ready    = 0;
+			foreach ( $events as $event ) {
+				$has_pat = '' !== trim( (string) MNS_Settings::get( 'sms_pattern_' . $event ) );
+				$has_tpl = '' !== trim( (string) MNS_Settings::get( 'sms_template_' . $event ) );
+				$ready  += ( $has_pat || $has_tpl ) ? 1 : 0;
+			}
+			$checks[] = array( count( $events ) === $ready, sprintf( 'پترن یا متن %1$s رویداد از %2$s رویداد آماده است.', MNS_Admin_Ui::fa_n( $ready ), MNS_Admin_Ui::fa_n( count( $events ) ) ) );
+			$admins   = array_filter( array_map( 'absint', (array) MNS_Settings::get( 'sms_admins' ) ) );
+			$checks[] = array( ! empty( $admins ), $admins ? 'گیرندگان ادمین انتخاب شده‌اند.' : 'گیرنده‌ای برای اعلان ادمین انتخاب نشده است.' );
+			$queue    = class_exists( 'MSQ_Client', false ) && is_callable( array( 'MSQ_Client', 'is_ready' ) ) && MSQ_Client::is_ready();
+			$checks[] = array( $queue, $queue ? 'صف پیامک مدیار در دسترس است.' : 'صف پیامک مدیار در دسترس نیست.' );
+		} elseif ( 'general' === $tab ) {
+			$phone    = '' !== trim( (string) MNS_Settings::get( 'support_phone' ) );
+			$checks[] = array( $phone, $phone ? 'تلفن پشتیبانی وارد شده است.' : 'تلفن پشتیبانی خالی است.' );
+			$static   = (bool) MNS_Settings::get( 'ui_static' );
+			$checks[] = array( ! $static, $static ? 'نمایش آزمایشی (دادهٔ ساختگی) روشن است.' : 'پنل‌ها دادهٔ واقعی را نشان می‌دهند.' );
+		}
+		if ( ! $checks ) {
 			return;
 		}
-
-		echo '<form method="post" action="' . esc_url( admin_url( 'admin-post.php' ) ) . '" class="mns-tab-body" data-mns-settings-form>';
-		wp_nonce_field( 'mns_settings_save' );
-		echo '<input type="hidden" name="action" value="mns_settings_save" />';
-		echo '<input type="hidden" name="tab" value="' . esc_attr( $tab ) . '" />';
-		echo '<input type="hidden" name="mns_bool_section" value="1" />';
-
-		if ( 'slots' === $tab ) {
-			self::render_slots_editor( MNS_Settings::get( 'slots' ), $errors['slots'] ?? '' );
-		} elseif ( ! empty( $by_g[ $tab ] ) ) {
-			echo '<table class="form-table" role="presentation"><tbody>';
-			foreach ( $by_g[ $tab ] as $key => $def ) {
-				if ( 'slots' === $key ) {
-					continue;
-				}
-				self::render_field_row( $key, $def, $errors[ $key ] ?? '' );
-			}
-			echo '</tbody></table>';
+		echo '<div class="postbox mns-box"><div class="postbox-header"><h2>وضعیت</h2></div><div class="inside"><ul class="mns-set-checks">';
+		foreach ( $checks as $check ) {
+			echo '<li class="' . ( $check[0] ? 'is-ok' : 'is-bad' ) . '"><span class="dashicons ' . ( $check[0] ? 'dashicons-yes-alt' : 'dashicons-warning' ) . '" aria-hidden="true"></span><span>' . esc_html( $check[1] ) . '</span></li>';
 		}
-
-		submit_button( 'ذخیره تنظیمات' );
-		echo '</form>';
-		self::render_history_panel( $tab );
-		MNS_Admin_Ui::footer();
+		echo '</ul></div></div>';
 	}
 
 	/**
@@ -315,10 +491,7 @@ class MNS_Admin_Settings {
 		echo esc_html( $label );
 		echo '</label>';
 		if ( 'advanced' === MNS_Settings::ui_group( $key, $def ) ) {
-			echo '<span class="mns-settings-key" title="کلید فنی">' . esc_html( $key ) . '</span>';
-		} elseif ( $help || $key ) {
-			$tip = $help ? $help : ( 'کلید: ' . $key );
-			echo ' <span class="mns-settings-tip dashicons dashicons-editor-help" title="' . esc_attr( $tip ) . '" aria-label="' . esc_attr( $tip ) . '"></span>';
+			echo '<code class="mns-settings-key" dir="ltr">' . esc_html( $key ) . '</code>';
 		}
 		echo '</th><td>';
 
@@ -332,6 +505,9 @@ class MNS_Admin_Settings {
 			echo '<label><input type="checkbox" name="' . esc_attr( $name ) . '" id="' . esc_attr( $id ) . '" value="1" ' . checked( (bool) $val, true, false ) . ' /> فعال</label>';
 		} elseif ( 'enum' === $type ) {
 			$labels = isset( $def['labels'] ) && is_array( $def['labels'] ) ? $def['labels'] : array();
+			if ( 'invoice_after' === $key ) {
+				$labels += array( 'all_required_steps' => 'پس از تکمیل همهٔ مراحل لازم' );
+			}
 			echo '<select name="' . esc_attr( $name ) . '" id="' . esc_attr( $id ) . '">';
 			foreach ( (array) ( $def['enum'] ?? array() ) as $opt ) {
 				$opt = (string) $opt;
@@ -342,7 +518,7 @@ class MNS_Admin_Settings {
 		} elseif ( in_array( $type, array( 'int', 'float', 'string' ), true ) ) {
 			$min = isset( $def['min'] ) ? ' min="' . esc_attr( (string) $def['min'] ) . '"' : '';
 			$max = isset( $def['max'] ) ? ' max="' . esc_attr( (string) $def['max'] ) . '"' : '';
-			echo '<input class="regular-text" type="' . ( 'string' === $type ? 'text' : 'number' ) . '" name="' . esc_attr( $name ) . '" id="' . esc_attr( $id ) . '" value="' . esc_attr( is_scalar( $val ) ? (string) $val : '' ) . '"' . $min . $max . ' />';
+			echo '<input class="' . ( 'string' === $type ? 'regular-text' : 'small-text mns-num' ) . '" type="' . ( 'string' === $type ? 'text' : 'number' ) . '" name="' . esc_attr( $name ) . '" id="' . esc_attr( $id ) . '" value="' . esc_attr( is_scalar( $val ) ? (string) $val : '' ) . '"' . $min . $max . ' />';
 			if ( $unit ) {
 				echo ' <span class="description">' . esc_html( $unit ) . '</span>';
 			}
@@ -357,14 +533,46 @@ class MNS_Admin_Settings {
 			echo '</textarea>';
 		}
 
-		if ( $help ) {
+		if ( $help && 'asg_weights' !== $key ) {
 			echo '<p class="description">' . esc_html( $help ) . '</p>';
 		}
-		echo '<p><button type="button" class="button-link" data-mns-reset-default data-key="' . esc_attr( $key ) . '">بازگشت به پیش‌فرض</button></p>';
+		self::render_default_button( $id, $def, $val );
 		if ( $error ) {
 			echo '<p class="mns-field-error__msg">' . esc_html( $error ) . '</p>';
 		}
 		echo '</td></tr>';
+	}
+
+	/**
+	 * Offered only when a simple field differs from its default.
+	 *
+	 * @param array<string,mixed> $def Definition.
+	 * @param mixed               $val Current value.
+	 */
+	private static function render_default_button( string $id, array $def, $val ): void {
+		$type = (string) $def['type'];
+		if ( ! array_key_exists( 'default', $def ) || ! in_array( $type, array( 'int', 'float', 'string', 'enum', 'bool' ), true ) ) {
+			return;
+		}
+		$default = $def['default'];
+		if ( 'bool' === $type ) {
+			$same  = (bool) $val === (bool) $default;
+			$raw   = $default ? '1' : '0';
+			$shown = $default ? 'فعال' : 'غیرفعال';
+		} else {
+			$same  = (string) $val === (string) $default;
+			$raw   = (string) $default;
+			$shown = (string) ( $def['labels'][ $raw ] ?? ( class_exists( 'MNS_Format', true ) ? MNS_Format::digits( $raw ) : $raw ) );
+		}
+		if ( $same ) {
+			return;
+		}
+		printf(
+			'<p class="mns-reset-default"><button type="button" class="button-link" data-mns-reset-default="%1$s" data-default="%2$s"><span class="dashicons dashicons-image-rotate" aria-hidden="true"></span>بازگشت به پیش‌فرض (%3$s)</button></p>',
+			esc_attr( $id ),
+			esc_attr( $raw ),
+			esc_html( '' === $shown ? 'خالی' : $shown )
+		);
 	}
 
 	/**
@@ -385,8 +593,8 @@ class MNS_Admin_Settings {
 			}
 			$i = (int) $i;
 			echo '<tr>';
-			printf( '<td><input name="mns_slots[%d][id]" class="small-text" dir="ltr" value="%s" /></td>', $i, esc_attr( (string) ( $s['id'] ?? '' ) ) );
-			printf( '<td><input name="mns_slots[%d][name]" class="regular-text" value="%s" /></td>', $i, esc_attr( (string) ( $s['name'] ?? '' ) ) );
+			printf( '<td><input type="text" name="mns_slots[%d][id]" class="small-text" dir="ltr" value="%s" /></td>', $i, esc_attr( (string) ( $s['id'] ?? '' ) ) );
+			printf( '<td><input type="text" name="mns_slots[%d][name]" class="regular-text" value="%s" /></td>', $i, esc_attr( (string) ( $s['name'] ?? '' ) ) );
 			printf( '<td><input name="mns_slots[%d][start_hour]" type="number" min="0" max="24" class="small-text" value="%s" /></td>', $i, esc_attr( (string) (int) ( $s['start_hour'] ?? 0 ) ) );
 			printf( '<td><input name="mns_slots[%d][end_hour]" type="number" min="0" max="24" class="small-text" value="%s" /></td>', $i, esc_attr( (string) (int) ( $s['end_hour'] ?? 0 ) ) );
 			echo '<td><label><input type="checkbox" name="mns_slots[' . $i . '][closed]" value="1" ' . checked( ! empty( $s['closed'] ), true, false ) . ' /> بسته</label></td>';
@@ -410,7 +618,7 @@ class MNS_Admin_Settings {
 		foreach ( $labels as $k => $lab ) {
 			$v = isset( $weights[ $k ] ) ? (int) $weights[ $k ] : 0;
 			$sum += $v;
-			echo '<label class="mns-weights__row">' . esc_html( $lab );
+			echo '<label class="mns-weights__row"><span class="mns-weights__label">' . esc_html( $lab ) . '</span>';
 			echo ' <input type="range" min="0" max="100" name="mns_weights[' . esc_attr( $k ) . ']" value="' . esc_attr( (string) $v ) . '" data-mns-weight />';
 			echo ' <output>' . esc_html( MNS_Admin_Ui::fa_n( $v ) ) . '</output></label>';
 		}
@@ -448,71 +656,175 @@ class MNS_Admin_Settings {
 	 * @param array<string,string>              $errors Errors.
 	 */
 	private static function render_sms_tab( array $sms_defs, array $errors ): void {
-		$test = get_transient( 'mns_sms_test_' . get_current_user_id() );
-		if ( false !== $test ) {
-			delete_transient( 'mns_sms_test_' . get_current_user_id() );
-		}
+		unset( $sms_defs );
+		$catalog = MNS_Sms::events_catalog();
+		$groups  = array(
+			'admin'   => array(
+				'title' => 'پیامک‌های ادمین',
+				'lead'  => 'پیامک‌هایی که برای ادمین‌های انتخاب‌شده (و در صورت نیاز پرستار متقاضی) ارسال می‌شود. اگر کد پترن پر باشد از پترن فراز استفاده می‌شود؛ در غیر این صورت متن آزاد.',
+			),
+			'nurse'   => array(
+				'title' => 'پیامک‌های پرستار',
+				'lead'  => 'پیامک‌هایی که برای پرستار ارسال می‌شود (عضویت، تخصیص، لغو تخصیص).',
+			),
+			'patient' => array(
+				'title' => 'پیامک‌های بیمار',
+				'lead'  => 'پیامک‌هایی که برای بیمار / حساب سفارش ارسال می‌شود.',
+			),
+		);
 
-		echo '<form method="post" action="' . esc_url( admin_url( 'admin-post.php' ) ) . '" class="mns-tab-body">';
+		$enabled     = (bool) MNS_Settings::get( 'sms_enabled' );
+		$admin_ids   = array_map( 'absint', (array) MNS_Settings::get( 'sms_admins' ) );
+		$admin_users = get_users(
+			array(
+				'role'    => 'administrator',
+				'orderby' => 'display_name',
+				'number'  => 200,
+			)
+		);
+		$msq_ready = class_exists( 'MSQ_Client' ) && is_callable( array( 'MSQ_Client', 'is_ready' ) ) && MSQ_Client::is_ready();
+
+		echo '<form method="post" action="' . esc_url( admin_url( 'admin-post.php' ) ) . '" data-mns-settings-form>';
 		wp_nonce_field( 'mns_settings_save' );
 		echo '<input type="hidden" name="action" value="mns_settings_save" />';
 		echo '<input type="hidden" name="tab" value="sms" />';
 		echo '<input type="hidden" name="mns_bool_section" value="1" />';
 
-		echo '<table class="form-table"><tbody>';
-		foreach ( array( 'sms_enabled', 'sms_admins' ) as $key ) {
-			if ( isset( $sms_defs[ $key ] ) ) {
-				self::render_field_row( $key, $sms_defs[ $key ], $errors[ $key ] ?? '' );
-			}
-		}
-		echo '</tbody></table>';
+		foreach ( $groups as $gid => $gmeta ) {
+			self::card_start( $gmeta['title'], $gmeta['lead'] );
 
-		$catalog = MNS_Sms::events_catalog();
-		echo '<h2>رویدادها و پترن فراز</h2>';
-		echo '<table class="widefat striped mns-sms-events"><thead><tr><th>رویداد</th><th>گیرنده</th><th>متغیرها</th><th>کد پترن</th><th>وضعیت</th></tr></thead><tbody>';
-		foreach ( $catalog as $evt => $meta ) {
-			$pkey = 'sms_pattern_' . $evt;
-			$pat  = (string) MNS_Settings::get( $pkey );
-			$vars = implode( '، ', array_map( static function ( $v ) { return '{' . $v . '}'; }, (array) ( $meta['vars'] ?? array() ) ) );
-			echo '<tr>';
-			echo '<td><strong>' . esc_html( (string) $meta['title'] ) . '</strong><div class="mns-muted"><code dir="ltr">' . esc_html( $evt ) . '</code></div></td>';
-			echo '<td>' . esc_html( (string) $meta['audience'] ) . '</td>';
-			echo '<td dir="ltr">' . esc_html( $vars ) . '</td>';
-			echo '<td><input name="mns[' . esc_attr( $pkey ) . ']" class="regular-text" dir="ltr" value="' . esc_attr( $pat ) . '" placeholder="کد پترن" /></td>';
-			echo '<td>';
-			if ( '' === $pat ) {
-				echo MNS_Admin_Ui::flag_chip( 'پترن تنظیم‌نشده', 'warn' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
-			} else {
-				echo MNS_Admin_Ui::flag_chip( 'آماده', 'ok' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
+			if ( 'admin' === $gid ) {
+				echo '<div class="mns-set-block">';
+				echo '<h3 class="mns-set-block__title">تنظیمات مشترک ادمین</h3>';
+				echo '<table class="form-table" role="presentation"><tbody>';
+				echo '<tr class="' . ( ! empty( $errors['sms_enabled'] ) ? 'mns-field-error' : '' ) . '"><th scope="row">ارسال پیامک</th><td>';
+				echo '<label for="mns_sms_enabled"><input type="checkbox" name="mns[sms_enabled]" id="mns_sms_enabled" value="1" ' . checked( $enabled, true, false ) . ' /> پیامک‌های خدمات پرستاری فعال باشد</label>';
+				echo '</td></tr>';
+
+				echo '<tr><th scope="row">وضعیت صف پیامک</th><td>';
+				if ( $msq_ready && class_exists( 'MSQ_Admin' ) && class_exists( 'MSQ_Queue' ) ) {
+					$counts  = MSQ_Queue::counts();
+					$pending = (int) ( $counts['pending'] ?? 0 ) + (int) ( $counts['reserved'] ?? 0 );
+					$dead    = (int) ( $counts['dead'] ?? 0 );
+					echo '<p class="description" style="margin:0;">ارسال از طریق «صف پیامک Medyar» با تلاش مجدد خودکار — در صف: <strong>' . esc_html( (string) $pending ) . '</strong> · ناموفق: <strong>' . esc_html( (string) $dead ) . '</strong>';
+					echo ' · <a href="' . esc_url( MSQ_Admin::url( array( 'channel' => 'nursing' ) ) ) . '">گزارش ارسال پیامک‌های پرستاری</a></p>';
+				} elseif ( $msq_ready ) {
+					echo '<p class="description" style="margin:0;">صف پیامک Medyar آماده است.</p>';
+				} else {
+					echo '<p class="description" style="margin:0;color:#b32d2e;">افزونهٔ medyar-sms-queue آماده نیست — پیامک‌ها ارسال نمی‌شوند.</p>';
+				}
+				echo '</td></tr>';
+
+				echo '<tr class="' . ( ! empty( $errors['sms_admins'] ) ? 'mns-field-error' : '' ) . '"><th scope="row">گیرندگان</th><td>';
+				if ( empty( $admin_users ) ) {
+					echo '<p class="description" style="margin:0;">کاربری با نقش مدیرکل یافت نشد.</p>';
+				} else {
+					echo '<div class="mns-admin-picker" id="mns-admin-sms-recipients">';
+					foreach ( $admin_users as $admin_user ) {
+						if ( ! $admin_user instanceof WP_User ) {
+							continue;
+						}
+						$uid     = (int) $admin_user->ID;
+						$display = $admin_user->display_name ?: $admin_user->user_login;
+						$mobile  = '';
+						foreach ( array( 'billing_phone', 'drplus_mobile', 'mobile' ) as $mk ) {
+							$v = get_user_meta( $uid, $mk, true );
+							if ( is_string( $v ) && '' !== trim( $v ) ) {
+								$mobile = trim( $v );
+								break;
+							}
+						}
+						$input_id = 'mns_sms_admin_' . $uid;
+						echo '<label class="mns-admin-picker__item" for="' . esc_attr( $input_id ) . '">';
+						echo '<input type="checkbox" name="mns[sms_admins][]" id="' . esc_attr( $input_id ) . '" value="' . esc_attr( (string) $uid ) . '" ' . checked( in_array( $uid, $admin_ids, true ), true, false ) . ' />';
+						echo get_avatar( $uid, 32, '', $display, array( 'class' => 'mns-admin-picker__avatar' ) ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
+						echo '<span class="mns-admin-picker__meta"><span class="mns-admin-picker__name">' . esc_html( $display ) . '</span>';
+						echo '<span class="mns-admin-picker__sub">@' . esc_html( $admin_user->user_login );
+						if ( '' !== $mobile ) {
+							echo ' · <span dir="ltr">' . esc_html( $mobile ) . '</span>';
+						} else {
+							echo ' · <span class="mns-admin-picker__no-mobile">بدون موبایل</span>';
+						}
+						echo '</span></span></label>';
+					}
+					echo '</div>';
+					echo '<p class="description">فقط کاربران با نقش مدیرکل. شماره از فیلد Billing phone (تلفن صورتحساب) خوانده می‌شود؛ ادمین بدون این فیلد پیامک نمی‌گیرد.</p>';
+				}
+				echo '</td></tr></tbody></table></div>';
 			}
-			$sample = MNS_Sms::sample_vars( $evt );
-			echo '<div class="mns-muted mns-sms-preview">پیش‌نمایش: ';
-			foreach ( $sample as $sk => $sv ) {
-				echo esc_html( $sk ) . '=' . esc_html( $sv ) . ' ';
+
+			$n = 0;
+			foreach ( $catalog as $evt => $meta ) {
+				if ( ( $meta['group'] ?? '' ) !== $gid ) {
+					continue;
+				}
+				++$n;
+				self::render_sms_event_item( $evt, $meta, $n );
 			}
-			echo '</div></td></tr>';
+			echo '</section>';
 		}
-		echo '</tbody></table>';
-		submit_button( 'ذخیره پترن‌ها و تنظیمات پیامک' );
+
+		submit_button( 'ذخیره تنظیمات' );
 		echo '</form>';
+		self::render_sms_log_hint();
+	}
 
-		echo '<div class="postbox mns-box" style="margin-top:16px"><div class="postbox-header"><h2>ارسال آزمایشی</h2></div><div class="inside">';
-		if ( is_array( $test ) ) {
-			$class = ! empty( $test['ok'] ) ? 'notice-success' : 'notice-error';
-			echo '<div class="notice ' . esc_attr( $class ) . ' inline"><p>' . esc_html( (string) ( $test['message'] ?? '' ) ) . '</p></div>';
+	/**
+	 * One ARP-style SMS event block (free text + optional Faraz pattern).
+	 *
+	 * @param array{title?:string,hint?:string,vars?:array<int,string>} $meta Meta.
+	 */
+	private static function render_sms_event_item( string $evt, array $meta, int $n ): void {
+		$pkey = 'sms_pattern_' . $evt;
+		$tkey = 'sms_template_' . $evt;
+		$pat  = (string) MNS_Settings::get( $pkey );
+		$tpl  = (string) MNS_Settings::get( $tkey );
+		$vars = array_map( 'strval', (array) ( $meta['vars'] ?? array() ) );
+		$hint = (string) ( $meta['hint'] ?? '' );
+
+		echo '<div class="mns-set-block">';
+		echo '<h3 class="mns-set-block__title">' . esc_html( MNS_Admin_Ui::fa_n( $n ) . '. ' . (string) ( $meta['title'] ?? $evt ) ) . '</h3>';
+		if ( '' !== $hint ) {
+			echo '<p class="description mns-set-block__hint">' . esc_html( $hint ) . '</p>';
 		}
-		echo '<form method="post" action="' . esc_url( admin_url( 'admin-post.php' ) ) . '">';
-		wp_nonce_field( 'mns_sms_test' );
-		echo '<input type="hidden" name="action" value="mns_sms_test" />';
-		echo '<select name="event">';
-		foreach ( $catalog as $evt => $meta ) {
-			echo '<option value="' . esc_attr( $evt ) . '">' . esc_html( (string) $meta['title'] ) . '</option>';
+		echo '<table class="form-table" role="presentation"><tbody>';
+
+		echo '<tr><th scope="row"><label for="' . esc_attr( $tkey ) . '">متن پیامک</label></th><td>';
+		echo '<textarea name="mns[' . esc_attr( $tkey ) . ']" id="' . esc_attr( $tkey ) . '" class="large-text" rows="4">' . esc_textarea( $tpl ) . '</textarea>';
+		if ( $vars ) {
+			echo '<p class="description">متغیرها (برای درج کلیک کنید): ';
+			$parts = array();
+			foreach ( $vars as $v ) {
+				$token   = '{' . $v . '}';
+				$parts[] = '<button type="button" class="button-link mns-insert-var" data-target="' . esc_attr( $tkey ) . '" data-var="' . esc_attr( $token ) . '"><code>' . esc_html( $token ) . '</code></button>';
+			}
+			echo implode( '، ', $parts ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
+			echo '</p>';
 		}
-		echo '</select> ';
+		echo '<p class="description mns-sms-counter" data-for="' . esc_attr( $tkey ) . '" aria-live="polite"></p>';
+		echo '</td></tr>';
+
+		echo '<tr><th scope="row"><label for="' . esc_attr( $pkey ) . '">کد پترن فراز</label></th><td>';
+		echo '<input type="text" name="mns[' . esc_attr( $pkey ) . ']" id="' . esc_attr( $pkey ) . '" class="regular-text" dir="ltr" autocomplete="off" value="' . esc_attr( $pat ) . '" placeholder="خالی = ارسال متن آزاد" />';
+		echo '<p class="description">اگر پر باشد، به‌جای متن آزاد از پترن فراز ارسال می‌شود.';
+		if ( $vars ) {
+			echo ' متغیرهای پترن: <code dir="ltr">' . esc_html( implode( ', ', $vars ) ) . '</code>';
+		}
+		echo '</p></td></tr>';
+		echo '</tbody></table></div>';
+	}
+
+	private static function render_sms_test(): void {
+		$test = get_transient( 'mns_sms_test_' . get_current_user_id() );
+		if ( false !== $test ) {
+			delete_transient( 'mns_sms_test_' . get_current_user_id() );
+		}
+		$catalog   = MNS_Sms::events_catalog();
+		$msq_ready = class_exists( 'MSQ_Client' ) && is_callable( array( 'MSQ_Client', 'is_ready' ) ) && MSQ_Client::is_ready();
 		$admin_phone = '';
-		$user = wp_get_current_user();
+		$user        = wp_get_current_user();
 		if ( $user && $user->ID ) {
-			foreach ( array( 'drplus_mobile', 'mobile', 'billing_phone' ) as $mk ) {
+			foreach ( array( 'billing_phone', 'drplus_mobile', 'mobile' ) as $mk ) {
 				$v = get_user_meta( $user->ID, $mk, true );
 				if ( is_string( $v ) && $v ) {
 					$admin_phone = $v;
@@ -520,13 +832,36 @@ class MNS_Admin_Settings {
 				}
 			}
 		}
-		printf( '<input name="phone" class="regular-text" dir="ltr" placeholder="09…" value="%s" /> ', esc_attr( $admin_phone ) );
-		submit_button( 'ارسال آزمایشی', 'secondary', 'submit', false );
-		echo '</form>';
-		echo '<p class="description">بدون پترن ارسال نمی‌شود و در لاگ «pattern_missing» ثبت می‌شود. صف ارسال از افزونهٔ medyar-sms-queue خوانده می‌شود.</p>';
-		echo '</div></div>';
 
-		self::render_sms_log_hint();
+		echo '<div class="postbox mns-box"><div class="postbox-header"><h2>ارسال پیامک آزمایشی</h2></div><div class="inside mns-set-test">';
+		if ( is_array( $test ) ) {
+			$class = ! empty( $test['ok'] ) ? 'notice-success' : 'notice-error';
+			echo '<div class="notice ' . esc_attr( $class ) . ' inline"><p>' . esc_html( (string) ( $test['message'] ?? '' ) ) . '</p></div>';
+		}
+		echo '<form method="post" action="' . esc_url( admin_url( 'admin-post.php' ) ) . '">';
+		wp_nonce_field( 'mns_sms_test' );
+		echo '<input type="hidden" name="action" value="mns_sms_test" />';
+		echo '<p>متن/پترن ذخیره‌شده با مقادیر نمونه به این شماره فرستاده می‌شود (حتی اگر ارسال خودکار خاموش باشد).</p>';
+		echo '<p><label for="mns-test-event" class="screen-reader-text">کدام پیامک</label>';
+		echo '<select name="event" id="mns-test-event" class="widefat" ' . disabled( ! $msq_ready, true, false ) . '>';
+		$opt_labels = array( 'admin' => 'ادمین', 'nurse' => 'پرستار', 'patient' => 'بیمار' );
+		foreach ( $opt_labels as $og => $olab ) {
+			echo '<optgroup label="' . esc_attr( $olab ) . '">';
+			foreach ( $catalog as $evt => $meta ) {
+				if ( ( $meta['group'] ?? '' ) !== $og ) {
+					continue;
+				}
+				echo '<option value="' . esc_attr( $evt ) . '">' . esc_html( (string) $meta['title'] ) . '</option>';
+			}
+			echo '</optgroup>';
+		}
+		echo '</select></p>';
+		echo '<p><label for="mns-test-phone" class="screen-reader-text">شماره موبایل</label>';
+		echo '<input type="tel" name="phone" id="mns-test-phone" class="widefat" dir="ltr" placeholder="09123456789" required value="' . esc_attr( $admin_phone ) . '" ' . disabled( ! $msq_ready, true, false ) . ' /></p>';
+		submit_button( 'ارسال آزمایشی', 'secondary', 'submit', false, $msq_ready ? array() : array( 'disabled' => 'disabled' ) );
+		echo '</form>';
+		echo '<p class="description">بدون پترن و بدون متن آزاد ارسال نمی‌شود.</p>';
+		echo '</div></div>';
 	}
 
 	private static function render_sms_log_hint(): void {
@@ -576,15 +911,15 @@ class MNS_Admin_Settings {
 		echo '</div></div>';
 	}
 
-	private static function render_history_panel( string $tab ): void {
+	private static function render_history_panel(): void {
 		$pack = MNS_Audit::query(
 			array(
 				'entity' => 'setting',
 				'p'      => 1,
-				'per'    => 8,
+				'per'    => 5,
 			)
 		);
-		echo '<div class="postbox mns-box" style="margin-top:16px"><div class="postbox-header"><h2>تاریخچهٔ تغییرات این حوزه</h2></div><div class="inside">';
+		echo '<div class="postbox mns-box"><div class="postbox-header"><h2>آخرین تغییرات</h2></div><div class="inside">';
 		if ( empty( $pack['rows'] ) ) {
 			MNS_Admin_Ui::empty_state( 'هنوز تغییری ثبت نشده.', 'dashicons-backup' );
 		} else {
@@ -605,6 +940,5 @@ class MNS_Admin_Settings {
 			echo '<p><a href="' . esc_url( MNS_Admin_Ui::url( MNS_Admin_Menu::SLUG_AUDIT, array( 'entity' => 'setting' ) ) ) . '">مشاهدهٔ کامل</a></p>';
 		}
 		echo '</div></div>';
-		unset( $tab );
 	}
 }

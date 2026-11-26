@@ -29,6 +29,7 @@ class MNS_Admin_Ui {
 		'wallet_unavailable' => array( 'error', 'افزونه کیف پول فعال نیست.' ),
 		'invoice_issued'     => array( 'success', 'فاکتور صادر شد.' ),
 		'payment_recorded'   => array( 'success', 'پرداخت ثبت شد.' ),
+		'pay_sms_sent'       => array( 'success', 'پیامک پیوند پرداخت در صف ارسال قرار گرفت.' ),
 		'started'            => array( 'success', 'خدمت شروع شد.' ),
 		'ended'              => array( 'success', 'خدمت پایان یافت.' ),
 		'step_unlocked'      => array( 'success', 'مرحله باز شد.' ),
@@ -40,7 +41,7 @@ class MNS_Admin_Ui {
 	/** @var array<string,array{0:string,1:string}> */
 	private const STATUS_MAP = array(
 		'submitted'     => array( 'ثبت‌شده', '#0EA5E9' ),
-		'assigned'      => array( 'تخصیص‌یافته', '#0272B1' ),
+		'assigned'      => array( 'تخصیص پرستار', '#0272B1' ),
 		'in_progress'   => array( 'در حال انجام', '#CA8A04' ),
 		'service_ended' => array( 'پایان خدمت', '#0F766E' ),
 		'needs_review'  => array( 'نیازمند بررسی', '#EA580C' ),
@@ -52,6 +53,7 @@ class MNS_Admin_Ui {
 		'approved'      => array( 'تأییدشده', '#16A34A' ),
 		'rejected'      => array( 'ردشده', '#E11D48' ),
 		'suspended'     => array( 'تعلیق', '#EA580C' ),
+		'unpaid'        => array( 'پرداخت‌نشده', '#EA580C' ),
 	);
 
 	/** Fallback only when settings slots are unavailable. */
@@ -81,6 +83,8 @@ class MNS_Admin_Ui {
 		'cash'     => 'نقدی',
 		'card'     => 'کارت‌به‌کارت',
 		'zarinpal' => 'زرین‌پال',
+		'wallet'   => 'کیف پول',
+		'split'    => 'کیف پول و زرین‌پال',
 	);
 
 	/** @var array<string,array<string,string>> */
@@ -103,7 +107,7 @@ class MNS_Admin_Ui {
 		),
 		'order_status'  => array(
 			'submitted'     => 'ثبت‌شده',
-			'assigned'      => 'تخصیص‌یافته',
+			'assigned'      => 'تخصیص پرستار',
 			'in_progress'   => 'در حال انجام',
 			'service_ended' => 'پایان خدمت',
 			'needs_review'  => 'نیازمند بررسی',
@@ -147,6 +151,8 @@ class MNS_Admin_Ui {
 			'cash'     => 'نقدی',
 			'card'     => 'کارت‌به‌کارت',
 			'zarinpal' => 'زرین‌پال',
+			'wallet'   => 'کیف پول',
+			'split'    => 'کیف پول و زرین‌پال',
 			'manual'   => 'دستی',
 		),
 		'step'          => array(
@@ -173,6 +179,10 @@ class MNS_Admin_Ui {
 			'reject'                    => 'رد',
 			'suspend'                   => 'تعلیق',
 			'edit'                      => 'ویرایش',
+			'view'                      => 'مشاهده',
+			'export'                    => 'خروجی گرفتن',
+			'unlock'                    => 'باز کردن مرحله',
+			'reinstate'                 => 'رفع تعلیق',
 		),
 		'audit_entity'  => array(
 			'order'             => 'سفارش',
@@ -221,12 +231,15 @@ class MNS_Admin_Ui {
 			'service_id'           => 'خدمت',
 			'service_date'         => 'تاریخ خدمت',
 			'slot_id'              => 'بازه زمانی',
+			'screen'               => 'نما',
 		),
 		'value'         => array(
 			'phone'    => 'تلفنی',
 			'cash'     => 'نقدی',
 			'card'     => 'کارت‌به‌کارت',
 			'zarinpal' => 'زرین‌پال',
+			'wallet'   => 'کیف پول',
+			'split'    => 'کیف پول و زرین‌پال',
 			'site'     => 'سایت',
 			'admin'    => 'ادمین',
 			'demo'     => 'نمایشی',
@@ -242,6 +255,13 @@ class MNS_Admin_Ui {
 			'skipped'   => 'ردشده',
 			'pending'   => 'در انتظار',
 			'completed' => 'تکمیل‌شده',
+			'none'      => 'ندارد',
+		),
+		'attempt_status' => array(
+			'pending'   => 'در انتظار',
+			'paid'      => 'موفق',
+			'failed'    => 'ناموفق',
+			'cancelled' => 'لغوشده',
 		),
 		'cancel_fault'  => array(
 			'patient' => 'بیمار',
@@ -265,6 +285,13 @@ class MNS_Admin_Ui {
 	 * @param array<string,scalar> $args Extra query args.
 	 */
 	public static function redirect( string $page, string $notice, array $args = array() ): void {
+		if ( self::is_ajax_form() ) {
+			$msg = isset( self::NOTICES[ $notice ] ) ? self::NOTICES[ $notice ][1] : 'انجام شد.';
+			if ( false !== strpos( $msg, '%d' ) ) {
+				$msg = sprintf( $msg, isset( $args['mns_count'] ) ? (int) $args['mns_count'] : 0 );
+			}
+			wp_send_json_success( array( 'message' => class_exists( 'MNS_Format', true ) ? MNS_Format::digits( $msg ) : $msg ) );
+		}
 		wp_safe_redirect( self::url( $page, array_merge( $args, array( 'mns_notice' => $notice ) ) ) );
 		exit;
 	}
@@ -276,6 +303,9 @@ class MNS_Admin_Ui {
 	 * @param array<string,mixed>|null $old_input Posted values to restore.
 	 */
 	public static function fail( string $page, string $message, array $args = array(), $old_input = null ): void {
+		if ( self::is_ajax_form() ) {
+			wp_send_json_error( array( 'message' => sanitize_text_field( $message ) ), 400 );
+		}
 		$uid = get_current_user_id();
 		set_transient(
 			'mns_admin_fail_' . $uid,
@@ -287,6 +317,14 @@ class MNS_Admin_Ui {
 		);
 		wp_safe_redirect( self::url( $page, array_merge( $args, array( 'mns_fail' => 1 ) ) ) );
 		exit;
+	}
+
+	/**
+	 * A form marked data-mns-ajax (admin.js) posts to the same admin-post handler with this header;
+	 * redirect()/fail() then answer with JSON instead of a full page reload. No extra server work.
+	 */
+	public static function is_ajax_form(): bool {
+		return ! empty( $_SERVER['HTTP_X_MNS_AJAX'] ); // phpcs:ignore WordPress.Security.ValidatedSanitizedInput
 	}
 
 	/**
@@ -389,12 +427,16 @@ class MNS_Admin_Ui {
 		}
 		remove_all_actions( 'admin_notices' );
 		remove_all_actions( 'all_admin_notices' );
-		add_action( 'admin_notices', array( __CLASS__, 'render_suppressed_notices_hint' ), 1 );
+		// UI polish: the hint used to print above the page title (admin_notices runs before .wrap); footer() prints it now.
+		self::$notices_stripped = true;
 	}
+
+	/** @var bool Foreign notices were stripped on this request. */
+	private static $notices_stripped = false;
 
 	public static function render_suppressed_notices_hint(): void {
 		$page = isset( $_GET['page'] ) ? sanitize_key( wp_unslash( $_GET['page'] ) ) : ''; // phpcs:ignore WordPress.Security.NonceVerification.Recommended
-		if ( '' === $page ) {
+		if ( '' === $page || ! self::$notices_stripped ) {
 			return;
 		}
 		$args = array( 'mns_show_notices' => 1 );
@@ -659,7 +701,7 @@ class MNS_Admin_Ui {
 		}
 		$ymd = substr( $ymd, 0, 10 );
 		if ( class_exists( 'MNS_Format', true ) ) {
-			$out = MNS_Format::jdate( $ymd . ' 12:00:00' );
+			$out = MNS_Format::jdate_short( $ymd . ' 12:00:00' );
 			return $out ? $out : '—';
 		}
 		return $ymd;
@@ -776,6 +818,20 @@ class MNS_Admin_Ui {
 	 * @param array<string,mixed>|null $service Service row.
 	 */
 	public static function essential_key_label( string $key, $service = null ): string {
+		if ( 0 === strpos( $key, 'q_' ) && class_exists( 'MNS_Service_Questions', true ) ) {
+			$q = MNS_Service_Questions::label_for( $key, $service );
+			if ( '' === $q && class_exists( 'MNS_Services', true ) ) {
+				foreach ( MNS_Services::list_active() as $other ) {
+					$q = MNS_Service_Questions::label_for( $key, $other );
+					if ( '' !== $q ) {
+						break;
+					}
+				}
+			}
+			if ( '' !== $q ) {
+				return $q;
+			}
+		}
 		if ( is_array( $service ) && ! empty( $service['config']['order_fields'] ) && is_array( $service['config']['order_fields'] ) ) {
 			$of = $service['config']['order_fields'];
 			if ( isset( $of[ $key ] ) && is_array( $of[ $key ] ) && ! empty( $of[ $key ]['label'] ) ) {
@@ -795,7 +851,7 @@ class MNS_Admin_Ui {
 			if ( $fid <= 0 ) {
 				return '—';
 			}
-			$url = class_exists( 'MNS_REST', true ) ? rest_url( MNS_REST::NS . '/files/' . $fid ) : '';
+			$url = self::file_url( $fid );
 			if ( '' === $url ) {
 				return '—';
 			}
@@ -820,8 +876,37 @@ class MNS_Admin_Ui {
 	}
 
 	/**
-	 * Nurse name; show mobile when display_name looks like a system login (mns_*).
+	 * Authenticated admin URL for a private MNS file (REST + wp_rest nonce for &lt;img&gt;).
 	 */
+	public static function file_url( int $file_id ): string {
+		if ( $file_id <= 0 || ! class_exists( 'MNS_REST', true ) ) {
+			return '';
+		}
+		return add_query_arg(
+			'_wpnonce',
+			wp_create_nonce( 'wp_rest' ),
+			rest_url( MNS_REST::NS . '/files/' . $file_id )
+		);
+	}
+
+	/**
+	 * Whether a stored file row looks like a raster image (for inline preview).
+	 *
+	 * @param array<string,mixed>|null $row File row from MNS_Files::get().
+	 */
+	public static function file_is_image( $row ): bool {
+		if ( ! is_array( $row ) ) {
+			return false;
+		}
+		$mime = strtolower( (string) ( $row['mime'] ?? '' ) );
+		if ( 0 === strpos( $mime, 'image/' ) ) {
+			return true;
+		}
+		$path = (string) ( $row['path'] ?? $row['rel_path'] ?? '' );
+		$ext  = strtolower( pathinfo( $path, PATHINFO_EXTENSION ) );
+		return in_array( $ext, array( 'jpg', 'jpeg', 'png', 'webp', 'gif' ), true );
+	}
+
 	/**
 	 * Iranian national ID checksum (null-safe).
 	 *
@@ -848,18 +933,32 @@ class MNS_Admin_Ui {
 	}
 
 	/**
-	 * Display name for lists/headers. Login-like names (mns_*) → phone once (or پرستار #id).
+	 * Display name for lists/headers.
+	 * Prefer first+last from the nurse application; else display_name; login-like (mns_*) → phone / پرستار #id.
 	 */
 	public static function nurse_display_name( int $user_id, string $name = '' ): string {
+		if ( $user_id > 0 ) {
+			$pending = trim( get_user_meta( $user_id, 'mns_nurse_first_name', true ) . ' ' . get_user_meta( $user_id, 'mns_nurse_last_name', true ) );
+			if ( '' !== $pending ) {
+				return $pending;
+			}
+		}
+		$u = $user_id > 0 ? get_userdata( $user_id ) : false;
+		if ( $u ) {
+			$full = trim( (string) $u->first_name . ' ' . (string) $u->last_name );
+			if ( '' !== $full ) {
+				return $full;
+			}
+			if ( '' === $name ) {
+				$name = (string) $u->display_name;
+			}
+		}
 		if ( '' === $name && $user_id > 0 ) {
 			$name = self::user_name( $user_id );
 		}
 		$loginish = ( '' !== $name && 0 === strpos( $name, 'mns_' ) );
-		if ( ! $loginish && $user_id > 0 ) {
-			$u = get_userdata( $user_id );
-			if ( $u && 0 === strpos( (string) $u->user_login, 'mns_' ) && ( $name === (string) $u->user_login || '' === $name ) ) {
-				$loginish = true;
-			}
+		if ( ! $loginish && $u && 0 === strpos( (string) $u->user_login, 'mns_' ) && ( $name === (string) $u->user_login || '' === $name ) ) {
+			$loginish = true;
 		}
 		if ( $loginish && $user_id > 0 ) {
 			$phone = self::user_phone( $user_id );
@@ -979,7 +1078,7 @@ class MNS_Admin_Ui {
 			return '—';
 		}
 		if ( class_exists( 'MNS_Format', true ) ) {
-			$out = MNS_Format::jdate( $local->getTimestamp() );
+			$out = MNS_Format::jdate_short( $local->getTimestamp() );
 			if ( $with_time ) {
 				$out .= ' ' . MNS_Format::digits( $local->format( 'H:i' ) );
 			}
@@ -998,7 +1097,7 @@ class MNS_Admin_Ui {
 			return '';
 		}
 		$ts  = $local->getTimestamp();
-		$txt = sprintf( '%s پیش', human_time_diff( $ts, time() ) );
+		$txt = sprintf( '%s پیش', human_time_diff( $ts, MNS_Time::now() ) );
 		return class_exists( 'MNS_Format', true ) ? MNS_Format::digits( $txt ) : $txt;
 	}
 
@@ -1181,6 +1280,13 @@ class MNS_Admin_Ui {
 	 * @param array<int,array{label:string,url:string}> $actions Optional page-title-action links.
 	 */
 	public static function header( string $title, array $actions = array() ): void {
+		// Icons for box headings and key buttons come from one map (decorate()), applied in footer().
+		ob_start();
+		self::$buffering = true;
+		$tabs = '';
+		if ( class_exists( 'MNS_Admin_Menu', true ) ) {
+			list( $title, $actions, $tabs ) = MNS_Admin_Menu::group_header( $title, $actions );
+		}
 		echo '<div class="wrap mns-wrap">';
 		echo '<h1 class="wp-heading-inline">' . esc_html( $title ) . '</h1>';
 		foreach ( $actions as $a ) {
@@ -1192,10 +1298,271 @@ class MNS_Admin_Ui {
 		}
 		echo '<hr class="wp-header-end" />';
 		self::notices();
+		echo $tabs; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- escaped where built.
 	}
 
 	public static function footer(): void {
+		self::render_suppressed_notices_hint();
 		echo '</div>';
+		if ( self::$buffering ) {
+			self::$buffering = false;
+			echo self::decorate( (string) ob_get_clean() ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
+		}
+	}
+
+	/** @var bool header() opened an output buffer. */
+	private static $buffering = false;
+
+	/** Box heading text => dashicon (one map for every screen). */
+	private const HEADING_ICONS = array(
+		'بورد امروز'               => 'calendar-alt',
+		'پرستاران هر استان'         => 'location-alt',
+		'پرستاران هر شهر'           => 'building',
+		'پرستاران هر منطقه'         => 'location',
+		'پرستاران شهر'              => 'building',
+		'صف بدون تخصیص'            => 'clock',
+		'صف تخصیص'                 => 'clock',
+		'سفارش انتخاب‌شده'          => 'clipboard',
+		'آخرین سفارش‌ها'            => 'list-view',
+		'سفارش‌ها'                  => 'list-view',
+		'روند ۱۴ روز اخیر'          => 'chart-area',
+		'روند درآمد'               => 'chart-bar',
+		'به تفکیک وضعیت'           => 'chart-pie',
+		'۱۲ هفته خدمت'             => 'chart-bar',
+		'خلاصه'                    => 'clipboard',
+		'بیمار'                    => 'admin-users',
+		'بیماران زیر حساب'          => 'groups',
+		'پرستار'                   => 'id',
+		'اقلام خدمت'               => 'cart',
+		'اجرای خدمت'               => 'yes-alt',
+		'مالی'                     => 'money-alt',
+		'فاکتورها'                 => 'media-text',
+		'آخرین فاکتورها'           => 'media-text',
+		'سن معوق'                  => 'hourglass',
+		'تایم‌لاین'                 => 'backup',
+		'تاریخچه وضعیت'            => 'backup',
+		'تغییرات اخیر'             => 'backup',
+		'تاریخچهٔ تغییرات این حوزه' => 'backup',
+		'اقدامات'                  => 'admin-generic',
+		'اقدام'                    => 'admin-generic',
+		'یادداشت داخلی'            => 'edit',
+		'یادداشت جدید'             => 'edit',
+		'ویرایش سفارش'             => 'edit-page',
+		'ثبت‌نام'                   => 'id-alt',
+		'عکس و مدارک'              => 'media-document',
+		'خدمات مجاز'               => 'heart',
+		'امتیازها'                 => 'star-filled',
+		'نظرسنجی‌ها'                => 'star-filled',
+		'پذیرش'                    => 'yes-alt',
+		'خاموش‌کردن پذیرش'          => 'controls-pause',
+		'تعلیق'                    => 'dismiss',
+		'چک‌لیست اعتبار'            => 'shield',
+		'مناطق (فقط‌خواندنی)'       => 'location',
+		'مناطق قرمز ۳۰ روز اخیر'    => 'warning',
+		'برنامه ۱۴ روز آینده (فقط‌خواندنی)' => 'calendar',
+		'نشانی‌های استفاده‌شده'      => 'location-alt',
+		'دوره‌ای / وفاداری'          => 'awards',
+		'لاگ پیامک'                => 'email-alt',
+		'ارسال آزمایشی'            => 'email',
+		'رویدادها و پترن فراز'      => 'email',
+		'راهنمای سریع'             => 'editor-help',
+		'اعتبار ناموفق کیف پول'     => 'warning',
+		'۱. موبایل و حساب'          => 'phone',
+		'۲. ثبت سفارش'             => 'clipboard',
+		// Nurse profile.
+		'اطلاعات حرفه‌ای'            => 'id-alt',
+		'اطلاعات متقاضی'            => 'id',
+		'مدارک پیوست'              => 'media-document',
+		'رد درخواست'               => 'dismiss',
+		'مناطق'                    => 'location',
+		'برنامه ۱۴ روز آینده'        => 'calendar',
+		// Settings side column and the operations report.
+		'وضعیت'                    => 'yes-alt',
+		'آخرین تغییرات'             => 'backup',
+		'چه چیزی توجه می‌خواهد؟'     => 'flag',
+		'سفارش‌ها به نتیجه رسیدند؟'    => 'randomize',
+		'سفارش‌ها در چه وضعیتی‌اند؟'   => 'chart-pie',
+		'کارها چقدر طول می‌کشد؟'      => 'clock',
+		'در هفت روز آینده پرستار کافی داریم؟' => 'location-alt',
+		'بیماران تازه‌واردند یا برگشته‌اند؟' => 'admin-users',
+		'کدام خدمت‌ها بیشتر درآمد دارند؟' => 'chart-bar',
+		'کارنامهٔ پرستاران'           => 'groups',
+		// Reports, finance and service editor.
+		'سفارش‌ها به تفکیک وضعیت'     => 'chart-pie',
+		'تبدیل و لغو'               => 'randomize',
+		'سرعت عملیات'              => 'performance',
+		'تقاضا و پوشش'             => 'location-alt',
+		'عملکرد پرستاران'           => 'groups',
+		'ترکیب خدمات و درآمد'        => 'chart-bar',
+		'بیماران جدید در برابر تکراری' => 'admin-users',
+		'ثبت پرداخت'               => 'money-alt',
+		'مشخصات و قیمت'             => 'tag',
+		'قواعد عملیاتی'             => 'admin-generic',
+		'فرم سفارش بیمار'           => 'forms',
+	);
+
+	/** Key button label => dashicon (links, <button>s and primary submits). */
+	private const BUTTON_ICONS = array(
+		'تماس'                    => 'phone',
+		'نقشه'                    => 'location',
+		'کپی'                     => 'admin-page',
+		'کپی نشانی'               => 'admin-page',
+		'تازه‌سازی'                => 'update',
+		'تخصیص'                   => 'yes',
+		'تخصیص پرستار انتخاب‌شده'  => 'yes',
+		'تأیید تخصیص خودکار'      => 'yes',
+		'ثبت سفارش تلفنی'         => 'phone',
+		'صدور فاکتور'             => 'media-text',
+		'ثبت پرداخت'              => 'money-alt',
+		'افزودن یادداشت'          => 'edit',
+		'ذخیرهٔ تغییرات'           => 'saved',
+		'ذخیره تنظیمات'           => 'saved',
+		'ذخیره خدمات مجاز'        => 'saved',
+		'لغو سفارش'               => 'dismiss',
+	);
+
+	/**
+	 * Add the mapped dashicon to box headings and key buttons (idempotent; also used for AJAX fragments).
+	 */
+	public static function decorate( string $html ): string {
+		if ( '' === $html ) {
+			return $html;
+		}
+		$html = (string) preg_replace_callback(
+			'#(<h2(?:\s[^>]*)?>)\s*([^<]{1,80}?)\s*(</h2>|<span)#u',
+			static function ( $m ) {
+				$text = trim( html_entity_decode( $m[2], ENT_QUOTES, 'UTF-8' ) );
+				if ( ! isset( self::HEADING_ICONS[ $text ] ) ) {
+					return $m[0];
+				}
+				return $m[1] . '<span class="dashicons dashicons-' . self::HEADING_ICONS[ $text ] . ' mns-h-icon" aria-hidden="true"></span>' . $m[2] . ( '<span' === $m[3] ? ' <span' : $m[3] );
+			},
+			$html
+		);
+		// Links and <button>s whose whole text is a mapped label (and that carry no icon yet).
+		$html = (string) preg_replace_callback(
+			'#(<(a|button)\s[^>]*class="(?:[^"]* )?button(?: [^"]*)?"[^>]*>)\s*([^<]{1,40}?)\s*(</(?:a|button)>)#u',
+			static function ( $m ) {
+				$text = trim( html_entity_decode( $m[3], ENT_QUOTES, 'UTF-8' ) );
+				if ( ! isset( self::BUTTON_ICONS[ $text ] ) ) {
+					return $m[0];
+				}
+				return $m[1] . '<span class="dashicons dashicons-' . self::BUTTON_ICONS[ $text ] . '" aria-hidden="true"></span>' . $m[3] . $m[4];
+			},
+			$html
+		);
+		// Primary submit inputs (submit_button()) → <button> so they can hold the icon; attributes kept.
+		$html = (string) preg_replace_callback(
+			'#<input\s+type="submit"([^>]*?)\s*/?>#u',
+			static function ( $m ) {
+				$attrs = $m[1];
+				if ( ! preg_match( '/class="[^"]*button-primary/', $attrs ) || ! preg_match( '/value="([^"]*)"/', $attrs, $v ) ) {
+					return $m[0];
+				}
+				$text = trim( html_entity_decode( $v[1], ENT_QUOTES, 'UTF-8' ) );
+				if ( ! isset( self::BUTTON_ICONS[ $text ] ) ) {
+					return $m[0];
+				}
+				return '<button type="submit"' . $attrs . '><span class="dashicons dashicons-' . self::BUTTON_ICONS[ $text ] . '" aria-hidden="true"></span>' . esc_html( $text ) . '</button>';
+			},
+			$html
+		);
+		return $html;
+	}
+
+	/**
+	 * The ONE stat-card row used on every screen (dashboard, finance, nurse profile…).
+	 *
+	 * Item keys: label (req), value (req, already formatted), unit, meta, url, tone (neutral|warn|danger|ok).
+	 *
+	 * @param array<int,array<string,string>> $items Cards.
+	 */
+	public static function stats( array $items ): void {
+		echo '<div class="mns-stats">';
+		foreach ( $items as $it ) {
+			$tone = isset( $it['tone'] ) && in_array( $it['tone'], array( 'warn', 'danger', 'ok' ), true ) ? $it['tone'] : 'neutral';
+			$url  = isset( $it['url'] ) ? (string) $it['url'] : '';
+			$tag  = '' !== $url ? 'a' : 'div';
+			printf(
+				'<%1$s class="mns-stat mns-stat--%2$s"%3$s>',
+				$tag, // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
+				esc_attr( $tone ),
+				'' !== $url ? ' href="' . esc_url( $url ) . '"' : ''
+			);
+			echo '<span class="mns-stat__label">' . esc_html( (string) $it['label'] ) . '</span>';
+			echo '<span class="mns-stat__value">' . esc_html( (string) $it['value'] );
+			if ( ! empty( $it['unit'] ) ) {
+				echo ' <small>' . esc_html( (string) $it['unit'] ) . '</small>';
+			}
+			echo '</span>';
+			if ( ! empty( $it['meta'] ) ) {
+				echo '<span class="mns-stat__meta">' . esc_html( (string) $it['meta'] ) . '</span>';
+			}
+			echo '</' . $tag . '>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
+		}
+		echo '</div>';
+	}
+
+	/**
+	 * Amount without the currency word (the stat card prints «تومان» as a small unit).
+	 *
+	 * @param mixed $amount Amount.
+	 */
+	public static function money_num( $amount ): string {
+		$n   = number_format_i18n( (float) $amount, 0 );
+		return class_exists( 'MNS_Format', true ) ? MNS_Format::digits( $n ) : $n;
+	}
+
+	/**
+	 * Small count pill used next to headings (same look everywhere).
+	 *
+	 * @param int|string $n Count.
+	 */
+	public static function count_pill( $n ): string {
+		return '<span class="mns-count">' . esc_html( self::fa_n( $n ) ) . '</span>';
+	}
+
+	/**
+	 * One-line page intro directly under the title (one per screen).
+	 */
+	public static function lead( string $text ): void {
+		echo '<p class="mns-lead">' . esc_html( $text ) . '</p>';
+	}
+
+	/**
+	 * Short Jalali label for chart axes: «۹ آذر» (drops weekday and year from jdate output).
+	 */
+	public static function chart_label( string $label ): string {
+		$label = trim( $label );
+		if ( preg_match( '/^\d{4}-\d{2}-\d{2}/', $label ) && class_exists( 'MNS_Format', true ) ) {
+			return MNS_Format::jdate_short( substr( $label, 0, 10 ) . ' 12:00:00' );
+		}
+		$words = preg_split( '/\s+/u', $label );
+		if ( is_array( $words ) && 4 === count( $words ) && preg_match( '/^[۰-۹0-9]{4}$/u', (string) $words[3] ) ) {
+			// «دوشنبه ۲ آذر ۱۴۰۵» → «۲ آذر».
+			return $words[1] . ' ' . $words[2];
+		}
+		return $label;
+	}
+
+	/**
+	 * Options for a label group (value => Persian label), for filter selects.
+	 *
+	 * @return array<string,string>
+	 */
+	public static function label_options( string $group ): array {
+		$group = sanitize_key( $group );
+		return isset( self::LABEL_MAP[ $group ] ) ? self::LABEL_MAP[ $group ] : array();
+	}
+
+	/**
+	 * Order code with Persian digits (codes are numeric strings).
+	 *
+	 * @param mixed $code Raw code.
+	 */
+	public static function code( $code ): string {
+		$code = (string) $code;
+		return class_exists( 'MNS_Format', true ) ? MNS_Format::digits( $code ) : $code;
 	}
 
 	/**

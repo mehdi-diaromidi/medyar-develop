@@ -47,12 +47,12 @@ class MNS_Admin_Manual {
 		MNS_Admin_Ui::header(
 			'سفارش تلفنی',
 			array(
-				array( 'label' => 'رصد مرکزی', 'url' => MNS_Admin_Ui::url( MNS_Admin_Menu::SLUG_MONITOR ) ),
+				array( 'label' => 'سفارش‌ها', 'url' => MNS_Admin_Ui::url( MNS_Admin_Menu::SLUG_MONITOR ) ),
 				array( 'label' => 'تخصیص', 'url' => MNS_Admin_Ui::url( MNS_Admin_Menu::SLUG_ASSIGN ) ),
 			)
 		);
 		?>
-		<p class="mns-lead">ثبت سفارش از تماس تلفنی — هم‌راستا با ویزارد بیمار: حساب، چندخدمتی، تاریخ شمسی، پیش‌نمایش دسترسی پرستار، و ثبت با منبع «تلفنی».</p>
+		<?php MNS_Admin_Ui::lead( 'سفارشی را که پشتیبانی تلفنی گرفته ثبت کنید. اول موبایل را جستجو کنید تا حساب و نشانی‌های قبلی پیدا شود.' ); ?>
 
 		<div class="mns-settings-grid">
 			<div class="mns-panel">
@@ -60,7 +60,7 @@ class MNS_Admin_Manual {
 				<form method="get" action="<?php echo esc_url( admin_url( 'admin.php' ) ); ?>" class="mns-inline-form">
 					<input type="hidden" name="page" value="<?php echo esc_attr( MNS_Admin_Menu::SLUG_MANUAL ); ?>" />
 					<label for="lookup_mobile" class="screen-reader-text">موبایل</label>
-					<input class="regular-text" dir="ltr" name="lookup_mobile" id="lookup_mobile" value="<?php echo esc_attr( $lookup_m ); ?>" placeholder="0912…" autocomplete="tel" required />
+					<input type="tel" class="regular-text" dir="ltr" name="lookup_mobile" id="lookup_mobile" value="<?php echo esc_attr( $lookup_m ); ?>" placeholder="0912…" autocomplete="tel" required />
 					<?php submit_button( 'جستجوی حساب', 'secondary', 'submit', false ); ?>
 				</form>
 				<?php if ( $account ) : ?>
@@ -103,14 +103,14 @@ class MNS_Admin_Manual {
 						<tr>
 							<th scope="row"><label for="mobile">موبایل بیمار</label></th>
 							<td>
-								<input class="regular-text" dir="ltr" name="mobile" id="mobile" required placeholder="0912…" value="<?php echo esc_attr( $lookup_m ); ?>" autocomplete="tel" />
+								<input type="tel" class="regular-text" dir="ltr" name="mobile" id="mobile" required placeholder="0912…" value="<?php echo esc_attr( $lookup_m ); ?>" autocomplete="tel" />
 							</td>
 						</tr>
 						<?php if ( ! $account ) : ?>
 						<tr data-mns-new-account>
 							<th scope="row"><label for="account_name">نام مشتری</label></th>
 							<td>
-								<input class="regular-text" name="account_name" id="account_name" value="<?php echo esc_attr( (string) MNS_Admin_Ui::old( 'account_name', '' ) ); ?>" placeholder="نام و نام خانوادگی" />
+								<input type="text" class="regular-text" name="account_name" id="account_name" value="<?php echo esc_attr( (string) MNS_Admin_Ui::old( 'account_name', '' ) ); ?>" placeholder="نام و نام خانوادگی" />
 								<p class="description">برای ساخت حساب جدید الزامی است.</p>
 							</td>
 						</tr>
@@ -459,22 +459,12 @@ class MNS_Admin_Manual {
 	 */
 	private static function date_options( int $horizon ): array {
 		$tz  = wp_timezone();
-		$now = new DateTimeImmutable( 'now', $tz );
+		$now = MNS_Time::dt( 'now', $tz );
 		$out = array();
-		$months   = class_exists( 'MNS_Format', true ) ? MNS_Format::month_names() : array();
-		$weekdays = class_exists( 'MNS_Format', true ) ? MNS_Format::weekday_names() : array();
 		for ( $i = 0; $i <= $horizon; $i++ ) {
 			$day = $now->modify( '+' . $i . ' days' );
 			$rel = 0 === $i ? 'امروز' : ( 1 === $i ? 'فردا' : '' );
-			$j   = class_exists( 'MNS_Format', true ) ? MNS_Format::g2j( (int) $day->format( 'Y' ), (int) $day->format( 'n' ), (int) $day->format( 'j' ) ) : array( 1400, 1, 1 );
-			$wd  = $weekdays[ ( (int) $day->format( 'w' ) + 1 ) % 7 ] ?? '';
-			if ( '' === $rel ) {
-				$rel = $wd;
-			}
-			$label = $rel . '، ' . ( class_exists( 'MNS_Format', true ) ? MNS_Format::digits( (string) $j[2] ) : (string) $j[2] );
-			if ( isset( $months[ $j[1] ] ) ) {
-				$label .= ' ' . $months[ $j[1] ];
-			}
+			$label = MNS_Format::jdate_short( $day->format( 'Y-m-d' ) . ' 12:00:00' ) . ( '' !== $rel ? ' (' . $rel . ')' : '' );
 			$out[] = array(
 				'id'    => $day->format( 'Y-m-d' ),
 				'label' => $label,

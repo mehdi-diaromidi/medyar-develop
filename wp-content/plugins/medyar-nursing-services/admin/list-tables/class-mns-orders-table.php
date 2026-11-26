@@ -61,9 +61,9 @@ class MNS_Orders_Table extends MNS_List_Table_Base {
 	public function get_columns() {
 		return array(
 			'cb'       => '<input type="checkbox" />',
-			'code'     => 'کد',
-			'patient'  => 'بیمار',
 			'service'  => 'خدمات',
+			'patient'  => 'بیمار',
+			'code'     => 'کد',
 			'when'     => 'زمان',
 			'area'     => 'محل',
 			'nurse'    => 'پرستار',
@@ -95,7 +95,7 @@ class MNS_Orders_Table extends MNS_List_Table_Base {
 			''              => 'همه',
 			'today'         => 'امروز',
 			'unassigned'    => 'بدون تخصیص',
-			'assigned'      => 'تخصیص‌یافته',
+			'assigned'      => 'تخصیص پرستار',
 			'in_progress'   => 'در حال انجام',
 			'needs_review'  => 'نیازمند بررسی',
 			'service_ended' => 'پایان خدمت',
@@ -151,7 +151,7 @@ class MNS_Orders_Table extends MNS_List_Table_Base {
 				'per_page'    => $per,
 			)
 		);
-		$this->_column_headers = array( $this->get_columns(), array(), $this->get_sortable_columns(), 'code' );
+		$this->_column_headers = array( $this->get_columns(), array(), $this->get_sortable_columns(), 'service' );
 	}
 
 	/**
@@ -274,7 +274,7 @@ class MNS_Orders_Table extends MNS_List_Table_Base {
 	/**
 	 * @param array<string,mixed> $item Item.
 	 */
-	public function column_code( $item ) {
+	public function column_service( $item ) {
 		$url  = MNS_Admin_Ui::url(
 			MNS_Admin_Menu::SLUG_MONITOR,
 			array(
@@ -282,7 +282,10 @@ class MNS_Orders_Table extends MNS_List_Table_Base {
 				'id'     => (int) $item['id'],
 			)
 		);
-		$code = esc_html( (string) $item['code'] );
+		$name  = (string) ( $item['service_name'] ?? '' );
+		$title = esc_html( $name ? $name : '—' );
+		$count = (int) ( $item['items_count'] ?? 1 );
+		$more  = $count > 1 ? ' ' . MNS_Admin_Ui::flag_chip( '+' . MNS_Admin_Ui::fa_n( $count - 1 ) . ' مورد', 'info' ) : '';
 		$pin  = '';
 		if ( 'needs_review' === (string) $item['status'] ) {
 			$pin .= ' <span title="نیازمند بررسی">' . MNS_Admin_Ui::flag_chip( 'اولویت', 'warn' ) . '</span>';
@@ -294,14 +297,17 @@ class MNS_Orders_Table extends MNS_List_Table_Base {
 			$pin .= ' <span title="فوری">' . MNS_Admin_Ui::flag_chip( 'فوری', 'danger' ) . '</span>';
 		}
 		$actions = array(
-			'view'   => '<a href="' . esc_url( $url ) . '">مشاهده</a>',
-			'assign' => '<a href="' . esc_url( MNS_Admin_Ui::url( MNS_Admin_Menu::SLUG_ASSIGN, array( 'oid' => (int) $item['id'] ) ) ) . '">تخصیص</a>',
+			'view' => '<a href="' . esc_url( $url ) . '">مشاهده</a>',
 		);
+		// Assigning only makes sense while the order still waits for a nurse.
+		if ( 'submitted' === (string) $item['status'] && empty( $item['nurse_user_id'] ) ) {
+			$actions['assign'] = '<a href="' . esc_url( MNS_Admin_Ui::url( MNS_Admin_Menu::SLUG_ASSIGN, array( 'oid' => (int) $item['id'] ) ) ) . '">تخصیص</a>';
+		}
 		$phone = (string) ( $item['contact_phone'] ?? '' );
 		if ( $phone ) {
 			$actions['call'] = '<a href="tel:' . esc_attr( $phone ) . '">تماس</a>';
 		}
-		return '<a class="row-title" href="' . esc_url( $url ) . '" dir="ltr"><strong>' . $code . '</strong></a>' . $pin . $this->row_actions( $actions );
+		return '<a class="row-title" href="' . esc_url( $url ) . '"><strong>' . $title . '</strong></a>' . $more . $pin . $this->row_actions( $actions );
 	}
 
 	/**
@@ -320,14 +326,8 @@ class MNS_Orders_Table extends MNS_List_Table_Base {
 					$out .= '<br><a class="mns-phone" href="tel:' . esc_attr( is_string( $tel ) ? $tel : $phone ) . '" dir="ltr">' . esc_html( MNS_Admin_Ui::phone( $phone ) ) . '</a>';
 				}
 				return $out;
-			case 'service':
-				$name  = (string) ( $item['service_name'] ?? '' );
-				$count = (int) ( $item['items_count'] ?? 1 );
-				$out   = esc_html( $name ? $name : '—' );
-				if ( $count > 1 ) {
-					$out .= ' ' . MNS_Admin_Ui::flag_chip( '+' . MNS_Admin_Ui::fa_n( $count - 1 ) . ' مورد', 'info' );
-				}
-				return $out;
+			case 'code':
+				return '<a class="mns-code" dir="ltr" href="' . esc_url( MNS_Admin_Ui::url( MNS_Admin_Menu::SLUG_MONITOR, array( 'action' => 'view', 'id' => (int) $item['id'] ) ) ) . '">' . esc_html( MNS_Admin_Ui::code( $item['code'] ) ) . '</a>';
 			case 'when':
 				return esc_html( MNS_Admin_Ui::service_day( (string) ( $item['service_date'] ?? '' ) ) . ' · ' . MNS_Admin_Ui::slot_label( (string) ( $item['slot_id'] ?? '' ) ) );
 			case 'area':

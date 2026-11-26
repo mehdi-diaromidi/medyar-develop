@@ -67,6 +67,10 @@ class MNS_Admin_Coverage {
 		if ( ! current_user_can( 'manage_options' ) && ! current_user_can( MNS_Roles::CAP_MANAGE ) ) {
 			return;
 		}
+		if ( isset( $_GET['mns_dl'] ) && 'areas' === sanitize_key( (string) $_GET['mns_dl'] ) ) { // phpcs:ignore WordPress.Security.NonceVerification.Recommended
+			check_admin_referer( 'mns_export_areas' );
+			MNS_Admin_Nurse_Areas::stream_csv();
+		}
 		if ( isset( $_GET['mns_dl'] ) && 'coverage' === sanitize_key( (string) $_GET['mns_dl'] ) ) { // phpcs:ignore WordPress.Security.NonceVerification.Recommended
 			check_admin_referer( 'mns_export_coverage' );
 			self::stream_csv( self::filters_from_request() );
@@ -85,6 +89,18 @@ class MNS_Admin_Coverage {
 			return;
 		}
 
+		$tabs = array(
+			'capacity'                 => 'ظرفیت و تقاضا',
+			MNS_Admin_Nurse_Areas::TAB => 'پرستاران هر منطقه',
+		);
+		$tab  = MNS_Admin_Ui::current_tab( $tabs );
+		if ( MNS_Admin_Nurse_Areas::TAB === $tab ) {
+			self::page_start( $tabs, $tab );
+			MNS_Admin_Nurse_Areas::render();
+			MNS_Admin_Ui::footer();
+			return;
+		}
+
 		$filters = self::filters_from_request();
 		// phpcs:disable WordPress.Security.NonceVerification.Recommended
 		if ( ! empty( $_GET['mns_cov_refresh'] ) ) {
@@ -99,10 +115,7 @@ class MNS_Admin_Coverage {
 			$day = $days[0] ?? gmdate( 'Y-m-d' );
 		}
 
-		MNS_Admin_Ui::header(
-			'پوشش و تقاضا',
-			array( array( 'label' => 'پرستاران', 'url' => MNS_Admin_Ui::url( MNS_Admin_Menu::SLUG_NURSES ) ) )
-		);
+		self::page_start( $tabs, $tab );
 
 		echo '<form method="get" class="mns-filters" id="mns-cov-filters">';
 		echo '<input type="hidden" name="page" value="' . esc_attr( MNS_Admin_Menu::SLUG_COVERAGE ) . '" />';
@@ -171,8 +184,12 @@ class MNS_Admin_Coverage {
 		$cells = $pack['cells'] ?? array();
 		$districts = $pack['districts'] ?? array();
 
-		echo '<p class="description">ماتریس منطقه × بازه برای روز انتخاب‌شده (از ۷ روز آینده). عدد: پرستار آزاد / سفارش. سبز ظرفیت کافی · زرد کم · قرمز بدون پرستار یا سفارش&gt;ظرفیت. کش ۵ دقیقه (کلید شامل نسخهٔ داده؛ تازه‌سازی ابطال می‌کند).</p>';
-		echo '<p class="mns-muted">شهر: ' . esc_html( (string) (int) $filters['city_id'] ) . ' · نسخهٔ کش: ' . esc_html( MNS_Admin_Ui::fa_n( self::cache_ver() ) ) . '</p>';
+		echo '<p class="mns-cov-legend">';
+		echo '<span>هر خانه: <strong>پرستار آزاد</strong> / سفارش</span>';
+		echo '<span><i class="mns-cov-swatch mns-cov-green" aria-hidden="true"></i>ظرفیت کافی</span>';
+		echo '<span><i class="mns-cov-swatch mns-cov-yellow" aria-hidden="true"></i>ظرفیت کم</span>';
+		echo '<span><i class="mns-cov-swatch mns-cov-red" aria-hidden="true"></i>بدون پرستار یا سفارش بیش از ظرفیت</span>';
+		echo '</p>';
 		echo '<div class="mns-cov-scroll"><table class="widefat striped mns-cov-matrix"><thead><tr><th>منطقه</th>';
 		foreach ( $slots as $sl ) {
 			echo '<th>' . esc_html( MNS_Admin_Ui::slot_label( (string) $sl ) ) . '</th>';
@@ -187,7 +204,7 @@ class MNS_Admin_Coverage {
 				$ords = (int) ( $cell['orders'] ?? 0 );
 				$color = (string) ( $cell['color'] ?? 'red' );
 				printf(
-					'<td class="mns-cov-%1$s" title="آزاد: %2$s · سفارش: %3$s"><span class="mns-cov-n">%2$s</span>/<span class="mns-cov-o">%3$s</span></td>',
+					'<td class="mns-cov-%1$s" title="آزاد: %2$s · سفارش: %3$s"><bdi><span class="mns-cov-n">%2$s</span> / <span class="mns-cov-o">%3$s</span></bdi></td>',
 					esc_attr( $color ),
 					esc_html( MNS_Admin_Ui::fa_n( $free ) ),
 					esc_html( MNS_Admin_Ui::fa_n( $ords ) )
@@ -197,7 +214,7 @@ class MNS_Admin_Coverage {
 		}
 		echo '</tbody></table></div>';
 
-		echo '<div class="postbox mns-box" style="margin-top:16px"><div class="postbox-header"><h2>مناطق قرمز ۳۰ روز (A-13 / ERR_NO_NURSE)</h2></div><div class="inside">';
+		echo '<div class="postbox mns-box mns-box--spaced"><div class="postbox-header"><h2>مناطق قرمز ۳۰ روز اخیر</h2></div><div class="inside">';
 		$misses = class_exists( 'MNS_Demand_Misses', true ) ? MNS_Demand_Misses::top_districts( 30, 40 ) : array();
 		if ( empty( $misses ) ) {
 			echo '<p class="mns-muted">هنوز شمارنده‌ای ثبت نشده (پس از migration v6 و درخواست‌های قرمز پر می‌شود).</p>';
@@ -212,6 +229,14 @@ class MNS_Admin_Coverage {
 		}
 		echo '</div></div>';
 		MNS_Admin_Ui::footer();
+	}
+
+	/** Page title; the tab row comes from the nurses group (MNS_Admin_Menu::group_header). */
+	private static function page_start( array $tabs, string $tab ): void {
+		MNS_Admin_Ui::header(
+			'پوشش و تقاضا',
+			array( array( 'label' => 'پرستاران', 'url' => MNS_Admin_Ui::url( MNS_Admin_Menu::SLUG_NURSES ) ) )
+		);
 	}
 
 	/**
@@ -257,7 +282,7 @@ class MNS_Admin_Coverage {
 		$days = array();
 		try {
 			$tz    = new DateTimeZone( MNS_Time::TZ );
-			$today = new DateTimeImmutable( 'today', $tz );
+			$today = MNS_Time::dt( 'today', $tz );
 			for ( $i = 0; $i < 7; $i++ ) {
 				$days[] = $today->modify( '+' . $i . ' days' )->format( 'Y-m-d' );
 			}

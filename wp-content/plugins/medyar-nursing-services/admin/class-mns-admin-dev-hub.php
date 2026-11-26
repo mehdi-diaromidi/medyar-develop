@@ -43,33 +43,38 @@ class MNS_Admin_Dev_Hub {
 	}
 
 	/**
-	 * @return array<int,array{slug:string,label:string,url:string}>
+	 * @return array<int,array{slug:string,label:string,desc:string,url:string}>
 	 */
 	public static function tools(): array {
 		return array(
 			array(
 				'slug'  => MNS_Admin_TestCenter::PAGE,
 				'label' => 'مرکز تست',
+				'desc'  => 'سناریوهای آزمایش دستی و پیوند ورود آزمایشی',
 				'url'   => admin_url( 'admin.php?page=' . MNS_Admin_TestCenter::PAGE ),
 			),
 			array(
 				'slug'  => MNS_Admin_Selftest::PAGE,
 				'label' => 'Self-test',
+				'desc'  => 'بررسی خودکار سلامت افزونه',
 				'url'   => admin_url( 'admin.php?page=' . MNS_Admin_Selftest::PAGE ),
 			),
 			array(
 				'slug'  => MNS_Admin_E2E::PAGE,
 				'label' => 'E2E',
+				'desc'  => 'محیط آزمایش سرتاسری سفارش',
 				'url'   => admin_url( 'admin.php?page=' . MNS_Admin_E2E::PAGE ),
 			),
 			array(
 				'slug'  => MNS_Admin_Db_Status::PAGE_SLUG,
 				'label' => 'وضعیت دیتابیس',
+				'desc'  => 'جدول‌ها و نسخهٔ پایگاه داده',
 				'url'   => admin_url( 'admin.php?page=' . MNS_Admin_Db_Status::PAGE_SLUG ),
 			),
 			array(
 				'slug'  => MNS_Admin_Reset::PAGE,
 				'label' => 'بازنشانی',
+				'desc'  => 'پاک کردن داده‌های آزمایشی',
 				'url'   => admin_url( 'admin.php?page=' . MNS_Admin_Reset::PAGE ),
 			),
 		);
@@ -79,11 +84,11 @@ class MNS_Admin_Dev_Hub {
 		self::guard_or_die();
 		MNS_Admin_Ui::header( 'ابزار توسعه' );
 		echo '<p>این صفحات فقط روی محیط توسعه (یا با ثابت <code>MNS_DEV_TOOLS</code>) در دسترس‌اند. قبل از لانچ، چک‌لیست <code>docs/knowledge/09-development/LAUNCH-ADMIN.md</code> را ببینید.</p>';
-		echo '<ul class="ul-disc">';
+		echo '<div class="mns-dev-cards">';
 		foreach ( self::tools() as $t ) {
-			echo '<li><a href="' . esc_url( $t['url'] ) . '">' . esc_html( $t['label'] ) . '</a> <code>' . esc_html( $t['slug'] ) . '</code></li>';
+			echo '<a class="mns-dev-card" href="' . esc_url( $t['url'] ) . '"><strong>' . esc_html( $t['label'] ) . '</strong><span>' . esc_html( $t['desc'] ) . '</span></a>';
 		}
-		echo '</ul>';
+		echo '</div>';
 		MNS_Admin_Ui::footer();
 	}
 }
