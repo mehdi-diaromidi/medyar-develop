@@ -173,7 +173,7 @@ class MNS_Availability_Snapshot {
 		$tz    = new DateTimeZone( MNS_Time::TZ );
 		$start = DateTimeImmutable::createFromFormat( 'Y-m-d', $today, $tz );
 		if ( ! $start ) {
-			$start = new DateTimeImmutable( 'now', $tz );
+			$start = MNS_Time::dt( 'now', $tz );
 		}
 
 		// Use first non-manual active service as coverage probe for "any nurse free".

@@ -11,11 +11,41 @@ class MNS_Time {
 
 	public const TZ = 'Asia/Tehran';
 
+	/** Seconds added to the real clock by the test clock (development hosts only, see MNS_Test_Clock). */
+	public const OFFSET_OPTION = 'mns_test_clock_offset';
+
+	public static function offset(): int {
+		$offset = (int) get_option( self::OFFSET_OPTION, 0 );
+		if ( 0 === $offset || ! class_exists( 'MNS_Role_Switch', true ) || ! MNS_Role_Switch::host_allowed() ) {
+			return 0;
+		}
+		return $offset;
+	}
+
+	public static function set_offset( int $seconds ): void {
+		if ( 0 === $seconds ) {
+			delete_option( self::OFFSET_OPTION );
+			return;
+		}
+		update_option( self::OFFSET_OPTION, $seconds, true );
+	}
+
+	/** «Now» for everything the nursing system decides or records. */
+	public static function now(): int {
+		return time() + self::offset();
+	}
+
+	/** «now» or «today» (midnight) in a time zone, following the same clock. */
+	public static function dt( string $what, DateTimeZone $tz ): DateTimeImmutable {
+		$d = ( new DateTimeImmutable( '@' . self::now() ) )->setTimezone( $tz );
+		return 'today' === $what ? $d->setTime( 0, 0 ) : $d;
+	}
+
 	/**
 	 * Current UTC datetime string for DB.
 	 */
 	public static function now_utc(): string {
-		return gmdate( 'Y-m-d H:i:s' );
+		return gmdate( 'Y-m-d H:i:s', self::now() );
 	}
 
 	/**
@@ -23,7 +53,7 @@ class MNS_Time {
 	 */
 	public static function today_tehran(): string {
 		$tz = new DateTimeZone( self::TZ );
-		$dt = new DateTimeImmutable( 'now', $tz );
+		$dt = self::dt( 'now', $tz );
 		return $dt->format( 'Y-m-d' );
 	}
 
@@ -51,6 +81,14 @@ class MNS_Time {
 			return 0;
 		}
 		return $dt->getTimestamp();
+	}
+
+	/**
+	 * The window has already begun (Tehran clock), so it can no longer be offered or booked.
+	 */
+	public static function slot_started( string $date, string $slot_id ): bool {
+		$start = self::slot_start_ts( $date, $slot_id );
+		return $start > 0 && $start <= self::now();
 	}
 
 	/**

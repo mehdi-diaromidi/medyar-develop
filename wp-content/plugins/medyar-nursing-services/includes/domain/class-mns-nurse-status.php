@@ -62,7 +62,7 @@ class MNS_Nurse_Status {
 			);
 		}
 
-		$now_ts = time();
+		$now_ts = MNS_Time::now();
 		$in_slot = false;
 		foreach ( $on as $slot_id ) {
 			$start = MNS_Time::slot_start_ts( $today, $slot_id );

@@ -22,7 +22,7 @@ class MNS_Nurse_Dashboard {
 		global $wpdb;
 		$ot  = MNS_DB::table( 'orders' );
 		$tz  = wp_timezone();
-		$now = time();
+		$now = MNS_Time::now();
 
 		$today    = ( new DateTimeImmutable( '@' . $now ) )->setTimezone( $tz );
 		$today_ymd = $today->format( 'Y-m-d' );
@@ -79,13 +79,14 @@ class MNS_Nurse_Dashboard {
 		foreach ( (array) $ended as $row ) {
 			$st    = json_decode( (string) ( $row['steps'] ?? '' ), true );
 			$st    = is_array( $st ) ? $st : array();
-			$steps = array(
-				array( 'label' => __( 'چک‌لیست', 'medyar-nursing-services' ), 'done' => 'done' === ( $st['checklist'] ?? '' ) ),
-			);
-			if ( 'na' !== ( $st['drug'] ?? 'na' ) ) {
-				$steps[] = array( 'label' => __( 'مرحله دارو', 'medyar-nursing-services' ), 'done' => 'done' === ( $st['drug'] ?? '' ) );
-			}
-			$steps[] = array( 'label' => __( 'گزارش', 'medyar-nursing-services' ), 'done' => 'done' === ( $st['report'] ?? '' ) );
+			// A saved step is an object with a «state»; an untouched one is still a bare string.
+			$state = static function ( string $key ) use ( $st ): string {
+				$step = $st[ $key ] ?? '';
+				return is_array( $step ) ? (string) ( $step['state'] ?? '' ) : (string) $step;
+			};
+			$work  = 'done' === $state( 'checklist' ) && ( 'done' === $state( 'drug' ) || ! MNS_Order_Items::needs_drug( (int) $row['id'] ) );
+			$steps = array( array( 'label' => __( 'انجام خدمت', 'medyar-nursing-services' ), 'done' => $work ) );
+			$steps[] = array( 'label' => __( 'گزارش', 'medyar-nursing-services' ), 'done' => 'done' === $state( 'report' ) );
 			$next    = '';
 			foreach ( $steps as $s ) {
 				if ( empty( $s['done'] ) ) {
@@ -134,9 +135,9 @@ class MNS_Nurse_Dashboard {
 			ARRAY_A
 		);
 		$types = array(
-			'order_assigned'   => array( 'calendar', __( 'سفارش جدید برای شما ثبت شد: %s', 'medyar-nursing-services' ) ),
-			'order_cancelled'  => array( 'alert', __( 'سفارش %s لغو شد.', 'medyar-nursing-services' ) ),
-			'order_reassigned' => array( 'edit', __( 'سفارش %s به پرستار دیگری داده شد.', 'medyar-nursing-services' ) ),
+			'order_assigned'   => array( 'orders', __( 'سفارش جدید برای شما ثبت شد: %s', 'medyar-nursing-services' ) ),
+			'order_cancelled'  => array( 'x-circle', __( 'سفارش %s لغو شد.', 'medyar-nursing-services' ) ),
+			'order_reassigned' => array( 'transfer', __( 'سفارش %s به پرستار دیگری داده شد.', 'medyar-nursing-services' ) ),
 		);
 		foreach ( (array) $notifs as $n ) {
 			if ( ! isset( $types[ $n['type'] ] ) ) {
@@ -260,7 +261,7 @@ class MNS_Nurse_Dashboard {
 			'date'     => (string) $row['service_date'],
 			'when'     => (string) $row['service_date'] . ' · ' . (string) $row['slot_id'],
 			'address'  => (string) $row['address'],
-			'phone'    => (string) $row['contact_phone'],
+			'phone'    => MNS_Order_Status::contact_open( (string) $row['status'], $row['steps'] ?? null ) ? (string) $row['contact_phone'] : '',
 		);
 		if ( preg_match( '/^(\d{1,2})-(\d{1,2})$/', (string) $row['slot_id'], $m ) ) {
 			$entry['from']  = (int) $m[1];
@@ -268,7 +269,7 @@ class MNS_Nurse_Dashboard {
 			$entry['start'] = MNS_Time::slot_start_ts( (string) $row['service_date'], (string) $row['slot_id'] );
 		}
 		if ( '' !== $entry['address'] ) {
-			$entry['map_url'] = 'https://www.google.com/maps/search/?api=1&query=' . rawurlencode( $entry['address'] );
+			$entry['map_url'] = MNS_Geo_Point::map_url( MNS_Geo_Point::for_order( $row ), $entry['address'] );
 		}
 		if ( 'assigned' === $entry['status'] && ! empty( $row['assigned_at'] ) ) {
 			$assigned = strtotime( (string) $row['assigned_at'] . ' UTC' );

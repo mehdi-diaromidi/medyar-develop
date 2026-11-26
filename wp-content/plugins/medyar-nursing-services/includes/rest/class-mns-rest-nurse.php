@@ -102,6 +102,15 @@ class MNS_REST_Nurse {
 		);
 		register_rest_route(
 			MNS_REST::NS,
+			'/nurse/orders/(?P<code>[0-9]{5,6})/checklist-file',
+			array(
+				'methods'             => 'POST',
+				'callback'            => array( __CLASS__, 'post_checklist_file' ),
+				'permission_callback' => array( __CLASS__, 'perm_approved' ),
+			)
+		);
+		register_rest_route(
+			MNS_REST::NS,
 			'/nurse/orders/(?P<code>[0-9]{5,6})/start',
 			array(
 				'methods'             => 'POST',
@@ -265,6 +274,40 @@ class MNS_REST_Nurse {
 	 * @param WP_REST_Request $request Request.
 	 * @return WP_REST_Response
 	 */
+	/**
+	 * Checklist photo for an order assigned to this nurse; returns the private file id.
+	 *
+	 * @param WP_REST_Request $request Request.
+	 * @return WP_REST_Response
+	 */
+	public static function post_checklist_file( $request ) {
+		$files = $request->get_file_params();
+		if ( empty( $files['file'] ) ) {
+			return MNS_REST::fail( MNS_Error::validation( 'فایل الزامی است.', 'file' ), $request );
+		}
+		try {
+			$uid   = get_current_user_id();
+			$code  = preg_replace( '/\D+/', '', (string) $request['code'] );
+			$order = MNS_Nurse_Orders_Api::get_for( $uid, (string) $code );
+			global $wpdb;
+			$row = $wpdb->get_row( $wpdb->prepare( 'SELECT id, status FROM ' . MNS_DB::table( 'orders' ) . ' WHERE code = %s AND nurse_user_id = %d LIMIT 1', $code, $uid ), ARRAY_A ); // phpcs:ignore WordPress.DB.PreparedSQL
+			if ( ! is_array( $row ) || ! in_array( (string) $row['status'], array( 'assigned', 'in_progress', 'medication', 'service_ended', 'needs_review' ), true ) ) {
+				throw MNS_Error::validation( 'برای این سفارش نمی‌توان فایل فرستاد.', 'file' );
+			}
+			unset( $order );
+			$fid = MNS_Files::store_upload( $files['file'], $uid, 'checklist_photo', (int) $row['id'], true );
+			return MNS_REST::success(
+				array(
+					'id'  => $fid,
+					'url' => rest_url( MNS_REST::NS . '/files/' . $fid ),
+				),
+				$request
+			);
+		} catch ( MNS_Error $e ) {
+			return MNS_REST::fail( $e, $request );
+		}
+	}
+
 	public static function post_photo( $request ) {
 		$files = $request->get_file_params();
 		if ( empty( $files['photo'] ) ) {

@@ -16,6 +16,12 @@ class MNS_Backend_Nurses {
 		MNS_Sms::boot();
 		MNS_Nurse_Signup::boot();
 		MNS_Nurse_MyAccount::boot();
+		MNS_Patient_Entry::boot();
+		MNS_Care_Landing::boot();
+		if ( class_exists( 'MNS_Test_Clock', true ) ) {
+			MNS_Test_Clock::boot();
+		}
+		MNS_Assignment::boot_cron();
 		MNS_Nurse_Avatar::boot();
 		MNS_REST_Nurse::boot();
 		if ( is_admin() ) {

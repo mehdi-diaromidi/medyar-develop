@@ -29,6 +29,27 @@ class MNS_Nurse_Applications {
 	}
 
 	/**
+	 * What is wrong with a typed national ID, in words the applicant can act on ('' when it is fine).
+	 * Persian/Arabic digits, spaces and dashes are accepted.
+	 */
+	public static function national_id_error( string $raw ): string {
+		$value = (string) preg_replace( '/[\s\-\x{200C}\x{200E}\x{200F}]+/u', '', MNS_Format::to_latin_digits( $raw ) );
+		if ( '' === $value ) {
+			return 'کد ملی را وارد کنید.';
+		}
+		if ( ! preg_match( '/^[0-9]+$/', $value ) ) {
+			return 'کد ملی فقط باید شامل عدد باشد.';
+		}
+		if ( 10 !== strlen( $value ) ) {
+			return 'کد ملی باید دقیقاً ۱۰ رقم باشد.';
+		}
+		if ( ! self::valid_national_id( $value ) ) {
+			return 'کد ملی واردشده معتبر نیست؛ رقم‌ها را دوباره بررسی کنید.';
+		}
+		return '';
+	}
+
+	/**
 	 * Submit / resubmit application.
 	 *
 	 * @param int                 $user_id User.
@@ -52,11 +73,12 @@ class MNS_Nurse_Applications {
 			throw MNS_Error::validation( 'جنسیت را انتخاب کنید.', 'gender' );
 		}
 
-		$nid = isset( $data['national_id'] ) ? preg_replace( '/\D+/', '', (string) $data['national_id'] ) : '';
-		$nid = is_string( $nid ) ? $nid : '';
-		if ( ! self::valid_national_id( $nid ) ) {
-			throw MNS_Error::validation( 'کد ملی نامعتبر است.', 'national_id' );
+		$nid_raw   = MNS_Format::to_latin_digits( (string) ( $data['national_id'] ?? '' ) );
+		$nid_error = self::national_id_error( $nid_raw );
+		if ( '' !== $nid_error ) {
+			throw MNS_Error::validation( $nid_error, 'national_id' );
 		}
+		$nid = (string) preg_replace( '/[^0-9]+/', '', $nid_raw );
 
 		// Supervisor fix: the UNIQUE national_id must give a clear conflict, never a silent failed insert.
 		global $wpdb;
@@ -103,9 +125,16 @@ class MNS_Nurse_Applications {
 				if ( 'male' === $gender ) {
 					$need[] = 'military_card';
 				}
+				$reused = array(); // Uploaded in the background earlier; kept if this attempt fails.
 				try {
 				foreach ( $need as $kind ) {
 					if ( empty( $files[ $kind ] ) || ! is_array( $files[ $kind ] ) ) {
+						$temp_id = (int) ( $data['uploaded'][ $kind ] ?? 0 );
+						$temp    = $temp_id ? MNS_Files::get( $temp_id ) : null;
+						if ( $temp && (int) $temp['owner_user_id'] === $user_id && 'tmp_' . $kind === (string) $temp['kind'] ) {
+							$reused[ $kind ] = $temp_id;
+							continue;
+						}
 						throw MNS_Error::validation( 'آپلود این مدرک الزامی است.', $kind );
 					}
 					$is_photo = ( 'profile_photo' === $kind );
@@ -115,6 +144,9 @@ class MNS_Nurse_Applications {
 					self::discard_files( $file_ids );
 					throw $e;
 				}
+
+				$new_ids  = $file_ids;
+				$file_ids = array_merge( $file_ids, $reused );
 
 				$now = MNS_Time::now_utc();
 				$table = MNS_DB::table( 'nurses' );
@@ -151,19 +183,18 @@ class MNS_Nurse_Applications {
 					$saved = $wpdb->insert( $table, $payload );
 				}
 				if ( false === $saved ) {
-					self::discard_files( $file_ids );
+					self::discard_files( $new_ids );
 					throw MNS_Error::server( 'ثبت درخواست ممکن نشد. دوباره تلاش کنید.' );
 				}
+				foreach ( $reused as $kind => $temp_id ) {
+					$wpdb->update( MNS_DB::table( 'files' ), array( 'kind' => $kind ), array( 'id' => $temp_id ), array( '%s' ), array( '%d' ) );
+				}
 
-				// Sync display name fields on WP user.
-				if ( ! empty( $data['first_name'] ) || ! empty( $data['last_name'] ) ) {
-					wp_update_user(
-						array(
-							'ID'         => $user_id,
-							'first_name' => isset( $data['first_name'] ) ? sanitize_text_field( (string) $data['first_name'] ) : '',
-							'last_name'  => isset( $data['last_name'] ) ? sanitize_text_field( (string) $data['last_name'] ) : '',
-						)
-					);
+				// The applicant's name waits here; it becomes the WordPress name only when the application is approved.
+				foreach ( array( 'first_name' => 'mns_nurse_first_name', 'last_name' => 'mns_nurse_last_name' ) as $name_key => $meta_key ) {
+					if ( ! empty( $data[ $name_key ] ) ) {
+						update_user_meta( $user_id, $meta_key, sanitize_text_field( (string) $data[ $name_key ] ) );
+					}
 				}
 
 				$row = MNS_Nurse_Access::nurse_row( $user_id );
@@ -317,7 +348,38 @@ class MNS_Nurse_Applications {
 		self::set_status( $user_id, 'approved', $admin_id, '', array( 'pending' ) );
 		$user = new WP_User( $user_id );
 		$user->add_role( MNS_Roles::ROLE_NURSE );
+		self::publish_name( $user_id );
 		do_action( 'mns_nurse_approved', $user_id, $admin_id );
+	}
+
+	/**
+	 * On approval the applicant's first and last name become the WordPress first name, last name and display name.
+	 */
+	private static function publish_name( int $user_id ): void {
+		$user = get_userdata( $user_id );
+		if ( ! $user ) {
+			return;
+		}
+		$first = trim( (string) get_user_meta( $user_id, 'mns_nurse_first_name', true ) );
+		$last  = trim( (string) get_user_meta( $user_id, 'mns_nurse_last_name', true ) );
+		// Applications sent before the name was held back already saved it on the account.
+		$first = '' !== $first ? $first : trim( (string) $user->first_name );
+		$last  = '' !== $last ? $last : trim( (string) $user->last_name );
+		if ( '' === $first || '' === $last ) {
+			return;
+		}
+		$result = wp_update_user(
+			array(
+				'ID'           => $user_id,
+				'first_name'   => $first,
+				'last_name'    => $last,
+				'display_name' => $first . ' ' . $last,
+			)
+		);
+		if ( ! is_wp_error( $result ) ) {
+			delete_user_meta( $user_id, 'mns_nurse_first_name' );
+			delete_user_meta( $user_id, 'mns_nurse_last_name' );
+		}
 	}
 
 	public static function reject( int $user_id, int $admin_id, string $note ): void {

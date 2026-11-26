@@ -747,7 +747,7 @@ class MNS_Selftest_Admin {
 	 * @return array{ok:bool,detail:string}
 	 */
 	public static function ac_j_3(): array {
-		foreach ( array( 'overview', 'ready', 'invoices', 'nurses', 'attention', 'reports' ) as $t ) {
+		foreach ( array( 'overview', 'invoices', 'nurses', 'attention', 'reports' ) as $t ) {
 			if ( ! isset( MNS_Admin_Finance::TABS[ $t ] ) ) {
 				return array( 'ok' => false, 'detail' => 'missing_tab_' . $t );
 			}
@@ -1351,7 +1351,7 @@ class MNS_Selftest_Admin {
 		if ( $bad['ok'] || empty( $bad['errors']['f_req'] ) ) {
 			return array( 'ok' => false, 'detail' => 'required_not_enforced' );
 		}
-		$locked = MNS_Checklist::validate_answers( $steps, array( 'f_end' => '1', 'f_req' => '1', 'f_n' => '5' ), 'in_progress', true );
+		$locked = MNS_Checklist::validate_answers( $steps, array( 'f_end' => '1', 'f_req' => '1', 'f_n' => '5' ), 'assigned', true );
 		if ( empty( $locked['errors']['f_end'] ) ) {
 			return array( 'ok' => false, 'detail' => 'ended_not_locked' );
 		}
@@ -1369,7 +1369,7 @@ class MNS_Selftest_Admin {
 		if ( ! $ok['ok'] ) {
 			return array( 'ok' => false, 'detail' => 'should_pass' );
 		}
-		$prog = MNS_Checklist::required_progress( $steps, array( 'f_req' => '1', 'f_n' => '5' ), 'in_progress' );
+		$prog = MNS_Checklist::required_progress( $steps, array( 'f_req' => '1', 'f_n' => '5' ), 'assigned' );
 		if ( 2 !== (int) $prog['total'] || 2 !== (int) $prog['done'] ) {
 			return array( 'ok' => false, 'detail' => 'progress' );
 		}
@@ -1441,7 +1441,7 @@ class MNS_Selftest_Admin {
 				),
 			),
 			array( 'e1' => '1' ),
-			'in_progress',
+			'assigned',
 			true
 		);
 		if ( $ended_lock['ok'] ) {

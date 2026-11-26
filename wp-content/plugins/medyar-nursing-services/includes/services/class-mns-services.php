@@ -70,7 +70,7 @@ class MNS_Services {
 			'education'   => 'cat-education',
 			'other'       => 'cat-other',
 		);
-		return $map[ $slug ] ?? 'list';
+		return $map[ $slug ] ?? 'orders';
 	}
 
 	/**
@@ -170,6 +170,40 @@ class MNS_Services {
 			$grouped[ $cat ]['services'][] = $svc;
 		}
 		return array_values( $grouped );
+	}
+
+	/**
+	 * Unique category key+label pairs for admin pickers (includes inactive services).
+	 *
+	 * @return array<int,array{key:string,label:string}>
+	 */
+	public static function category_choices(): array {
+		$map = array();
+		foreach ( self::list_all() as $svc ) {
+			$key = sanitize_key( (string) ( $svc['category'] ?? '' ) );
+			if ( '' === $key ) {
+				$key = 'other';
+			}
+			$lab = (string) ( $svc['category_label'] !== '' ? $svc['category_label'] : $key );
+			if ( ! isset( $map[ $key ] ) ) {
+				$map[ $key ] = array(
+					'key'   => $key,
+					'label' => $lab,
+				);
+				continue;
+			}
+			if ( '' === (string) ( $map[ $key ]['label'] ?? '' ) || $key === (string) ( $map[ $key ]['label'] ?? '' ) ) {
+				$map[ $key ]['label'] = $lab;
+			}
+		}
+		$out = array_values( $map );
+		usort(
+			$out,
+			static function ( $a, $b ) {
+				return strcasecmp( (string) ( $a['label'] ?? '' ), (string) ( $b['label'] ?? '' ) );
+			}
+		);
+		return $out;
 	}
 
 	/**
@@ -586,7 +620,7 @@ class MNS_Services {
 			$decoded = json_decode( (string) $row['checklist'], true );
 			$checklist = is_array( $decoded ) ? $decoded : array();
 		}
-		return array(
+		$service = array(
 			'id'                   => (int) $row['id'],
 			'slug'                 => (string) $row['slug'],
 			'category'             => (string) ( $row['category'] ?? '' ),
@@ -606,5 +640,9 @@ class MNS_Services {
 			'sort'                 => (int) ( $row['sort'] ?? 0 ),
 			'config'               => $cfg,
 		);
+		// The range is «base … base + every extra of the checklist»; the stored maximum is not used.
+		$service['price_to']  = MNS_Pricing::service_max( $service );
+		$service['price_max'] = $service['price_to'];
+		return $service;
 	}
 }

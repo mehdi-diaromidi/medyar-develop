@@ -17,7 +17,7 @@ class MNS_Admin_Finance_Stats {
 	 */
 	public static function resolve_range( array $args ): array {
 		$tz = new DateTimeZone( class_exists( 'MNS_Time', true ) ? MNS_Time::TZ : 'Asia/Tehran' );
-		$today = new DateTimeImmutable( 'today', $tz );
+		$today = MNS_Time::dt( 'today', $tz );
 		$range = isset( $args['range'] ) ? sanitize_key( (string) $args['range'] ) : '7d';
 		$from  = isset( $args['from'] ) ? (string) $args['from'] : '';
 		$to    = isset( $args['to'] ) ? (string) $args['to'] : '';
@@ -32,14 +32,23 @@ class MNS_Admin_Finance_Stats {
 			$from = $today->format( 'Y-m-d' );
 			$to   = $from;
 			$label = 'امروز';
+		} elseif ( '30d' === $range ) {
+			$to    = $today->format( 'Y-m-d' );
+			$from  = $today->modify( '-29 days' )->format( 'Y-m-d' );
+			$label = '۳۰ روز';
 		} elseif ( 'month' === $range ) {
-			$from = $today->modify( 'first day of this month' )->format( 'Y-m-d' );
-			$to   = $today->format( 'Y-m-d' );
+			$from  = self::jalali_start( $today, 'month' ); // Jalali months, as the admin reads the calendar.
+			$to    = $today->format( 'Y-m-d' );
 			$label = 'این ماه';
 		} elseif ( 'prev_month' === $range ) {
-			$from = $today->modify( 'first day of last month' )->format( 'Y-m-d' );
-			$to   = $today->modify( 'last day of last month' )->format( 'Y-m-d' );
+			$last  = ( new DateTimeImmutable( self::jalali_start( $today, 'month' ), $tz ) )->modify( '-1 day' );
+			$from  = self::jalali_start( $last, 'month' );
+			$to    = $last->format( 'Y-m-d' );
 			$label = 'ماه قبل';
+		} elseif ( 'year' === $range ) {
+			$from  = self::jalali_start( $today, 'year' );
+			$to    = $today->format( 'Y-m-d' );
+			$label = 'امسال';
 		} elseif ( 'custom' === $range && $from && $to ) {
 			$label = 'دلخواه';
 		} else {
@@ -47,6 +56,11 @@ class MNS_Admin_Finance_Stats {
 			$from = $today->modify( '-6 days' )->format( 'Y-m-d' );
 			$range = '7d';
 			$label = '۷ روز';
+		}
+		// A range that ends today means «up to the latest payment»: after the test clock is set back, a payment
+		// recorded while it ran ahead is dated later than today and must not drop out of the figures.
+		if ( 'custom' !== $range && $to === $today->format( 'Y-m-d' ) ) {
+			$to = max( $to, self::latest_paid_day( $tz ) );
 		}
 		$from_dt = new DateTimeImmutable( $from . ' 00:00:00', $tz );
 		$to_dt   = new DateTimeImmutable( $to . ' 23:59:59', $tz );
@@ -61,6 +75,24 @@ class MNS_Admin_Finance_Stats {
 			'label'     => $label,
 			'range'     => $range,
 		);
+	}
+
+	/** First day (Y-m-d) of the Jalali month or year that holds the date. */
+	private static function jalali_start( DateTimeImmutable $day, string $unit ): string {
+		$j = MNS_Format::g2j( (int) $day->format( 'Y' ), (int) $day->format( 'n' ), (int) $day->format( 'j' ) );
+		$g = MNS_Format::j2g( $j[0], 'year' === $unit ? 1 : $j[1], 1 );
+		return sprintf( '%04d-%02d-%02d', $g[0], $g[1], $g[2] );
+	}
+
+	/** Tehran date (Y-m-d) of the newest payment, or '' when nothing is paid. */
+	private static function latest_paid_day( DateTimeZone $tz ): string {
+		global $wpdb;
+		$it   = MNS_DB::table( 'invoices' );
+		$last = (string) $wpdb->get_var( "SELECT MAX(paid_at) FROM {$it} WHERE status = 'paid'" ); // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+		if ( '' === $last ) {
+			return '';
+		}
+		return ( new DateTimeImmutable( $last, new DateTimeZone( 'UTC' ) ) )->setTimezone( $tz )->format( 'Y-m-d' );
 	}
 
 	/**
@@ -119,7 +151,7 @@ class MNS_Admin_Finance_Stats {
 			'15+'  => array( 'n' => 0, 'amount' => 0 ),
 		);
 		$urows = $wpdb->get_results( "SELECT amount, issued_at FROM {$it} WHERE status = 'unpaid'", ARRAY_A ); // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
-		$now = time();
+		$now = MNS_Time::now();
 		if ( is_array( $urows ) ) {
 			foreach ( $urows as $ur ) {
 				$issued = strtotime( (string) ( $ur['issued_at'] ?? '' ) . ' UTC' );
@@ -232,13 +264,13 @@ class MNS_Admin_Finance_Stats {
 		}
 		$from = isset( $args['date_from'] ) ? (string) $args['date_from'] : '';
 		$to   = isset( $args['date_to'] ) ? (string) $args['date_to'] : '';
-		if ( $from ) {
-			$where[]  = 'DATE(COALESCE(i.paid_at, i.issued_at)) >= %s';
-			$params[] = $from;
+		if ( $from ) { // The filter dates are Tehran days; the stored moments are UTC.
+			$where[]  = 'COALESCE(i.paid_at, i.issued_at) >= %s';
+			$params[] = MNS_Admin_Finance_Revenue::utc( $from, '00:00:00' );
 		}
 		if ( $to ) {
-			$where[]  = 'DATE(COALESCE(i.paid_at, i.issued_at)) <= %s';
-			$params[] = $to;
+			$where[]  = 'COALESCE(i.paid_at, i.issued_at) <= %s';
+			$params[] = MNS_Admin_Finance_Revenue::utc( $to, '23:59:59' );
 		}
 		$q = isset( $args['s'] ) ? sanitize_text_field( (string) $args['s'] ) : '';
 		if ( '' !== $q ) {
@@ -340,11 +372,14 @@ class MNS_Admin_Finance_Stats {
 		$unpaid = (int) $wpdb->get_var( "SELECT COUNT(*) FROM {$it} WHERE status = 'unpaid'" ); // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
 		$paid = (int) $wpdb->get_var( "SELECT COUNT(*) FROM {$it} WHERE status = 'paid'" ); // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
 		$fu = (int) $wpdb->get_var( "SELECT COUNT(*) FROM {$it} WHERE meta LIKE '%wallet_followup%'" ); // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+		$ot    = MNS_DB::table( 'orders' );
+		$ready = (int) $wpdb->get_var( "SELECT COUNT(*) FROM {$ot} o LEFT JOIN {$it} i ON i.order_id = o.id WHERE i.id IS NULL AND o.status IN ('service_ended','needs_review','completed')" ); // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
 		return array(
 			'all'      => $all,
 			'unpaid'   => $unpaid,
 			'paid'     => $paid,
 			'followup' => $fu,
+			'ready'    => $ready,
 		);
 	}
 
@@ -369,37 +404,9 @@ class MNS_Admin_Finance_Stats {
 		return class_exists( 'MNS_Admin_Stats', true ) ? MNS_Admin_Stats::hydrate_orders( $rows ) : $rows;
 	}
 
-	/**
-	 * Suggested invoice amount = sum of mid(price_from,price_to) per order item, round to 10_000.
-	 * Reads order_items (orders have no price_from/price_to columns).
-	 */
+	/** Suggested invoice amount: what the price rule gives for this order (base + recorded extras and consumables). */
 	public static function suggested_amount( array $order ): int {
-		$sum = 0;
-		$oid = (int) ( $order['id'] ?? 0 );
-		if ( $oid > 0 && class_exists( 'MNS_Order_Items', true ) ) {
-			$items = MNS_Order_Items::for_order( $oid );
-			if ( is_array( $items ) ) {
-				foreach ( $items as $li ) {
-					if ( ! is_array( $li ) ) {
-						continue;
-					}
-					$from = (int) ( $li['price_from'] ?? 0 );
-					$to   = (int) ( $li['price_to'] ?? 0 );
-					$sum += (int) round( ( $from + max( $from, $to ) ) / 2 );
-				}
-			}
-		}
-		if ( $sum <= 0 ) {
-			$from = (int) ( $order['price_from'] ?? 0 );
-			$to   = (int) ( $order['price_to'] ?? 0 );
-			if ( $from > 0 || $to > 0 ) {
-				$sum = (int) round( ( $from + max( $from, $to ) ) / 2 );
-			}
-		}
-		if ( $sum <= 0 ) {
-			return 0;
-		}
-		return (int) ( round( $sum / 10000 ) * 10000 );
+		return MNS_Pricing::order_total( (int) ( $order['id'] ?? 0 ) );
 	}
 
 	/**
@@ -411,42 +418,60 @@ class MNS_Admin_Finance_Stats {
 		if ( empty( $series ) ) {
 			return '';
 		}
-		$w = 640;
-		$h = 180;
-		$pad = array( 't' => 16, 'r' => 8, 'b' => 28, 'l' => 40 );
+		// UI polish: short labels (no overlap), value on each bar, tooltip with the full label.
+		$w   = 720;
+		$h   = 220;
+		$pad = array( 't' => 22, 'r' => 16, 'b' => 30, 'l' => 16 );
 		$max = 1;
 		foreach ( $series as $p ) {
 			$max = max( $max, (int) ( $p['value'] ?? 0 ) );
 		}
-		$n = count( $series );
-		$iw = $w - $pad['l'] - $pad['r'];
-		$ih = $h - $pad['t'] - $pad['b'];
-		$bw = $iw / max( 1, $n );
-		$bars = '';
+		$n      = count( $series );
+		$iw     = $w - $pad['l'] - $pad['r'];
+		$ih     = $h - $pad['t'] - $pad['b'];
+		$slot   = $iw / max( 1, $n );
+		$bw     = min( 64, max( 4, $slot * 0.6 ) );
+		$every  = max( 1, (int) ceil( $n / 10 ) );
+		$is_money = ! isset( $series[0]['unit'] ) || 'money' === $series[0]['unit'];
+		$bars   = '';
 		$labels = '';
+		for ( $g = 0; $g <= 4; $g++ ) {
+			$gy    = $pad['t'] + $ih * $g / 4;
+			$bars .= sprintf( '<line x1="%1$d" x2="%2$d" y1="%3$.1f" y2="%3$.1f" stroke="#f0f0f1" stroke-width="1"/>', $pad['l'], $w - $pad['r'], $gy );
+		}
 		foreach ( $series as $i => $p ) {
-			$v = (int) ( $p['value'] ?? 0 );
-			$bh = $ih * ( $v / $max );
-			$x = $pad['l'] + $i * $bw + 1;
-			$y = $pad['t'] + ( $ih - $bh );
+			$v     = (int) ( $p['value'] ?? 0 );
+			$bh    = $ih * ( $v / $max );
+			$cx    = $pad['l'] + $slot * $i + $slot / 2;
+			$y     = $pad['t'] + ( $ih - $bh );
+			$full  = (string) ( $p['label'] ?? '' );
+			$short = class_exists( 'MNS_Admin_Ui', true ) ? MNS_Admin_Ui::chart_label( $full ) : $full;
+			$num   = class_exists( 'MNS_Admin_Ui', true ) ? MNS_Admin_Ui::fa_n( $v ) : (string) $v;
 			$bars .= sprintf(
-				'<rect x="%1$.1f" y="%2$.1f" width="%3$.1f" height="%4$.1f" fill="#0f766e" rx="2"/>',
-				$x,
+				'<g><title>%5$s</title><rect x="%1$.1f" y="%2$.1f" width="%3$.1f" height="%4$.1f" fill="#0f766e" rx="2"/></g>',
+				$cx - $bw / 2,
 				$y,
-				max( 2, $bw - 2 ),
-				max( 0.0, $bh )
+				$bw,
+				max( 0.0, $bh ),
+				esc_html( $full . ': ' . $num )
 			);
-			if ( 0 === $i % max( 1, (int) ceil( $n / 7 ) ) || $i === $n - 1 ) {
+			if ( $v > 0 && $n <= 16 ) {
+				$val = $num;
+				if ( $is_money && $v >= 1000000 && class_exists( 'MNS_Format', true ) ) {
+					$val = MNS_Format::digits( rtrim( rtrim( number_format( $v / 1000000, 1, '٫', '' ), '0' ), '٫' ) ) . ' میلیون';
+				}
+				$bars .= sprintf( '<text x="%1$.1f" y="%2$.1f" text-anchor="middle" font-size="10" fill="#0f766e">%3$s</text>', $cx, $y - 4, esc_html( $val ) );
+			}
+			if ( 0 === ( $n - 1 - $i ) % $every ) {
 				$labels .= sprintf(
-					'<text x="%1$.1f" y="%2$d" text-anchor="middle" font-size="9" fill="#646970">%3$s</text>',
-					$x + $bw / 2,
-					$h - 8,
-					esc_html( (string) ( $p['label'] ?? '' ) )
+					'<text x="%1$.1f" y="%2$d" text-anchor="middle" font-size="10" fill="#646970">%3$s</text>',
+					$cx,
+					$h - 10,
+					esc_html( $short )
 				);
 			}
 		}
-		return '<svg class="mns-chart-svg" viewBox="0 0 ' . (int) $w . ' ' . (int) $h . '" role="img" aria-label="روند درآمد">'
-			. '<rect width="' . (int) $w . '" height="' . (int) $h . '" fill="#fff"/>'
+		return '<svg class="mns-chart-svg" viewBox="0 0 ' . (int) $w . ' ' . (int) $h . '" role="img" aria-label="نمودار">'
 			. $bars . $labels . '</svg>';
 	}
 }

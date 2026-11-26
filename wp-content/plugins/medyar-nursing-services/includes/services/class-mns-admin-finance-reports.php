@@ -18,15 +18,15 @@ class MNS_Admin_Finance_Reports {
 		return array(
 			'orders'      => array(
 				'title' => 'سفارش‌ها به تفکیک وضعیت',
-				'blurb' => 'تعداد سفارش‌های بازه به تفکیک وضعیت؛ جمع نمودار با جمع جدول یکی است.',
+				'blurb' => 'تعداد سفارش‌های بازه به تفکیک وضعیت.',
 			),
 			'funnel'      => array(
 				'title' => 'تبدیل و لغو',
-				'blurb' => 'مسیر ثبت‌شده → تخصیص‌یافته → انجام‌شده، درصد لغو و علل/مقصر.',
+				'blurb' => 'مسیر ثبت‌شده ← تخصیص پرستار ← انجام‌شده، درصد لغو و علل/مقصر.',
 			),
 			'speed'       => array(
 				'title' => 'سرعت عملیات',
-				'blurb' => 'میانه و صدک ۹۰ زمان‌های ثبت→تخصیص، تخصیص→شروع، مدت خدمت، پایان→فاکتور→پرداخت (دقیقه).',
+				'blurb' => 'میانه و صدک ۹۰ زمان‌های ثبت←تخصیص، تخصیص←شروع، مدت خدمت، پایان←فاکتور←پرداخت (دقیقه).',
 			),
 			'coverage'    => array(
 				'title' => 'تقاضا و پوشش',
@@ -203,7 +203,7 @@ class MNS_Admin_Finance_Reports {
 		);
 		$rows = array(
 			array( 'ثبت‌شده (کل)', $submitted, '—' ),
-			array( 'تخصیص‌یافته', $assigned, $submitted > 0 ? (int) round( 100 * $assigned / $submitted ) . '٪' : '—' ),
+			array( 'تخصیص پرستار', $assigned, $submitted > 0 ? (int) round( 100 * $assigned / $submitted ) . '٪' : '—' ),
 			array( 'انجام‌شده', $done, $submitted > 0 ? (int) round( 100 * $done / $submitted ) . '٪' : '—' ),
 			array( 'لغو', $cancelled, $cancel_pct . '٪' ),
 		);
@@ -244,7 +244,7 @@ class MNS_Admin_Finance_Reports {
 		$to   = $range['to'];
 
 		$metrics = array(
-			'ثبت→تخصیص'   => self::durations(
+			'ثبت←تخصیص'   => self::durations(
 				$wpdb->get_col(
 					$wpdb->prepare(
 						"SELECT TIMESTAMPDIFF(MINUTE, created_at, assigned_at) FROM {$ot}
@@ -254,7 +254,7 @@ class MNS_Admin_Finance_Reports {
 					)
 				)
 			),
-			'تخصیص→شروع'  => self::durations(
+			'تخصیص←شروع'  => self::durations(
 				$wpdb->get_col(
 					$wpdb->prepare(
 						"SELECT TIMESTAMPDIFF(MINUTE, assigned_at, started_at) FROM {$ot}
@@ -274,7 +274,7 @@ class MNS_Admin_Finance_Reports {
 					)
 				)
 			),
-			'پایان→فاکتور' => self::durations(
+			'پایان←فاکتور' => self::durations(
 				$wpdb->get_col(
 					$wpdb->prepare(
 						"SELECT TIMESTAMPDIFF(MINUTE, o.ended_at, i.issued_at) FROM {$ot} o
@@ -285,7 +285,7 @@ class MNS_Admin_Finance_Reports {
 					)
 				)
 			),
-			'فاکتور→پرداخت' => self::durations(
+			'فاکتور←پرداخت' => self::durations(
 				$wpdb->get_col(
 					$wpdb->prepare(
 						"SELECT TIMESTAMPDIFF(MINUTE, issued_at, paid_at) FROM {$it}
@@ -477,7 +477,10 @@ class MNS_Admin_Finance_Reports {
 					continue;
 				}
 				$vals = array();
-				foreach ( array( 'science', 'ethics', 'order' ) as $k ) {
+				if ( ! isset( $sc['orderly'] ) && isset( $sc['order'] ) ) {
+					$sc['orderly'] = $sc['order'];
+				}
+				foreach ( array( 'science', 'ethics', 'orderly' ) as $k ) {
 					if ( isset( $sc[ $k ] ) ) {
 						$vals[] = (float) $sc[ $k ];
 					}

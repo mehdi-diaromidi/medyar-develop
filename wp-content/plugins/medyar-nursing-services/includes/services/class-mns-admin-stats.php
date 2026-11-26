@@ -57,6 +57,9 @@ class MNS_Admin_Stats {
 				case 'unassigned':
 					$where[] = "o.status = 'submitted' AND (o.nurse_user_id IS NULL OR o.nurse_user_id = 0)";
 					break;
+				case 'open': // Everything still on a nurse's hands.
+					$where[] = "o.status IN ('assigned','in_progress')";
+					break;
 				case 'assigned':
 					$where[]  = 'o.status = %s';
 					$params[] = 'assigned';
@@ -453,7 +456,7 @@ class MNS_Admin_Stats {
 		if ( 'assigned' === $status ) {
 			return array(
 				'key'   => 'assigned',
-				'label' => 'تخصیص‌یافته',
+				'label' => 'تخصیص پرستار',
 				'tone'  => 'info',
 			);
 		}
@@ -487,7 +490,7 @@ class MNS_Admin_Stats {
 		$slot  = (string) ( $row['slot_id'] ?? '' );
 		$date  = (string) ( $row['service_date'] ?? '' );
 		$start = ( $date && $slot ) ? MNS_Time::slot_start_ts( $date, $slot ) : 0;
-		return $start > 0 && time() >= ( $start + ( $mins * 60 ) );
+		return $start > 0 && MNS_Time::now() >= ( $start + ( $mins * 60 ) );
 	}
 
 	public static function order_unassigned_near_start( array $row ): bool {
@@ -501,7 +504,7 @@ class MNS_Admin_Stats {
 		$slot  = (string) ( $row['slot_id'] ?? '' );
 		$date  = (string) ( $row['service_date'] ?? '' );
 		$start = ( $date && $slot ) ? MNS_Time::slot_start_ts( $date, $slot ) : 0;
-		return $start > 0 && $start - time() <= ( $mins * 60 ) && $start > time();
+		return $start > 0 && $start - MNS_Time::now() <= ( $mins * 60 ) && $start > MNS_Time::now();
 	}
 
 	/**
@@ -605,7 +608,7 @@ class MNS_Admin_Stats {
 		if ( is_array( $remind ) && isset( $remind['after_hours'] ) ) {
 			$hours = max( 1, (int) $remind['after_hours'] );
 		}
-		$cut = gmdate( 'Y-m-d H:i:s', time() - ( $hours * HOUR_IN_SECONDS ) );
+		$cut = gmdate( 'Y-m-d H:i:s', MNS_Time::now() - ( $hours * HOUR_IN_SECONDS ) );
 		$t   = MNS_DB::table( 'invoices' );
 		return (int) $wpdb->get_var(
 			$wpdb->prepare(
@@ -618,7 +621,7 @@ class MNS_Admin_Stats {
 	public static function stale_nurse_applications_count(): int {
 		global $wpdb;
 		$t    = MNS_DB::table( 'nurses' );
-		$cut  = gmdate( 'Y-m-d H:i:s', time() - DAY_IN_SECONDS );
+		$cut  = gmdate( 'Y-m-d H:i:s', MNS_Time::now() - DAY_IN_SECONDS );
 		return (int) $wpdb->get_var(
 			$wpdb->prepare(
 				"SELECT COUNT(*) FROM {$t} WHERE status = 'pending' AND applied_at <= %s", // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
@@ -706,7 +709,7 @@ class MNS_Admin_Stats {
 	public static function chart_daily_14(): array {
 		global $wpdb;
 		$tz   = new DateTimeZone( MNS_Time::TZ );
-		$end  = new DateTimeImmutable( 'today', $tz );
+		$end  = MNS_Time::dt( 'today', $tz );
 		$days = array();
 		for ( $i = 13; $i >= 0; $i-- ) {
 			$days[] = $end->modify( '-' . $i . ' days' )->format( 'Y-m-d' );
@@ -772,67 +775,71 @@ class MNS_Admin_Stats {
 		if ( empty( $series ) ) {
 			return '';
 		}
-		$w     = 640;
-		$h     = 200;
-		$pad   = array( 't' => 16, 'r' => 12, 'b' => 36, 'l' => 12 );
+		// UI polish: bars = orders, line = paid revenue; short Jalali day labels; native tooltips per day.
+		$w       = 720;
+		$h       = 220;
+		$pad     = array( 't' => 22, 'r' => 16, 'b' => 30, 'l' => 16 );
 		$inner_w = $w - $pad['l'] - $pad['r'];
 		$inner_h = $h - $pad['t'] - $pad['b'];
 		$max_o   = max( 1, max( array_column( $series, 'orders' ) ) );
 		$max_r   = max( 1, max( array_column( $series, 'revenue' ) ) );
 		$n       = count( $series );
-		$step    = $n > 1 ? $inner_w / ( $n - 1 ) : $inner_w;
+		$slot_w  = $inner_w / max( 1, $n );
+		$bw      = max( 6, $slot_w * 0.5 );
 
-		$pts_o = array();
-		$pts_r = array();
-		$bars  = '';
+		$grid = '';
+		for ( $g = 0; $g <= 4; $g++ ) {
+			$gy    = $pad['t'] + $inner_h * $g / 4;
+			$grid .= sprintf( '<line x1="%1$d" x2="%2$d" y1="%3$.1f" y2="%3$.1f" stroke="#f0f0f1" stroke-width="1"/>', $pad['l'], $w - $pad['r'], $gy );
+		}
+
+		$pts_r  = array();
+		$bars   = '';
+		$labels = '';
+		$label_every = $n > 10 ? 2 : 1;
 		foreach ( $series as $i => $pt ) {
-			$x = $pad['l'] + ( $n > 1 ? $step * $i : $inner_w / 2 );
-			$yo = $pad['t'] + $inner_h - ( ( (int) $pt['orders'] / $max_o ) * $inner_h );
-			$yr = $pad['t'] + $inner_h - ( ( (int) $pt['revenue'] / $max_r ) * $inner_h );
-			$pts_o[] = round( $x, 1 ) . ',' . round( $yo, 1 );
-			$pts_r[] = round( $x, 1 ) . ',' . round( $yr, 1 );
-			$bw = max( 4, $step * 0.35 );
-			$bx = $x - $bw / 2;
-			$bh = ( (int) $pt['orders'] / $max_o ) * $inner_h;
-			$by = $pad['t'] + $inner_h - $bh;
-			$bars .= sprintf(
-				'<rect x="%1$.1f" y="%2$.1f" width="%3$.1f" height="%4$.1f" fill="#2271b1" opacity="0.2" rx="2"/>',
-				$bx,
+			$cx  = $pad['l'] + $slot_w * $i + $slot_w / 2;
+			$ord = (int) $pt['orders'];
+			$rev = (int) $pt['revenue'];
+			$bh  = ( $ord / $max_o ) * $inner_h;
+			$by  = $pad['t'] + $inner_h - $bh;
+			$yr  = $pad['t'] + $inner_h - ( ( $rev / $max_r ) * $inner_h );
+			$pts_r[] = round( $cx, 1 ) . ',' . round( $yr, 1 );
+			$short   = class_exists( 'MNS_Admin_Ui', true ) ? MNS_Admin_Ui::chart_label( (string) $pt['label'] ) : (string) $pt['label'];
+			$tip     = (string) $pt['label'] . ' — سفارش: ' . ( class_exists( 'MNS_Admin_Ui', true ) ? MNS_Admin_Ui::fa_n( $ord ) : $ord )
+				. ' · درآمد: ' . ( class_exists( 'MNS_Admin_Ui', true ) ? MNS_Admin_Ui::money( $rev ) : $rev );
+			$bars   .= sprintf(
+				'<g><title>%5$s</title><rect x="%1$.1f" y="%6$d" width="%3$.1f" height="%7$d" fill="transparent"/><rect x="%1$.1f" y="%2$.1f" width="%3$.1f" height="%4$.1f" fill="#2271b1" opacity="0.28" rx="2"/></g>',
+				$cx - $bw / 2,
 				$by,
 				$bw,
-				$bh
+				max( 0.0, $bh ),
+				esc_html( $tip ),
+				$pad['t'],
+				$inner_h
 			);
-		}
-		$line_o = implode( ' ', $pts_o );
-		$line_r = implode( ' ', $pts_r );
-		$labels = '';
-		foreach ( $series as $i => $pt ) {
-			if ( 0 !== $i % 2 && $i !== $n - 1 ) {
-				continue;
+			if ( $ord > 0 ) {
+				$bars .= sprintf(
+					'<text x="%1$.1f" y="%2$.1f" text-anchor="middle" font-size="10" fill="#2271b1">%3$s</text>',
+					$cx,
+					$by - 4,
+					esc_html( class_exists( 'MNS_Admin_Ui', true ) ? MNS_Admin_Ui::fa_n( $ord ) : (string) $ord )
+				);
 			}
-			$x = $pad['l'] + ( $n > 1 ? $step * $i : $inner_w / 2 );
-			$lab = (string) $pt['label'];
-			if ( function_exists( 'mb_substr' ) ) {
-				$lab = mb_substr( $lab, -5 );
-			} else {
-				$lab = substr( $lab, -8 );
+			if ( 0 === ( $n - 1 - $i ) % $label_every ) {
+				$labels .= sprintf(
+					'<text x="%1$.1f" y="%2$d" text-anchor="middle" font-size="10" fill="#646970">%3$s</text>',
+					$cx,
+					$h - 10,
+					esc_html( $short )
+				);
 			}
-			$labels .= sprintf(
-				'<text x="%1$.1f" y="%2$d" text-anchor="middle" font-size="10" fill="#646970">%3$s</text>',
-				$x,
-				$h - 8,
-				esc_html( $lab )
-			);
 		}
-		$legend = '<text x="' . (int) $pad['l'] . '" y="12" font-size="11" fill="#2271b1">● تعداد سفارش</text>'
-			. '<text x="' . (int) ( $pad['l'] + 100 ) . '" y="12" font-size="11" fill="#0f766e">— درآمد پرداخت‌شده</text>';
 
-		return '<svg class="mns-chart-svg" viewBox="0 0 ' . (int) $w . ' ' . (int) $h . '" role="img" aria-label="نمودار ۱۴ روز">'
-			. '<rect x="0" y="0" width="' . (int) $w . '" height="' . (int) $h . '" fill="#fff"/>'
-			. $legend
+		return '<svg class="mns-chart-svg" viewBox="0 0 ' . (int) $w . ' ' . (int) $h . '" role="img" aria-label="تعداد سفارش و درآمد ۱۴ روز اخیر">'
+			. $grid
 			. $bars
-			. '<polyline fill="none" stroke="#0f766e" stroke-width="2" points="' . esc_attr( $line_r ) . '"/>'
-			. '<polyline fill="none" stroke="#2271b1" stroke-width="2" opacity="0.85" points="' . esc_attr( $line_o ) . '"/>'
+			. '<polyline fill="none" stroke="#0f766e" stroke-width="2.5" stroke-linejoin="round" points="' . esc_attr( implode( ' ', $pts_r ) ) . '"/>'
 			. $labels
 			. '</svg>';
 	}
@@ -897,7 +904,7 @@ class MNS_Admin_Stats {
 				$params[] = $prov;
 			}
 			if ( $city > 0 ) {
-				$where[]  = 'nrf.city_id = %d';
+				$where[]  = $prov ? '(nrf.city_id = %d OR nrf.city_id = 0)' : 'nrf.city_id = %d';
 				$params[] = $city;
 			}
 			if ( $dist > 0 ) {
@@ -959,11 +966,11 @@ class MNS_Admin_Stats {
 
 		$orderby = isset( $args['orderby'] ) ? sanitize_key( (string) $args['orderby'] ) : '';
 		$order   = ( isset( $args['order'] ) && 'asc' === strtolower( (string) $args['order'] ) ) ? 'ASC' : 'DESC';
-		$from30  = gmdate( 'Y-m-d', time() - ( 30 * DAY_IN_SECONDS ) );
+		$from30  = gmdate( 'Y-m-d', MNS_Time::now() - ( 30 * DAY_IN_SECONDS ) );
 		if ( class_exists( 'MNS_Time', true ) ) {
 			try {
 				$tz    = new DateTimeZone( MNS_Time::TZ );
-				$from30 = ( new DateTimeImmutable( 'today', $tz ) )->modify( '-30 days' )->format( 'Y-m-d' );
+				$from30 = ( MNS_Time::dt( 'today', $tz ) )->modify( '-30 days' )->format( 'Y-m-d' );
 			} catch ( \Exception $e ) { // phpcs:ignore Generic.CodeAnalysis.EmptyStatement.DetectedCatch
 			}
 		}
@@ -1069,11 +1076,11 @@ class MNS_Admin_Stats {
 			}
 		}
 
-		$from = gmdate( 'Y-m-d', time() - ( 30 * DAY_IN_SECONDS ) );
+		$from = gmdate( 'Y-m-d', MNS_Time::now() - ( 30 * DAY_IN_SECONDS ) );
 		if ( class_exists( 'MNS_Time', true ) ) {
 			try {
 				$tz   = new DateTimeZone( MNS_Time::TZ );
-				$from = ( new DateTimeImmutable( 'today', $tz ) )->modify( '-30 days' )->format( 'Y-m-d' );
+				$from = ( MNS_Time::dt( 'today', $tz ) )->modify( '-30 days' )->format( 'Y-m-d' );
 			} catch ( \Exception $e ) { // phpcs:ignore Generic.CodeAnalysis.EmptyStatement.DetectedCatch
 			}
 		}
@@ -1220,11 +1227,11 @@ class MNS_Admin_Stats {
 		}
 		global $wpdb;
 		$ot = MNS_DB::table( 'orders' );
-		$from = gmdate( 'Y-m-d', time() - ( 90 * DAY_IN_SECONDS ) );
+		$from = gmdate( 'Y-m-d', MNS_Time::now() - ( 90 * DAY_IN_SECONDS ) );
 		if ( class_exists( 'MNS_Time', true ) ) {
 			try {
 				$tz   = new DateTimeZone( MNS_Time::TZ );
-				$from = ( new DateTimeImmutable( 'today', $tz ) )->modify( '-90 days' )->format( 'Y-m-d' );
+				$from = ( MNS_Time::dt( 'today', $tz ) )->modify( '-90 days' )->format( 'Y-m-d' );
 			} catch ( \Exception $e ) { // phpcs:ignore Generic.CodeAnalysis.EmptyStatement.DetectedCatch
 			}
 		}
@@ -1367,7 +1374,7 @@ class MNS_Admin_Stats {
 		// 12-week completed services chart data.
 		try {
 			$tz    = new DateTimeZone( class_exists( 'MNS_Time', true ) ? MNS_Time::TZ : 'Asia/Tehran' );
-			$today = new DateTimeImmutable( 'today', $tz );
+			$today = MNS_Time::dt( 'today', $tz );
 			for ( $w = 11; $w >= 0; $w-- ) {
 				$start = $today->modify( '-' . ( $w * 7 ) . ' days' )->modify( 'monday this week' );
 				$end   = $start->modify( '+6 days' );

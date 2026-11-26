@@ -26,6 +26,27 @@ class MNS_Order_Status {
 	public const NEEDS_REVIEW  = 'needs_review';
 
 	/**
+	 * Patient and nurse see each other's phone (and the nurse the address) while the visit is still open: from
+	 * assignment through the checklist and medicine steps, until the final report is sent. After that, and when
+	 * the order is cancelled, both are hidden.
+	 *
+	 * @param string       $status Order status.
+	 * @param string|array $steps  The order's execution steps (JSON or array); needed once the service has ended.
+	 */
+	public static function contact_open( string $status, $steps = null ): bool {
+		if ( in_array( $status, array( self::ASSIGNED, self::IN_PROGRESS, self::MEDICATION ), true ) ) {
+			return true;
+		}
+		if ( ! in_array( $status, array( self::SERVICE_ENDED, self::NEEDS_REVIEW ), true ) || null === $steps ) {
+			return false;
+		}
+		$steps  = is_array( $steps ) ? $steps : json_decode( (string) $steps, true );
+		$report = is_array( $steps ) ? ( $steps['report'] ?? '' ) : '';
+		$state  = is_array( $report ) ? (string) ( $report['state'] ?? '' ) : (string) $report;
+		return ! in_array( $state, array( 'done', 'submitted' ), true );
+	}
+
+	/**
 	 * Compact 5-stage timeline: ثبت ← پرستار ← خدمت ← پرداخت ← تکمیل.
 	 *
 	 * @return string[]
@@ -34,7 +55,7 @@ class MNS_Order_Status {
 		return array(
 			__( 'ثبت', 'medyar-nursing-services' ),
 			__( 'پرستار', 'medyar-nursing-services' ),
-			__( 'خدمت', 'medyar-nursing-services' ),
+			__( 'انجام خدمت', 'medyar-nursing-services' ),
 			__( 'پرداخت', 'medyar-nursing-services' ),
 			__( 'تکمیل', 'medyar-nursing-services' ),
 		);
@@ -59,7 +80,7 @@ class MNS_Order_Status {
 				'nurse'   => __( 'این سفارش هنوز به پرستاری تخصیص نیافته است.', 'medyar-nursing-services' ),
 			),
 			self::ASSIGNED      => array(
-				'label'   => __( 'تخصیص‌یافته', 'medyar-nursing-services' ),
+				'label'   => __( 'تخصیص پرستار', 'medyar-nursing-services' ),
 				'tone'    => 'success',
 				'icon'    => 'user-check',
 				'stage'   => 2,
@@ -72,7 +93,7 @@ class MNS_Order_Status {
 				'icon'    => 'activity',
 				'stage'   => 2,
 				'patient' => __( 'پرستار در حال انجام خدمت است.', 'medyar-nursing-services' ),
-				'nurse'   => __( 'خدمت در جریان است؛ چک‌لیست را کامل کنید.', 'medyar-nursing-services' ),
+				'nurse'   => __( 'خدمت در جریان است؛ کارهای «انجام خدمت» را ثبت کنید.', 'medyar-nursing-services' ),
 			),
 			self::MEDICATION    => array(
 				'label'   => __( 'مرحلهٔ دارو', 'medyar-nursing-services' ),
@@ -99,13 +120,14 @@ class MNS_Order_Status {
 				'patient' => __( 'فاکتور آمادهٔ پرداخت است.', 'medyar-nursing-services' ),
 				'nurse'   => __( 'فاکتور برای بیمار صادر شد؛ سهم شما پس از پرداخت بیمار واریز می‌شود.', 'medyar-nursing-services' ),
 			),
+			/* Payment is the last step: a paid order is a finished one (the invoice still says «پرداخت‌شده»). */
 			self::PAID          => array(
-				'label'   => __( 'پرداخت‌شده', 'medyar-nursing-services' ),
+				'label'   => __( 'تکمیل‌شده', 'medyar-nursing-services' ),
 				'tone'    => 'success',
 				'icon'    => 'check-circle',
-				'stage'   => 4,
-				'patient' => __( 'پرداخت انجام شد.', 'medyar-nursing-services' ),
-				'nurse'   => __( 'بیمار پرداخت کرد؛ سهم شما به کیف پول واریز می‌شود.', 'medyar-nursing-services' ),
+				'stage'   => 5,
+				'patient' => __( 'پرداخت انجام شد و سفارش کامل شد.', 'medyar-nursing-services' ),
+				'nurse'   => __( 'بیمار پرداخت کرد و سفارش کامل شد؛ سهم شما به کیف پول واریز می‌شود.', 'medyar-nursing-services' ),
 			),
 			self::COMPLETED     => array(
 				'label'   => __( 'تکمیل‌شده', 'medyar-nursing-services' ),

@@ -17,6 +17,8 @@ class MNS_Patient_Orders_Api {
 		'service_ended' => 'پایان خدمت',
 		'needs_review'  => 'در حال بررسی',
 		'completed'     => 'انجام‌شده',
+		'invoiced'      => 'در انتظار پرداخت',
+		'paid'          => 'تکمیل‌شده',
 		'cancelled'     => 'لغو شده',
 	);
 
@@ -36,11 +38,11 @@ class MNS_Patient_Orders_Api {
 		if ( 'active' === $tab ) {
 			$where .= " AND status IN ('submitted','assigned','in_progress','service_ended','needs_review')";
 		} elseif ( 'done' === $tab ) {
-			$where .= " AND status = 'completed'";
+			$where .= " AND status IN ('completed','paid')";
 		} elseif ( 'cancelled' === $tab ) {
 			$where .= " AND status = 'cancelled'";
 		} elseif ( 'unpaid' === $tab ) {
-			$where .= " AND status IN ('service_ended','needs_review','completed')"; // placeholder until invoices.
+			$where .= " AND status = 'invoiced'";
 		}
 
 		// phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
@@ -87,13 +89,26 @@ class MNS_Patient_Orders_Api {
 		} catch ( MNS_Error $e ) {
 			$pat = null;
 		}
-		$nurse_name = '';
-		$nurse_photo = null;
+		$nurse_payload = null;
 		if ( ! empty( $row['nurse_user_id'] ) ) {
-			$u = get_userdata( (int) $row['nurse_user_id'] );
-			$nurse_name = $u ? $u->display_name : '';
-			$nr = MNS_Nurse_Access::nurse_row( (int) $row['nurse_user_id'] );
-			$nurse_photo = MNS_Nurse_Avatar::for_user( (int) $row['nurse_user_id'] );
+			$nid = (int) $row['nurse_user_id'];
+			$u   = get_userdata( $nid );
+			$nr  = MNS_Nurse_Access::nurse_row( $nid );
+			$g   = is_array( $nr ) && 'female' === (string) ( $nr['gender'] ?? '' ) ? 'female' : 'male';
+			$nurse_payload = array(
+				'user_id'   => $nid,
+				'name'      => $u ? (string) $u->display_name : '',
+				'gender'    => $g,
+				'avatar'    => MNS_Nurse_Avatar::for_user( $nid ),
+				'photo'     => MNS_Nurse_Avatar::for_user( $nid ),
+				'specialty' => '',
+				'meta'      => __( 'تأییدشدهٔ مدیار', 'medyar-nursing-services' ),
+			);
+			if ( '' === $nurse_payload['name'] ) {
+				$nurse_payload = null;
+			} elseif ( MNS_Order_Status::contact_open( (string) $row['status'], $row['steps'] ?? null ) && class_exists( 'MNS_Admin_Ui', true ) ) {
+				$nurse_payload['phone'] = MNS_Admin_Ui::user_phone( $nid );
+			}
 		}
 		$status = (string) $row['status'];
 		return array(
@@ -107,7 +122,7 @@ class MNS_Patient_Orders_Api {
 			'address'       => (string) $row['address'],
 			'notes'         => (string) ( $row['notes'] ?? '' ),
 			'essentials'    => json_decode( (string) ( $row['essentials'] ?? '{}' ), true ),
-			'nurse'         => $nurse_name ? array( 'name' => $nurse_name, 'photo' => $nurse_photo ) : null,
+			'nurse'         => $nurse_payload,
 			'can_cancel'    => in_array( $status, array( 'submitted', 'assigned' ), true ),
 			'can_edit'      => in_array( $status, array( 'submitted', 'assigned' ), true ),
 			'can_repick'    => false,
@@ -223,10 +238,26 @@ class MNS_Patient_Orders_Api {
 	private static function list_item( array $row ): array {
 		$svc = MNS_Services::get( (int) $row['service_id'] );
 		$status = (string) $row['status'];
-		$nurse_name = '';
+		$nurse_payload = null;
 		if ( ! empty( $row['nurse_user_id'] ) ) {
-			$u = get_userdata( (int) $row['nurse_user_id'] );
-			$nurse_name = $u ? $u->display_name : '';
+			$nid = (int) $row['nurse_user_id'];
+			$u   = get_userdata( $nid );
+			$name = $u ? (string) $u->display_name : '';
+			if ( '' !== $name ) {
+				$nr = class_exists( 'MNS_Nurse_Access', true ) ? MNS_Nurse_Access::nurse_row( $nid ) : null;
+				$g  = is_array( $nr ) && 'female' === (string) ( $nr['gender'] ?? '' ) ? 'female' : 'male';
+				$av = class_exists( 'MNS_Nurse_Avatar', true ) ? MNS_Nurse_Avatar::for_user( $nid ) : '';
+				if ( '' !== $av && class_exists( 'MNS_Admin_Ui', true ) && is_array( $nr ) && ! empty( $nr['profile_photo_file_id'] ) && ! empty( $nr['photo_approved'] ) ) {
+					$av = MNS_Admin_Ui::file_url( (int) $nr['profile_photo_file_id'] );
+				}
+				$nurse_payload = array(
+					'user_id' => $nid,
+					'name'    => $name,
+					'gender'  => $g,
+					'avatar'  => $av,
+					'photo'   => $av,
+				);
+			}
 		}
 		$patient_id = (int) ( $row['patient_id'] ?? 0 );
 		$patient_name = '';
@@ -238,18 +269,34 @@ class MNS_Patient_Orders_Api {
 				$patient_name = '';
 			}
 		}
+		$slot = (string) ( $row['slot_id'] ?? '' );
+		$hour = preg_match( '/^(\d+)/', $slot, $hm ) ? (int) $hm[1] : 0;
+		$when = (string) ( $row['service_date'] ?? '' ) . ' ' . sprintf( '%02d:00', $hour );
+		$services = array();
+		if ( class_exists( 'MNS_Order_Items', true ) ) {
+			foreach ( MNS_Order_Items::for_order( (int) ( $row['id'] ?? 0 ) ) as $it ) {
+				$name = trim( (string) ( $it['name'] ?? '' ) );
+				if ( '' !== $name ) {
+					$services[] = $name;
+				}
+			}
+		}
+		if ( ! $services && $svc ) {
+			$services[] = (string) $svc['name'];
+		}
 		return array(
 			'code'         => (string) $row['code'],
-			'service'      => $svc ? $svc['name'] : '',
+			'service'      => (string) ( $services[0] ?? ( $svc ? $svc['name'] : '' ) ),
+			'services'     => $services,
 			'patient_id'   => $patient_id,
 			'patient'      => $patient_name,
 			'patient_name' => $patient_name,
-			'when'         => (string) $row['service_date'] . ' · ' . (string) $row['slot_id'],
+			'when'         => $when,
 			'status'       => $status,
 			'status_label' => self::$labels[ $status ] ?? $status,
 			'tone'         => self::tone( $status ),
-			'nurse_name'   => $nurse_name,
-			'nurse'        => $nurse_name ? array( 'name' => $nurse_name ) : null,
+			'nurse_name'   => is_array( $nurse_payload ) ? (string) $nurse_payload['name'] : '',
+			'nurse'        => $nurse_payload,
 			'amount'       => null,
 			'url'          => add_query_arg(
 				'mns_order',
@@ -266,44 +313,155 @@ class MNS_Patient_Orders_Api {
 	 * @return array<string,mixed>
 	 */
 	public static function view_model_for( int $account_user_id, string $code ): array {
+		$owned = self::owned_row( $account_user_id, $code );
+		MNS_Pricing::invoice_when_finished( (int) $owned['id'] );
 		$api = self::get_for( $account_user_id, $code );
 		$row = self::owned_row( $account_user_id, $code );
 		$ess_lines = array();
-		$ess = isset( $api['essentials'] ) && is_array( $api['essentials'] ) ? $api['essentials'] : array();
-		$labels = array(
-			'serum_type'  => 'نوع سرم',
-			'allergy'     => 'حساسیت',
-			'allergy_name'=> 'نام حساسیت',
-			'vein_access' => 'دسترسی رگ',
+		$ess       = isset( $api['essentials'] ) && is_array( $api['essentials'] ) ? $api['essentials'] : array();
+		$labels    = array(
+			'serum_type'   => 'نوع سرم',
+			'allergy'      => 'حساسیت',
+			'allergy_name' => 'نام حساسیت',
+			'vein_access'  => 'دسترسی رگ',
 		);
 		foreach ( $ess as $k => $v ) {
-			if ( 'rx_file_id' === $k || ! is_scalar( $v ) || '' === (string) $v ) {
+			if ( in_array( (string) $k, array( 'rx_file_id', 'rx_file_ids', 'rx_later' ), true ) || ! is_scalar( $v ) || '' === (string) $v ) {
 				continue;
 			}
-			$lab = $labels[ $k ] ?? (string) $k;
+			if ( 'allergy' === (string) $k && in_array( (string) $v, array( 'no', '0' ), true ) ) {
+				continue;
+			}
+			if ( 'vein_access' === (string) $k && 'normal' === (string) $v ) {
+				continue;
+			}
+			if ( 'allergy_name' === (string) $k ) {
+				continue;
+			}
+			$lab = $labels[ (string) $k ] ?? '';
+			if ( '' === $lab ) {
+				continue;
+			}
 			$val = (string) $v;
-			if ( 'allergy' === $k ) {
-				$val = ( 'yes' === $val || '1' === $val ) ? 'دارد' : ( ( 'no' === $val || '0' === $val ) ? 'ندارد' : $val );
+			if ( 'allergy' === (string) $k ) {
+				$val = ( 'yes' === $val || '1' === $val ) ? 'دارد' : ( ( 'unknown' === $val ) ? 'نامشخص' : $val );
+			} elseif ( 'vein_access' === (string) $k && 'hard' === $val ) {
+				$val = 'دشوار';
 			}
 			$ess_lines[] = $lab . ': ' . $val;
 		}
+
+		$services = array();
+		if ( class_exists( 'MNS_Order_Items', true ) ) {
+			foreach ( MNS_Order_Items::for_order( (int) $owned['id'] ) as $it ) {
+				$name = trim( (string) ( $it['name'] ?? '' ) );
+				if ( '' !== $name ) {
+					$services[] = $name;
+				}
+			}
+		}
+		if ( ! $services && '' !== (string) ( $api['service'] ?? '' ) ) {
+			$services[] = (string) $api['service'];
+		}
+
+		$rx_urls = array();
+		$rx_ids  = array();
+		if ( ! empty( $ess['rx_file_ids'] ) ) {
+			foreach ( preg_split( '/[,\s]+/', (string) $ess['rx_file_ids'] ) as $raw_id ) {
+				$fid = (int) $raw_id;
+				if ( $fid > 0 ) {
+					$rx_ids[] = $fid;
+				}
+			}
+		}
+		if ( ! empty( $ess['rx_file_id'] ) ) {
+			$rx_ids[] = (int) $ess['rx_file_id'];
+		}
+		$rx_ids = array_values( array_unique( array_filter( $rx_ids ) ) );
+		foreach ( $rx_ids as $fid ) {
+			$file = class_exists( 'MNS_Files', true ) ? MNS_Files::get( $fid ) : null;
+			if ( ! is_array( $file ) || (int) ( $file['owner_user_id'] ?? 0 ) !== $account_user_id ) {
+				continue;
+			}
+			$url = class_exists( 'MNS_Admin_Ui', true ) ? MNS_Admin_Ui::file_url( $fid ) : '';
+			if ( '' !== $url ) {
+				$rx_urls[] = $url;
+			}
+		}
+
+		$slot = (string) ( $row['slot_id'] ?? '' );
+		$hour = preg_match( '/^(\d+)/', $slot, $hm ) ? (int) $hm[1] : 0;
+		$when = (string) ( $row['service_date'] ?? '' ) . ' ' . sprintf( '%02d:00', $hour );
+
+		$invoice = self::invoice_summary( (int) $owned['id'] );
 		return array(
-			'status'     => (string) $api['status'],
-			'service'    => (string) $api['service'],
-			'patient'    => (string) $api['patient'],
-			'when'       => (string) $api['when'],
-			'address'    => (string) ( $api['address'] ?? '' ),
-			'phone'      => (string) ( $row['contact_phone'] ?? '' ),
-			'essentials' => $ess_lines,
-			'nurse'      => $api['nurse'],
-			'can_cancel' => ! empty( $api['can_cancel'] ),
-			'can_edit'   => ! empty( $api['can_edit'] ),
-			'can_repick' => false,
-			'tracking'   => (string) $api['code'],
-			'invoice'    => null,
-			'report'     => '',
-			'medication' => array( 'enabled' => false ),
-			'recurring'  => null,
+			'status'       => (string) $api['status'],
+			'service'      => (string) ( $services[0] ?? ( $api['service'] ?? '' ) ),
+			'services'     => $services,
+			'patient'      => (string) $api['patient'],
+			'when'         => $when,
+			'address'      => (string) ( $api['address'] ?? '' ),
+			'map_url'      => MNS_Geo_Point::map_url(
+				MNS_Geo_Point::for_order( (array) $row ),
+				(string) ( $api['address'] ?? '' )
+			),
+			'phone'        => (string) ( $row['contact_phone'] ?? '' ),
+			'notes'        => trim( (string) ( $api['notes'] ?? '' ) ),
+			'rx_urls'      => $rx_urls,
+			'essentials'   => $ess_lines,
+			'nurse'        => $api['nurse'],
+			'contact_open' => MNS_Order_Status::contact_open( (string) $api['status'], is_array( $row ) ? ( $row['steps'] ?? null ) : null ),
+			'can_cancel'   => ! empty( $api['can_cancel'] ),
+			'can_edit'     => ! empty( $api['can_edit'] ),
+			'can_repick'   => false,
+			'tracking'     => (string) $api['code'],
+			'invoice'      => $invoice ? $invoice['summary'] : null,
+			'report'       => '',
+			'medication'   => array( 'enabled' => false ),
+			'recurring'    => MNS_Recurring::session_info( (array) $row ),
+		) + ( $invoice ? array( 'invoice_url' => $invoice['url'] ) : array() );
+	}
+
+	/**
+	 * The order's invoice for the order page: base, the other rows and the total.
+	 *
+	 * @return array{summary:array<string,mixed>,url:string}|null
+	 */
+	private static function invoice_summary( int $order_id ): ?array {
+		global $wpdb;
+		$inv = $wpdb->get_row(
+			$wpdb->prepare( 'SELECT * FROM ' . MNS_DB::table( 'invoices' ) . ' WHERE order_id = %d ORDER BY id DESC LIMIT 1', $order_id ), // phpcs:ignore WordPress.DB.PreparedSQL
+			ARRAY_A
+		);
+		if ( ! is_array( $inv ) ) {
+			return null;
+		}
+		$meta  = json_decode( (string) ( $inv['meta'] ?? '' ), true );
+		$total = (int) $inv['amount'];
+		$base  = 0;
+		$known = 0;
+		$lines = array();
+		foreach ( (array) ( $meta['lines'] ?? array() ) as $line ) {
+			$qty    = max( 1, (int) ( $line['qty'] ?? 1 ) );
+			$amount = $qty * (int) ( $line['unit'] ?? 0 );
+			$known += $amount;
+			if ( 'base' === ( $line['kind'] ?? '' ) ) {
+				$base += $amount;
+				continue;
+			}
+			$lines[] = array(
+				'label'  => (string) ( $line['title'] ?? '' ) . ( $qty > 1 ? ' × ' . MNS_Format::digits( (string) $qty ) : '' ),
+				'amount' => $amount,
+			);
+		}
+		if ( empty( $meta['lines'] ) ) {
+			$base = $total;
+		} elseif ( $known !== $total ) {
+			$lines[] = array( 'label' => 'تعدیل توسط پشتیبانی', 'amount' => $total - $known );
+		}
+		return array(
+			'summary' => array( 'base' => $base, 'lines' => $lines, 'total' => $total ),
+			'url'     => MNS_Patient_Invoices::view_url( (string) $inv['number'] ),
 		);
 	}
 
@@ -325,11 +483,11 @@ class MNS_Patient_Orders_Api {
 		if ( 'active' === $tab ) {
 			$where .= " AND status IN ('submitted','assigned','in_progress','service_ended','needs_review')";
 		} elseif ( 'done' === $tab ) {
-			$where .= " AND status = 'completed'";
+			$where .= " AND status IN ('completed','paid')";
 		} elseif ( 'cancelled' === $tab ) {
 			$where .= " AND status = 'cancelled'";
 		} elseif ( 'unpaid' === $tab ) {
-			$where .= " AND status IN ('service_ended','needs_review','completed')";
+			$where .= " AND status = 'invoiced'";
 		}
 		// phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
 		return (int) $wpdb->get_var( $wpdb->prepare( "SELECT COUNT(*) FROM {$ot} WHERE {$where}", $args ) );

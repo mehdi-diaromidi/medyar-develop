@@ -47,7 +47,7 @@ class MNS_Settings {
 				'labels'  => array( 'auto' => 'خودکار', 'manual' => 'دستی' ),
 				'group'   => 'assignment',
 				'label'   => 'حالت تخصیص',
-				'help'    => 'در حالت دستی، تخصیص خودکار پیشنهاد نمی‌دهد.',
+				'help'    => 'خودکار: هر سفارش تازه (و هر ۱۰ دقیقه سفارش‌های منتظر) به بهترین پرستار واجد شرایط سپرده می‌شود؛ اولویت با وزن‌های زیر است. دستی: ادمین از صفحهٔ «تخصیص» پرستار را انتخاب می‌کند. خدمت‌های «تخصیص دستی» همیشه با پشتیبانی هماهنگ می‌شوند.',
 				's_key'   => 'S-ASG-MODE',
 			),
 			'asg_weights'          => array(
@@ -114,6 +114,17 @@ class MNS_Settings {
 				'group'   => 'assignment',
 				'label'   => 'نرخ A-13',
 				's_key'   => 'S-A13-RATE',
+			),
+			'long_wait_days'       => array(
+				'type'    => 'int',
+				'default' => 1,
+				'min'     => 1,
+				'max'     => 60,
+				'group'   => 'assignment',
+				'label'   => '«انتظار طولانی» بعد از',
+				'unit'    => 'روز',
+				'help'    => 'سفارشی که این تعداد روز از ثبتش گذشته و هنوز پرستار ندارد، در صف تخصیص با برچسب «انتظار طولانی» نشان داده می‌شود.',
+				's_key'   => 'S-ASG-LONG-WAIT',
 			),
 			'admin_alert_unassigned_min' => array(
 				'type'    => 'int',
@@ -328,7 +339,8 @@ class MNS_Settings {
 				'type'    => 'list',
 				'default' => array(),
 				'group'   => 'sms',
-				'label'   => 'موبایل ادمین‌های اعلان',
+				'label'   => 'گیرندگان پیامک ادمین',
+				'help'    => 'شناسه کاربران مدیرکل؛ شماره از Billing phone خوانده می‌شود. مقادیر قدیمی به‌صورت شماره خام هم پشتیبانی می‌شود.',
 				's_key'   => 'S-SMS-ADMINS',
 			),
 			'sms_enabled'          => array(
@@ -388,6 +400,13 @@ class MNS_Settings {
 				'group'   => 'sms',
 				'label'   => 'پترن SMS: ' . $evt,
 				's_key'   => 'S-SMS-' . strtoupper( $evt ),
+			);
+			$defs[ 'sms_template_' . $evt ] = array(
+				'type'    => 'text',
+				'default' => '',
+				'group'   => 'sms',
+				'label'   => 'متن آزاد SMS: ' . $evt,
+				's_key'   => 'S-SMS-TPL-' . strtoupper( $evt ),
 			);
 		}
 
@@ -614,6 +633,12 @@ class MNS_Settings {
 					return null;
 				}
 				return sanitize_text_field( (string) $value );
+
+			case 'text':
+				if ( ! is_scalar( $value ) ) {
+					return null;
+				}
+				return sanitize_textarea_field( (string) $value );
 
 			case 'list':
 				if ( ! is_array( $value ) ) {

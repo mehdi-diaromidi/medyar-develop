@@ -125,6 +125,167 @@ class MNS_Availability {
 		);
 	}
 
+	/** The development copy of the site (host «develop.…»). Define MNS_DEBUG_REFUSALS as false to stay silent there. */
+	private static function on_test_site(): bool {
+		if ( defined( 'MNS_DEBUG_REFUSALS' ) && ! MNS_DEBUG_REFUSALS ) {
+			return false;
+		}
+		return function_exists( 'home_url' ) && 0 === strpos( (string) wp_parse_url( home_url(), PHP_URL_HOST ), 'develop.' );
+	}
+
+	/**
+	 * The «this time cannot be booked» error. Everyone gets the reason and nearby free times. `error.data.debug`
+	 * (the exact cause, rule by rule) goes to admins, and on the development site to any tester — without nurse names.
+	 *
+	 * @param array<string,mixed> $scope Scope that was checked.
+	 * @param array<string,mixed> $check Result of check().
+	 */
+	public static function refusal( string $message, array $scope, array $check, string $where, string $code = 'ERR_NO_NURSE' ): MNS_Error {
+		$data  = array(
+			'reasons' => array_values( (array) ( $check['reasons'] ?? array() ) ),
+			'alt'     => array_values( (array) ( $check['alt'] ?? array() ) ),
+		);
+		$admin = class_exists( 'MNS_Dev', true ) && MNS_Dev::enabled();
+		if ( $admin || self::on_test_site() ) {
+			try {
+				$data['debug'] = array( 'where' => $where, 'check' => $check ) + self::explain( $scope );
+				if ( ! $admin ) {
+					foreach ( (array) $data['debug']['nurses'] as $i => $nurse ) {
+						unset( $data['debug']['nurses'][ $i ]['name'] );
+					}
+				}
+			} catch ( \Throwable $e ) {
+				$data['debug'] = array( 'where' => $where, 'check' => $check, 'explain_failed' => $e->getMessage() );
+			}
+		}
+		return MNS_Error::conflict( $code, $message, $data );
+	}
+
+	/**
+	 * Every eligibility rule, nurse by nurse, computed fresh (no cache). For developers only: it names nurses.
+	 *
+	 * @param array<string,mixed> $scope Same keys as MNS_Eligibility::nurses_for.
+	 * @return array<string,mixed>
+	 */
+	public static function explain( array $scope ): array {
+		global $wpdb;
+
+		$ids      = MNS_Eligibility::resolve_service_ids( $scope );
+		$province = (string) ( $scope['province_code'] ?? '' );
+		$city     = (int) ( $scope['city_id'] ?? 0 );
+		$district = (int) ( $scope['district_no'] ?? 0 );
+		$date     = (string) ( $scope['service_date'] ?? '' );
+		$slot     = (string) ( $scope['slot_id'] ?? '' );
+		$gender   = (string) ( $scope['gender_pref'] ?? '' );
+		$mode     = (string) MNS_Settings::get( 'assignment_mode' );
+		$cap      = max( 1, (int) MNS_Settings::get( 'slot_capacity' ) );
+
+		$causes   = array();
+		$services = array();
+		$rows     = array();
+		foreach ( $ids as $sid ) {
+			$svc        = MNS_Services::get( $sid );
+			$services[] = $svc
+				? array( 'id' => $sid, 'name' => (string) $svc['name'], 'active' => ! empty( $svc['active'] ), 'manual_assign' => ! empty( $svc['manual_assign'] ), 'needs_explicit_nurse' => ! empty( $svc['needs_explicit_nurse'] ) )
+				: array( 'id' => $sid, 'missing' => true );
+			if ( ! $svc || empty( $svc['active'] ) ) {
+				$causes[] = sprintf( 'خدمت %d وجود ندارد یا غیرفعال است.', $sid );
+			} else {
+				$rows[] = $svc;
+			}
+		}
+		if ( ! $ids || '' === $province || '' === $date || '' === $slot || '' === $gender ) {
+			$causes[] = 'یکی از ورودی‌ها خالی است (خدمت، استان، تاریخ، بازه یا جنسیت).';
+		}
+		if ( '' !== $slot && MNS_Time::slot_closed( $slot ) ) {
+			$causes[] = sprintf( 'بازهٔ %s در تنظیمات بسته است.', $slot );
+		}
+
+		$nurses = $wpdb->get_results( 'SELECT user_id, status, accepting, gender FROM ' . MNS_DB::table( 'nurses' ) . ' ORDER BY user_id ASC LIMIT 300', ARRAY_A ); // phpcs:ignore WordPress.DB.PreparedSQL
+		$list   = array();
+		$funnel = array( 'all' => 0, 'approved' => 0, 'accepting' => 0, 'gender' => 0, 'region' => 0, 'services' => 0, 'schedule' => 0, 'capacity' => 0 );
+		foreach ( (array) $nurses as $n ) {
+			$uid  = (int) $n['user_id'];
+			$user = get_userdata( $uid );
+			$covers = (int) $wpdb->get_var(
+				$wpdb->prepare(
+					'SELECT COUNT(*) FROM ' . MNS_DB::table( 'nurse_regions' ) . ' WHERE nurse_id = %d AND province_code = %s AND ( city_id = 0 OR city_id = %d ) AND ( district_no = 0 OR district_no = %d )', // phpcs:ignore WordPress.DB.PreparedSQL
+					$uid,
+					$province,
+					$city,
+					$district
+				)
+			);
+			$busy  = MNS_Eligibility::active_slot_count( $uid, $date, $slot );
+			// Same order as nurses_for(); each rule is «why not» when it fails.
+			$rules = array(
+				'approved'  => array( 'approved' === (string) $n['status'] && $user, 'وضعیت پرستار «' . $n['status'] . '» است' . ( $user ? '' : ' و حساب کاربری ندارد' ) ),
+				'accepting' => array( 1 === (int) $n['accepting'], 'پذیرش سفارش خاموش است' ),
+				'gender'    => array( (string) $n['gender'] === $gender, 'جنسیت «' . $n['gender'] . '» است' ),
+				'region'    => array( $covers > 0, 'این استان/شهر/منطقه در مناطق پرستار نیست' ),
+				'services'  => array( $user && $rows && MNS_Eligibility::nurse_covers_services( $uid, $rows ), 'همهٔ خدمات سفارش را پوشش نمی‌دهد' ),
+				'schedule'  => array( '' !== $date && '' !== $slot && MNS_Nurse_Schedule::effective( $uid, $date, $slot ), 'در این روز و بازه در برنامه‌اش نیست' ),
+				'capacity'  => array( $busy < $cap, sprintf( 'ظرفیت بازه پر است (%d از %d سفارش فعال)', $busy, $cap ) ),
+			);
+			++$funnel['all'];
+			$passing = true;
+			$why     = array();
+			foreach ( $rules as $key => $rule ) {
+				if ( ! $rule[0] ) {
+					$passing = false;
+					$why[]   = $rule[1];
+				}
+				if ( $passing ) {
+					++$funnel[ $key ];
+				}
+			}
+			$list[] = array( 'user_id' => $uid, 'name' => $user ? (string) $user->display_name : '', 'ok' => ! $why, 'why_not' => $why );
+		}
+		// The nurses who failed the fewest rules come first: usually the ones you expected to match.
+		usort( $list, static function ( array $a, array $b ): int { return count( $a['why_not'] ) <=> count( $b['why_not'] ); } );
+
+		$eligible = count( MNS_Eligibility::nurses_for( $scope ) );
+		$backlog  = 'manual' === $mode ? MNS_Eligibility::unassigned_matching_count( $scope ) : 0;
+		$labels   = array(
+			'all'       => 'هیچ پرستاری ثبت نشده است.',
+			'approved'  => 'هیچ پرستار تأییدشده‌ای نیست.',
+			'accepting' => 'هیچ پرستار تأییدشده‌ای پذیرش سفارش را روشن ندارد.',
+			'gender'    => 'پرستارِ آمادهٔ پذیرش با این جنسیت نیست.',
+			'region'    => 'هیچ‌کدام از پرستارانِ این جنسیت این منطقه را پوشش نمی‌دهند.',
+			'services'  => 'پرستاران منطقه همهٔ خدمات سفارش را ارائه نمی‌دهند.',
+			'schedule'  => 'پرستاران مناسب در این روز و بازه برنامهٔ کاری ندارند.',
+			'capacity'  => 'ظرفیت این بازه برای پرستاران مناسب پر است.',
+		);
+		foreach ( $funnel as $key => $count ) {
+			if ( 0 === $count ) {
+				$causes[] = $labels[ $key ];
+				break;
+			}
+		}
+		if ( $funnel['capacity'] > 0 && 0 === $eligible && ! $causes ) {
+			$causes[] = 'پرستار واجد شرایط هست اما فیلتر mns_eligibility_candidate_ids او را حذف کرده است.';
+		}
+		if ( 'manual' === $mode && $eligible > 0 && $eligible - $backlog <= 0 ) {
+			$causes[] = sprintf( 'حالت تخصیص دستی: %d سفارشِ بدون پرستار همین بازه، %d پرستار آزاد را پر کرده است.', $backlog, $eligible );
+		}
+		if ( ! $causes && $eligible > 0 ) {
+			$causes[] = 'اکنون پرستار واجد شرایط هست؛ خطا احتمالاً از کش پوشش یا تغییر هم‌زمان است (snapshot و diagnose_cached را ببینید).';
+		}
+
+		return array(
+			'cause'           => implode( ' ', $causes ),
+			'scope'           => array( 'service_ids' => $ids, 'province_code' => $province, 'city_id' => $city, 'district_no' => $district, 'service_date' => $date, 'slot_id' => $slot, 'gender_pref' => $gender ),
+			'settings'        => array( 'assignment_mode' => $mode, 'slot_capacity' => $cap ),
+			'services'        => $services,
+			'funnel'          => $funnel,
+			'eligible_now'    => $eligible,
+			'manual_backlog'  => $backlog,
+			'snapshot'        => self::snapshot_fast_state( $scope ),
+			'diagnose_cached' => self::diagnose( $scope ),
+			'nurses'          => array_slice( $list, 0, 40 ),
+		);
+	}
+
 	/**
 	 * @param array<string,mixed> $scope Scope.
 	 */
@@ -371,7 +532,7 @@ class MNS_Availability {
 		$tz    = new DateTimeZone( MNS_Time::TZ );
 		$start = DateTimeImmutable::createFromFormat( 'Y-m-d', $date, $tz );
 		if ( ! $start ) {
-			$start = new DateTimeImmutable( 'now', $tz );
+			$start = MNS_Time::dt( 'now', $tz );
 		}
 
 		for ( $d = 0; $d <= $horizon && count( $alts ) < 3; $d++ ) {
@@ -379,6 +540,9 @@ class MNS_Availability {
 			foreach ( $open_slots as $sid ) {
 				if ( 0 === $d && $sid === $slot_id ) {
 					continue;
+				}
+				if ( MNS_Time::slot_started( $day, $sid ) ) {
+					continue; // Never suggest a window that has already begun.
 				}
 				$try           = $scope;
 				$try['service_date'] = $day;
@@ -420,12 +584,15 @@ class MNS_Availability {
 			$slots = MNS_Settings::default_slots();
 		}
 		$tz    = new DateTimeZone( MNS_Time::TZ );
-		$start = new DateTimeImmutable( 'now', $tz );
+		$start = MNS_Time::dt( 'now', $tz );
 
 		for ( $d = 0; $d <= $horizon; $d++ ) {
 			$day = $start->modify( '+' . $d . ' day' )->format( 'Y-m-d' );
 			foreach ( $slots as $s ) {
 				if ( ! is_array( $s ) || ! empty( $s['closed'] ) || empty( $s['id'] ) ) {
+					continue;
+				}
+				if ( MNS_Time::slot_started( $day, (string) $s['id'] ) ) {
 					continue;
 				}
 				$try = $scope;

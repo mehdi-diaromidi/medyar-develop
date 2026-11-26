@@ -132,6 +132,45 @@ class MNS_REST_Patient {
 				'permission_callback' => array( 'MNS_REST', 'permission_patient' ),
 			)
 		);
+		register_rest_route(
+			MNS_REST::NS,
+			'/patient/surveys/(?P<id>\\d+)',
+			array(
+				'methods'             => 'POST',
+				'callback'            => array( __CLASS__, 'submit_survey' ),
+				'permission_callback' => array( 'MNS_REST', 'permission_patient' ),
+				'args'                => array(
+					'id' => array(
+						'type'              => 'integer',
+						'required'          => true,
+						'sanitize_callback' => 'absint',
+					),
+				),
+			)
+		);
+	}
+
+	/**
+	 * POST /patient/surveys/{id} — submit open survey ratings.
+	 *
+	 * @param WP_REST_Request $request Request.
+	 * @return WP_REST_Response
+	 */
+	public static function submit_survey( $request ) {
+		try {
+			$uid = get_current_user_id();
+			if ( ! MNS_REST::rate_limit( 'pat_survey_' . $uid, 20, 60 ) ) {
+				return MNS_REST::fail( MNS_Error::rate_limit(), $request );
+			}
+			$params = $request->get_json_params();
+			if ( ! is_array( $params ) ) {
+				$params = $request->get_params();
+			}
+			$data = MNS_Surveys::submit( (int) $request['id'], $uid, is_array( $params ) ? $params : array() );
+			return MNS_REST::success( $data, $request );
+		} catch ( MNS_Error $e ) {
+			return MNS_REST::fail( $e, $request );
+		}
 	}
 
 	/**
@@ -152,7 +191,16 @@ class MNS_REST_Patient {
 			if ( '' === $prov || $city <= 0 ) {
 				throw MNS_Error::validation( 'استان و شهر الزامی است.', 'geo' );
 			}
-			MNS_Patients::save_geo( get_current_user_id(), $prov, $city, $area );
+			$address = isset( $params['address'] ) ? sanitize_textarea_field( (string) $params['address'] ) : '';
+			// «location»: a place to remember, null to forget it, absent to say nothing about it.
+			$point = false;
+			if ( array_key_exists( 'location', $params ) ) {
+				$point = null === $params['location'] ? null : MNS_Geo_Point::clean( $params['location'] );
+				if ( null === $point && null !== $params['location'] ) {
+					throw MNS_Error::validation( 'موقعیت روی نقشه معتبر نیست؛ دوباره انتخاب کنید.', 'location' );
+				}
+			}
+			MNS_Patients::save_geo( get_current_user_id(), $prov, $city, $area, $address, $point );
 			return MNS_REST::success( MNS_Patients::get_saved_geo( get_current_user_id() ), $request );
 		} catch ( MNS_Error $e ) {
 			return MNS_REST::fail( $e, $request );
@@ -325,7 +373,11 @@ class MNS_REST_Patient {
 			if ( ! is_array( $params ) ) {
 				$params = $request->get_params();
 			}
-			$row = MNS_Patients::create( get_current_user_id(), is_array( $params ) ? $params : array() );
+			$params = is_array( $params ) ? $params : array();
+			// The «کاربران من» form sends an age; the short form (name + age group) keeps working.
+			$row = isset( $params['age'] )
+				? MNS_Patients::save_from_form( get_current_user_id(), 0, $params )
+				: MNS_Patients::create( get_current_user_id(), $params );
 			return MNS_REST::success( $row, $request, array(), 201 );
 		} catch ( MNS_Error $e ) {
 			return MNS_REST::fail( $e, $request );
@@ -342,7 +394,10 @@ class MNS_REST_Patient {
 			if ( ! is_array( $params ) ) {
 				$params = $request->get_params();
 			}
-			$row = MNS_Patients::update( (int) $request['id'], get_current_user_id(), is_array( $params ) ? $params : array() );
+			$params = is_array( $params ) ? $params : array();
+			$row    = isset( $params['age'] )
+				? MNS_Patients::save_from_form( get_current_user_id(), (int) $request['id'], $params )
+				: MNS_Patients::update( (int) $request['id'], get_current_user_id(), $params );
 			return MNS_REST::success( $row, $request );
 		} catch ( MNS_Error $e ) {
 			return MNS_REST::fail( $e, $request );
@@ -474,7 +529,7 @@ class MNS_REST_Patient {
 		if ( MNS_Time::slot_closed( $slot ) ) {
 			return MNS_REST::fail( MNS_Error::validation( 'این بازه بسته است.', 'slot' ), $request );
 		}
-		if ( $date === $today && MNS_Time::slot_start_ts( $date, $slot ) < time() ) {
+		if ( MNS_Time::slot_started( $date, $slot ) ) {
 			return MNS_REST::fail( MNS_Error::validation( 'شروع این بازه گذشته است.', 'slot' ), $request );
 		}
 		if ( ! in_array( $gender, array( 'female', 'male' ), true ) ) {
@@ -537,6 +592,13 @@ class MNS_REST_Patient {
 			if ( ! is_array( $params ) ) {
 				$params = $request->get_params();
 			}
+			if ( is_array( $params ) ) { // who places the order and past the availability check is never the patient's to say.
+				unset( $params['source'], $params['actor_user_id'], $params['actor_role'], $params['admin_force_avail'] );
+			}
+			if ( is_array( $params ) && isset( $params['new_patient'] ) && is_array( $params['new_patient'] ) ) {
+				$params['patient_id'] = MNS_Patients::from_order_form( get_current_user_id(), $params['new_patient'] );
+			}
+			MNS_Patients::take_account_name( get_current_user_id(), is_array( $params ) ? $params : array() );
 			$result = MNS_Orders::create_from_request( get_current_user_id(), is_array( $params ) ? $params : array() );
 			if ( '' !== $idem ) {
 				MNS_REST::idempotency( $idem, $result );

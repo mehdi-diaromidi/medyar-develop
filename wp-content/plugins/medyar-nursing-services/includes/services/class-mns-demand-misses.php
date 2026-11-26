@@ -93,7 +93,7 @@ class MNS_Demand_Misses {
 		}
 		global $wpdb;
 		$t     = MNS_DB::table( 'demand_misses' );
-		$since = gmdate( 'Y-m-d H:i:s', time() - ( $days * DAY_IN_SECONDS ) );
+		$since = gmdate( 'Y-m-d H:i:s', MNS_Time::now() - ( $days * DAY_IN_SECONDS ) );
 		$limit = max( 1, min( 200, $limit ) );
 		$rows  = $wpdb->get_results(
 			$wpdb->prepare(

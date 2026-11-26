@@ -43,18 +43,176 @@ class MNS_Surveys {
 	private static function map_row( array $r ): array {
 		$order = MNS_Order_Machine::get_order( (int) $r['order_id'] );
 		$svc   = $order ? MNS_Services::get( (int) $order['service_id'] ) : null;
+		$nid   = ! empty( $r['nurse_user_id'] ) ? (int) $r['nurse_user_id'] : 0;
 		$nurse_name = '';
-		if ( ! empty( $r['nurse_user_id'] ) ) {
-			$u = get_userdata( (int) $r['nurse_user_id'] );
+		$photo      = '';
+		if ( $nid > 0 ) {
+			$u = get_userdata( $nid );
 			$nurse_name = $u ? (string) $u->display_name : '';
+			if ( class_exists( 'MNS_Nurse_Avatar', true ) ) {
+				$photo = MNS_Nurse_Avatar::for_user( $nid );
+			}
 		}
+		$when = '';
+		if ( $order && ! empty( $order['service_date'] ) ) {
+			/* Date only — MNS_Format::human parses Y-m-d; slot labels break that. */
+			$when = (string) $order['service_date'];
+		} elseif ( ! empty( $r['submitted_at'] ) ) {
+			$when = (string) $r['submitted_at'];
+		} elseif ( ! empty( $r['created_at'] ) ) {
+			$when = (string) $r['created_at'];
+		}
+		$scores = array();
+		if ( ! empty( $r['scores'] ) ) {
+			$decoded = json_decode( (string) $r['scores'], true );
+			if ( is_array( $decoded ) ) {
+				$scores = $decoded;
+			}
+		}
+		$orderly = (int) ( $scores['orderly'] ?? ( $scores['order'] ?? 0 ) );
 		return array(
-			'id'      => (string) $r['id'],
-			'service' => $svc ? (string) $svc['name'] : '',
-			'when'    => $order ? ( (string) $order['service_date'] . ' · ' . (string) $order['slot_id'] ) : '',
-			'nurse'   => $nurse_name,
-			'status'  => (string) $r['status'],
-			'comment' => (string) ( $r['comment'] ?? '' ),
+			'id'            => (string) $r['id'],
+			'order'         => $order ? (string) ( $order['code'] ?? '' ) : '',
+			'service'       => $svc ? (string) $svc['name'] : '',
+			'when'          => $when,
+			'nurse'         => $nurse_name,
+			'nurse_user_id' => $nid,
+			'photo'         => $photo,
+			'status'        => (string) $r['status'],
+			'comment'       => (string) ( $r['comment'] ?? '' ),
+			'science'       => (int) ( $scores['science'] ?? 0 ),
+			'ethics'        => (int) ( $scores['ethics'] ?? 0 ),
+			'orderly'       => $orderly,
+		);
+	}
+
+	/**
+	 * Persist a patient rating for an open survey.
+	 *
+	 * @param array<string,mixed> $input science, ethics, orderly|order, comment, reasons, why_*.
+	 * @return array{id:int,negative:bool}
+	 */
+	public static function submit( int $survey_id, int $account_user_id, array $input ): array {
+		if ( $survey_id <= 0 || $account_user_id <= 0 ) {
+			throw MNS_Error::not_found( 'پرسشنامه یافت نشد.' );
+		}
+		global $wpdb;
+		$table = MNS_DB::table( 'surveys' );
+		$row   = $wpdb->get_row(
+			$wpdb->prepare(
+				"SELECT * FROM {$table} WHERE id = %d AND account_user_id = %d LIMIT 1", // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+				$survey_id,
+				$account_user_id
+			),
+			ARRAY_A
+		);
+		if ( ! is_array( $row ) ) {
+			throw MNS_Error::not_found( 'پرسشنامه یافت نشد.' );
+		}
+		if ( 'open' !== (string) ( $row['status'] ?? '' ) ) {
+			throw MNS_Error::bad_state( 'این پرسشنامه قبلاً ارسال شده است.' );
+		}
+
+		$science = max( 0, min( 5, (int) ( $input['science'] ?? 0 ) ) );
+		$ethics  = max( 0, min( 5, (int) ( $input['ethics'] ?? 0 ) ) );
+		$orderly = max( 0, min( 5, (int) ( $input['orderly'] ?? ( $input['order'] ?? 0 ) ) ) );
+		if ( $science < 1 || $ethics < 1 || $orderly < 1 ) {
+			throw MNS_Error::validation( 'به هر سه بخش امتیاز بدهید.', 'scores' );
+		}
+
+		$allowed = array(
+			'science' => array( 'wrong', 'hygiene', 'explain', 'pain' ),
+			'ethics'  => array( 'rude', 'impatient', 'privacy', 'pay' ),
+			'orderly' => array( 'late', 'noshow', 'tools', 'appearance' ),
+		);
+		$reasons_in = isset( $input['reasons'] ) && is_array( $input['reasons'] ) ? $input['reasons'] : array();
+		$reasons    = array();
+		$why        = array();
+		$negative   = false;
+		foreach ( array( 'science' => $science, 'ethics' => $ethics, 'orderly' => $orderly ) as $axis => $score ) {
+			$low = $score <= 2;
+			if ( $low ) {
+				$negative = true;
+			}
+			$picked = array();
+			if ( isset( $reasons_in[ $axis ] ) && is_array( $reasons_in[ $axis ] ) ) {
+				foreach ( $reasons_in[ $axis ] as $rk ) {
+					$key = sanitize_key( (string) $rk );
+					if ( in_array( $key, $allowed[ $axis ], true ) ) {
+						$picked[] = $key;
+					}
+				}
+			}
+			$why_key = 'why_' . $axis;
+			$text    = isset( $input[ $why_key ] ) ? sanitize_text_field( (string) $input[ $why_key ] ) : '';
+			if ( strlen( $text ) > 160 ) {
+				$text = substr( $text, 0, 160 );
+			}
+			if ( $low && empty( $picked ) && '' === trim( $text ) ) {
+				throw MNS_Error::validation( 'برای امتیاز پایین، علت را مشخص کنید.', $axis );
+			}
+			if ( $picked ) {
+				$reasons[ $axis ] = array_values( array_unique( $picked ) );
+			}
+			if ( '' !== $text ) {
+				$why[ $axis ] = $text;
+			}
+		}
+
+		$scores = array(
+			'science' => $science,
+			'ethics'  => $ethics,
+			'order'   => $orderly,
+		);
+		if ( $reasons ) {
+			$scores['reasons'] = $reasons;
+		}
+		if ( $why ) {
+			$scores['why'] = $why;
+		}
+		if ( $negative ) {
+			$scores['negative'] = true;
+		}
+
+		$comment = isset( $input['comment'] ) ? sanitize_textarea_field( (string) $input['comment'] ) : '';
+		if ( strlen( $comment ) > 400 ) {
+			$comment = substr( $comment, 0, 400 );
+		}
+
+		$now = MNS_Time::now_utc();
+		$ok  = $wpdb->update(
+			$table,
+			array(
+				'scores'       => wp_json_encode( $scores, JSON_UNESCAPED_UNICODE ),
+				'comment'      => $comment,
+				'status'       => 'submitted',
+				'submitted_at' => $now,
+			),
+			array(
+				'id'              => $survey_id,
+				'account_user_id' => $account_user_id,
+				'status'          => 'open',
+			),
+			array( '%s', '%s', '%s', '%s' ),
+			array( '%d', '%d', '%s' )
+		);
+		if ( false === $ok || 0 === (int) $ok ) {
+			$again = $wpdb->get_var(
+				$wpdb->prepare(
+					"SELECT status FROM {$table} WHERE id = %d AND account_user_id = %d LIMIT 1", // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+					$survey_id,
+					$account_user_id
+				)
+			);
+			if ( 'submitted' === (string) $again ) {
+				throw MNS_Error::bad_state( 'این پرسشنامه قبلاً ارسال شده است.' );
+			}
+			throw MNS_Error::server( 'ثبت نظر انجام نشد؛ دوباره تلاش کنید.' );
+		}
+
+		return array(
+			'id'       => $survey_id,
+			'negative' => $negative,
 		);
 	}
 

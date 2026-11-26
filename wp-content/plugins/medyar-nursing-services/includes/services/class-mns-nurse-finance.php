@@ -21,7 +21,7 @@ class MNS_Nurse_Finance {
 	 */
 	public static function filters_from_request(): array {
 		$tz    = wp_timezone();
-		$today = new DateTimeImmutable( 'today', $tz );
+		$today = MNS_Time::dt( 'today', $tz );
 		$jt    = MNS_Format::g2j( (int) $today->format( 'Y' ), (int) $today->format( 'n' ), (int) $today->format( 'j' ) );
 
 		$to_g   = $today;

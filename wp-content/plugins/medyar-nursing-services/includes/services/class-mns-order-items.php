@@ -132,6 +132,25 @@ class MNS_Order_Items {
 	}
 
 	/**
+	 * Whether this order has the medicine step: one of its services is set to have it (admin «دارای مرحله دارو»).
+	 */
+	public static function needs_drug( int $order_id ): bool {
+		global $wpdb;
+		$ids = array_map( 'intval', wp_list_pluck( self::for_order( $order_id ), 'service_id' ) );
+		if ( ! $ids ) {
+			// Legacy orders: single service_id on the order row.
+			$ids = array( (int) $wpdb->get_var( $wpdb->prepare( 'SELECT service_id FROM ' . MNS_DB::table( 'orders' ) . ' WHERE id = %d', $order_id ) ) ); // phpcs:ignore WordPress.DB.PreparedSQL
+		}
+		foreach ( $ids as $sid ) {
+			$svc = $sid ? MNS_Services::get( $sid ) : null;
+			if ( $svc && ! empty( $svc['has_drug_step'] ) ) {
+				return true;
+			}
+		}
+		return false;
+	}
+
+	/**
 	 * Merged checklist grouped by subservice for nurse execution UI.
 	 *
 	 * @return array<int,array{service_id:int,name:string,items:array<int,string>,steps:array}>

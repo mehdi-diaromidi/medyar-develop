@@ -9,7 +9,176 @@ if ( ! defined( 'ABSPATH' ) ) {
 
 class MNS_Checklist {
 
-	public const FIELD_TYPES = array( 'check', 'choice', 'multi', 'number', 'text', 'note' );
+	public const FIELD_TYPES = array( 'check', 'choice', 'multi', 'number', 'text', 'note', 'bp', 'vitals', 'pain', 'photo', 'extra', 'guide' );
+
+	/** Element types that no longer exist; saved templates and order snapshots may still hold them, so they are skipped. */
+	public const REMOVED_TYPES = array( 'signature' );
+
+	/** Order statuses in which the whole checklist is open to the nurse: from the start of the service on. */
+	public const OPEN_STATUSES = array( 'in_progress', 'medication', 'service_ended', 'needs_review' );
+
+	/** Where the nurse's own words for a picked «سایر» are kept: field key + this suffix. */
+	public const OTHER_SUFFIX = '__other';
+
+	/**
+	 * Items that count as shared when a saved template or an order snapshot does not say (the flag is newer than them):
+	 * hygiene, identity, consent, waste and the extras every category offers. An admin's explicit choice always wins.
+	 */
+	public const SHARED_BY_DEFAULT = array( 'f_hygiene', 'f_id_ok', 'f_consent', 'f_waste', 'f_x_time', 'f_x_vitals', 'f_x_teach' );
+
+	/**
+	 * Every field with an explicit `shared` flag.
+	 *
+	 * @param array<int,mixed> $steps Steps.
+	 * @return array<int,mixed>
+	 */
+	public static function with_shared_flags( array $steps ): array {
+		foreach ( $steps as $i => $step ) {
+			foreach ( (array) ( $step['fields'] ?? array() ) as $j => $f ) {
+				if ( is_array( $f ) && ! array_key_exists( 'shared', $f ) ) {
+					$steps[ $i ]['fields'][ $j ]['shared'] = in_array( (string) ( $f['key'] ?? '' ), self::SHARED_BY_DEFAULT, true );
+				}
+			}
+		}
+		return $steps;
+	}
+
+	/** Two shared items are the same one when their type and wording are the same. */
+	private static function shared_id( array $f ): string {
+		$label = strtr( (string) ( $f['label'] ?? '' ), array( 'ي' => 'ی', 'ك' => 'ک', "\u{200C}" => ' ' ) );
+		$label = trim( (string) preg_replace( '/\s+/u', ' ', $label ), " .،؛:" );
+		return (string) ( $f['type'] ?? '' ) . '|' . $label;
+	}
+
+	/**
+	 * The steps of the next service of an order, without the shared items an earlier service already asks.
+	 * Call it once per service, in order, with the same `$seen`.
+	 *
+	 * @param array<int,array<string,mixed>> $steps Supported steps of one service.
+	 * @param array<string,bool>             $seen  Shared items already asked.
+	 * @return array<int,array<string,mixed>> A step left empty is dropped.
+	 */
+	public static function once_per_order( array $steps, array &$seen ): array {
+		$steps = self::with_shared_flags( $steps );
+		// An item that another question of this service depends on stays, or that question could never open.
+		$needed = array();
+		foreach ( $steps as $step ) {
+			foreach ( (array) ( $step['fields'] ?? array() ) as $f ) {
+				foreach ( array_keys( (array) ( $f['show_if'] ?? array() ) ) as $dep ) {
+					$needed[ (string) $dep ] = true;
+				}
+				if ( ! empty( $f['force']['key'] ) ) {
+					$needed[ (string) $f['force']['key'] ] = true;
+				}
+			}
+		}
+		$mine = array();
+		$out  = array();
+		foreach ( $steps as $step ) {
+			$fields = array();
+			foreach ( (array) ( $step['fields'] ?? array() ) as $f ) {
+				if ( ! empty( $f['shared'] ) ) {
+					$id          = self::shared_id( $f );
+					$mine[ $id ] = true;
+					if ( isset( $seen[ $id ] ) && ! isset( $needed[ (string) ( $f['key'] ?? '' ) ] ) ) {
+						continue;
+					}
+				}
+				$fields[] = $f;
+			}
+			if ( $fields ) {
+				$step['fields'] = $fields;
+				$out[]          = $step;
+			}
+		}
+		$seen += $mine;
+		return $out;
+	}
+
+	/** Where the nurse's words about a marked extra are stored (decision of 26 Nov 2026). */
+	public const NOTE_SUFFIX = '__note';
+	public const NOTE_MAX    = 500;
+
+	/**
+	 * The field's «سایر» option ('' when it has none).
+	 *
+	 * @param array<string,mixed> $field Field.
+	 */
+	public static function other_option( array $field ): string {
+		if ( ! in_array( (string) ( $field['type'] ?? '' ), array( 'choice', 'multi' ), true ) ) {
+			return '';
+		}
+		foreach ( (array) ( $field['options'] ?? array() ) as $opt ) {
+			if ( preg_match( '/^سایر($|[\s(（])/u', trim( (string) $opt ) ) ) {
+				return (string) $opt;
+			}
+		}
+		return '';
+	}
+
+	/**
+	 * «سایر» is picked but nothing is written about it.
+	 *
+	 * @param array<string,mixed> $field  Field.
+	 * @param array<string,mixed> $values Answers.
+	 */
+	public static function other_unwritten( array $field, array $values ): bool {
+		$other = self::other_option( $field );
+		if ( '' === $other ) {
+			return false;
+		}
+		$key = (string) ( $field['key'] ?? '' );
+		$val = array_map( 'strval', (array) ( $values[ $key ] ?? array() ) );
+		return in_array( $other, $val, true ) && '' === trim( (string) ( $values[ $key . self::OTHER_SUFFIX ] ?? '' ) );
+	}
+
+	/**
+	 * Steps without removed element types (a step left empty is dropped).
+	 *
+	 * @param array<int,mixed> $steps Steps.
+	 * @return array<int,array<string,mixed>>
+	 */
+	public static function supported_steps( array $steps ): array {
+		$out = array();
+		foreach ( $steps as $step ) {
+			if ( ! is_array( $step ) ) {
+				continue;
+			}
+			$step['fields'] = array_values(
+				array_filter(
+					(array) ( $step['fields'] ?? array() ),
+					static function ( $f ): bool {
+						return is_array( $f ) && ! in_array( (string) ( $f['type'] ?? '' ), self::REMOVED_TYPES, true );
+					}
+				)
+			);
+			if ( $step['fields'] ) {
+				$out[] = $step;
+			}
+		}
+		return $out;
+	}
+
+	/** Clinical combo parts (vitals element): label, unit, hard min/max, normal min/max. */
+	public const VITAL_PARTS = array(
+		'bp'    => array( 'فشار خون', 'mmHg', 0, 0, 0, 0 ),
+		'pulse' => array( 'نبض', 'در دقیقه', 20, 250, 60, 100 ),
+		'temp'  => array( 'دما', '°C', 30, 44, 36, 37.8 ),
+		'rr'    => array( 'تنفس', 'در دقیقه', 4, 60, 12, 20 ),
+		'spo2'  => array( 'اشباع اکسیژن', '%', 50, 100, 94, 100 ),
+		'sugar' => array( 'قند خون', 'mg/dL', 20, 600, 70, 180 ),
+	);
+
+	/** Blood pressure: hard and normal limits for systolic / diastolic. */
+	public const BP_LIMITS = array(
+		'sys' => array( 50, 260, 90, 140 ),
+		'dia' => array( 30, 160, 60, 90 ),
+	);
+
+	/** Types that hold no answer (shown to the nurse only). */
+	public static function is_display_only( string $type ): bool {
+		return 'guide' === $type;
+	}
 
 	/**
 	 * Normalize any service checklist storage into v2 with steps.
@@ -38,11 +207,17 @@ class MNS_Checklist {
 			return self::pack( 'none', array(), null );
 		}
 
-		if ( is_array( $raw ) && self::is_legacy_string_list( $raw ) ) {
+		if ( is_array( $raw ) && self::is_legacy_string_list( $raw ) && empty( $service['checklist_draft'] ) ) {
 			return self::pack( 'legacy', self::from_legacy( $raw ), null );
 		}
 
-		// Empty / unknown → category default builtin, else generic, else empty.
+		// Nothing saved by an admin (empty, or an unconfirmed seed list) → the default written for this service.
+		if ( class_exists( 'MNS_Checklist_Defaults', true ) ) {
+			$def = MNS_Checklist_Defaults::for_service( $service );
+			if ( $def ) {
+				return self::pack( 'default', $def, null );
+			}
+		}
 		if ( class_exists( 'MNS_Checklist_Templates', true ) ) {
 			$id = MNS_Checklist_Templates::default_for_category( $cat );
 			$tpl = $id ? MNS_Checklist_Templates::get( $id ) : null;
@@ -100,6 +275,10 @@ class MNS_Checklist {
 		$mode = sanitize_key( (string) ( $raw['mode'] ?? 'custom' ) );
 		if ( 'none' === $mode || '' === $mode ) {
 			return array( 'v' => 2, 'mode' => 'none', 'steps' => array() );
+		}
+		if ( 'default' === $mode ) {
+			// «بازگشت به پیش‌فرض» / untouched default: store nothing, resolve() falls back to the code default.
+			return array();
 		}
 		if ( 'builtin' === $mode ) {
 			$id = sanitize_key( (string) ( $raw['builtin'] ?? '' ) );
@@ -162,12 +341,16 @@ class MNS_Checklist {
 					throw MNS_Error::validation( 'فیلد نامعتبر است.', 'steps.' . $si . '.fields.' . $fi );
 				}
 				$type = sanitize_key( (string) ( $field['type'] ?? 'check' ) );
+				if ( in_array( $type, self::REMOVED_TYPES, true ) ) {
+					continue;
+				}
 				if ( ! in_array( $type, self::FIELD_TYPES, true ) ) {
 					throw MNS_Error::validation( 'نوع فیلد نامعتبر است.', 'steps.' . $si . '.fields.' . $fi . '.type' );
 				}
-				$label = trim( sanitize_text_field( (string) ( $field['label'] ?? '' ) ) );
-				if ( '' === $label || ( function_exists( 'mb_strlen' ) ? mb_strlen( $label ) : strlen( $label ) ) > 120 ) {
-					throw MNS_Error::validation( 'برچسب فیلد الزامی و حداکثر ۱۲۰ نویسه است.', 'steps.' . $si . '.fields.' . $fi . '.label' );
+				$label   = trim( sanitize_text_field( (string) ( $field['label'] ?? '' ) ) );
+				$max_lab = 'guide' === $type ? 300 : 120;
+				if ( '' === $label || ( function_exists( 'mb_strlen' ) ? mb_strlen( $label ) : strlen( $label ) ) > $max_lab ) {
+					throw MNS_Error::validation( 'guide' === $type ? 'متن راهنما الزامی و حداکثر ۳۰۰ نویسه است.' : 'برچسب فیلد الزامی و حداکثر ۱۲۰ نویسه است.', 'steps.' . $si . '.fields.' . $fi . '.label' );
 				}
 				$fkey = sanitize_key( (string) ( $field['key'] ?? '' ) );
 				if ( '' === $fkey || isset( $seen_f[ $fkey ] ) ) {
@@ -180,8 +363,36 @@ class MNS_Checklist {
 					'type'     => $type,
 					'label'    => $label,
 					'help'     => sanitize_text_field( (string) ( $field['help'] ?? '' ) ),
-					'required' => ! empty( $field['required'] ),
+					'required' => self::is_display_only( $type ) || 'extra' === $type ? false : ! empty( $field['required'] ),
 				);
+				if ( array_key_exists( 'shared', $field ) ) {
+					$row['shared'] = ! empty( $field['shared'] );
+				}
+
+				if ( 'extra' === $type ) {
+					$row['price']   = max( 0, min( MNS_Pricing::MAX_AMOUNT, (int) ( $field['price'] ?? 0 ) ) );
+					$row['max_qty'] = max( 1, min( 20, (int) ( $field['max_qty'] ?? 1 ) ) );
+				}
+
+				if ( 'guide' === $type ) {
+					$row['tone'] = in_array( (string) ( $field['tone'] ?? '' ), array( 'info', 'warn' ), true ) ? (string) $field['tone'] : 'info';
+				}
+				if ( 'vitals' === $type ) {
+					$parts = array();
+					foreach ( (array) ( $field['parts'] ?? array() ) as $pp ) {
+						$pp = sanitize_key( (string) $pp );
+						if ( isset( self::VITAL_PARTS[ $pp ] ) && ! in_array( $pp, $parts, true ) ) {
+							$parts[] = $pp;
+						}
+					}
+					if ( ! $parts ) {
+						throw MNS_Error::validation( 'حداقل یک مورد از علائم حیاتی را انتخاب کنید.', 'steps.' . $si . '.fields.' . $fi . '.parts' );
+					}
+					$row['parts'] = $parts;
+				}
+				if ( 'photo' === $type ) {
+					$row['max_count'] = max( 1, min( 4, (int) ( $field['max_count'] ?? 1 ) ) );
+				}
 
 				if ( in_array( $type, array( 'choice', 'multi' ), true ) ) {
 					$opts = array();
@@ -326,7 +537,7 @@ class MNS_Checklist {
 	public static function validate_answers( array $steps, array $values, string $order_status, bool $final, array $warn_ack = array() ): array {
 		$errors   = array();
 		$warnings = array();
-		$ended_ok = in_array( $order_status, array( 'service_ended', 'needs_review' ), true );
+		$ended_ok = in_array( $order_status, self::OPEN_STATUSES, true );
 
 		foreach ( $steps as $step ) {
 			if ( ! is_array( $step ) ) {
@@ -340,6 +551,9 @@ class MNS_Checklist {
 				$key  = (string) ( $field['key'] ?? '' );
 				$type = (string) ( $field['type'] ?? 'check' );
 				if ( '' === $key ) {
+					continue;
+				}
+				if ( self::is_display_only( $type ) ) {
 					continue;
 				}
 				$has = array_key_exists( $key, $values );
@@ -361,6 +575,11 @@ class MNS_Checklist {
 					continue;
 				}
 				if ( $empty ) {
+					continue;
+				}
+
+				if ( $final && self::other_unwritten( $field, $values ) ) {
+					$errors[ $key ] = 'برای «سایر» توضیح بنویسید.';
 					continue;
 				}
 
@@ -390,6 +609,69 @@ class MNS_Checklist {
 						if ( $final && empty( $warn_ack[ $key ] ) ) {
 							$errors[ $key ] = 'عدد درست است؟ تأیید کنید.';
 						}
+					}
+				}
+
+				if ( 'bp' === $type ) {
+					$bp = self::parse_bp( $val );
+					if ( ! $bp ) {
+						$errors[ $key ] = 'فشار را به شکل «بالا/پایین» وارد کنید.';
+						continue;
+					}
+					if ( $bp[0] < self::BP_LIMITS['sys'][0] || $bp[0] > self::BP_LIMITS['sys'][1] || $bp[1] < self::BP_LIMITS['dia'][0] || $bp[1] > self::BP_LIMITS['dia'][1] || $bp[1] >= $bp[0] ) {
+						$errors[ $key ] = 'عدد فشار درست نیست.';
+						continue;
+					}
+					if ( $bp[0] < self::BP_LIMITS['sys'][2] || $bp[0] > self::BP_LIMITS['sys'][3] || $bp[1] < self::BP_LIMITS['dia'][2] || $bp[1] > self::BP_LIMITS['dia'][3] ) {
+						$warnings[ $key ] = 'فشار خارج از محدودهٔ طبیعی است.';
+					}
+				}
+
+				if ( 'vitals' === $type ) {
+					$arr   = is_array( $val ) ? $val : array();
+					$parts = (array) ( $field['parts'] ?? array() );
+					foreach ( $parts as $pp ) {
+						$pv = isset( $arr[ $pp ] ) ? trim( (string) $arr[ $pp ] ) : '';
+						if ( '' === $pv ) {
+							if ( ! empty( $field['required'] ) && $final ) {
+								$errors[ $key ] = 'همهٔ موارد علائم حیاتی را وارد کنید.';
+							}
+							continue;
+						}
+						if ( 'bp' === $pp ) {
+							$bp = self::parse_bp( $pv );
+							if ( ! $bp || $bp[1] >= $bp[0] || $bp[0] < self::BP_LIMITS['sys'][0] || $bp[0] > self::BP_LIMITS['sys'][1] ) {
+								$errors[ $key ] = 'عدد فشار درست نیست.';
+							} elseif ( $bp[0] < self::BP_LIMITS['sys'][2] || $bp[0] > self::BP_LIMITS['sys'][3] || $bp[1] < self::BP_LIMITS['dia'][2] || $bp[1] > self::BP_LIMITS['dia'][3] ) {
+								$warnings[ $key ] = 'برخی علائم خارج از محدودهٔ طبیعی است.';
+							}
+							continue;
+						}
+						$lim = self::VITAL_PARTS[ $pp ] ?? null;
+						if ( ! $lim || ! is_numeric( $pv ) ) {
+							$errors[ $key ] = 'عدد نامعتبر است.';
+							continue;
+						}
+						$n = (float) $pv;
+						if ( $n < $lim[2] || $n > $lim[3] ) {
+							$errors[ $key ] = $lim[0] . ': عدد درست نیست.';
+						} elseif ( $n < $lim[4] || $n > $lim[5] ) {
+							$warnings[ $key ] = 'برخی علائم خارج از محدودهٔ طبیعی است.';
+						}
+					}
+				}
+
+				if ( 'pain' === $type ) {
+					if ( ! is_numeric( $val ) || (int) $val < 0 || (int) $val > 10 ) {
+						$errors[ $key ] = 'شدت درد عددی از ۰ تا ۱۰ است.';
+					}
+				}
+
+				if ( 'photo' === $type ) {
+					$ids = array_filter( array_map( 'intval', is_array( $val ) ? $val : explode( ',', (string) $val ) ) );
+					$max = (int) ( $field['max_count'] ?? 1 );
+					if ( count( $ids ) > max( 1, $max ) ) {
+						$errors[ $key ] = 'تعداد تصویر بیش از حد مجاز است.';
 					}
 				}
 
@@ -436,7 +718,7 @@ class MNS_Checklist {
 	public static function required_progress( array $steps, array $values, string $order_status ): array {
 		$total = 0;
 		$done  = 0;
-		$ended_ok = in_array( $order_status, array( 'service_ended', 'needs_review' ), true );
+		$ended_ok = in_array( $order_status, self::OPEN_STATUSES, true );
 		foreach ( $steps as $step ) {
 			if ( ! is_array( $step ) ) {
 				continue;
@@ -446,13 +728,13 @@ class MNS_Checklist {
 				continue;
 			}
 			foreach ( (array) ( $step['fields'] ?? array() ) as $field ) {
-				if ( ! is_array( $field ) || empty( $field['required'] ) ) {
+				if ( ! is_array( $field ) || empty( $field['required'] ) || self::is_display_only( (string) ( $field['type'] ?? '' ) ) ) {
 					continue;
 				}
 				++$total;
 				$key  = (string) ( $field['key'] ?? '' );
 				$type = (string) ( $field['type'] ?? 'check' );
-				if ( $key && ! self::is_empty_value( $values[ $key ] ?? null, $type ) ) {
+				if ( $key && ! self::is_empty_value( $values[ $key ] ?? null, $type ) && ! self::other_unwritten( $field, $values ) ) {
 					++$done;
 				}
 			}
@@ -514,8 +796,8 @@ class MNS_Checklist {
 	 */
 	public static function mode_label( array $service ): string {
 		$raw = $service['checklist'] ?? null;
-		if ( ! is_array( $raw ) || array() === $raw ) {
-			return 'ندارد';
+		if ( ! is_array( $raw ) || array() === $raw || ( self::is_legacy_string_list( $raw ) && ! empty( $service['checklist_draft'] ) ) ) {
+			return class_exists( 'MNS_Checklist_Defaults', true ) && MNS_Checklist_Defaults::for_service( $service ) ? 'پیش‌فرض' : 'ندارد';
 		}
 		if ( isset( $raw['v'] ) && 2 === (int) $raw['v'] ) {
 			$mode = (string) ( $raw['mode'] ?? '' );
@@ -563,7 +845,8 @@ class MNS_Checklist {
 	 * @return array{v:int,mode:string,builtin?:string,steps:array,items:array<int,string>}
 	 */
 	private static function pack( string $mode, array $steps, ?string $builtin ): array {
-		$out = array(
+		$steps = self::with_shared_flags( $steps );
+		$out   = array(
 			'v'     => 2,
 			'mode'  => $mode,
 			'steps' => $steps,
@@ -587,7 +870,7 @@ class MNS_Checklist {
 			}
 			$fields = array();
 			foreach ( (array) ( $st['fields'] ?? array() ) as $f ) {
-				if ( is_array( $f ) && ! empty( $f['key'] ) && ! empty( $f['label'] ) ) {
+				if ( is_array( $f ) && ! empty( $f['key'] ) && ! empty( $f['label'] ) && ! in_array( (string) ( $f['type'] ?? '' ), self::REMOVED_TYPES, true ) ) {
 					$fields[] = $f;
 				}
 			}
@@ -635,9 +918,43 @@ class MNS_Checklist {
 		if ( 'check' === $type ) {
 			return empty( $val ) || '0' === (string) $val || 'false' === (string) $val;
 		}
+		if ( 'extra' === $type ) {
+			return (int) $val <= 0;
+		}
 		if ( 'multi' === $type ) {
 			return ! is_array( $val ) || array() === $val;
 		}
+		if ( 'vitals' === $type ) {
+			if ( ! is_array( $val ) ) {
+				return true;
+			}
+			foreach ( $val as $one ) {
+				if ( '' !== trim( (string) $one ) ) {
+					return false;
+				}
+			}
+			return true;
+		}
+		if ( is_array( $val ) ) {
+			return array() === array_filter( $val );
+		}
 		return '' === trim( (string) $val );
+	}
+
+	/**
+	 * «120/80» → [120, 80]; null when not two numbers.
+	 *
+	 * @param mixed $val Value.
+	 * @return array{0:int,1:int}|null
+	 */
+	public static function parse_bp( $val ): ?array {
+		if ( is_array( $val ) ) {
+			$val = (string) ( $val['sys'] ?? '' ) . '/' . (string) ( $val['dia'] ?? '' );
+		}
+		$val = strtr( (string) $val, array( '۰' => '0', '۱' => '1', '۲' => '2', '۳' => '3', '۴' => '4', '۵' => '5', '۶' => '6', '۷' => '7', '۸' => '8', '۹' => '9', '\\' => '/' ) );
+		if ( ! preg_match( '#^\s*(\d{2,3})\s*/\s*(\d{2,3})\s*$#', $val, $m ) ) {
+			return null;
+		}
+		return array( (int) $m[1], (int) $m[2] );
 	}
 }

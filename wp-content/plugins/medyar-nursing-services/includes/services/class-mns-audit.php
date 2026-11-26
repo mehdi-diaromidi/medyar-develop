@@ -133,6 +133,25 @@ class MNS_Audit {
 	 * @return array<int,string>
 	 */
 	public static function diff_lines( array $before, array $after ): array {
+		// A settings save stores the list of changed keys: show their Persian field names, not the keys.
+		if ( isset( $after['changed'] ) && is_array( $after['changed'] ) && class_exists( 'MNS_Settings', true ) ) {
+			$defs  = MNS_Settings::definitions();
+			$names = array();
+			foreach ( $after['changed'] as $key ) {
+				$key     = (string) $key;
+				$names[] = isset( $defs[ $key ]['label'] ) ? (string) $defs[ $key ]['label'] : MNS_Admin_Ui::humanize_key( $key );
+			}
+			if ( ! $names ) {
+				return array();
+			}
+			$shown = array_slice( $names, 0, 4 );
+			$more  = count( $names ) - count( $shown );
+			$line  = 'تغییر: ' . implode( '، ', $shown );
+			if ( $more > 0 ) {
+				$line .= ' و ' . MNS_Admin_Ui::fa_n( $more ) . ' مورد دیگر';
+			}
+			return array( $line );
+		}
 		$keys = array_unique( array_merge( array_keys( $before ), array_keys( $after ) ) );
 		$out  = array();
 		foreach ( $keys as $k ) {
@@ -145,7 +164,7 @@ class MNS_Audit {
 				continue;
 			}
 			$lab = class_exists( 'MNS_Admin_Ui', true ) ? MNS_Admin_Ui::label( 'field', $k ) : $k;
-			$out[] = $lab . ': «' . $bs . '» → «' . $as . '»';
+			$out[] = $lab . ': «' . $bs . '» ← «' . $as . '»';
 		}
 		return $out;
 	}
@@ -194,6 +213,8 @@ class MNS_Audit {
 				'cash'     => 'نقدی',
 				'card'     => 'کارت‌به‌کارت',
 				'zarinpal' => 'زرین‌پال',
+				'wallet'   => 'کیف پول',
+				'split'    => 'کیف پول و زرین‌پال',
 				'site'     => 'سایت',
 				'admin'    => 'ادمین',
 				'demo'     => 'نمایشی',

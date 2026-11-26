@@ -48,7 +48,7 @@ class MNS_Orders {
 		$notes    = isset( $params['notes'] ) ? sanitize_textarea_field( (string) $params['notes'] ) : '';
 		$notes    = function_exists( 'mb_substr' ) ? mb_substr( $notes, 0, 500 ) : substr( $notes, 0, 500 );
 
-		MNS_Patients::get_owned( $patient_id, $account_user_id );
+		$patient = MNS_Patients::get_owned( $patient_id, $account_user_id );
 		if ( ! $svc || empty( $svc['active'] ) ) {
 			throw MNS_Error::validation( 'خدمت نامعتبر است.', 'service_id' );
 		}
@@ -95,7 +95,7 @@ class MNS_Orders {
 			if ( MNS_Time::slot_closed( $slot ) ) {
 				throw MNS_Error::validation( 'این بازه بسته است.', 'slot' );
 			}
-			if ( $date === $today && MNS_Time::slot_start_ts( $date, $slot ) < time() ) {
+			if ( MNS_Time::slot_started( $date, $slot ) ) {
 				throw MNS_Error::validation( 'شروع این بازه گذشته است.', 'slot' );
 			}
 		}
@@ -106,29 +106,49 @@ class MNS_Orders {
 		if ( '' === trim( $address ) ) {
 			throw MNS_Error::validation( 'نشانی الزامی است.', 'address' );
 		}
+		// The place on the map is optional. When the request says nothing about it (a phone order, an old page), the
+		// remembered place is used only for exactly the remembered city and address.
+		$point_said = array_key_exists( 'location', $params );
+		$point      = $point_said ? MNS_Geo_Point::clean( $params['location'] ) : null;
+		if ( $point_said && null !== $params['location'] && null === $point ) {
+			throw MNS_Error::validation( 'موقعیت روی نقشه معتبر نیست؛ دوباره انتخاب کنید.', 'location' );
+		}
+		if ( ! $point_said ) {
+			$known = MNS_Patients::get_saved_geo( $account_user_id );
+			if ( (string) $city_id === (string) ( $known['city_id'] ?? '' ) && trim( $address ) === (string) ( $known['address'] ?? '' ) ) {
+				$point = MNS_Geo_Point::clean( $known );
+			}
+		}
 		$essentials = self::clean_essentials( $essentials, $account_user_id );
+		/* Catalog / non-serum services: drop serum-panel defaults the wizard still POSTs. */
+		$order_fields = isset( $svc['config']['order_fields'] ) && is_array( $svc['config']['order_fields'] ) ? $svc['config']['order_fields'] : array();
+		$serum_types  = isset( $order_fields['serum_types'] ) && is_array( $order_fields['serum_types'] ) ? $order_fields['serum_types'] : array();
+		if ( empty( $serum_types ) ) {
+			unset( $essentials['serum_type'], $essentials['vein_access'], $essentials['allergy'], $essentials['allergy_name'] );
+		}
 
 		$account_phone = '';
 		if ( class_exists( '\DrPlus\Utils\User' ) && is_callable( array( '\DrPlus\Utils\User', 'get_phone' ) ) ) {
 			$account_phone = (string) \DrPlus\Utils\User::get_phone( $account_user_id );
 		}
 		$norm = static function ( string $p ): string {
-			$p = preg_replace( '/\D+/', '', $p );
-			if ( ! is_string( $p ) ) {
-				return '';
+			if ( class_exists( 'MNS_Format', true ) ) {
+				return MNS_Format::normalize_mobile( $p );
 			}
-			if ( 0 === strpos( $p, '98' ) && strlen( $p ) >= 12 ) {
-				$p = '0' . substr( $p, 2 );
-			}
-			return $p;
+			$digits = preg_replace( '/\D+/', '', $p );
+			return is_string( $digits ) ? $digits : '';
 		};
+		$account_phone = $norm( $account_phone );
 		if ( '' !== $phone ) {
 			$phone = $norm( $phone );
 			if ( ! preg_match( '/^09\d{9}$/', $phone ) ) {
 				throw MNS_Error::validation( 'شمارهٔ موبایل نامعتبر است.', 'contact_phone' );
 			}
 		}
-		if ( '' !== $phone && '' !== $account_phone && $norm( $phone ) !== $norm( $account_phone ) ) {
+		// «Call this number about the order» on the patient: their number is the order's contact, without SMS confirmation.
+		if ( ! empty( $patient['call'] ) ) {
+			$phone = (string) $patient['phone'];
+		} elseif ( '' !== $phone && '' !== $account_phone && $phone !== $account_phone ) {
 			throw MNS_Error::conflict( 'ERR_OTP_REQUIRED', 'برای شمارهٔ تماس متفاوت تأیید پیامکی لازم است.' );
 		}
 		if ( '' === $phone ) {
@@ -136,6 +156,11 @@ class MNS_Orders {
 		}
 
 		self::validate_essentials( $svc, $essentials );
+		if ( class_exists( 'MNS_Service_Questions', true ) ) {
+			$asked = array_map( static function ( $r ) { return (array) ( $r['service'] ?? array() ); }, (array) ( $pack['rows'] ?? array() ) );
+			MNS_Service_Questions::validate( $asked, $essentials );
+			$essentials = MNS_Service_Questions::merge_other( $asked, $essentials );
+		}
 		$rx_later = ! empty( $essentials['rx_later'] );
 		if ( ! empty( $pack['requires_rx'] ) && empty( $essentials['rx_file_id'] ) && ! $rx_later ) {
 			throw MNS_Error::validation( 'تصویر نسخه الزامی است.', 'rx' );
@@ -151,7 +176,11 @@ class MNS_Orders {
 			$actor_role = 'patient';
 		}
 		$admin_force_avail = ! empty( $params['admin_force_avail'] );
+		// «این خدمت تکرار شود»: checked before anything is written. A visit placed by a plan never starts another one.
+		$repeat       = 'recurring' === $source ? null : MNS_Recurring::wanted( $params );
+		$from_program = 'recurring' === $source;
 
+		$new_plan  = 0;
 		$lock_name = 'mns_slot_' . $date . '_' . $slot;
 		$lock_ok   = false;
 		global $wpdb;
@@ -159,7 +188,11 @@ class MNS_Orders {
 			$got = $wpdb->get_var( $wpdb->prepare( 'SELECT GET_LOCK(%s, 5)', $lock_name ) );
 			$lock_ok = ( '1' === (string) $got || 1 === (int) $got );
 			if ( ! $lock_ok ) {
-				throw MNS_Error::conflict( 'ERR_SLOT_TAKEN', 'همین حالا این زمان پر شد.' );
+				throw MNS_Error::conflict(
+					'ERR_SLOT_TAKEN',
+					'همین حالا این زمان پر شد.',
+					MNS_Dev::enabled() ? array( 'debug' => array( 'where' => 'orders.create', 'cause' => 'قفل پایگاه‌داده «' . $lock_name . '» در ۵ ثانیه آزاد نشد: درخواست ثبت دیگری برای همین بازه در حال اجراست.', 'get_lock' => $got, 'db_error' => (string) $wpdb->last_error ) ) : array()
+				);
 			}
 
 			$scope = array(
@@ -175,10 +208,9 @@ class MNS_Orders {
 			if ( ! $manual_assign && ! $admin_force_avail ) {
 				$check = MNS_Availability::check( $scope );
 				if ( 'green' !== $check['state'] ) {
-					if ( 'red' === $check['state'] ) {
-						throw MNS_Error::conflict( 'ERR_NO_NURSE', 'برای این زمان پرستار موجود نیست.' );
-					}
-					throw MNS_Error::conflict( 'ERR_NO_NURSE', 'همین حالا این زمان پر شد یا پرستاری موجود نیست.' );
+					// Say the real reason (area, gender, shift or capacity) whenever the check found one.
+					$why = ! empty( $check['reasons'] ) && ! empty( $check['message'] ) ? (string) $check['message'] : 'برای این زمان پرستار موجود نیست.';
+					throw MNS_Availability::refusal( $why, $scope, $check, 'orders.create' );
 				}
 			}
 
@@ -222,23 +254,64 @@ class MNS_Orders {
 				}
 			}
 
-			// T-C.2: link prescription file so orphan cron will not delete it.
+			// T-C.2: link prescription file(s) so orphan cron will not delete them.
+			$rx_attach = array();
+			if ( ! empty( $essentials['rx_file_ids'] ) ) {
+				foreach ( preg_split( '/[,\s]+/', (string) $essentials['rx_file_ids'] ) as $raw_id ) {
+					$fid = (int) $raw_id;
+					if ( $fid > 0 ) {
+						$rx_attach[] = $fid;
+					}
+				}
+			}
 			if ( ! empty( $essentials['rx_file_id'] ) ) {
-				MNS_Files::attach_order( (int) $essentials['rx_file_id'], (int) $order['id'], $account_user_id );
+				$rx_attach[] = (int) $essentials['rx_file_id'];
+			}
+			// The prescription stays with the first visit's order; later visits only refer to it.
+			foreach ( $from_program ? array() : array_unique( $rx_attach ) as $fid ) {
+				MNS_Files::attach_order( (int) $fid, (int) $order['id'], $account_user_id );
 			}
 
 			$area_label = isset( $params['area'] ) ? sanitize_text_field( (string) $params['area'] ) : '';
-			MNS_Patients::save_geo( $account_user_id, $prov, $city_id, $area_label );
+			MNS_Geo_Point::set_order(
+				array( 'id' => $order['id'], 'code' => $order['code'], 'account_user_id' => $account_user_id ),
+				$point
+			);
+			if ( ! $from_program ) { // a plan keeps its old address; it must not replace the one the patient uses now.
+				MNS_Patients::save_geo( $account_user_id, $prov, $city_id, $area_label, $address, $point_said ? $point : false );
+			}
 
+			$plan_id = 0;
+			if ( $repeat ) {
+				$plan_id = MNS_Recurring::start(
+					array(
+						'id'              => $order['id'],
+						'account_user_id' => $account_user_id,
+						'patient_id'      => $patient_id,
+						'service_id'      => (int) $svc['id'],
+						'service_date'    => $date,
+						'slot_id'         => $slot,
+						'contact_phone'   => $phone,
+					),
+					$repeat,
+					array_merge( $params, array( 'items' => $raw_items, 'location' => $point ) )
+				);
+			}
+
+			$new_plan = $plan_id;
 			return array(
 				'order' => self::public_order_summary( $order ),
+				'plan'  => $plan_id,
 				'next'  => array(
-					'track_url' => add_query_arg( 'code', $order['code'], MNS_Pages::panel_url( 'patient', 'order-view' ) ),
+					'track_url' => add_query_arg( 'mns_order', (string) $order['code'], MNS_Pages::panel_url( 'patient', 'order-view' ) ),
 				),
 			);
 		} finally {
 			if ( $lock_ok ) {
 				$wpdb->get_var( $wpdb->prepare( 'SELECT RELEASE_LOCK(%s)', $lock_name ) );
+			}
+			if ( $new_plan ) {
+				MNS_Recurring::run( $new_plan ); // visits already inside the lead time.
 			}
 		}
 	}
@@ -253,17 +326,37 @@ class MNS_Orders {
 		$out = array();
 		foreach ( $essentials as $k => $v ) {
 			$key = sanitize_key( (string) $k );
-			if ( '' === $key || ! is_scalar( $v ) || count( $out ) >= 20 ) {
+			if ( '' === $key || ! is_scalar( $v ) || count( $out ) >= 40 ) {
 				continue;
 			}
 			$out[ $key ] = mb_substr( sanitize_text_field( (string) $v ), 0, 200 );
 		}
+		$rx_ids = array();
+		if ( ! empty( $out['rx_file_ids'] ) ) {
+			foreach ( preg_split( '/[,\s]+/', (string) $out['rx_file_ids'] ) as $raw_id ) {
+				$fid = (int) $raw_id;
+				if ( $fid > 0 ) {
+					$rx_ids[] = $fid;
+				}
+			}
+		}
 		if ( ! empty( $out['rx_file_id'] ) ) {
-			$file = MNS_Files::get( (int) $out['rx_file_id'] );
+			$rx_ids[] = (int) $out['rx_file_id'];
+		}
+		$rx_ids = array_values( array_unique( array_filter( $rx_ids ) ) );
+		$valid  = array();
+		foreach ( $rx_ids as $fid ) {
+			$file = MNS_Files::get( $fid );
 			if ( ! $file || (int) $file['owner_user_id'] !== $account_user_id ) {
 				throw MNS_Error::validation( 'فایل نسخه نامعتبر است.', 'rx' );
 			}
-			$out['rx_file_id'] = (string) (int) $file['id'];
+			$valid[] = $fid;
+		}
+		if ( $valid ) {
+			$out['rx_file_id']  = (string) (int) $valid[0];
+			$out['rx_file_ids'] = implode( ',', $valid );
+		} else {
+			unset( $out['rx_file_id'], $out['rx_file_ids'] );
 		}
 		return $out;
 	}

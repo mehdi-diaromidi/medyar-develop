@@ -111,6 +111,20 @@ class MNS_Files {
 		return (int) $wpdb->insert_id;
 	}
 
+	/** Delete a stored file (disk + soft-delete the row). */
+	public static function remove( int $id ): void {
+		$row = self::get( $id );
+		if ( ! $row ) {
+			return;
+		}
+		$path = self::abs_path( $row );
+		if ( $path ) {
+			wp_delete_file( $path );
+		}
+		global $wpdb;
+		$wpdb->update( MNS_DB::table( 'files' ), array( 'deleted_at' => MNS_Time::now_utc() ), array( 'id' => $id ), array( '%s' ), array( '%d' ) );
+	}
+
 	/**
 	 * Absolute path for a file row (or null).
 	 *
@@ -168,6 +182,14 @@ class MNS_Files {
 		$order = MNS_Order_Machine::get_order( $order_id );
 		if ( ! $order ) {
 			return false;
+		}
+		if ( (int) ( $order['plan_id'] ?? 0 ) > 0 ) { // later visits of a plan use the first visit's prescription.
+			global $wpdb;
+			$table = MNS_DB::table( 'orders' );
+			$open  = $wpdb->get_var( $wpdb->prepare( "SELECT 1 FROM {$table} WHERE plan_id = %d AND nurse_user_id = %d AND status IN ('assigned','in_progress') LIMIT 1", (int) $order['plan_id'], $nurse_user_id ) ); // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+			if ( $open ) {
+				return true;
+			}
 		}
 		if ( (int) ( $order['nurse_user_id'] ?? 0 ) !== $nurse_user_id ) {
 			return false;
@@ -269,8 +291,9 @@ class MNS_Files {
 		$cut   = gmdate( 'Y-m-d H:i:s', time() - DAY_IN_SECONDS );
 		$rows  = $wpdb->get_results(
 			$wpdb->prepare(
-				"SELECT id, rel_path FROM {$table} WHERE kind = %s AND (order_id IS NULL OR order_id = 0) AND created_at < %s AND deleted_at IS NULL LIMIT 200", // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+				"SELECT id, rel_path FROM {$table} WHERE (kind = %s OR kind LIKE %s) AND (order_id IS NULL OR order_id = 0) AND created_at < %s AND deleted_at IS NULL LIMIT 200", // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
 				'prescription',
+				$wpdb->esc_like( 'tmp_' ) . '%',
 				$cut
 			),
 			ARRAY_A

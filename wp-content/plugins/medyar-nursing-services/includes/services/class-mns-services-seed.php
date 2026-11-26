@@ -28,6 +28,17 @@ class MNS_Services_Seed {
 		$table = MNS_DB::table( 'services' );
 		$now   = MNS_Time::now_utc();
 
+		/*
+		 * Runs once per catalogue version, and only ADDS services that do not exist yet. It used to update every
+		 * existing row on every request, which silently reverted whatever the admin changed (name, price, active,
+		 * flags, checklist).
+		 */
+		$defs      = class_exists( 'MNS_Catalog_V4', true ) ? MNS_Catalog_V4::definitions() : array();
+		$signature = md5( implode( ',', wp_list_pluck( $defs, 'slug' ) ) );
+		if ( get_option( 'mns_catalog_v4_seeded' ) === $signature ) {
+			return;
+		}
+
 		foreach ( array( 'serum', 'injection' ) as $slug ) {
 			$wpdb->update(
 				$table,
@@ -69,13 +80,14 @@ class MNS_Services_Seed {
 				'updated_at'           => $now,
 			);
 			if ( is_array( $existing ) && ! empty( $existing['id'] ) ) {
-				$wpdb->update( $table, $row, array( 'id' => (int) $existing['id'] ) );
+				continue; // Never overwrite what the admin may have edited.
 			} else {
 				$row['config']     = wp_json_encode( array( 'order_fields' => array(), 'tokens' => array(), 'consumables' => array() ) );
 				$row['created_at'] = $now;
 				$wpdb->insert( $table, $row );
 			}
 		}
+		update_option( 'mns_catalog_v4_seeded', $signature, false );
 	}
 
 	private static function ensure_legacy_serum_injection(): void {

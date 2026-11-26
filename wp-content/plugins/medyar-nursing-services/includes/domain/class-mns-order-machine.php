@@ -97,7 +97,7 @@ class MNS_Order_Machine {
 				if ( ! $skip_a13 ) {
 					$check = MNS_Availability::check( $scope );
 					if ( 'green' !== $check['state'] ) {
-						throw MNS_Error::conflict( 'ERR_NO_NURSE', 'همین حالا این زمان پر شد یا پرستاری موجود نیست.' );
+						throw MNS_Availability::refusal( 'همین حالا این زمان پر شد یا پرستاری موجود نیست.', $scope, $check, 'order_machine.create' );
 					}
 				}
 
@@ -511,7 +511,9 @@ class MNS_Order_Machine {
 				if ( class_exists( 'MNS_Execution', true ) ) {
 					try {
 						MNS_Execution::unlock( $order_id, 'checklist', $actor );
-						MNS_Execution::unlock( $order_id, 'drug', $actor );
+						if ( MNS_Order_Items::needs_drug( $order_id ) ) {
+							MNS_Execution::unlock( $order_id, 'drug', $actor );
+						}
 					} catch ( \Throwable $e ) { // phpcs:ignore Generic.CodeAnalysis.EmptyStatement.DetectedCatch
 						// Steps unlock is best-effort inside start.
 					}
@@ -546,7 +548,7 @@ class MNS_Order_Machine {
 				$now   = MNS_Time::now_utc();
 				$mins  = null;
 				if ( ! empty( $row['started_at'] ) ) {
-					$mins = (int) max( 0, ( strtotime( $now . ' UTC' ) - strtotime( get_gmt_from_date( (string) $row['started_at'] ) . ' UTC' ) ) / 60 );
+					$mins = (int) max( 0, ( strtotime( $now . ' UTC' ) - strtotime( (string) $row['started_at'] . ' UTC' ) ) / 60 );
 				}
 				$ok = $wpdb->query(
 					$wpdb->prepare(

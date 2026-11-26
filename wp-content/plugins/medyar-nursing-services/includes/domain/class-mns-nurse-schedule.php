@@ -362,7 +362,7 @@ class MNS_Nurse_Schedule {
 
 		$week = self::week_pattern( $nurse_user_id );
 		$tz   = new DateTimeZone( MNS_Time::TZ );
-		$today = new DateTimeImmutable( 'today', $tz );
+		$today = MNS_Time::dt( 'today', $tz );
 		$jt    = class_exists( 'MNS_Format', true ) ? MNS_Format::g2j( (int) $today->format( 'Y' ), (int) $today->format( 'n' ), (int) $today->format( 'j' ) ) : array( (int) $today->format( 'Y' ), (int) $today->format( 'n' ), (int) $today->format( 'j' ) );
 		$start = $today->modify( '-' . ( (int) $jt[2] - 1 ) . ' days' );
 		$end   = $today->modify( '+' . $horizon . ' days' );
