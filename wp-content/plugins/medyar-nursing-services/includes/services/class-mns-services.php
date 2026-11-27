@@ -32,7 +32,8 @@ class MNS_Services {
 	public static function list_active(): array {
 		global $wpdb;
 		$table = MNS_DB::table( 'services' );
-		$rows  = $wpdb->get_results( "SELECT * FROM {$table} WHERE active = 1 ORDER BY sort ASC, id ASC", ARRAY_A ); // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+		$alive = class_exists( 'MNS_Trash', true ) ? ' AND ' . MNS_Trash::alive_sql() : '';
+		$rows  = $wpdb->get_results( "SELECT * FROM {$table} WHERE active = 1{$alive} ORDER BY sort ASC, id ASC", ARRAY_A ); // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
 		$out   = array();
 		if ( is_array( $rows ) ) {
 			foreach ( $rows as $row ) {
@@ -212,7 +213,8 @@ class MNS_Services {
 	public static function list_all(): array {
 		global $wpdb;
 		$table = MNS_DB::table( 'services' );
-		$rows  = $wpdb->get_results( "SELECT * FROM {$table} ORDER BY category ASC, sort ASC, id ASC", ARRAY_A ); // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+		$alive = class_exists( 'MNS_Trash', true ) ? ' WHERE ' . MNS_Trash::alive_sql() : '';
+		$rows  = $wpdb->get_results( "SELECT * FROM {$table}{$alive} ORDER BY category ASC, sort ASC, id ASC", ARRAY_A ); // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
 		$out   = array();
 		if ( is_array( $rows ) ) {
 			foreach ( $rows as $row ) {

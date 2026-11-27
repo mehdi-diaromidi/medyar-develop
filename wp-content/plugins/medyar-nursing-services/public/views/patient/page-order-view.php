@@ -40,61 +40,8 @@ if ( $use_real ) {
 		return;
 	}
 } else {
-	$pack     = MNS_Static_Fixtures::get( 'patient/order_view' );
-	$by       = isset( $pack['by_status'] ) && is_array( $pack['by_status'] ) ? $pack['by_status'] : array();
-	$by_track = isset( $pack['by_tracking'] ) && is_array( $pack['by_tracking'] ) ? $pack['by_tracking'] : array();
-	$default  = (string) ( $pack['default_status'] ?? MNS_Order_Status::ASSIGNED );
-
-	/* The same order must read the same here as in «my orders»: take status, service, patient, time and nurse from that list. */
-	if ( '' !== $track_q ) {
-		$list      = MNS_Static_Fixtures::get( 'patient/orders' );
-		$list_pats = array();
-		foreach ( (array) ( $list['patients'] ?? array() ) as $p ) {
-			$list_pats[ (string) ( $p['id'] ?? '' ) ] = (string) ( $p['name'] ?? '' );
-		}
-		foreach ( (array) ( $list['items'] ?? array() ) as $item ) {
-			if ( (string) ( $item['code'] ?? '' ) === $track_q ) {
-				$list_row            = $item;
-				$list_row['patient'] = $list_pats[ (string) ( $item['patient_id'] ?? '' ) ] ?? '';
-				break;
-			}
-		}
-	}
-
-	$status = $default;
-	if ( $list_row && MNS_Order_Status::is_valid( (string) ( $list_row['status'] ?? '' ) ) ) {
-		$status = (string) $list_row['status'];
-	} elseif ( '' !== $track_q && isset( $by_track[ $track_q ] ) ) {
-		$status = (string) $by_track[ $track_q ];
-	} elseif ( MNS_Dev::enabled() ) {
-		$raw = MNS_Dev::state();
-		if ( MNS_Order_Status::is_valid( $raw ) && isset( $by[ $raw ] ) ) {
-			$status = $raw;
-		}
-	}
-
-	$d = isset( $by[ $status ] ) && is_array( $by[ $status ] ) ? $by[ $status ] : ( $by[ $default ] ?? array() );
-	if ( $list_row ) {
-		$d['status']  = $status;
-		$d['service'] = (string) ( $list_row['service'] ?? ( $d['service'] ?? '' ) );
-		$d['when']    = (string) ( $list_row['when'] ?? ( $d['when'] ?? '' ) );
-		if ( '' !== (string) $list_row['patient'] ) {
-			$d['patient'] = (string) $list_row['patient'];
-		}
-		if ( empty( $list_row['nurse'] ) ) {
-			$d['nurse'] = null;
-		} elseif ( isset( $d['nurse'] ) && is_array( $d['nurse'] ) ) {
-			$d['nurse']['name'] = (string) ( $list_row['nurse']['name'] ?? $d['nurse']['name'] );
-		}
-		if ( ! empty( $list_row['recurring'] ) && is_array( $list_row['recurring'] ) ) {
-			$d['recurring'] = $list_row['recurring'];
-		}
-		$d['can_cancel'] = in_array( $status, array( MNS_Order_Status::SUBMITTED, MNS_Order_Status::ASSIGNED ), true );
-	}
-	$status = (string) ( $d['status'] ?? $status );
-	if ( '' !== $track_q ) {
-		$d['tracking'] = $track_q;
-	}
+	MNS_UI::partial( 'not-found', array( 'panel' => 'patient' ) );
+	return;
 }
 
 $orders_url = MNS_Pages::panel_url( 'patient', 'orders' );
@@ -130,15 +77,7 @@ if ( ! $services && '' !== (string) ( $d['service'] ?? '' ) ) {
 }
 $svc       = $services[0] ?? (string) ( $d['service'] ?? __( 'جزئیات سفارش', 'medyar-nursing-services' ) );
 $svc_extra = max( 0, count( $services ) - 1 );
-$svc_title = $svc;
-if ( $svc_extra > 0 ) {
-	$svc_title = sprintf(
-		/* translators: 1: first service name, 2: count of other services */
-		__( '%1$s و %2$s مورد دیگر', 'medyar-nursing-services' ),
-		$svc,
-		MNS_Format::digits( (string) $svc_extra )
-	);
-}
+$svc_title = $services ? MNS_Order_Items::title( $services ) : $svc;
 $svc_icon = MNS_Services::category_icon_for_label( $svc ) ?: 'orders';
 
 $meta = array_filter(
@@ -207,7 +146,16 @@ $has_detail = $notes || $rx_urls || ( ! empty( $d['essentials'] ) && is_array( $
 
 	<?php /* ---- Nurse ---- */ ?>
 	<?php if ( ! $is_cancel ) : ?>
-		<section class="mns-oview__card mns-oview__nurse" aria-label="<?php echo esc_attr__( 'پرستار', 'medyar-nursing-services' ); ?>">
+		<?php
+		$pref_note = MNS_Preferred_Nurse::patient_note( (string) ( $d['tracking'] ?? $track_q ), get_current_user_id() );
+		if ( '' !== $pref_note ) {
+			wp_enqueue_style( 'mns-order-nurse-note', MNS_PLUGIN_URL . 'assets/css/order-nurse-note.css', array(), MNS_VERSION . '.' . (string) @filemtime( MNS_PLUGIN_DIR . 'assets/css/order-nurse-note.css' ) ); // phpcs:ignore WordPress.PHP.NoSilencedErrors.Discouraged
+		}
+		?>
+		<section class="mns-oview__card mns-oview__nurse<?php echo '' !== $pref_note ? ' has-note' : ''; ?>" aria-label="<?php echo esc_attr__( 'پرستار', 'medyar-nursing-services' ); ?>">
+			<?php if ( '' !== $pref_note ) : ?>
+				<p class="mns-oview__note" role="status"><span aria-hidden="true"><?php echo mns_icon( 'alert' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?></span><span><?php echo esc_html( $pref_note ); ?></span></p>
+			<?php endif; ?>
 			<div class="mns-oview__nurse-main">
 				<?php if ( $nurse ) : ?>
 					<?php MNS_UI::nurse_card( array( 'nurse' => $nurse, 'show_call' => false ) ); ?>

@@ -12,7 +12,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 class MNS_Schema {
 
 	/** Latest schema version shipped by this plugin build. */
-	public const LATEST = 6;
+	public const LATEST = 7;
 
 	/**
 	 * CREATE TABLE statements for a schema version.
@@ -38,6 +38,9 @@ class MNS_Schema {
 		}
 		if ( 6 === $version ) {
 			return self::sql_v6();
+		}
+		if ( 7 === $version ) {
+			return self::sql_v7();
 		}
 		return array();
 	}
@@ -93,6 +96,11 @@ class MNS_Schema {
 		if ( 6 === $version ) {
 			return array(
 				'demand_misses',
+			);
+		}
+		if ( 7 === $version ) {
+			return array(
+				'trash',
 			);
 		}
 		return array();
@@ -566,6 +574,35 @@ PRIMARY KEY  (id),
 UNIQUE KEY scope_day (province_code,city_id,district_no,slot_id,gender_pref,service_date),
 KEY last_at (last_at),
 KEY district_hits (province_code,city_id,district_no,hits)
+) {$cc};",
+		);
+	}
+
+	/**
+	 * Soft-delete trash ledger (زباله‌دان) + deleted_at columns via migration after-hook.
+	 *
+	 * @return array<int,string>
+	 */
+	private static function sql_v7(): array {
+		$cc    = MNS_DB::charset_collate();
+		$trash = MNS_DB::table( 'trash' );
+
+		return array(
+			"CREATE TABLE {$trash} (
+id bigint(20) unsigned NOT NULL AUTO_INCREMENT,
+batch_id char(36) NOT NULL,
+entity varchar(24) NOT NULL DEFAULT '',
+entity_id bigint(20) unsigned NOT NULL DEFAULT 0,
+is_root tinyint(1) NOT NULL DEFAULT 0,
+label varchar(191) NOT NULL DEFAULT '',
+meta longtext,
+trashed_at datetime NOT NULL,
+trashed_by bigint(20) unsigned NOT NULL DEFAULT 0,
+PRIMARY KEY  (id),
+UNIQUE KEY entity_one (entity,entity_id),
+KEY batch_id (batch_id),
+KEY root_trashed (is_root,trashed_at),
+KEY trashed_at (trashed_at)
 ) {$cc};",
 		);
 	}

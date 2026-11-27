@@ -11,16 +11,15 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
-$pack     = MNS_Static_Fixtures::get( 'patient/invoices' );
-$items    = isset( $pack['items'] ) && is_array( $pack['items'] ) ? $pack['items'] : array();
-$patients = isset( $pack['patients'] ) && is_array( $pack['patients'] ) ? $pack['patients'] : array();
-$nurses   = isset( $pack['nurses'] ) && is_array( $pack['nurses'] ) ? $pack['nurses'] : array();
+$pack     = array();
+$patients = array();
+$nurses   = array();
 // phpcs:disable WordPress.Security.NonceVerification.Recommended
-$number    = isset( $_GET['mns_invoice'] ) ? sanitize_text_field( wp_unslash( $_GET['mns_invoice'] ) ) : (string) ( $pack['default_number'] ?? '' );
+$number    = isset( $_GET['mns_invoice'] ) ? sanitize_text_field( wp_unslash( $_GET['mns_invoice'] ) ) : '';
 $autoprint = isset( $_GET['mns_autoprint'] );
 // phpcs:enable
 $inv = array();
-// A real account prints its own stored invoice; the sample data is only for the static preview.
+// An account prints only its own stored invoice.
 if ( MNS_Nurse_Access::is_real_panel_user( 'patient' ) ) {
 	$live = $number ? MNS_Payments::invoice_by_number( $number ) : null;
 	if ( $live && (int) $live['account_user_id'] === get_current_user_id() ) {
@@ -29,15 +28,6 @@ if ( MNS_Nurse_Access::is_real_panel_user( 'patient' ) ) {
 		$patients = array( $inv['patient_id'] => $inv['patient_name'] );
 		$nurses   = array( $inv['order'] => '' !== $inv['nurse_name'] ? $inv['nurse_name'] : '—' );
 		$pack     = array( 'service_at' => array( $number => $inv['service_at'] ) );
-	}
-} else {
-	foreach ( $items as $row ) {
-		if ( (string) $row['number'] === $number ) {
-			$inv   = $row;
-			$lines = $pack['lines'][ $number ] ?? array(
-				array( 'kind' => 'base', 'title' => (string) $inv['service'], 'qty' => 1, 'unit' => (int) $inv['amount'] ),
-			);
-		}
 	}
 }
 if ( ! $inv ) {

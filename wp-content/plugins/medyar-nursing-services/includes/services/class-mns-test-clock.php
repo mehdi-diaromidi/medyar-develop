@@ -23,9 +23,18 @@ class MNS_Test_Clock {
 		add_action( 'admin_footer', array( __CLASS__, 'render' ), 100 );
 	}
 
-	/** Same people as the role switcher: admins of a development host (also while switched to nurse or patient). */
+	/** Only a development host moves its clock. */
+	public static function host_allowed(): bool {
+		$host = wp_parse_url( home_url(), PHP_URL_HOST );
+		return is_string( $host ) && false !== strpos( $host, 'develop.' );
+	}
+
+	/** Admins of a development host, also while they are inside a demo account. */
 	private static function allowed(): bool {
-		return class_exists( 'MNS_Role_Switch', true ) && MNS_Role_Switch::eligible();
+		if ( ! self::host_allowed() || ! is_user_logged_in() ) {
+			return false;
+		}
+		return current_user_can( 'manage_options' ) || ( class_exists( 'MNS_Demo', true ) && MNS_Demo::returning_admin() > 0 );
 	}
 
 	private static function fa( string $s ): string {

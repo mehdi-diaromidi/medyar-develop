@@ -22,6 +22,7 @@ class MNS_Admin_Menu {
 	public const SLUG_SETTINGS  = 'mns-settings';
 	public const SLUG_SMS       = 'mns-sms';
 	public const SLUG_AUDIT     = 'mns-audit';
+	public const SLUG_TRASH     = 'mns-trash';
 
 	/** @var self|null */
 	private static $instance = null;
@@ -44,7 +45,7 @@ class MNS_Admin_Menu {
 		),
 		'settings' => array(
 			'label' => 'تنظیمات',
-			'pages' => array( self::SLUG_SETTINGS, self::SLUG_SMS, self::SLUG_AUDIT ),
+			'pages' => array( self::SLUG_SETTINGS, self::SLUG_SMS, self::SLUG_AUDIT, self::SLUG_TRASH ),
 		),
 	);
 
@@ -154,6 +155,7 @@ class MNS_Admin_Menu {
 			self::SLUG_SETTINGS  => array( 'تنظیمات', 'تنظیمات', array( 'MNS_Admin_Settings', 'render_page' ), null ),
 			self::SLUG_SMS       => array( 'پیامک', 'پیامک', array( $this, 'render_sms' ), null ),
 			self::SLUG_AUDIT     => array( 'گزارش تغییرات', 'گزارش تغییرات', array( 'MNS_Admin_Audit', 'render' ), array( 'MNS_Admin_Audit', 'load' ) ),
+			self::SLUG_TRASH     => array( 'زباله‌دان', 'زباله‌دان', array( 'MNS_Admin_Trash', 'render' ), array( 'MNS_Admin_Trash', 'load' ) ),
 			MNS_Admin_Search::PAGE => array( 'جستجو', 'جستجو', array( 'MNS_Admin_Search', 'render' ), null ),
 		);
 
@@ -204,14 +206,6 @@ class MNS_Admin_Menu {
 		return self::GROUPS[ $group ]['pages'][0];
 	}
 
-	/** The develop tool pages are listed on the tools hub, not in the sidebar. */
-	private static function dev_slugs(): array {
-		if ( ! class_exists( 'MNS_Admin_Dev_Hub', true ) || ! MNS_Admin_Dev_Hub::allowed() || ! current_user_can( 'manage_options' ) ) {
-			return array();
-		}
-		return array_column( MNS_Admin_Dev_Hub::tools(), 'slug' );
-	}
-
 	public function hide_grouped_pages(): void {
 		foreach ( self::GROUPS as $id => $group ) {
 			$visible = self::visible_slug( $id );
@@ -220,9 +214,6 @@ class MNS_Admin_Menu {
 					remove_submenu_page( self::SLUG_DASHBOARD, $slug );
 				}
 			}
-		}
-		foreach ( self::dev_slugs() as $slug ) {
-			remove_submenu_page( self::SLUG_DASHBOARD, $slug );
 		}
 	}
 
@@ -236,7 +227,7 @@ class MNS_Admin_Menu {
 	 */
 	public function highlight_parent( $parent_file ) {
 		$page = self::current_page();
-		if ( '' !== self::group_of( $page ) || in_array( $page, self::dev_slugs(), true ) ) {
+		if ( '' !== self::group_of( $page ) ) {
 			return self::SLUG_DASHBOARD;
 		}
 		return $parent_file;
@@ -251,9 +242,6 @@ class MNS_Admin_Menu {
 		$group = self::group_of( $page );
 		if ( '' !== $group ) {
 			return self::visible_slug( $group );
-		}
-		if ( in_array( $page, self::dev_slugs(), true ) ) {
-			return MNS_Admin_Dev_Hub::PAGE;
 		}
 		return $submenu_file;
 	}
@@ -272,6 +260,9 @@ class MNS_Admin_Menu {
 		}
 		if ( self::SLUG_AUDIT === $page ) {
 			return array( 'تنظیمات', $actions, MNS_Admin_Settings::tabs_html( 'audit' ) );
+		}
+		if ( self::SLUG_TRASH === $page ) {
+			return array( 'تنظیمات', $actions, MNS_Admin_Settings::tabs_html( 'trash' ) );
 		}
 
 		$tabs    = array(); // key => array( page, extra args, label, waiting count ).
@@ -293,15 +284,7 @@ class MNS_Admin_Menu {
 			}
 			$title = self::GROUPS['nurses']['label'];
 		} else {
-			$dev = self::dev_slugs();
-			if ( ! $dev || ( MNS_Admin_Dev_Hub::PAGE !== $page && ! in_array( $page, $dev, true ) ) ) {
-				return array( $title, $actions, '' );
-			}
-			$tabs = array( MNS_Admin_Dev_Hub::PAGE => array( MNS_Admin_Dev_Hub::PAGE, array(), 'همهٔ ابزارها', 0 ) );
-			foreach ( MNS_Admin_Dev_Hub::tools() as $tool ) {
-				$tabs[ $tool['slug'] ] = array( $tool['slug'], array(), $tool['label'], 0 );
-			}
-			$title = 'ابزار توسعه';
+			return array( $title, $actions, '' );
 		}
 
 		$html  = '';

@@ -302,6 +302,19 @@ if ( 'overview' === $tab ) {
 		}
 	}
 
+	if ( class_exists( 'MNS_Admin_Trash', true ) && class_exists( 'MNS_Trash', true ) && MNS_Trash::ready() ) {
+		$box_open( 'حذف (زباله‌دان)' );
+		echo '<p class="description">پرستار، فایل‌ها و سفارش‌های باز مرتبط به زباله‌دان می‌روند.</p>';
+		MNS_Admin_Trash::render_trash_button(
+			'nurse',
+			(int) $user_id,
+			MNS_Admin_Menu::SLUG_NURSES,
+			array(),
+			'پرستار و موارد مرتبط به زباله‌دان منتقل شوند؟'
+		);
+		$box_close();
+	}
+
 	echo '</div></div>';
 }
 

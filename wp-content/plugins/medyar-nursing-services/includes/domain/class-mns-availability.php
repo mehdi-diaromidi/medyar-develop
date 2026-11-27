@@ -145,7 +145,7 @@ class MNS_Availability {
 			'reasons' => array_values( (array) ( $check['reasons'] ?? array() ) ),
 			'alt'     => array_values( (array) ( $check['alt'] ?? array() ) ),
 		);
-		$admin = class_exists( 'MNS_Dev', true ) && MNS_Dev::enabled();
+		$admin = current_user_can( 'manage_options' );
 		if ( $admin || self::on_test_site() ) {
 			try {
 				$data['debug'] = array( 'where' => $where, 'check' => $check ) + self::explain( $scope );

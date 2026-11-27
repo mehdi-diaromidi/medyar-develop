@@ -1,0 +1,23 @@
+/* Nurse order page: giving an order back (public/views/nurse/page-order-view.php). */
+.mns-nview .mns-release { display: flex; flex-direction: column; align-items: stretch; gap: 8px; margin-top: 12px; padding-top: 12px; border-top: 1px solid #eef0f2; }
+.mns-nview .mns-release [hidden] { display: none !important; }
+.mns-nview .mns-release button { display: flex; align-items: center; justify-content: center; width: 100%; min-height: 48px; margin: 0; padding: 0 16px; border: 1px solid #d63638; border-radius: 14px; background: #fff; box-shadow: none; color: #b32d2e; font: inherit; font-size: 0.875rem; font-weight: 700; cursor: pointer; transition: background-color 150ms ease; }
+.mns-nview .mns-release button:hover, .mns-nview .mns-release button:focus-visible { background: #fdf0f0; color: #b32d2e; }
+.mns-nview .mns-release button.mns-release__yes { background: #c32f31; border-color: #c32f31; color: #fff; }
+.mns-nview .mns-release button.mns-release__yes:hover { background: #a92628; }
+.mns-nview .mns-release button.mns-release__back { border-color: #d5dbe1; color: #3c4650; }
+.mns-nview .mns-release button.mns-release__back:hover { background: #f5f7f9; }
+/* forced by the admin: visible, faded, not clickable */
+.mns-nview .mns-release button:disabled, .mns-nview .mns-release button:disabled:hover { border-color: #dfe3e7; background: #f3f4f5; color: #98a1ab; opacity: 0.75; cursor: not-allowed; }
+.mns-nview .mns-release__panel { display: flex; flex-direction: column; gap: 8px; }
+.mns-nview .mns-release__panel label { display: flex; flex-direction: column; gap: 6px; margin: 0; font-size: 0.8125rem; font-weight: 700; }
+.mns-nview .mns-release__panel textarea { box-sizing: border-box; width: 100%; min-height: 84px; padding: 10px 12px; border: 1px solid #d5dbe1; border-radius: 14px; background: #fff; font: inherit; font-size: 1rem; font-weight: 400; line-height: 1.8; }
+.mns-nview .mns-release__row { display: flex; gap: 8px; }
+.mns-nview .mns-release__why { margin: 0; color: #6b7680; font-size: 0.8125rem; line-height: 1.9; text-align: center; }
+.mns-nview .mns-release__why.is-error { color: #b32d2e; }
+/* sending: a turning ring in place of the label */
+.mns-nview .mns-release button.mns-release__yes.is-loading, .mns-nview .mns-release button.mns-release__yes.is-loading:hover { position: relative; border-color: #c32f31; background: #c32f31; color: transparent; opacity: 1; cursor: progress; }
+.mns-nview .mns-release button.mns-release__yes.is-loading::after { content: ""; position: absolute; top: 50%; left: 50%; width: 20px; height: 20px; margin: -10px 0 0 -10px; border: 2px solid rgba(255, 255, 255, 0.4); border-top-color: #fff; border-radius: 50%; animation: mns-release-spin 0.7s linear infinite; }
+.mns-nview .mns-release button.mns-release__back:disabled { opacity: 0.5; }
+@keyframes mns-release-spin { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .mns-nview .mns-release button.mns-release__yes.is-loading::after { animation-duration: 2s; } }

@@ -97,6 +97,23 @@ class MNS_Migrations {
 					break;
 				}
 
+				$post = self::after_version( $v );
+				if ( ! empty( $post['errors'] ) ) {
+					foreach ( $post['errors'] as $err ) {
+						$errors[] = $err;
+					}
+					self::append_log(
+						array(
+							'version'        => $v,
+							'time'           => time(),
+							'ok'             => false,
+							'tables_created' => $verify['present'],
+							'error'          => implode( '; ', $post['errors'] ),
+						)
+					);
+					break;
+				}
+
 				update_option( self::OPTION_VERSION, $v, false );
 				$to             = $v;
 				$tables_created = $verify['present'];
@@ -144,6 +161,63 @@ class MNS_Migrations {
 	public static function log(): array {
 		$log = get_option( self::OPTION_LOG, array() );
 		return is_array( $log ) ? array_values( $log ) : array();
+	}
+
+	/**
+	 * Post-dbDelta hooks (ALTER columns that dbDelta alone is awkward for).
+	 *
+	 * @return array{errors:array<int,string>}
+	 */
+	private static function after_version( int $version ): array {
+		$errors = array();
+		if ( 7 === $version ) {
+			foreach ( self::v7_deleted_at_targets() as $short => $pk ) {
+				$err = self::ensure_deleted_at_column( $short );
+				if ( '' !== $err ) {
+					$errors[] = $err;
+				}
+			}
+		}
+		return array( 'errors' => $errors );
+	}
+
+	/**
+	 * Tables that gain deleted_at in schema v7 (patients/files already have it).
+	 *
+	 * @return array<string,string> short => pk column (unused; reserved).
+	 */
+	private static function v7_deleted_at_targets(): array {
+		return array(
+			'orders'          => 'id',
+			'invoices'        => 'id',
+			'surveys'         => 'id',
+			'recurring_plans' => 'id',
+			'nurses'          => 'user_id',
+			'services'        => 'id',
+			'notifications'   => 'id',
+		);
+	}
+
+	/**
+	 * @return string Empty on success, error message otherwise.
+	 */
+	private static function ensure_deleted_at_column( string $short ): string {
+		global $wpdb;
+		try {
+			$table = MNS_DB::table( $short );
+		} catch ( \Throwable $e ) {
+			return $e->getMessage();
+		}
+		$col = $wpdb->get_results( $wpdb->prepare( "SHOW COLUMNS FROM `{$table}` LIKE %s", 'deleted_at' ), ARRAY_A ); // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+		if ( is_array( $col ) && ! empty( $col ) ) {
+			return '';
+		}
+		// phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+		$ok = $wpdb->query( "ALTER TABLE `{$table}` ADD COLUMN deleted_at datetime DEFAULT NULL, ADD KEY deleted_at (deleted_at)" );
+		if ( false === $ok ) {
+			return sprintf( 'ALTER deleted_at failed on %s: %s', $table, (string) $wpdb->last_error );
+		}
+		return '';
 	}
 
 	/**

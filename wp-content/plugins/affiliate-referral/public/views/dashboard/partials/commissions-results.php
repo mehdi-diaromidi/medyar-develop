@@ -21,6 +21,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 			<tr>
 				<th class="arp-table__num">#</th>
 				<th>تاریخ ثبت</th>
+				<th>نوع پورسانت</th>
 				<th>مبلغ پورسانت</th>
 				<th>وضعیت پرداخت</th>
 				<th>تاریخ پرداخت</th>
@@ -29,12 +30,21 @@ if ( ! defined( 'ABSPATH' ) ) {
 		</thead>
 		<tbody>
 			<?php if ( empty( $visible ) ) : ?>
-				<tr><td colspan="6" class="arp-table__empty"><?php echo esc_html( $has_filters ? 'موردی با این فیلترها پیدا نشد.' : 'هنوز پورسانتی برای شما ثبت نشده است.' ); ?></td></tr>
+				<tr><td colspan="7" class="arp-table__empty"><?php echo esc_html( $has_filters ? 'موردی با این فیلترها پیدا نشد.' : 'هنوز پورسانتی برای شما ثبت نشده است.' ); ?></td></tr>
 			<?php else : ?>
 				<?php foreach ( $visible as $i => $row ) : ?>
 					<tr>
 						<td class="arp-table__num"><?php echo esc_html( Arp_Format::fa( $offset + $i + 1 ) ); ?></td>
 						<td><?php echo esc_html( Arp_Format::fa( Arp_Format::to_jalali( (string) $row['created_at'] ) ) ); ?></td>
+						<td>
+							<?php if ( 'inviter' === ( $row['kind'] ?? '' ) ) : ?>
+								<?php $arp_src = get_userdata( (int) $row['source_user_id'] ); ?>
+								پورسانت معرف
+								<br /><span class="arp-table__muted"><?php echo esc_html( 'معرفی همکار: ' . ( $arp_src ? $arp_src->display_name : '—' ) ); ?></span>
+							<?php else : ?>
+								معرفی شما
+							<?php endif; ?>
+						</td>
 						<td class="arp-comm__amount">
 							<strong><?php echo esc_html( Arp_Format::money( $row['amount'] ) ); ?></strong>
 							<span>تومان</span>

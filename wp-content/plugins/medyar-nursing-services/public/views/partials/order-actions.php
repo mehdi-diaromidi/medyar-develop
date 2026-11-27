@@ -22,6 +22,17 @@ if ( isset( $resolved ) && is_array( $resolved ) ) {
 	);
 	$primary = $resolved['primary'];
 } else {
+	/* Real orders carry no «reviewed» flag: there is something to review only while the order's survey is open. */
+	if ( ! isset( $row['reviewed'] ) && in_array( (string) ( $row['status'] ?? '' ), array( MNS_Order_Status::PAID, MNS_Order_Status::COMPLETED ), true ) ) {
+		global $wpdb;
+		$row['reviewed'] = ! $wpdb->get_var(
+			$wpdb->prepare(
+				'SELECT s.id FROM ' . MNS_DB::table( 'surveys' ) . ' s INNER JOIN ' . MNS_DB::table( 'orders' ) . " o ON o.id = s.order_id WHERE o.code = %s AND s.account_user_id = %d AND s.status = 'open' LIMIT 1", // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+				(string) ( $row['code'] ?? '' ),
+				get_current_user_id()
+			)
+		);
+	}
 	$actions = MNS_Order_Status::actions( $row );
 	$primary = MNS_Patient_Orders::action( $actions['primary'], $row );
 }
@@ -58,7 +69,12 @@ $attrs_html = static function ( array $attrs ): string {
 	><?php echo mns_icon( 'more' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?></button>
 	<ul class="mns-order-menu" id="<?php echo esc_attr( $menu_id ); ?>" role="menu" hidden data-mns-order-menu>
 		<?php foreach ( $actions['menu'] as $key ) : ?>
-			<?php $act = is_array( $key ) ? $key : MNS_Patient_Orders::action( $key, $row ); ?>
+			<?php
+			$act = is_array( $key ) ? $key : MNS_Patient_Orders::action( $key, $row );
+			if ( ! is_array( $key ) && $key === ( $primary['key'] ?? '' ) ) {
+				continue; // already the main button.
+			}
+			?>
 			<li role="none">
 				<?php if ( '' === $act['url'] ) : ?>
 					<button type="button" role="menuitem" class="mns-order-menu__item<?php echo 'danger' === $act['variant'] ? ' is-danger' : ''; ?>"<?php echo $attrs_html( $act['attrs'] ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>>

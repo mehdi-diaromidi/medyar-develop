@@ -172,8 +172,13 @@ class MNS_Invoice_Sms {
 	}
 
 	private static function has_text( string $event ): bool {
-		return '' !== trim( (string) MNS_Settings::get( 'sms_pattern_' . $event ) )
-			|| '' !== trim( (string) MNS_Settings::get( 'sms_template_' . $event ) );
+		if ( '' !== trim( (string) MNS_Settings::get( 'sms_pattern_' . $event ) ) ) {
+			return true;
+		}
+		if ( class_exists( 'MNS_Sms', true ) && '' !== trim( MNS_Sms::template_for( $event ) ) ) {
+			return true;
+		}
+		return '' !== trim( (string) MNS_Settings::get( 'sms_template_' . $event ) );
 	}
 
 	/**

@@ -1,7 +1,7 @@
 <?php
 /**
- * Landing page «خدمات پرستاری در منزل» — a live page built from the catalogue (services, prices) and from the
- * areas that have active nurses, written to answer what someone searching «پرستار در منزل» asks, in that order.
+ * Landing page «خدمات پرستاری در منزل» — a live page built from the catalogue (services, prices), written to answer
+ * what someone searching «پرستار در منزل» asks, in that order. Requests are taken from all over Iran.
  *
  * - Shortcode [mns_care_landing] (usable anywhere).
  * - On the existing page (slug «home-nursing-services») the page content is replaced automatically; the theme's own
@@ -25,7 +25,7 @@ class MNS_Care_Landing {
 	public const STYLE     = 'mns-care-landing';
 
 	private const SEO_TITLE = 'پرستار در منزل | خدمات پرستاری در منزل با قیمت شفاف | مدیار';
-	private const SEO_DESC  = 'پرستار در منزل برای تزریق و سرم، پانسمان، سوند و مراقبت از سالمند. قیمت را ببینید، زمان و جنسیت پرستار را انتخاب کنید و بعد از خدمت پرداخت کنید.';
+	private const SEO_DESC  = 'پرستار در منزل مدیار برای تزریق و سرم، پانسمان، سوند و مراقبت از سالمند. قیمت را پیش از ثبت ببینید، زمان و جنسیت پرستار را انتخاب کنید و پس از خدمت پرداخت کنید.';
 
 	/** Dispatch line (phone requests are handled by the dispatch team) and when it answers. */
 	private const DISPATCH_PHONE = '09195914889';
@@ -119,6 +119,8 @@ class MNS_Care_Landing {
 	}
 
 	private static function style(): void {
+		$js = 'assets/js/care-landing.js';
+		wp_enqueue_script( self::STYLE, MNS_PLUGIN_URL . $js, array(), MNS_VERSION . '.' . (string) @filemtime( MNS_PLUGIN_DIR . $js ), true ); // phpcs:ignore WordPress.PHP.NoSilencedErrors.Discouraged
 		$rel = 'assets/css/care-landing.css';
 		wp_enqueue_style( self::STYLE, MNS_PLUGIN_URL . $rel, array(), MNS_VERSION . '.' . (string) @filemtime( MNS_PLUGIN_DIR . $rel ) ); // phpcs:ignore WordPress.PHP.NoSilencedErrors.Discouraged
 	}
@@ -203,48 +205,38 @@ class MNS_Care_Landing {
 		return array( 'cats' => $cats, 'by' => $by );
 	}
 
-	/**
-	 * Places with at least one approved nurse, as short names (cached for an hour).
-	 *
-	 * @return string[]
-	 */
-	private static function areas(): array {
-		$cached = get_transient( 'mns_lp_areas' );
-		if ( is_array( $cached ) ) {
-			return $cached;
-		}
+	/** The map of Iran (inline, so the page font and styles apply), or '' when the drawing is missing. */
+	private static function map(): string {
+		$file = MNS_PLUGIN_DIR . 'assets/img/landing/iran-map.svg';
+		return is_file( $file ) ? (string) file_get_contents( $file ) : ''; // phpcs:ignore WordPress.WP.AlternativeFunctions.file_get_contents_file_get_contents
+	}
+
+	/** @return string[] Province names. */
+	private static function provinces(): array {
 		$out = array();
 		try {
-			$data = MNS_Nurse_Area_Stats::load();
-			foreach ( (array) $data['provinces'] as $code => $p ) {
-				$province = MNS_Locations::province( (string) $code );
-				foreach ( (array) $p['cities'] as $city_id => $city ) {
-					$name = MNS_Locations::city_name( (string) $code, (int) $city_id );
-					if ( '' === $name ) {
-						continue;
-					}
-					$labels = MNS_Locations::districts_for( (string) $code, $name );
-					if ( $labels && ! empty( $city['districts'] ) && empty( $city['whole'] ) ) {
-						$numbers = array_keys( $city['districts'] );
-						sort( $numbers );
-						foreach ( $numbers as $no ) {
-							$label = (string) ( $labels[ $no - 1 ] ?? ( 'منطقه ' . $no ) );
-							$out[] = self::fa( $label . ' ' . $name );
-						}
-					} else {
-						$out[] = $name;
-					}
-				}
-				if ( ! empty( $p['whole'] ) && $province ) {
-					$out[] = 'استان ' . (string) ( $province['name'] ?? $code );
+			foreach ( (array) MNS_Locations::provinces() as $p ) {
+				if ( ! empty( $p['name'] ) ) {
+					$out[] = (string) $p['name'];
 				}
 			}
 		} catch ( \Throwable $e ) {
 			$out = array();
 		}
-		$out = array_values( array_unique( $out ) );
-		set_transient( 'mns_lp_areas', $out, HOUR_IN_SECONDS );
+		usort( $out, static function ( string $x, string $y ): int { return strcmp( self::alphabet_key( $x ), self::alphabet_key( $y ) ); } );
 		return $out;
+	}
+
+	/** A sort key in Persian alphabetical order (byte order puts پ چ ژ گ ک ی in the wrong places). */
+	private static function alphabet_key( string $name ): string {
+		static $map = null;
+		if ( null === $map ) {
+			$map = array();
+			foreach ( preg_split( '//u', 'آابپتثجچحخدذرزژسشصضطظعغفقکگلمنوهی', -1, PREG_SPLIT_NO_EMPTY ) as $i => $letter ) {
+				$map[ $letter ] = chr( 65 + $i );
+			}
+		}
+		return strtr( $name, $map );
 	}
 
 	/** An optional picture from assets/img/landing/, or '' when it has not been added. */
@@ -270,14 +262,15 @@ class MNS_Care_Landing {
 	 */
 	private static function faq(): array {
 		return array(
-			array( 'هزینهٔ پرستار در منزل چقدر است؟', 'هر خدمت یک بازهٔ قیمت دارد که پیش از ثبت درخواست می‌بینید. مبلغ نهایی پس از انجام خدمت و با خدمات اضافه و اقلام مصرفی، در فاکتور ثبت می‌شود.' ),
-			array( 'چطور پرستار در منزل درخواست بدهم؟', 'خدمت را در همین صفحه انتخاب کنید و در فرم، بیمار، نشانی، روز و ساعت را مشخص کنید. اگر ترجیح می‌دهید تلفنی هماهنگ کنید، هر روز ساعت ' . self::DISPATCH_HOURS . ' با کارشناس اعزام تماس بگیرید.' ),
-			array( 'برای تزریق و وصل سرم در منزل نسخه لازم است؟', 'بله؛ داروهای تزریقی و سرم فقط با دستور پزشک اجرا می‌شوند. هنگام ثبت درخواست می‌توانید تصویر نسخه را بفرستید.' ),
-			array( 'می‌توانم پرستار خانم یا آقا انتخاب کنم؟', 'بله. در فرم درخواست جنسیت پرستار را انتخاب می‌کنید و فقط پرستاری با همان جنسیت تعیین می‌شود.' ),
-			array( 'پرستار چه زمانی می‌رسد؟', 'روز و بازهٔ زمانی را خودتان انتخاب می‌کنید و پیش از ثبت، آزاد بودن پرستار در همان بازه و منطقه بررسی می‌شود. برای نیاز فوری با کارشناس اعزام تماس بگیرید.' ),
-			array( 'اگر چند روز پشت سر هم به پرستار نیاز داشته باشم؟', 'در مرحلهٔ آخر درخواست، «این خدمت تکرار شود» را روشن کنید و فاصله و تعداد نوبت‌ها را انتخاب کنید. برنامه را در «خدمات دوره‌ای» می‌بینید و می‌توانید متوقف کنید.' ),
-			array( 'پرداخت چگونه است؟', 'پیش‌پرداخت ندارید. بعد از انجام خدمت فاکتور صادر می‌شود و آن را آنلاین یا از کیف پول پرداخت می‌کنید.' ),
-			array( 'اگر برنامه‌ام عوض شد چه کنم؟', 'تا پیش از شروع خدمت می‌توانید از پنل بیمار درخواست را لغو کنید یا با پشتیبانی برای تغییر زمان هماهنگ شوید.' ),
+			array( 'هزینهٔ پرستار در منزل چقدر است؟', 'هزینه به نوع خدمت بستگی دارد. محدودهٔ قیمت هر خدمت را پیش از ثبت درخواست می‌بینید و مبلغ نهایی، همراه با اقلام مصرفی و خدمات اضافه، پس از انجام کار در فاکتور ثبت می‌شود.' ),
+			array( 'خدمات پرستاری در منزل در کدام شهرها ارائه می‌شود؟', 'از سراسر ایران می‌توانید درخواست ثبت کنید. هنگام ثبت، موجود بودن پرستار برای نشانی و زمان انتخابی شما بررسی می‌شود.' ),
+			array( 'چطور درخواست پرستار در منزل ثبت کنم؟', 'خدمت را در همین صفحه انتخاب کنید، سپس بیمار، نشانی، روز و ساعت را مشخص کنید. برای ثبت تلفنی نیز می‌توانید هر روز از ساعت ' . self::DISPATCH_HOURS . ' با ما تماس بگیرید.' ),
+			array( 'برای تزریق و وصل سرم در منزل نسخه لازم است؟', 'بله. تزریق دارو و وصل سرم فقط با دستور پزشک انجام می‌شود. تصویر نسخه را هنگام ثبت درخواست بارگذاری کنید.' ),
+			array( 'می‌توانم پرستار خانم یا آقا انتخاب کنم؟', 'بله. هنگام ثبت درخواست جنسیت پرستار را انتخاب می‌کنید و پرستاری با همان جنسیت اعزام می‌شود.' ),
+			array( 'پرستار چه زمانی مراجعه می‌کند؟', 'روز و بازهٔ زمانی را خودتان انتخاب می‌کنید و پیش از ثبت، موجود بودن پرستار بررسی می‌شود. در موارد فوری با ما تماس بگیرید.' ),
+			array( 'برای مراقبت چندروزه یا تکرارشونده چه کنم؟', 'در آخرین مرحلهٔ ثبت درخواست، گزینهٔ «این خدمت تکرار شود» را فعال کنید و فاصله و تعداد نوبت‌ها را مشخص کنید. برنامهٔ شما در بخش «خدمات دوره‌ای» قابل مشاهده و توقف است.' ),
+			array( 'هزینه را چگونه پرداخت کنم؟', 'پیش‌پرداختی لازم نیست. پس از انجام خدمت فاکتور صادر می‌شود و می‌توانید آن را اینترنتی یا از کیف پول پرداخت کنید.' ),
+			array( 'امکان لغو یا تغییر زمان وجود دارد؟', 'تا پیش از شروع خدمت می‌توانید درخواست را از پنل خود لغو کنید. برای تغییر زمان با پشتیبانی هماهنگ شوید.' ),
 		);
 	}
 
@@ -315,10 +308,7 @@ class MNS_Care_Landing {
 			'url'         => $url,
 			'provider'    => $provider,
 		);
-		$areas = self::areas();
-		if ( $areas ) {
-			$service['areaServed'] = array_slice( $areas, 0, 40 );
-		}
+		$service['areaServed'] = array( '@type' => 'Country', 'name' => 'ایران' );
 		if ( $count ) {
 			// Stored prices are in tomans; the currency code of the rial is the only standard one.
 			$service['offers'] = array(
@@ -361,7 +351,7 @@ class MNS_Care_Landing {
 		$order = MNS_Patient_Entry::order_url();
 		$tel   = 'tel:' . self::phone();
 		$shown = self::phone_display();
-		$areas = self::areas();
+		$map   = self::map();
 		$check = self::line_icon( '<path d="M20 6 9 17l-5-5"/>' );
 		$call  = self::line_icon( '<path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1 1 .4 1.9.7 2.8a2 2 0 0 1-.5 2.1L8.1 9.9a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.4c.9.3 1.8.6 2.8.7a2 2 0 0 1 1.7 2z"/>' );
 		$arrow = self::line_icon( '<path d="M19 12H5M11 18l-6-6 6-6"/>' );
@@ -373,15 +363,15 @@ class MNS_Care_Landing {
 		};
 
 		$short = array(
-			'inj_serum'   => 'تزریق عضلانی و وریدی، وصل سرم و رگ‌گیری',
-			'wound'       => 'پانسمان زخم جراحی، زخم بستر و زخم دیابتی',
-			'catheter'    => 'گذاشتن، تعویض و مراقبت از سوند ادراری',
-			'tube_stoma'  => 'مراقبت از لوله تغذیه و استوما',
-			'vitals'      => 'فشار خون، قند، اکسیژن خون و علائم حیاتی',
-			'post_dis'    => 'اجرای دستور پزشک و مراقبت از محل جراحی',
-			'hourly'      => 'مراقبت از سالمند و بیمار، ساعتی یا شیفتی',
-			'respiratory' => 'اکسیژن‌درمانی، نبولایزر و ساکشن',
-			'education'   => 'آموزش بیمار و خانواده برای مراقبت در خانه',
+			'inj_serum'   => 'تزریق عضلانی و وریدی، وصل سرم و رگ‌گیری با دستور پزشک',
+			'wound'       => 'مراقبت اصولی از زخم جراحی، زخم بستر و زخم دیابتی',
+			'catheter'    => 'وصل، تعویض و مراقبت از سوند ادراری',
+			'tube_stoma'  => 'رسیدگی به لولهٔ تغذیه و استوما و آموزش مراقبت از آن',
+			'vitals'      => 'کنترل فشار خون، قند، اکسیژن خون و علائم حیاتی',
+			'post_dis'    => 'ادامهٔ درمان در خانه و رسیدگی به محل جراحی',
+			'hourly'      => 'همراهی و مراقبت از سالمند و بیمار، ساعتی یا شیفتی',
+			'respiratory' => 'اکسیژن‌درمانی، نبولایزر و ساکشن ترشحات',
+			'education'   => 'آموزش مراقبت درست به بیمار و اعضای خانواده',
 			'other'       => 'ارزیابی اولیه و درخواست خارج از فهرست',
 		);
 		$quick = array(
@@ -405,26 +395,28 @@ class MNS_Care_Landing {
 		}
 
 		$cases = array(
-			array( 'case-elderly-care', 'hourly', 'مراقبت از سالمند در خانه', 'پایش علائم، کمک به مصرف دارو و مراقبت ساعتی یا شیفتی.', 'کمک پرستار در منزل به سالمند برای مصرف دارو' ),
-			array( 'case-after-discharge', 'post_dis', 'پس از ترخیص یا جراحی', 'اجرای دستور پزشک، مراقبت از محل جراحی و درن.', 'پرستار در منزل کنار بیمار پس از ترخیص' ),
-			array( 'case-wound-care', 'wound', 'زخم بستر و زخم دیابتی', 'تعویض پانسمان و آموزش مراقبت به خانواده.', 'تعویض پانسمان در منزل توسط پرستار' ),
-			array( 'case-iv-serum', 'inj_serum', 'تزریق و سرم با نسخه', 'بدون رفت‌وآمد؛ دارو فقط با دستور پزشک.', 'وصل سرم در منزل توسط پرستار' ),
+			array( 'case-elderly-care', 'hourly', 'مراقبت از سالمند', 'کنترل علائم حیاتی، کمک در مصرف دارو و همراهی ساعتی یا شیفتی.', 'کمک پرستار در منزل به سالمند برای مصرف دارو' ),
+			array( 'case-after-discharge', 'post_dis', 'بعد از ترخیص یا جراحی', 'ادامهٔ درمان و رسیدگی به محل جراحی و درن در خانه.', 'پرستار در منزل کنار بیمار پس از ترخیص' ),
+			array( 'case-wound-care', 'wound', 'زخم بستر و زخم دیابتی', 'تعویض اصولی پانسمان و آموزش مراقبت به خانواده.', 'تعویض پانسمان در منزل توسط پرستار' ),
+			array( 'case-iv-serum', 'inj_serum', 'تزریقات و سرم‌تراپی', 'بدون مراجعه به درمانگاه و طبق نسخهٔ پزشک.', 'وصل سرم در منزل توسط پرستار' ),
 		);
 		$why = array(
-			array( 'vitals', 'بررسی پیش از همکاری', 'مدارک، پروانه و سوابق هر پرستار پیش از شروع کار بررسی می‌شود.' ),
-			array( 'post_dis', 'انتخاب خانم یا آقا', 'جنسیت انتخابی شما قطعی است.' ),
-			array( 'request', 'ثبت کارهای هر مراجعه', 'کارهای انجام‌شده در چک‌لیست خدمت ثبت می‌شود.' ),
-			array( 'hourly', 'امتیاز شما اثر دارد', 'پس از خدمت می‌توانید به پرستار امتیاز بدهید.' ),
+			array( 'vitals', 'بررسی صلاحیت پرستاران', 'مدارک، پروانه و سوابق هر پرستار پیش از شروع همکاری بررسی می‌شود.' ),
+			array( 'post_dis', 'پرستار خانم یا آقا', 'جنسیت پرستار را خودتان انتخاب می‌کنید.' ),
+			array( 'request', 'گزارش هر مراجعه', 'کارهای انجام‌شده در هر مراجعه ثبت و نگهداری می‌شود.' ),
+			array( 'hourly', 'نظر شما مهم است', 'پس از پایان خدمت می‌توانید به پرستار خود امتیاز دهید.' ),
 		);
 
 		$hero_img     = self::picture( 'hero-nurse-home', 1200, 1020, 'پرستار در منزل در حال اندازه‌گیری فشار خون سالمند', true );
-		$portrait_img = self::picture( 'nurse-portrait', 1000, 1050, 'پرستار آمادهٔ مراجعه به منزل' );
+		$arrival_img  = self::picture( 'nurse-arrival', 1000, 1050, 'پرستار در حال رسیدن به درِ خانه برای خدمات پرستاری در منزل' );
+		$kit_img      = self::picture( 'nursing-kit', 1200, 900, 'وسایل پرستار در منزل: کیف، فشارسنج، گوشی پزشکی و دستگاه قند خون' );
+		$request_img  = self::picture( 'request-online', 1600, 900, 'درخواست آنلاین پرستار در منزل با انتخاب روز و ساعت' );
 		$quick_html   = '';
 		if ( $quick ) {
 			ob_start();
 			?>
 			<nav class="mns-lp-quick" aria-label="<?php echo esc_attr__( 'انتخاب سریع خدمت', 'medyar-nursing-services' ); ?>">
-				<span class="mns-lp-quick__title">سریع انتخاب کنید</span>
+				<span class="mns-lp-quick__title">چه خدمتی نیاز دارید؟</span>
 				<?php foreach ( $quick as $slug => $label ) : ?>
 					<a href="<?php echo esc_url( $to( $slug ) ); ?>"><?php echo $icon( $slug ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?><span><?php echo esc_html( $label ); ?></span></a>
 				<?php endforeach; ?>
@@ -439,19 +431,19 @@ class MNS_Care_Landing {
 
 			<section class="mns-lp-hero<?php echo '' === $hero_img ? ' mns-lp-hero--noimg' : ''; ?>" aria-labelledby="mns-lp-h1">
 				<div class="mns-lp-hero__text">
-					<h1 id="mns-lp-h1">خدمات پرستاری در منزل<span>پرستار تأییدشده، در خانهٔ شما</span></h1>
+					<h1 id="mns-lp-h1">خدمات پرستاری در منزل<span>مراقبت حرفه‌ای، در آرامش خانهٔ خودتان</span></h1>
 					<?php if ( '' !== $hero_img ) : ?>
 						<div class="mns-lp-hero__media"><?php echo $hero_img; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?></div>
 					<?php endif; ?>
-					<p class="mns-lp-lead">برای <strong>پرستار در منزل</strong> درخواست بدهید: تزریق و سرم، پانسمان، سوند، مراقبت از سالمند و مراقبت پس از ترخیص. روز، ساعت و جنسیت پرستار را خودتان انتخاب می‌کنید.</p>
+					<p class="mns-lp-lead">از تزریق و سرم تا پانسمان و مراقبت از سالمند، <strong>پرستار در منزل</strong> مدیار در روز و ساعت دلخواهتان به خانهٔ شما می‌آید. خدمت را انتخاب کنید و در چند دقیقه درخواست خود را ثبت کنید.</p>
 					<div class="mns-lp-cta">
-						<a class="mns-lp-btn mns-lp-btn--big" href="<?php echo esc_url( $order ); ?>">ثبت درخواست پرستار <?php echo $arrow; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?></a>
-						<a class="mns-lp-btn mns-lp-btn--big mns-lp-btn--ghost" href="<?php echo esc_attr( $tel ); ?>"><?php echo $call; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?><span><small><?php echo esc_html( 'تماس · هر روز ' . self::DISPATCH_HOURS ); ?></small><bdi><?php echo esc_html( $shown ); ?></bdi></span></a>
+						<a class="mns-lp-btn mns-lp-btn--big" href="<?php echo esc_url( $order ); ?>">درخواست پرستار <?php echo $arrow; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?></a>
+						<a class="mns-lp-btn mns-lp-btn--big mns-lp-btn--ghost" href="<?php echo esc_attr( $tel ); ?>"><?php echo $call; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?><span><small><?php echo esc_html( 'تماس با کارشناس · ' . self::DISPATCH_HOURS ); ?></small><bdi><?php echo esc_html( $shown ); ?></bdi></span></a>
 					</div>
 					<ul class="mns-lp-trust">
-						<li><?php echo $check; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>مدارک و پروانهٔ پرستار بررسی می‌شود</li>
-						<li><?php echo $check; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>قیمت پیش از ثبت دیده می‌شود</li>
-						<li><?php echo $check; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>پرداخت پس از انجام خدمت</li>
+						<li><?php echo $check; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>پرستاران تأییدشده</li>
+						<li><?php echo $check; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>قیمت مشخص پیش از ثبت</li>
+						<li><?php echo $check; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>پرداخت پس از دریافت خدمت</li>
 					</ul>
 				</div>
 				<?php if ( '' === $hero_img ) : ?>
@@ -466,7 +458,7 @@ class MNS_Care_Landing {
 			<section class="mns-lp-sec" id="services" aria-labelledby="mns-lp-services">
 				<div class="mns-lp-head">
 					<h2 id="mns-lp-services">خدمات پرستار در منزل</h2>
-					<p>خدمت را انتخاب کنید؛ فرم درخواست با همان خدمت باز می‌شود.</p>
+					<p>خدمت موردنظرتان را انتخاب کنید و درخواست خود را ثبت کنید.</p>
 				</div>
 				<div class="mns-lp-cards">
 					<?php foreach ( $cats as $slug => $c ) : ?>
@@ -483,7 +475,7 @@ class MNS_Care_Landing {
 										قیمت پس از بررسی
 									<?php endif; ?>
 								</span>
-								<span class="mns-lp-go">درخواست <?php echo $arrow; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?></span>
+								<span class="mns-lp-go">ثبت درخواست <?php echo $arrow; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?></span>
 							</span>
 						</a>
 					<?php endforeach; ?>
@@ -492,23 +484,24 @@ class MNS_Care_Landing {
 			<?php endif; ?>
 
 			<?php if ( $rows ) : ?>
-			<section class="mns-lp-sec mns-lp-sec--soft" id="price" aria-labelledby="mns-lp-price">
+			<section class="mns-lp-sec mns-lp-sec--soft mns-lp-sec--price" id="price" aria-labelledby="mns-lp-price">
 				<div class="mns-lp-two">
 					<div>
+						<?php echo $kit_img; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>
 						<div class="mns-lp-head mns-lp-head--start">
 							<h2 id="mns-lp-price">هزینه پرستار در منزل</h2>
-							<p>بازهٔ قیمت خدمات پرتقاضا، بر اساس قیمت‌های ثبت‌شده در سامانه.</p>
+							<p>قیمت پرتقاضاترین خدمات را پیش از ثبت درخواست ببینید.</p>
 						</div>
 						<ul class="mns-lp-notes">
-							<li><?php echo $check; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>مبلغ نهایی پس از خدمت در فاکتور ثبت می‌شود.</li>
-							<li><?php echo $check; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>خدمات اضافه و اقلام مصرفی جدا و با توضیح نوشته می‌شوند.</li>
-							<li><?php echo $check; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>پرداخت آنلاین یا از کیف پول.</li>
+							<li><?php echo $check; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>هزینهٔ نهایی پس از انجام خدمت در فاکتور ثبت می‌شود.</li>
+							<li><?php echo $check; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>اقلام مصرفی و خدمات اضافه، جداگانه و شفاف درج می‌شوند.</li>
+							<li><?php echo $check; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>پرداخت اینترنتی یا از کیف پول.</li>
 						</ul>
-						<a class="mns-lp-btn" href="<?php echo esc_url( $order ); ?>">دیدن قیمت خدمت من</a>
+						<a class="mns-lp-btn" href="<?php echo esc_url( $order ); ?>">ثبت درخواست و دیدن قیمت</a>
 					</div>
 					<table class="mns-lp-prices">
 						<caption class="screen-reader-text">هزینه پرستار در منزل به تفکیک خدمت</caption>
-						<thead><tr><th scope="col">خدمت</th><th scope="col">بازهٔ قیمت (تومان)</th></tr></thead>
+						<thead><tr><th scope="col">خدمت</th><th scope="col">محدودهٔ قیمت (تومان)</th></tr></thead>
 						<tbody>
 							<?php foreach ( $rows as $s ) : ?>
 								<tr>
@@ -523,7 +516,7 @@ class MNS_Care_Landing {
 			<?php endif; ?>
 
 			<section class="mns-lp-sec" aria-labelledby="mns-lp-when">
-				<div class="mns-lp-head"><h2 id="mns-lp-when">چه زمانی پرستار در منزل کمک می‌کند؟</h2></div>
+				<div class="mns-lp-head"><h2 id="mns-lp-when">چه زمانی به پرستار در منزل نیاز دارید؟</h2></div>
 				<div class="mns-lp-cases">
 					<?php foreach ( $cases as $c ) : ?>
 						<?php $img = self::picture( $c[0], 1200, 900, $c[4] ); ?>
@@ -535,29 +528,29 @@ class MNS_Care_Landing {
 							<?php endif; ?>
 							<h3><?php echo esc_html( $c[2] ); ?></h3>
 							<p><?php echo esc_html( $c[3] ); ?></p>
-							<span class="mns-lp-go">درخواست این خدمت <?php echo $arrow; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?></span>
+							<span class="mns-lp-go">ثبت درخواست <?php echo $arrow; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?></span>
 						</a>
 					<?php endforeach; ?>
 				</div>
 			</section>
 
 			<section class="mns-lp-sec mns-lp-sec--dark" aria-labelledby="mns-lp-steps">
-				<div class="mns-lp-head"><h2 id="mns-lp-steps">از درخواست تا درِ خانه، سه قدم</h2></div>
+				<div class="mns-lp-head"><h2 id="mns-lp-steps">دریافت پرستار در سه گام ساده</h2></div>
 				<ol class="mns-lp-steps">
-					<li><span class="mns-lp-num" aria-hidden="true">۱</span><h3>ثبت درخواست</h3><p>خدمت، بیمار، نشانی روی نقشه و زمان را انتخاب کنید یا تلفنی بگویید.</p></li>
-					<li><span class="mns-lp-num" aria-hidden="true">۲</span><h3>تعیین پرستار</h3><p>پرستار تأییدشدهٔ منطقهٔ شما، با جنسیت دلخواهتان، تعیین و اعلام می‌شود.</p></li>
-					<li><span class="mns-lp-num" aria-hidden="true">۳</span><h3>انجام خدمت، بعد پرداخت</h3><p>فاکتور پس از خدمت صادر می‌شود و آن را در پنل خود می‌بینید.</p></li>
+					<li><span class="mns-lp-num" aria-hidden="true">۱</span><h3>درخواست خود را ثبت کنید</h3><p>خدمت، نشانی و زمان مناسب را آنلاین انتخاب کنید یا با ما تماس بگیرید.</p></li>
+					<li><span class="mns-lp-num" aria-hidden="true">۲</span><h3>پرستار شما مشخص می‌شود</h3><p>پرستاری متناسب با خدمت و جنسیت انتخابی‌تان تعیین و به شما اطلاع داده می‌شود.</p></li>
+					<li><span class="mns-lp-num" aria-hidden="true">۳</span><h3>خدمت بگیرید، بعد پرداخت کنید</h3><p>پرستار در زمان مقرر مراجعه می‌کند و فاکتور پس از پایان کار صادر می‌شود.</p></li>
 				</ol>
-				<p class="mns-lp-center"><a class="mns-lp-btn mns-lp-btn--light mns-lp-btn--big" href="<?php echo esc_url( $order ); ?>">شروع درخواست</a></p>
+				<p class="mns-lp-center"><a class="mns-lp-btn mns-lp-btn--light mns-lp-btn--big" href="<?php echo esc_url( $order ); ?>">ثبت درخواست پرستار</a></p>
 			</section>
 
 			<section class="mns-lp-sec" aria-labelledby="mns-lp-why">
-				<div class="mns-lp-who<?php echo '' === $portrait_img ? ' mns-lp-who--noimg' : ''; ?>">
-					<?php echo $portrait_img; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>
+				<div class="mns-lp-who<?php echo '' === $arrival_img ? ' mns-lp-who--noimg' : ''; ?>">
+					<?php echo $arrival_img; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>
 					<div>
-						<div class="mns-lp-head<?php echo '' !== $portrait_img ? ' mns-lp-head--start' : ''; ?>">
-							<h2 id="mns-lp-why">پرستاری که به خانهٔ شما می‌آید</h2>
-							<p>اعتماد مهم‌ترین چیز است؛ برای همین هر مرحله روشن است.</p>
+						<div class="mns-lp-head<?php echo '' !== $arrival_img ? ' mns-lp-head--start' : ''; ?>">
+							<h2 id="mns-lp-why">با خیال راحت در را باز کنید</h2>
+							<p>مراقبت از عزیزان شما کار مهمی است و ما آن را جدی می‌گیریم.</p>
 						</div>
 						<ul class="mns-lp-why">
 							<?php foreach ( $why as $w ) : ?>
@@ -568,16 +561,25 @@ class MNS_Care_Landing {
 				</div>
 			</section>
 
-			<?php if ( $areas ) : ?>
-			<section class="mns-lp-sec mns-lp-sec--soft" aria-labelledby="mns-lp-areas">
-				<div class="mns-lp-head"><h2 id="mns-lp-areas">محدودهٔ اعزام پرستار در منزل</h2><p>جاهایی که اکنون پرستار تأییدشده دارند. در فرم درخواست، آزاد بودن پرستار برای زمان شما بررسی می‌شود.</p></div>
-				<ul class="mns-lp-areas">
-					<?php foreach ( array_slice( $areas, 0, 40 ) as $a ) : ?>
-						<li><?php echo esc_html( $a ); ?></li>
-					<?php endforeach; ?>
-				</ul>
+			<section class="mns-lp-sec mns-lp-sec--soft mns-lp-cover" aria-labelledby="mns-lp-areas">
+				<div class="mns-lp-cover__grid<?php echo '' === $map ? ' mns-lp-cover__grid--nomap' : ''; ?>">
+					<div class="mns-lp-cover__text">
+						<h2 id="mns-lp-areas">پرستار در منزل، در سراسر ایران</h2>
+						<p>از هر استانی می‌توانید درخواست دهید. موجود بودن پرستار برای نشانی و زمان شما هنگام ثبت بررسی می‌شود.</p>
+						<ul class="mns-lp-areas" aria-label="<?php echo esc_attr__( 'استان‌ها', 'medyar-nursing-services' ); ?>">
+							<?php foreach ( self::provinces() as $province ) : ?>
+								<li><?php echo esc_html( $province ); ?></li>
+							<?php endforeach; ?>
+						</ul>
+						<a class="mns-lp-btn" href="<?php echo esc_url( $order ); ?>">ثبت درخواست در شهر شما</a>
+					</div>
+					<?php if ( '' !== $map ) : ?>
+						<div class="mns-lp-map">
+							<?php echo $map; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- our own drawing from the plugin folder. ?>
+						</div>
+					<?php endif; ?>
+				</div>
 			</section>
-			<?php endif; ?>
 
 			<section class="mns-lp-sec" aria-labelledby="mns-lp-guide">
 				<div class="mns-lp-article">
@@ -585,16 +587,17 @@ class MNS_Care_Landing {
 						<strong>در این راهنما</strong>
 						<a href="#guide-work">پرستار در منزل چه کارهایی انجام می‌دهد؟</a>
 						<a href="#guide-diff">تفاوت پرستار و مراقب سالمند</a>
-						<a href="#guide-cost">هزینه به چه چیزهایی بستگی دارد؟</a>
+						<a href="#guide-cost">هزینه چگونه محاسبه می‌شود؟</a>
 						<a href="#guide-ready">پیش از آمدن پرستار چه آماده کنیم؟</a>
 						<a href="#guide-urgent">چه زمانی باید با اورژانس تماس بگیریم؟</a>
 					</nav>
 					<article>
-						<h2 id="mns-lp-guide">راهنمای انتخاب خدمات پرستاری در منزل</h2>
-						<p>خدمات پرستاری در منزل به بیمار و خانواده کمک می‌کند بخشی از مراقبت‌های درمانی را بدون رفت‌وآمد و بستری شدن، در خانه دریافت کنند. پیش از درخواست، بهتر است بدانید چه کاری لازم دارید، چه کسی باید آن را انجام دهد و هزینه چطور حساب می‌شود.</p>
+						<?php echo $request_img; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>
+						<h2 id="mns-lp-guide">راهنمای خدمات پرستاری در منزل</h2>
+						<p>با خدمات پرستاری در منزل، بسیاری از مراقبت‌های درمانی بدون رفت‌وآمد و در محیط آشنای خانه انجام می‌شود. در ادامه می‌خوانید پرستار چه کارهایی انجام می‌دهد، هزینه چگونه محاسبه می‌شود و پیش از مراجعه چه چیزهایی را آماده کنید.</p>
 
 						<h3 id="guide-work">پرستار در منزل چه کارهایی انجام می‌دهد؟</h3>
-						<p>پرستار کارهایی را انجام می‌دهد که به دانش و مهارت پرستاری نیاز دارند:</p>
+						<p>پرستار برای کارهایی به منزل می‌آید که به دانش و مهارت پرستاری نیاز دارند، از جمله:</p>
 						<ul>
 							<li><a href="<?php echo esc_url( $to( 'inj_serum' ) ); ?>">تزریقات و سرم‌تراپی در منزل</a> طبق دستور پزشک، همراه با رگ‌گیری و تعویض آنژیوکت</li>
 							<li><a href="<?php echo esc_url( $to( 'wound' ) ); ?>">پانسمان در منزل</a> برای زخم جراحی، زخم بستر و زخم پای دیابتی</li>
@@ -604,29 +607,29 @@ class MNS_Care_Landing {
 						</ul>
 
 						<h3 id="guide-diff">تفاوت پرستار و مراقب سالمند</h3>
-						<p>پرستار تحصیلات و صلاحیت پرستاری دارد و اقدام‌های درمانی را انجام می‌دهد. مراقب سالمند در کارهای روزمره مانند غذا خوردن، جابه‌جایی و نظافت کمک می‌کند و اقدام درمانی انجام نمی‌دهد. اگر بیمار تزریق، پانسمان، سوند، لوله تغذیه یا دستگاه تنفسی دارد، به پرستار نیاز دارد. پیش از ثبت درخواست، وضعیت بیمار را دقیق بنویسید تا نیروی مناسب فرستاده شود.</p>
+						<p>پرستار دانش‌آموختهٔ پرستاری است و اقدامات درمانی مانند تزریق، پانسمان و مراقبت از سوند را انجام می‌دهد. مراقب سالمند در امور روزمره مثل غذا خوردن، جابه‌جایی و نظافت کمک می‌کند و اقدام درمانی انجام نمی‌دهد. اگر بیمار به تزریق، پانسمان، سوند، لولهٔ تغذیه یا دستگاه تنفسی نیاز دارد، درخواست پرستار ثبت کنید و شرایط او را دقیق بنویسید تا فرد مناسب اعزام شود.</p>
 
-						<h3 id="guide-cost">هزینهٔ پرستار در منزل به چه چیزهایی بستگی دارد؟</h3>
-						<p>هزینه بیش از همه به <strong>نوع خدمت</strong> بستگی دارد. مراقبت <strong>ساعتی یا شیفتی</strong> بر اساس مدت حضور حساب می‌شود. اگر در همان مراجعه <strong>خدمت اضافه</strong> انجام شود یا <strong>اقلام مصرفی</strong> استفاده شود، با توضیح در فاکتور می‌آید. بازهٔ قیمت هر خدمت را پیش از ثبت می‌بینید و پرداخت پس از انجام خدمت است.</p>
+						<h3 id="guide-cost">هزینهٔ پرستار در منزل چگونه محاسبه می‌شود؟</h3>
+						<p>مهم‌ترین عامل، <strong>نوع خدمت</strong> است. در مراقبت‌های <strong>ساعتی یا شیفتی</strong>، مدت حضور پرستار هم در هزینه اثر دارد. اگر هنگام مراجعه به <strong>اقلام مصرفی</strong> یا <strong>خدمت دیگری</strong> نیاز باشد، با توضیح در فاکتور ثبت می‌شود. محدودهٔ قیمت را پیش از ثبت می‌بینید و هزینه را پس از انجام خدمت پرداخت می‌کنید.</p>
 
 						<h3 id="guide-ready">پیش از آمدن پرستار چه آماده کنیم؟</h3>
 						<ul>
 							<li>نسخه یا دستور پزشک و داروهای تجویزشده</li>
 							<li>برگهٔ ترخیص و آخرین آزمایش‌ها، اگر بیمار تازه بستری بوده است</li>
 							<li>فهرست داروهای مصرفی و حساسیت‌های دارویی بیمار</li>
-							<li>جای تمیز و روشن برای انجام کار و دسترسی به آب و سرویس بهداشتی</li>
-							<li>نشانی دقیق و موقعیت روی نقشه، تا پرستار سر وقت برسد</li>
+							<li>فضایی تمیز و پرنور برای انجام کار و دسترسی به سرویس بهداشتی</li>
+							<li>نشانی دقیق و موقعیت روی نقشه تا پرستار به‌موقع برسد</li>
 						</ul>
 
 						<h3 id="guide-urgent">چه زمانی باید با اورژانس تماس بگیریم؟</h3>
-						<p class="mns-lp-alert">پرستار در منزل جایگزین اورژانس نیست. در نشانه‌هایی مانند <strong>درد قفسهٔ سینه، تنگی نفس شدید، کاهش هوشیاری، تشنج، خونریزی شدید یا ضعف ناگهانی یک سمت بدن</strong> فوراً با <a href="tel:115"><strong>۱۱۵</strong></a> تماس بگیرید.</p>
+						<p class="mns-lp-alert">خدمات پرستاری در منزل جایگزین اورژانس نیست. در صورت <strong>درد قفسهٔ سینه، تنگی نفس شدید، کاهش هوشیاری، تشنج، خونریزی شدید یا ضعف ناگهانی یک سمت بدن</strong>، بی‌درنگ با <a href="tel:115"><strong>۱۱۵</strong></a> تماس بگیرید.</p>
 					</article>
 				</div>
 			</section>
 
 			<section class="mns-lp-sec mns-lp-sec--soft" id="faq" aria-labelledby="mns-lp-faq">
 				<div class="mns-lp-faq">
-					<div class="mns-lp-head"><h2 id="mns-lp-faq">پرسش‌های پرتکرار دربارهٔ پرستار در منزل</h2></div>
+					<div class="mns-lp-head"><h2 id="mns-lp-faq">پرسش‌های متداول دربارهٔ پرستار در منزل</h2></div>
 					<?php foreach ( self::faq() as $i => $q ) : ?>
 						<details<?php echo 0 === $i ? ' open' : ''; ?>>
 							<summary><?php echo esc_html( $q[0] ); ?></summary>
@@ -639,29 +642,29 @@ class MNS_Care_Landing {
 			<section class="mns-lp-final" aria-labelledby="mns-lp-final">
 				<div class="mns-lp-final__row">
 					<div>
-						<h2 id="mns-lp-final">همین امروز پرستار در منزل بگیرید</h2>
-						<p>ثبت آنلاین چند دقیقه طول می‌کشد؛ اگر عجله دارید تماس بگیرید.</p>
+						<h2 id="mns-lp-final">برای عزیزتان پرستار می‌خواهید؟</h2>
+						<p><?php echo esc_html( 'ثبت آنلاین فقط چند دقیقه زمان می‌برد. تلفنی هم هر روز از ساعت ' . self::DISPATCH_HOURS . ' پاسخ‌گو هستیم.' ); ?></p>
 					</div>
 					<div class="mns-lp-cta">
-						<a class="mns-lp-btn mns-lp-btn--light mns-lp-btn--big" href="<?php echo esc_url( $order ); ?>">ثبت درخواست</a>
+						<a class="mns-lp-btn mns-lp-btn--light mns-lp-btn--big" href="<?php echo esc_url( $order ); ?>">ثبت آنلاین درخواست</a>
 						<a class="mns-lp-btn mns-lp-btn--line mns-lp-btn--big" href="<?php echo esc_attr( $tel ); ?>"><?php echo $call; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?><bdi><?php echo esc_html( $shown ); ?></bdi></a>
 					</div>
 				</div>
 				<?php if ( shortcode_exists( 'gravityform' ) ) : ?>
 					<details class="mns-lp-callback">
-						<summary>ترجیح می‌دهید ما با شما تماس بگیریم؟</summary>
+						<summary>می‌خواهید ما با شما تماس بگیریم؟</summary>
 						<div class="mns-lp-callback__form">
 							<?php echo do_shortcode( '[gravityform id="' . (int) self::CALLBACK_FORM_ID . '" title="false" description="false" ajax="true"]' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>
 						</div>
 					</details>
 				<?php endif; ?>
 				<?php if ( class_exists( 'MNS_Nurse_Myaccount', true ) ) : ?>
-					<p class="mns-lp-recruit">پرستار هستید؟ <a href="<?php echo esc_url( MNS_Nurse_Myaccount::url() ); ?>">درخواست همکاری با مدیار</a></p>
+					<p class="mns-lp-recruit">پرستار هستید؟ <a href="<?php echo esc_url( MNS_Nurse_Myaccount::url() ); ?>">به تیم پرستاران مدیار بپیوندید</a></p>
 				<?php endif; ?>
 			</section>
 
 			<div class="mns-lp-bar">
-				<a class="mns-lp-btn" href="<?php echo esc_url( $order ); ?>">ثبت درخواست پرستار</a>
+				<a class="mns-lp-btn" href="<?php echo esc_url( $order ); ?>">درخواست پرستار</a>
 				<a class="mns-lp-btn mns-lp-btn--ghost" href="<?php echo esc_attr( $tel ); ?>"><?php echo $call; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?><span>تماس</span></a>
 			</div>
 		</div>

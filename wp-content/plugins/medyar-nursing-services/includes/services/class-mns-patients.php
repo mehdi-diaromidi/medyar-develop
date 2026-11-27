@@ -587,6 +587,10 @@ class MNS_Patients {
 		if ( 'self' === $row['kind'] ) {
 			throw MNS_Error::validation( 'پروفایل «خودم» حذف نمی‌شود.' );
 		}
+		if ( class_exists( 'MNS_Trash', true ) && MNS_Trash::ready() ) {
+			MNS_Trash::trash( 'patient', $id, $owner_user_id );
+			return;
+		}
 		global $wpdb;
 		$r = $wpdb->update(
 			MNS_DB::table( 'patients' ),

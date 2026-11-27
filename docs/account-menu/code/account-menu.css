@@ -1,0 +1,59 @@
+/* Account menus (public/class-mns-account-menu.php): the header popover and the grouped My account sidebar. */
+
+/* ------------------------------------------------------------ header popover */
+/* groups are separated by one line; the theme's line under every row goes away */
+.header-account-items:has(> .account-mns-user) { gap: 0; padding: 12px; }
+.header-account-items > .account-item[class*="account-mns-"]::after { content: none; }
+.header-account-items > .account-mns-dashboard,
+.header-account-items > .account-mns-panel-first,
+.header-account-items > .account-mns-end { margin-top: 8px; padding-top: 8px; border-top: 1px solid var(--text-100, #e5e7eb); }
+.header-account-items [class*="account-mns-"] .account-item-link { min-height: 42px; box-sizing: border-box; padding-block: 6px; }
+.header-account-items [class*="account-mns-"] .account-item-link:hover,
+.header-account-items [class*="account-mns-"] .account-item-link:focus-visible { padding-inline: 10px; }
+
+/* name and wallet */
+.header-account-items .account-mns-user .account-item-label { flex: 1; justify-content: space-between; flex-wrap: wrap; gap: 4px 10px; padding-inline: 4px; }
+.header-account-items .account-mns-user .account-item-hover-icon { display: none; }
+.header-account-items .account-mns-user .account-item-link:hover,
+.header-account-items .account-mns-user .account-item-link:focus-visible { padding-inline: 0; background: transparent; color: var(--text-main); }
+.mns-am-name { font-weight: 700; }
+.mns-am-money { font-size: 0.75rem; color: var(--primary-100, #0272b1); }
+
+/* the one main action */
+.header-account-items .account-mns-request .account-item-link { justify-content: center; margin-top: 4px; padding-inline: 10px; background: var(--primary-100, #0272b1); color: var(--general-text, #fff); font-weight: 700; }
+.header-account-items .account-mns-request .account-item-hover-icon { display: none; }
+.header-account-items .account-mns-request .account-item-link:hover { filter: brightness(0.92); }
+
+.header-account-items .account-mns-logout .account-item-link { color: var(--red, #d63638); }
+.header-account-items .account-mns-logout .account-item-link:hover { color: var(--general-text, #fff); }
+
+/* ------------------------------------------------------------ My account sidebar */
+.woocommerce-MyAccount-navigation ul li.mns-am-hidden { display: none; }
+.woocommerce-MyAccount-navigation ul li.mns-am-group { margin-top: 6px; }
+.woocommerce-MyAccount-navigation ul li.mns-am-group::before { display: block; padding: 0 0 4px; font-size: 0.75rem; font-weight: 700; line-height: 1.8; color: var(--primary-100, #0272b1); }
+.woocommerce-MyAccount-navigation ul li.mns-am-group--panels::before { content: "پنل‌های من"; }
+.woocommerce-MyAccount-navigation ul li.mns-am-group--services::before { content: "خدمات من"; }
+.woocommerce-MyAccount-navigation ul li.mns-am-group--money::before { content: "مالی"; }
+.woocommerce-MyAccount-navigation ul li.mns-am-group--messages::before { content: "پیام‌ها"; }
+.woocommerce-MyAccount-navigation ul li.mns-am-group--account::before { content: "حساب"; }
+/* minimised sidebar: icons only */
+.myaccount-sidebar-wrap:not(.expanded) .woocommerce-MyAccount-navigation ul li.mns-am-group::before { content: none; }
+
+.woocommerce-MyAccount-navigation-link--cooperation a > i:first-child::before { content: "\e014"; }
+.woocommerce-MyAccount-navigation-link--nursing-orders a > i:first-child::before { content: "\e0b4"; }
+
+/* ------------------------------------------------------------ «همکاری با مدیار» */
+.mns-coop__lead { margin: 0 0 16px; }
+.woocommerce-account .mns-coop ul.mns-coop__list { display: flex; flex-direction: column; gap: 12px; margin: 0; padding: 0; list-style: none; }
+.mns-coop__item { display: flex; align-items: center; gap: 16px; margin: 0; padding: 16px 20px; border: 1px solid var(--text-100, #e5e7eb); border-radius: 16px; }
+.mns-coop__icon { flex: none; font-size: 1.75rem; color: var(--primary-100, #0272b1); }
+.mns-coop__text { flex: 1; min-width: 0; }
+.mns-coop .mns-coop__text h3 { margin: 0 0 2px; font-size: 1rem; }
+.mns-coop .mns-coop__text p { margin: 0; font-size: 0.875rem; line-height: 1.9; }
+.woocommerce-account .mns-coop a.mns-coop__go { display: inline-flex; flex: none; align-items: center; justify-content: center; min-height: 44px; padding: 0 20px; border: 1px solid var(--primary-100, #0272b1); border-radius: 12px; color: var(--primary-100, #0272b1); font-size: 0.875rem; font-weight: 700; text-decoration: none; }
+.woocommerce-account .mns-coop a.mns-coop__go--new { background: var(--primary-100, #0272b1); color: var(--general-text, #fff); }
+
+@media (max-width: 767px) {
+	.mns-coop__item { flex-wrap: wrap; gap: 10px 12px; padding: 14px; }
+	.woocommerce-account .mns-coop a.mns-coop__go { width: 100%; }
+}

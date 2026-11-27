@@ -128,10 +128,6 @@ class MNS_UI {
 		if ( 'invoice-view' === $page ) {
 			return 'invoices';
 		}
-		/* Mobile "more" hub covers secondary patient pages. */
-		if ( in_array( $page, array( 'patients', 'recurring', 'loyalty', 'surveys' ), true ) ) {
-			return 'more';
-		}
 		return $page;
 	}
 
@@ -282,9 +278,9 @@ class MNS_UI {
 				'url'   => MNS_Pages::panel_url( 'patient', 'invoices' ),
 			),
 			array(
-				'key'   => 'more',
-				'label' => MNS_Copy::t( 'nav.more' ),
-				'icon'  => 'more',
+				'key'   => 'patients',
+				'label' => MNS_Copy::t( 'nav.patients' ),
+				'icon'  => 'users',
 				'url'   => MNS_Pages::panel_url( 'patient', 'patients' ),
 			),
 		);
@@ -329,7 +325,6 @@ class MNS_UI {
 				'finance'      => __( 'مالی', 'medyar-nursing-services' ),
 				'ratings'      => __( 'امتیازهای من', 'medyar-nursing-services' ),
 				'profile'      => __( 'پروفایل', 'medyar-nursing-services' ),
-				'ui-kit'       => __( 'کیت کامپوننت‌ها', 'medyar-nursing-services' ),
 			);
 		}
 		return array(
@@ -343,7 +338,6 @@ class MNS_UI {
 			'recurring'    => __( 'خدمات دوره‌ای', 'medyar-nursing-services' ),
 			'loyalty'      => __( 'کارت وفاداری و تخفیف', 'medyar-nursing-services' ),
 			'surveys'      => __( 'پرسشنامه‌ها', 'medyar-nursing-services' ),
-			'ui-kit'       => __( 'کیت کامپوننت‌ها', 'medyar-nursing-services' ),
 		);
 	}
 

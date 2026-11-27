@@ -1061,20 +1061,6 @@
 		}, 1800);
 	}
 
-	function copyText(text, btn, message) {
-		if (!text) return;
-		var done = function () {
-			if (btn) showInviteTip(btn, message || 'کپی شد');
-		};
-		if (navigator.clipboard && navigator.clipboard.writeText) {
-			navigator.clipboard.writeText(text).then(done).catch(function () {
-				fallbackCopy(text, done);
-			});
-			return;
-		}
-		fallbackCopy(text, done);
-	}
-
 	function fallbackCopy(text, done) {
 		var ta = document.createElement('textarea');
 		ta.value = text;
@@ -1119,32 +1105,34 @@
 		return full;
 	}
 
+	/* The copy icon becomes a tick for a moment, then comes back. No text and no message. */
+	function tickCopyBtn(btn) {
+		var icon = btn.querySelector('svg');
+		if (!btn.arpCopied) {
+			btn.arpCopied = {
+				paths: icon ? icon.innerHTML : '',
+				label: btn.getAttribute('aria-label')
+			};
+		}
+		clearTimeout(btn.arpTimer);
+		if (icon) icon.innerHTML = '<path d="M20 6 9 17l-5-5"/>';
+		btn.classList.add('is-copied');
+		btn.setAttribute('aria-label', 'کپی شد');
+		btn.arpTimer = setTimeout(function () {
+			if (icon) icon.innerHTML = btn.arpCopied.paths;
+			btn.classList.remove('is-copied');
+			if (btn.arpCopied.label === null) btn.removeAttribute('aria-label');
+			else btn.setAttribute('aria-label', btn.arpCopied.label);
+			btn.arpCopied = null;
+		}, 1600);
+	}
+
 	document.querySelectorAll('.arp-copy').forEach(function (btn) {
 		btn.addEventListener('click', function () {
-			if (btn.classList.contains('arp-invite-card__btn')) {
-				copyText(btn.getAttribute('data-copy') || '', btn, 'کپی شد');
-				return;
-			}
 			var text = btn.getAttribute('data-copy') || '';
 			if (!text) return;
 			var done = function () {
-				btn.classList.add('is-copied');
-				var prevLabel = btn.getAttribute('aria-label');
-				btn.setAttribute('aria-label', 'کپی شد');
-				if (!btn.querySelector('svg')) {
-					var prev = btn.textContent;
-					btn.textContent = 'کپی شد';
-					setTimeout(function () {
-						btn.textContent = prev;
-						btn.classList.remove('is-copied');
-						if (prevLabel) btn.setAttribute('aria-label', prevLabel);
-					}, 1400);
-					return;
-				}
-				setTimeout(function () {
-					btn.classList.remove('is-copied');
-					if (prevLabel) btn.setAttribute('aria-label', prevLabel);
-				}, 1400);
+				tickCopyBtn(btn);
 			};
 			if (navigator.clipboard && navigator.clipboard.writeText) {
 				navigator.clipboard.writeText(text).then(done).catch(function () {

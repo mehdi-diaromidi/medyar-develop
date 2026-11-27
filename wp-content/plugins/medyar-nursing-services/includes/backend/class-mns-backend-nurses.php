@@ -18,6 +18,9 @@ class MNS_Backend_Nurses {
 		MNS_Nurse_MyAccount::boot();
 		MNS_Patient_Entry::boot();
 		MNS_Care_Landing::boot();
+		MNS_Nurse_Release::boot();
+		MNS_Release_Alerts::boot();
+		MNS_Demo::boot();
 		if ( class_exists( 'MNS_Test_Clock', true ) ) {
 			MNS_Test_Clock::boot();
 		}

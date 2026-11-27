@@ -143,11 +143,6 @@ class MNS_Backend {
 				'class' => 'MNS_Backend_Domain',
 			),
 			array(
-				'slug'  => 'selftest',
-				'file'  => 'includes/backend/class-mns-backend-selftest.php',
-				'class' => 'MNS_Backend_Selftest',
-			),
-			array(
 				'slug'  => 'files',
 				'file'  => 'includes/backend/class-mns-backend-files.php',
 				'class' => 'MNS_Backend_Files',
@@ -169,30 +164,7 @@ class MNS_Backend {
 			),
 		);
 
-		if ( self::should_load_selftest_broken() ) {
-			$list[] = array(
-				'slug'  => 'selftest_broken',
-				'file'  => 'includes/backend/_selftest/broken-syntax.php',
-				'class' => 'MNS_Backend_Selftest_Broken',
-			);
-		}
-
 		return $list;
-	}
-
-	/**
-	 * Intentional broken module only for AC-M0-1 (admin + query flag).
-	 */
-	private static function should_load_selftest_broken(): bool {
-		if ( ! is_user_logged_in() || ! current_user_can( 'manage_options' ) ) {
-			return false;
-		}
-
-		// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- read-only self-test flag.
-		$raw = isset( $_GET['mns_selftest_broken'] ) ? wp_unslash( $_GET['mns_selftest_broken'] ) : '';
-		$flag = is_string( $raw ) ? sanitize_text_field( $raw ) : '';
-
-		return ( '1' === $flag );
 	}
 
 	/**

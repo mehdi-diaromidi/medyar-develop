@@ -29,6 +29,11 @@ class MNS_Assignment {
 		}
 		$ranked = self::rank( $list, $order );
 		$best   = (int) $ranked[0]['user_id'];
+		$wish   = MNS_Preferred_Nurse::of_order( $order );
+		if ( $wish['only'] && $wish['nurse_id'] && $best !== $wish['nurse_id'] ) {
+			// «Only this nurse»: the order waits for support instead of going to somebody else.
+			throw MNS_Error::conflict( 'ERR_NO_NURSE', 'پرستار درخواستی بیمار در این زمان آزاد نیست.' );
+		}
 		return MNS_Order_Machine::transition(
 			'assign',
 			array(
@@ -55,14 +60,17 @@ class MNS_Assignment {
 		$ranked = self::rank( $list, $order );
 		$out = array();
 		foreach ( array_slice( $ranked, 0, 5 ) as $i => $n ) {
-			$u = get_userdata( (int) $n['user_id'] );
-			$out[] = array(
-				'user_id' => (int) $n['user_id'],
-				'name'    => $u ? $u->display_name : ( '#' . $n['user_id'] ),
-				'reason'  => isset( $n['_why'] ) && '' !== $n['_why'] ? (string) $n['_why'] : ( 0 === $i ? 'بهترین رتبه' : 'نامزد جایگزین' ),
-				'score'   => isset( $n['_score'] ) ? $n['_score'] : 0,
-				'breakdown' => (string) ( $n['_breakdown'] ?? '' ),
-				'open_ids'  => (array) ( $n['_open_ids'] ?? array() ),
+			$u       = get_userdata( (int) $n['user_id'] );
+			$reasons = isset( $n['_reasons'] ) && is_array( $n['_reasons'] ) ? array_values( $n['_reasons'] ) : array();
+			$out[]   = array(
+				'user_id'          => (int) $n['user_id'],
+				'name'             => $u ? $u->display_name : ( '#' . $n['user_id'] ),
+				'reason'           => isset( $n['_why'] ) && '' !== $n['_why'] ? (string) $n['_why'] : ( 0 === $i ? 'بهترین گزینه' : 'نامزد جایگزین' ),
+				'reasons'          => $reasons,
+				'score'            => isset( $n['_score'] ) ? $n['_score'] : 0,
+				'breakdown'        => (string) ( $n['_breakdown'] ?? '' ),
+				'breakdown_lines'  => isset( $n['_breakdown_lines'] ) && is_array( $n['_breakdown_lines'] ) ? array_values( $n['_breakdown_lines'] ) : array(),
+				'open_ids'         => (array) ( $n['_open_ids'] ?? array() ),
 			);
 		}
 		return $out;
@@ -225,6 +233,13 @@ class MNS_Assignment {
 		$since  = gmdate( 'Y-m-d', MNS_Time::now() - 90 * DAY_IN_SECONDS );
 		$done90 = $map( $wpdb->get_results( $wpdb->prepare( "SELECT nurse_user_id, COUNT(*) AS c FROM {$ot} WHERE nurse_user_id IN ({$in}) AND service_date >= %s AND status IN ('service_ended','needs_review','completed','invoiced','paid','cancelled') GROUP BY nurse_user_id", $since ), ARRAY_A ) );
 		$bad90  = $map( $wpdb->get_results( $wpdb->prepare( "SELECT nurse_user_id, COUNT(*) AS c FROM {$ot} WHERE nurse_user_id IN ({$in}) AND service_date >= %s AND status = 'cancelled' AND cancel_counts_for_nurse = 1 GROUP BY nurse_user_id", $since ), ARRAY_A ) );
+		// Orders a nurse gave back count as her cancellations, in both the count and the base.
+		if ( class_exists( 'MNS_Nurse_Release', true ) ) {
+			foreach ( MNS_Nurse_Release::counts_since( $ids, $since ) as $nid => $c ) {
+				$bad90[ $nid ]  = ( $bad90[ $nid ] ?? 0 ) + $c;
+				$done90[ $nid ] = ( $done90[ $nid ] ?? 0 ) + $c;
+			}
+		}
 		$last   = array();
 		foreach ( (array) $wpdb->get_results( "SELECT nurse_user_id, MAX(assigned_at) AS t FROM {$ot} WHERE nurse_user_id IN ({$in}) GROUP BY nurse_user_id", ARRAY_A ) as $r ) {
 			$last[ (int) $r['nurse_user_id'] ] = (string) $r['t'];
@@ -269,33 +284,58 @@ class MNS_Assignment {
 			$n['_score']  = (int) round( $score );
 			$n['_recent'] = (int) ( $recent[ $uid ] ?? 0 );
 			$n['_last']   = (string) ( $last[ $uid ] ?? '' );
-			$why = array();
-			if ( $p > 0 ) {
-				$why[] = 'قبلاً به این بیمار خدمت داده';
+			$fa = static function ( $v ) {
+				$s = (string) $v;
+				return class_exists( 'MNS_Format', true ) ? MNS_Format::digits( $s ) : $s;
+			};
+			$prev_n = (int) ( $prev[ $uid ] ?? 0 );
+			$open   = $codes[ $uid ] ?? array();
+			$open_n = count( $open );
+			$bad_n  = (int) ( $bad90[ $uid ] ?? 0 );
+			$reasons = array();
+			if ( $prev_n > 0 ) {
+				$reasons[] = 1 === $prev_n
+					? 'قبلاً یک‌بار به این بیمار خدمت داده'
+					: ( 'سابقه خدمت به این بیمار: ' . $fa( $prev_n ) . ' بار' );
+			} else {
+				$reasons[] = 'اولین خدمت پیشنهادی به این بیمار';
 			}
 			if ( isset( $rating[ $uid ] ) ) {
-				$why[] = 'امتیاز ' . ( class_exists( 'MNS_Format', true ) ? MNS_Format::digits( number_format( $rating[ $uid ], 1 ) ) : number_format( $rating[ $uid ], 1 ) );
+				$reasons[] = 'رضایت بیماران: ' . $fa( number_format( (float) $rating[ $uid ], 1 ) ) . ' از ۵';
+			} else {
+				$reasons[] = 'هنوز نظرسنجی ثبت نشده';
 			}
-			$open  = $codes[ $uid ] ?? array();
-			$why[] = ! $open ? 'الان سفارش باز ندارد' : 'سفارش باز: ' . MNS_Format::digits( (string) count( $open ) ) . ' (کد ' . MNS_Format::digits( implode( '، ', array_slice( $open, 0, 3 ) ) ) . ( count( $open ) > 3 ? '، …' : '' ) . ')';
-			if ( (int) ( $bad90[ $uid ] ?? 0 ) > 0 ) {
-				$why[] = 'لغو در ۹۰ روز: ' . ( class_exists( 'MNS_Format', true ) ? MNS_Format::digits( (string) (int) $bad90[ $uid ] ) : (string) (int) $bad90[ $uid ] );
+			if ( $open_n < 1 ) {
+				$reasons[] = 'الان سفارش باز ندارد';
+			} elseif ( 1 === $open_n ) {
+				$reasons[] = '۱ سفارش هم‌زمان باز دارد (کد ' . $fa( (string) $open[0] ) . ')';
+			} else {
+				$shown = array_slice( $open, 0, 3 );
+				$extra = $open_n > 3 ? '، …' : '';
+				$reasons[] = $fa( $open_n ) . ' سفارش هم‌زمان باز (کد ' . $fa( implode( '، ', $shown ) ) . $extra . ')';
 			}
-			$n['_why']      = implode( ' · ', $why );
+			if ( $bad_n > 0 ) {
+				$reasons[] = $fa( $bad_n ) . ' لغو قابل‌استناد در ۹۰ روز گذشته';
+			} else {
+				$reasons[] = 'بدون لغو قابل‌استناد در ۹۰ روز اخیر';
+			}
+			$n['_reasons']  = $reasons;
+			$n['_why']      = implode( ' · ', $reasons );
 			$n['_open_ids'] = $ids_of[ $uid ] ?? array();
-			// Where the score comes from: points earned out of each weight.
-			$part = static function ( string $label, float $value, int $weight ) use ( $wsum ): string {
-				return $label . ' ' . MNS_Format::digits( (string) round( $weight * $value * 100 / $wsum ) ) . ' از ' . MNS_Format::digits( (string) round( $weight * 100 / $wsum ) );
+			// Score parts (earned / max) — shown only inside a details fold in admin UI.
+			$part = static function ( string $label, float $value, int $weight ) use ( $wsum, $fa ): string {
+				$got = (int) round( $weight * $value * 100 / $wsum );
+				$max = (int) round( $weight * 100 / $wsum );
+				return $label . ': ' . $fa( $got ) . ' از ' . $fa( $max );
 			};
-			$n['_breakdown'] = implode(
-				' · ',
-				array(
-					$part( 'سابقه با همین بیمار', $p, $weights['prev'] ),
-					$part( isset( $rating[ $uid ] ) ? 'رضایت بیماران' : 'رضایت (بدون نظرسنجی، امتیاز پیش‌فرض)', $r, $weights['rating'] ),
-					$part( 'توزیع عادلانهٔ کار', $f, $weights['fair'] ),
-					$part( 'لغو نکردن', $c, $weights['cancel'] ),
-				)
+			$lines = array(
+				$part( 'سابقه با همین بیمار', $p, $weights['prev'] ),
+				$part( isset( $rating[ $uid ] ) ? 'رضایت بیماران' : 'رضایت (بدون نظرسنجی → امتیاز میانی)', $r, $weights['rating'] ),
+				$part( 'آزادی ظرفیت / بار کاری', $f, $weights['fair'] ),
+				$part( 'پایبندی (کم‌بودن لغو)', $c, $weights['cancel'] ),
 			);
+			$n['_breakdown_lines'] = $lines;
+			$n['_breakdown']       = implode( ' · ', $lines );
 		}
 		unset( $n );
 		usort(
@@ -313,6 +353,17 @@ class MNS_Assignment {
 				return (int) $a['user_id'] <=> (int) $b['user_id'];
 			}
 		);
+		// The nurse the patient asked for comes first, whatever the score (they already passed the eligibility rules).
+		$wish = MNS_Preferred_Nurse::of_order( $order );
+		foreach ( $wish['nurse_id'] ? $list : array() as $i => $n ) {
+			if ( (int) $n['user_id'] === $wish['nurse_id'] ) {
+				$n['_why']     = 'درخواست بیمار';
+				$n['_reasons'] = array_merge( array( 'بیمار خودش این پرستار را خواسته است' ), (array) ( $n['_reasons'] ?? array() ) );
+				array_splice( $list, $i, 1 );
+				array_unshift( $list, $n );
+				break;
+			}
+		}
 		return $list;
 	}
 

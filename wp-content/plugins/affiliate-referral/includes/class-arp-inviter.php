@@ -85,6 +85,24 @@ class Arp_Inviter {
 		return $user_id > 0 && in_array( $user_id, self::special_inviter_ids(), true );
 	}
 
+	/** Inviter of $affiliate_id when that inviter is a special inviter (earns an inviter commission), else 0. */
+	public static function special_inviter_of( int $affiliate_id ): int {
+		if ( $affiliate_id <= 0 ) {
+			return 0;
+		}
+		$inviter_id = (int) get_user_meta( $affiliate_id, self::META_USER_ID, true );
+		if ( $inviter_id <= 0 || $inviter_id === $affiliate_id || ! self::is_special_inviter( $inviter_id ) || ! get_userdata( $inviter_id ) ) {
+			$inviter_id = 0;
+		}
+		/**
+		 * Filters which user earns the inviter commission on $affiliate_id's referrals (0 = nobody).
+		 *
+		 * @param int $inviter_id   Special inviter user ID or 0.
+		 * @param int $affiliate_id Referring affiliate.
+		 */
+		return (int) apply_filters( 'arp_special_inviter_of', $inviter_id, $affiliate_id );
+	}
+
 	public static function is_canonical_code( string $code ): bool {
 		$code = self::normalize( $code );
 		return 1 === preg_match( '/^[a-z]{' . self::CODE_LENGTH . '}$/', $code );
@@ -444,7 +462,7 @@ class Arp_Inviter {
 			return $empty;
 		}
 
-		$totals = Arp_Commissions_Repo::totals_by_affiliates( $affiliate_ids );
+		$totals = Arp_Commissions_Repo::totals_by_affiliates( $affiliate_ids, 'direct' );
 		$by     = array();
 		$sum    = 0.0;
 		foreach ( $affiliate_ids as $aid ) {
@@ -463,6 +481,7 @@ class Arp_Inviter {
 			array(
 				'affiliate_user_ids' => $affiliate_ids,
 				'states'             => array( 'approved', 'paid' ),
+				'kind'               => 'direct',
 				'limit'              => max( 1, $limit ),
 				'offset'             => 0,
 			)

@@ -16,12 +16,15 @@ class MNS_Admin_Stats {
 		global $wpdb;
 		$nurses = MNS_DB::table( 'nurses' );
 		$orders = MNS_DB::table( 'orders' );
-		$pending = (int) $wpdb->get_var( "SELECT COUNT(*) FROM {$nurses} WHERE status = 'pending'" ); // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
-		$review  = (int) $wpdb->get_var( "SELECT COUNT(*) FROM {$orders} WHERE status = 'needs_review'" ); // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
-		$unassigned = (int) $wpdb->get_var( "SELECT COUNT(*) FROM {$orders} WHERE status = 'submitted' AND (nurse_user_id IS NULL OR nurse_user_id = 0)" ); // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+		$alive_n = class_exists( 'MNS_Trash', true ) ? MNS_Trash::alive_sql( 'n' ) : '1=1';
+		$alive_o = class_exists( 'MNS_Trash', true ) ? MNS_Trash::alive_sql() : '1=1';
+		$pending = (int) $wpdb->get_var( "SELECT COUNT(*) FROM {$nurses} n WHERE n.status = 'pending' AND {$alive_n}" ); // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+		$review  = (int) $wpdb->get_var( "SELECT COUNT(*) FROM {$orders} WHERE status = 'needs_review' AND {$alive_o}" ); // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+		$unassigned = (int) $wpdb->get_var( "SELECT COUNT(*) FROM {$orders} WHERE status = 'submitted' AND (nurse_user_id IS NULL OR nurse_user_id = 0) AND {$alive_o}" ); // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
 		$today = MNS_Time::today_tehran();
-		$today_n = (int) $wpdb->get_var( $wpdb->prepare( "SELECT COUNT(*) FROM {$orders} WHERE DATE(created_at) = %s OR service_date = %s", $today, $today ) ); // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
-		$in_prog = (int) $wpdb->get_var( "SELECT COUNT(*) FROM {$orders} WHERE status = 'in_progress'" ); // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+		// Same rule as the «بورد امروز»: services due today, cancelled ones left out.
+		$today_n = (int) $wpdb->get_var( $wpdb->prepare( "SELECT COUNT(*) FROM {$orders} WHERE service_date = %s AND status <> 'cancelled' AND {$alive_o}", $today ) ); // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+		$in_prog = (int) $wpdb->get_var( "SELECT COUNT(*) FROM {$orders} WHERE status = 'in_progress' AND {$alive_o}" ); // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
 		return array(
 			'nurses_pending' => $pending,
 			'needs_review'   => $review,
@@ -43,7 +46,7 @@ class MNS_Admin_Stats {
 		global $wpdb;
 		$ot = MNS_DB::table( 'orders' );
 		$joins = '';
-		$where = array( '1=1' );
+		$where = array( class_exists( 'MNS_Trash', true ) ? MNS_Trash::alive_sql( 'o' ) : '1=1' );
 		$params = array();
 
 		$view = isset( $args['view'] ) ? sanitize_key( (string) $args['view'] ) : '';
@@ -333,6 +336,17 @@ class MNS_Admin_Stats {
 			}
 		}
 
+		// Account holders: fallback name when the patient row has no usable name.
+		$account_names = array();
+		$account_ids   = array_values( array_unique( array_filter( array_map( static function ( $r ) { return (int) ( $r['account_user_id'] ?? 0 ); }, $rows ) ) ) );
+		if ( $account_ids ) {
+			$in    = implode( ',', array_map( 'intval', $account_ids ) );
+			$arows = $wpdb->get_results( "SELECT ID, display_name FROM {$wpdb->users} WHERE ID IN ({$in})", ARRAY_A ); // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+			foreach ( (array) $arows as $ar ) {
+				$account_names[ (int) $ar['ID'] ] = (string) $ar['display_name'];
+			}
+		}
+
 		$nurse_names = array();
 		if ( $nurse_ids ) {
 			$in   = implode( ',', array_map( 'intval', $nurse_ids ) );
@@ -403,7 +417,12 @@ class MNS_Admin_Stats {
 			$nid = (int) ( $r['nurse_user_id'] ?? 0 );
 			$sid = (int) ( $r['service_id'] ?? 0 );
 
-			$rows[ $i ]['patient_name']    = $patient_names[ $pid ] ?? '';
+			// Patient name → account name → full contact phone (never a masked «4515***0937»).
+			$rows[ $i ]['patient_name']    = MNS_Admin_Ui::patient_label(
+				$patient_names[ $pid ] ?? '',
+				$account_names[ (int) ( $r['account_user_id'] ?? 0 ) ] ?? '',
+				(string) ( $r['contact_phone'] ?? '' )
+			);
 			$rows[ $i ]['nurse_name']      = $nurse_names[ $nid ] ?? '';
 			$rows[ $i ]['service_name']    = $service_names[ $sid ] ?? '';
 			$rows[ $i ]['items_count']     = $item_counts[ $oid ] ?? ( $sid > 0 ? 1 : 0 );
@@ -854,7 +873,7 @@ class MNS_Admin_Stats {
 		global $wpdb;
 		$nt = MNS_DB::table( 'nurses' );
 		$joins = " LEFT JOIN {$wpdb->users} u ON u.ID = n.user_id ";
-		$where = array( '1=1' );
+		$where = array( class_exists( 'MNS_Trash', true ) ? MNS_Trash::alive_sql( 'n' ) : '1=1' );
 		$params = array();
 
 		$view = isset( $args['view'] ) ? sanitize_key( (string) $args['view'] ) : '';
@@ -1265,6 +1284,12 @@ class MNS_Admin_Stats {
 				$from
 			)
 		);
+		// Orders the nurse gave back herself are her cancellations too (they no longer carry her id).
+		if ( class_exists( 'MNS_Nurse_Release', true ) ) {
+			$released            = (int) ( MNS_Nurse_Release::counts_since( array( $uid ), $from )[ $uid ] ?? 0 );
+			$out['cancel_nurse'] += $released;
+			$out['cancelled']    += $released;
+		}
 		$denom = $out['completed'] + $out['cancelled'];
 		if ( $denom > 0 ) {
 			$out['completion_rate'] = (int) round( 100 * $out['completed'] / $denom );

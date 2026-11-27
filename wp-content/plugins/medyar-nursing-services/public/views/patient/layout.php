@@ -15,16 +15,15 @@ if ( ! defined( 'ABSPATH' ) ) {
 
 MNS_UI::boot_icons();
 
-$nav      = MNS_Static_Fixtures::get( 'patient/nav' );
-$profile  = MNS_Static_Fixtures::get( 'patient/profile' );
-$dash     = MNS_Static_Fixtures::get( 'patient/dashboard' );
+$nav      = require MNS_PLUGIN_DIR . 'public/nav/patient.php';
+$profile  = array();
 $account  = function_exists( 'wc_get_page_permalink' ) ? (string) wc_get_page_permalink( 'myaccount' ) : home_url( '/my-account/' );
 $display  = isset( $profile['display_name'] ) ? (string) $profile['display_name'] : ( $user->display_name ?: __( 'کاربر', 'medyar-nursing-services' ) );
 $phone    = isset( $profile['phone'] ) ? (string) $profile['phone'] : '';
 $phone_ui = '' !== $phone ? MNS_Format::mobile( $phone ) : '';
 $logout   = wp_logout_url( home_url( '/' ) );
-$unpaid_n = isset( $dash['stats']['unpaid_invoices'] ) ? (int) $dash['stats']['unpaid_invoices'] : 0;
-// Supervisor fix: a real patient sees their own name/phone and unpaid count, never the fixture's.
+$unpaid_n = 0;
+// The signed-in patient's own name, phone and unpaid count.
 if ( MNS_Nurse_Access::is_real_panel_user( 'patient' ) ) {
 	$display = trim( (string) $user->first_name . ' ' . (string) $user->last_name );
 	if ( '' === $display ) {
@@ -49,15 +48,7 @@ if ( MNS_Nurse_Access::is_real_panel_user( 'patient' ) ) {
 	}
 	$unpaid_n = count( $unpaid );
 } else {
-	// Static preview: the sample invoices (the sample dashboard already has its own alert).
 	$unpaid = array();
-	if ( 'dashboard' !== $page && ! MNS_Dev::is( 'empty' ) ) {
-		foreach ( (array) ( MNS_Static_Fixtures::get( 'patient/invoices' )['items'] ?? array() ) as $mns_inv ) {
-			if ( 'unpaid' === (string) $mns_inv['status'] ) {
-				$unpaid[] = array( 'number' => (string) $mns_inv['number'], 'amount' => (int) $mns_inv['amount'] );
-			}
-		}
-	}
 }
 $wallet_url = function_exists( 'wc_get_account_endpoint_url' )
 	? (string) wc_get_account_endpoint_url( 'wallet' )
@@ -213,18 +204,12 @@ if ( 'orders' === $page ) {
 		if ( $unpaid ) {
 			require MNS_PLUGIN_DIR . 'public/views/patient/unpaid-card.php';
 		}
-		if ( MNS_Dev::is( 'loading' ) ) {
-			MNS_UI::skeleton( array( 'variant' => 'orders' === $page ? 'card' : 'detail', 'rows' => 4 ) );
-		} elseif ( MNS_Dev::is( 'error' ) ) {
-			MNS_UI::error_state();
-		} else {
-			$body = MNS_PLUGIN_DIR . 'public/views/patient/page-' . $page . '.php';
-			if ( ! is_readable( $body ) ) {
-				$body = MNS_PLUGIN_DIR . 'public/views/patient/page-not-found.php';
-			}
-			if ( is_readable( $body ) ) {
-				require $body;
-			}
+		$body = MNS_PLUGIN_DIR . 'public/views/patient/page-' . $page . '.php';
+		if ( ! is_readable( $body ) ) {
+			$body = MNS_PLUGIN_DIR . 'public/views/patient/page-not-found.php';
+		}
+		if ( is_readable( $body ) ) {
+			require $body;
 		}
 		?>
 	</main>

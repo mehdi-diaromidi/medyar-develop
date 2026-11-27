@@ -35,23 +35,6 @@ class Arp_Referrals_Repo {
 	}
 
 	/**
-	 * Same affiliate + phone + service within the last $seconds (double-submit guard).
-	 */
-	public static function exists_recent( int $user_id, string $phone, int $service_id, int $seconds ): bool {
-		global $wpdb;
-		$since = wp_date( 'Y-m-d H:i:s', time() - $seconds );
-		return (bool) $wpdb->get_var(
-			$wpdb->prepare(
-				'SELECT 1 FROM ' . Arp_Db::referrals() . ' WHERE affiliate_user_id = %d AND created_at >= %s AND patient_phone = %s AND service_id = %d LIMIT 1',
-				$user_id,
-				$since,
-				$phone,
-				$service_id
-			)
-		);
-	}
-
-	/**
 	 * @return int[]
 	 */
 	public static function ids_by_status( int $status_id ): array {
@@ -131,8 +114,8 @@ class Arp_Referrals_Repo {
 
 		$sql = "SELECT r.*, s.name AS service_name, st.name AS status_name, st.slug AS status_slug, st.color AS status_color,
 			st.triggers_commission, st.is_terminal,
-			(SELECT c.amount FROM {$cm} c WHERE c.referral_id = r.id AND c.state != 'reversed' ORDER BY c.id DESC LIMIT 1) AS commission_amount,
-			(SELECT c.state FROM {$cm} c WHERE c.referral_id = r.id AND c.state != 'reversed' ORDER BY c.id DESC LIMIT 1) AS commission_state
+			(SELECT c.amount FROM {$cm} c WHERE c.referral_id = r.id AND c.kind = 'direct' AND c.state != 'reversed' ORDER BY c.id DESC LIMIT 1) AS commission_amount,
+			(SELECT c.state FROM {$cm} c WHERE c.referral_id = r.id AND c.kind = 'direct' AND c.state != 'reversed' ORDER BY c.id DESC LIMIT 1) AS commission_state
 			FROM {$rf} r
 			LEFT JOIN {$sv} s ON s.id = r.service_id
 			LEFT JOIN {$st} st ON st.id = r.status_id

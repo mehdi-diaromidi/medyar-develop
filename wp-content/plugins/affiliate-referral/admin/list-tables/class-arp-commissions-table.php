@@ -181,11 +181,15 @@ class Arp_Commissions_Table extends WP_List_Table {
 	 */
 	protected function column_affiliate( $item ): string {
 		$uid = (int) $item['affiliate_user_id'];
-		return sprintf(
+		$out = sprintf(
 			'<a href="%1$s">%2$s</a>',
 			esc_url( Arp_Admin_Ui::url( 'arp-finance', array( 'tab' => 'commissions', 'affiliate_user_id' => $uid ) ) ),
 			esc_html( Arp_Admin_Ui::user_name( $uid ) )
 		);
+		if ( 'inviter' === ( $item['kind'] ?? '' ) ) {
+			$out .= '<br /><span class="arp-muted">' . esc_html( 'پورسانت معرف — از معرفی ' . Arp_Admin_Ui::user_name( (int) $item['source_user_id'] ) ) . '</span>';
+		}
+		return $out;
 	}
 
 	/**

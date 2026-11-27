@@ -16,12 +16,7 @@ if ( $rec_live ) {
 	MNS_Recurring::run_account( get_current_user_id() ); // a visit that is due is on the list at once.
 	$programs = MNS_Recurring::programs( get_current_user_id() );
 } else {
-$data     = MNS_Static_Fixtures::get( 'patient/recurring' );
-$programs = isset( $data['programs'] ) && is_array( $data['programs'] ) ? $data['programs'] : array();
-
-if ( MNS_Dev::is( 'empty' ) ) {
 	$programs = array();
-}
 }
 
 $new_url = add_query_arg( 'mns_recurring', '1', MNS_Pages::panel_url( 'patient', 'new-order' ) );

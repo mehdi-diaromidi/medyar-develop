@@ -30,7 +30,7 @@ class Arp_Commission_Rules_Repo {
 	/**
 	 * Upsert active rule: supersede previous active row for service, insert new.
 	 */
-	public static function set_rule( int $service_id, float $percentage, ?float $default_amount ): int {
+	public static function set_rule( int $service_id, float $percentage, ?float $default_amount, ?float $inviter_percentage = null ): int {
 		global $wpdb;
 		$table = Arp_Db::commission_rules();
 		$now   = current_time( 'mysql' );
@@ -52,6 +52,10 @@ class Arp_Commission_Rules_Repo {
 		if ( null !== $default_amount ) {
 			$data['default_amount'] = $default_amount;
 			$format[]               = '%f';
+		}
+		if ( null !== $inviter_percentage ) {
+			$data['inviter_percentage'] = $inviter_percentage;
+			$format[]                   = '%f';
 		}
 		$wpdb->insert( $table, $data, $format );
 

@@ -27,25 +27,27 @@ class MNS_Invoices {
 			return $already;
 		}
 		$lines      = MNS_Pricing::order_lines( $order_id );
+		// The admin forms pre-fill the computed total; sending it back unchanged is not an override (discounts still apply).
+		if ( $amount_override > 0 && $amount_override === MNS_Pricing::total( $lines ) ) {
+			$amount_override = 0;
+		}
 		$amount_pre = $amount_override > 0 ? $amount_override : MNS_Pricing::total( $lines );
 		if ( $amount_pre <= 0 ) {
 			throw MNS_Error::validation( 'مبلغ نهایی فاکتور را وارد کنید (تومان).', 'amount' );
 		}
 		$status = (string) $order['status'];
-		// Supervisor fix: only a finished visit can be invoiced; service_ended/needs_review are completed first
-		// (the machine only allows completed → invoiced → paid), anything earlier is rejected.
-		if ( in_array( $status, array( 'service_ended', 'needs_review' ), true ) ) {
-			MNS_Order_Machine::transition(
-				'complete',
-				array(
-					'order_id'      => $order_id,
-					'actor_user_id' => $actor,
-					'actor_role'    => 'admin',
-				)
-			);
-			$order = MNS_Order_Machine::get_order( $order_id );
-		} elseif ( 'completed' !== $status ) {
+		// Only a finished visit can be invoiced: service_ended / needs_review → invoiced → paid (paid = completed).
+		// `completed` is accepted for orders that went the old way.
+		if ( ! in_array( $status, array( 'service_ended', 'needs_review', 'completed' ), true ) ) {
 			throw MNS_Error::bad_state( 'برای این سفارش هنوز نمی‌توان فاکتور صادر کرد.' );
+		}
+		// Discounts (first order / loyalty reward) come after the price lines; an admin override is the final amount.
+		if ( $amount_override <= 0 && class_exists( 'MNS_Discounts', true ) ) {
+			$lines      = array_merge( $lines, MNS_Discounts::lines_for( $order, MNS_Pricing::total( $lines ) ) );
+			$amount_pre = max( 0, MNS_Pricing::total( $lines ) );
+			if ( $amount_pre <= 0 ) {
+				throw MNS_Error::validation( 'مبلغ فاکتور بعد از تخفیف صفر شد؛ مبلغ را دستی وارد کنید.', 'amount' );
+			}
 		}
 		$amount = $amount_pre;
 		$share_pct = (float) MNS_Settings::get( 'nurse_share_percent' );
@@ -94,6 +96,9 @@ class MNS_Invoices {
 				array( '%s', '%s' ),
 				array( '%d' )
 			);
+		}
+		if ( class_exists( 'MNS_Discounts', true ) ) {
+			MNS_Discounts::consume( $order, $lines, $id );
 		}
 		try {
 			MNS_Order_Machine::transition(
@@ -147,7 +152,7 @@ class MNS_Invoices {
 	/**
 	 * @return array<string,mixed>
 	 */
-	public static function record_payment( int $invoice_id, string $method, string $tracking, int $actor ): array {
+	public static function record_payment( int $invoice_id, string $method, string $tracking, int $actor, bool $credit_nurse = false ): array {
 		global $wpdb;
 		$inv = $wpdb->get_row( $wpdb->prepare( 'SELECT * FROM ' . MNS_DB::table( 'invoices' ) . ' WHERE id = %d', $invoice_id ), ARRAY_A ); // phpcs:ignore WordPress.DB.PreparedSQL
 		if ( ! is_array( $inv ) || 'unpaid' !== (string) $inv['status'] ) {
@@ -203,11 +208,11 @@ class MNS_Invoices {
 			} catch ( \Throwable $e ) { // phpcs:ignore Generic.CodeAnalysis.EmptyStatement.DetectedCatch
 			}
 		}
-		// Nurse share → wallet listener (MNS_Nurse_Wallet). Always fire; listener no-ops if MTW missing.
-		// (Was gated on non-existent MTW_Wallet class — fixed for T-F.5.)
-		// Supervisor fix: only ONLINE payments credit the nurse automatically. A manual (cash / card-to-card)
-		// payment may already be with the nurse, so crediting the wallet too could pay her twice (owner decision pending).
-		if ( in_array( sanitize_key( $method ), array( 'zarinpal', 'wallet', 'split' ), true ) && ! empty( $inv['nurse_user_id'] ) && (int) $inv['nurse_share'] > 0 ) {
+		// Nurse share → wallet listener (MNS_Nurse_Wallet); the listener no-ops if MTW is missing.
+		// Online payments always credit the nurse. A manual (cash / card-to-card) payment credits her only when the
+		// admin says the money reached Medyar ($credit_nurse); if it is with the nurse, crediting would pay her twice.
+		$online = in_array( sanitize_key( $method ), array( 'zarinpal', 'wallet', 'split' ), true );
+		if ( ( $online || $credit_nurse ) && ! empty( $inv['nurse_user_id'] ) && (int) $inv['nurse_share'] > 0 ) {
 			do_action( 'mns_nurse_share_credited', (int) $inv['nurse_user_id'], (int) $inv['nurse_share'], $invoice_id );
 		}
 		$fresh = $wpdb->get_row( $wpdb->prepare( 'SELECT * FROM ' . MNS_DB::table( 'invoices' ) . ' WHERE id = %d', $invoice_id ), ARRAY_A ); // phpcs:ignore WordPress.DB.PreparedSQL

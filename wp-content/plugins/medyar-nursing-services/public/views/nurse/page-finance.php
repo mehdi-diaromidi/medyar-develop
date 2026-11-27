@@ -18,54 +18,7 @@ $use_real = MNS_Nurse_Access::is_real_panel_user( 'nurse' );
 $f        = MNS_Nurse_Finance::filters_from_request();
 $tz       = wp_timezone();
 
-if ( $use_real ) {
-	$m = MNS_Nurse_Finance::build( get_current_user_id(), $f );
-} else {
-	/* Admin preview on the develop site: a believable sample so the layout can be judged. */
-	$series = array( 3.4, 4.9, 3.1, 5.6, 4.2 );
-	$points = array();
-	$start  = new DateTimeImmutable( $f['from'], $tz );
-	foreach ( $series as $i => $v ) {
-		$points[] = array( 'ymd' => $start->modify( '+' . ( $i * 7 ) . ' days' )->format( 'Y-m-d' ), 'value' => (int) ( $v * 1000000 ) );
-	}
-	$names = array(
-		array( 'تعویض کیسه ادرار', 'غلامرضا فتحی', '62448', 2250000, true ),
-		array( 'ارزیابی اولیه نیازهای پرستاری', 'اکرم رضایی', '86932', 1215000, true ),
-		array( 'آموزش استفاده از دستگاه فشار خون', 'اکرم رضایی', '56245', 1080000, false ),
-		array( 'تزریق عضلانی', 'سعید موسوی', '80779', 1710000, true ),
-	);
-	$rows = array();
-	foreach ( $names as $i => $n ) {
-		$rows[] = array(
-			'ymd'     => $start->modify( '+' . ( 27 - $i ) . ' days' )->format( 'Y-m-d' ),
-			'code'    => $n[2],
-			'service' => $n[0],
-			'extra'   => 0,
-			'patient' => $n[1],
-			'share'   => $n[3],
-			'paid'    => $n[4],
-			'url'     => '',
-		);
-	}
-	$m = array(
-		'income'   => 12480000,
-		'prev'     => 10580000,
-		'delta'    => 18,
-		'services' => 11,
-		'avg'      => 1130000,
-		'pend_n'   => 3,
-		'pend_sum' => 5535000,
-		'wallet'   => 21915000,
-		'weekly'   => true,
-		'points'   => $points,
-		'rows'     => $rows,
-		'total'    => 4,
-		'pages'    => 1,
-		'page'     => 1,
-		'offset'   => 0,
-		'per'      => 10,
-	);
-}
+$m = MNS_Nurse_Finance::build( get_current_user_id(), $f );
 
 $account_url = function_exists( 'wc_get_page_permalink' ) ? (string) wc_get_page_permalink( 'myaccount' ) : home_url( '/my-account/' );
 $wallet_url  = class_exists( 'MTW_MyAccount_UI' )
@@ -307,14 +260,6 @@ $has_filters = '' !== $f['state'];
 							<td><?php echo esc_html( MNS_Format::jdate_short( (string) $r['ymd'] ) ); ?></td>
 							<td>
 								<strong><?php echo esc_html( (string) $r['service'] ); ?></strong>
-								<?php if ( (int) $r['extra'] > 0 ) : ?>
-									<span class="arp-table__muted">
-										<?php
-										/* translators: %s: number of other services */
-										echo esc_html( sprintf( __( 'و %s خدمت دیگر', 'medyar-nursing-services' ), MNS_Format::digits( (string) (int) $r['extra'] ) ) );
-										?>
-									</span>
-								<?php endif; ?>
 								<div class="arp-table__muted">
 									<?php echo esc_html( trim( (string) $r['patient'] ) ); ?>
 									<?php if ( '' !== (string) $r['code'] ) : ?>

@@ -33,39 +33,15 @@ if ( $use_real && class_exists( 'MNS_Invoices', true ) ) {
 	$patients = $data['patients'];
 	$services = $data['services'];
 } else {
-	$data     = MNS_Static_Fixtures::get( 'patient/invoices' );
-	$items    = isset( $data['items'] ) && is_array( $data['items'] ) ? $data['items'] : array();
-	$patients = isset( $data['patients'] ) && is_array( $data['patients'] ) ? $data['patients'] : array();
-	$services = isset( $data['services'] ) && is_array( $data['services'] ) ? $data['services'] : array();
-
-	if ( MNS_Dev::is( 'empty' ) ) {
-		$items = array();
-	}
-	foreach ( $items as $i => $row ) {
-		$items[ $i ]['patient_name'] = (string) ( $patients[ $row['patient_id'] ] ?? '' );
-	}
+	$data     = array();
+	$items    = array();
+	$patients = array();
+	$services = array();
 }
 
 $state = class_exists( 'MNS_Patient_Invoices', true )
 	? MNS_Patient_Invoices::state( array_keys( is_array( $services ?? null ) ? $services : array() ) )
 	: array( 'tab' => 'unpaid', 'q' => '' );
-if ( ! $use_real ) {
-	if ( MNS_Dev::is( 'filter-empty' ) ) {
-		$state['q'] = '00000';
-	}
-	if ( MNS_Dev::is( 'tab-empty' ) ) {
-		$state['tab'] = 'unpaid';
-		$items        = array_values(
-			array_filter(
-				$items,
-				static function ( $row ) {
-					return 'paid' === $row['status'];
-				}
-			)
-		);
-	}
-}
-
 $result      = MNS_Patient_Invoices::query( $items, $state );
 $counts      = $result['counts'];
 $tabs        = MNS_Patient_Invoices::tabs();

@@ -27,7 +27,7 @@ $aff        = get_userdata( $aff_id );
 $aff_mobile = $aff ? (string) get_user_meta( $aff_id, 'mobile', true ) : '';
 $has_active = false;
 foreach ( $commissions as $c ) {
-	if ( 'reversed' !== $c['state'] ) {
+	if ( 'reversed' !== $c['state'] && 'inviter' !== ( $c['kind'] ?? '' ) ) {
 		$has_active = true;
 		break;
 	}
@@ -47,6 +47,17 @@ if ( $suggestion && null !== $suggestion['amount'] ) {
 	}
 }
 $default_amount = ( $suggestion && null !== $suggestion['amount'] ) ? number_format( (float) $suggestion['amount'] ) : '';
+
+$inviter_id     = Arp_Inviter::special_inviter_of( $aff_id );
+$inviter_amount = ( $suggestion && null !== ( $suggestion['inviter_amount'] ?? null ) ) ? number_format( (float) $suggestion['inviter_amount'] ) : '';
+$inviter_hint   = 'برای این خدمت درصد معرف تعریف نشده؛ در صورت نیاز مبلغ را وارد کنید (خالی = بدون پورسانت معرف).';
+if ( $suggestion && ! empty( $suggestion['inviter_percentage'] ) && null !== $suggestion['price'] ) {
+	$inviter_hint = sprintf(
+		'پیش‌فرض: %s٪ از مبلغ خدمت (%s) — قابل تغییر است؛ خالی = بدون پورسانت معرف.',
+		Arp_Format::fa( $suggestion['inviter_percentage'] ),
+		Arp_Admin_Ui::money( $suggestion['price'] )
+	);
+}
 ?>
 <div class="wrap arp-wrap">
 	<h1 class="wp-heading-inline">
@@ -137,6 +148,15 @@ $default_amount = ( $suggestion && null !== $suggestion['amount'] ) ? number_for
 								<input type="text" name="commission_amount" id="commission_amount" value="<?php echo esc_attr( $default_amount ); ?>" class="widefat arp-money" inputmode="numeric" dir="ltr" autocomplete="off" />
 								<span class="description"><?php echo esc_html( $hint ); ?></span>
 							</p>
+							<?php if ( $inviter_id ) : ?>
+								<p class="arp-amount-field" data-optional hidden>
+									<label for="inviter_commission_amount" class="arp-label">مبلغ پورسانت معرف (تومان)</label>
+									<input type="text" name="inviter_commission_amount" id="inviter_commission_amount" value="<?php echo esc_attr( $inviter_amount ); ?>" class="widefat arp-money" inputmode="numeric" dir="ltr" autocomplete="off" />
+									<span class="description">
+										<?php echo esc_html( sprintf( 'معرف: %s (یوزر خاص دعوت) — ', Arp_Inviter::inviter_label( $inviter_id ) ) . $inviter_hint ); ?>
+									</span>
+								</p>
+							<?php endif; ?>
 							<p>
 								<label for="arp-note" class="arp-label">یادداشت پیگیری <span class="arp-muted">(اختیاری)</span></label>
 								<textarea name="note" id="arp-note" rows="3" class="widefat" placeholder="مثلاً: تماس گرفته شد، بیمار فردا مراجعه می‌کند."></textarea>
@@ -181,6 +201,9 @@ $default_amount = ( $suggestion && null !== $suggestion['amount'] ) ? number_for
 							<ul class="arp-commission-list">
 								<?php foreach ( $commissions as $c ) : ?>
 									<li>
+										<?php if ( 'inviter' === ( $c['kind'] ?? '' ) ) : ?>
+											<span class="arp-muted"><?php echo esc_html( 'معرف: ' . Arp_Admin_Ui::user_name( (int) $c['affiliate_user_id'] ) ); ?></span><br />
+										<?php endif; ?>
 										<strong><?php echo esc_html( Arp_Admin_Ui::money( $c['amount'] ) ); ?></strong>
 										<?php echo Arp_Admin_Ui::commission_badge( (string) $c['state'] ); // phpcs:ignore WordPress.Security.EscapeOutput -- escaped in helper. ?>
 										<span class="arp-muted">

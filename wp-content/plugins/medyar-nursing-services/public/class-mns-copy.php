@@ -6,7 +6,7 @@
  * Page-specific copy is added under its own group when each page is redesigned.
  *
  * @package medyar-nursing-services
- * @since 0.1.6 nav.invoices / nav.more confirmed
+ * @since 0.1.6 nav.invoices confirmed
  */
 
 if ( ! defined( 'ABSPATH' ) ) {
@@ -51,7 +51,7 @@ class MNS_Copy {
 				'orders'     => __( 'سفارش‌ها', 'medyar-nursing-services' ),
 				'new'        => __( 'سفارش جدید', 'medyar-nursing-services' ),
 				'invoices'   => __( 'فاکتورها', 'medyar-nursing-services' ),
-				'more'       => __( 'بیشتر', 'medyar-nursing-services' ),
+				'patients'   => __( 'بیماران من', 'medyar-nursing-services' ),
 				'profile'    => __( 'پروفایل', 'medyar-nursing-services' ),
 				'schedule'   => __( 'برنامه', 'medyar-nursing-services' ),
 				'wallet'     => __( 'کیف پول', 'medyar-nursing-services' ),

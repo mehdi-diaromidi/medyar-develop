@@ -10,6 +10,36 @@ if ( ! defined( 'ABSPATH' ) ) {
 class MNS_Orders {
 
 	/**
+	 * What «درخواست مجدد» repeats, read from the account's own order.
+	 *
+	 * @return array{service_ids:int[],patient_id:int,shift_note:string,missing:int}|null
+	 */
+	public static function repeat_source( int $account_user_id, string $code ): ?array {
+		if ( $account_user_id <= 0 || '' === $code ) {
+			return null;
+		}
+		global $wpdb;
+		$row = $wpdb->get_row(
+			$wpdb->prepare( 'SELECT * FROM ' . MNS_DB::table( 'orders' ) . ' WHERE code = %s AND account_user_id = %d LIMIT 1', $code, $account_user_id ), // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+			ARRAY_A
+		);
+		if ( ! is_array( $row ) ) {
+			return null;
+		}
+		$ids = array_map( 'intval', wp_list_pluck( MNS_Order_Items::for_order( (int) $row['id'] ), 'service_id' ) );
+		if ( ! $ids ) {
+			$ids = array( (int) $row['service_id'] ); // orders from before multi-service.
+		}
+		$note = preg_match( '/^مدت\/شیفت: (.+)$/mu', (string) ( $row['notes'] ?? '' ), $m ) ? trim( $m[1] ) : '';
+		return array(
+			'service_ids' => array_values( array_unique( array_filter( $ids ) ) ),
+			'patient_id'  => (int) ( $row['patient_id'] ?? 0 ),
+			'shift_note'  => $note,
+			'missing'     => 0,
+		);
+	}
+
+	/**
 	 * Create order from API body.
 	 *
 	 * @param array<string,mixed> $params Params.
@@ -47,6 +77,12 @@ class MNS_Orders {
 		$essentials = isset( $params['essentials'] ) && is_array( $params['essentials'] ) ? $params['essentials'] : array();
 		$notes    = isset( $params['notes'] ) ? sanitize_textarea_field( (string) $params['notes'] ) : '';
 		$notes    = function_exists( 'mb_substr' ) ? mb_substr( $notes, 0, 500 ) : substr( $notes, 0, 500 );
+
+		// «همان پرستار»: checked here; the chosen nurse fixes the gender.
+		$wish = MNS_Preferred_Nurse::from_params( $account_user_id, $params );
+		if ( $wish ) {
+			$gender = $wish['gender'];
+		}
 
 		$patient = MNS_Patients::get_owned( $patient_id, $account_user_id );
 		if ( ! $svc || empty( $svc['active'] ) ) {
@@ -145,11 +181,11 @@ class MNS_Orders {
 				throw MNS_Error::validation( 'شمارهٔ موبایل نامعتبر است.', 'contact_phone' );
 			}
 		}
-		// «Call this number about the order» on the patient: their number is the order's contact, without SMS confirmation.
+		// «Call this number about the order» on the patient: their number is the order's contact.
+		// A different contact phone is accepted without an SMS code (owner decision 2026-11-27): the account itself
+		// signed in with OTP, and this number is only for coordinating the visit.
 		if ( ! empty( $patient['call'] ) ) {
 			$phone = (string) $patient['phone'];
-		} elseif ( '' !== $phone && '' !== $account_phone && $phone !== $account_phone ) {
-			throw MNS_Error::conflict( 'ERR_OTP_REQUIRED', 'برای شمارهٔ تماس متفاوت تأیید پیامکی لازم است.' );
 		}
 		if ( '' === $phone ) {
 			$phone = $account_phone;
@@ -161,7 +197,8 @@ class MNS_Orders {
 			MNS_Service_Questions::validate( $asked, $essentials );
 			$essentials = MNS_Service_Questions::merge_other( $asked, $essentials );
 		}
-		$rx_later = ! empty( $essentials['rx_later'] );
+		$essentials = MNS_Preferred_Nurse::stamp( $essentials, $wish );
+		$rx_later   = ! empty( $essentials['rx_later'] );
 		if ( ! empty( $pack['requires_rx'] ) && empty( $essentials['rx_file_id'] ) && ! $rx_later ) {
 			throw MNS_Error::validation( 'تصویر نسخه الزامی است.', 'rx' );
 		}
@@ -191,7 +228,7 @@ class MNS_Orders {
 				throw MNS_Error::conflict(
 					'ERR_SLOT_TAKEN',
 					'همین حالا این زمان پر شد.',
-					MNS_Dev::enabled() ? array( 'debug' => array( 'where' => 'orders.create', 'cause' => 'قفل پایگاه‌داده «' . $lock_name . '» در ۵ ثانیه آزاد نشد: درخواست ثبت دیگری برای همین بازه در حال اجراست.', 'get_lock' => $got, 'db_error' => (string) $wpdb->last_error ) ) : array()
+					array()
 				);
 			}
 
@@ -211,6 +248,12 @@ class MNS_Orders {
 					// Say the real reason (area, gender, shift or capacity) whenever the check found one.
 					$why = ! empty( $check['reasons'] ) && ! empty( $check['message'] ) ? (string) $check['message'] : 'برای این زمان پرستار موجود نیست.';
 					throw MNS_Availability::refusal( $why, $scope, $check, 'orders.create' );
+				}
+			}
+			if ( $wish && $wish['only'] && ! $manual_assign && ! $admin_force_avail ) {
+				$free = MNS_Preferred_Nurse::status( $wish['nurse_id'], $scope );
+				if ( 'free' !== $free['state'] ) {
+					throw MNS_Error::conflict( 'ERR_PREF_BUSY', $wish['name'] . ': ' . $free['message'] . ' زمان دیگری انتخاب کنید یا اجازه دهید پرستار دیگری اعزام شود.' );
 				}
 			}
 
@@ -251,6 +294,14 @@ class MNS_Orders {
 					} else {
 						throw $e;
 					}
+				}
+			}
+			// Saved without a nurse (manual mode, a support-coordinated service, or nobody free): tell the admins.
+			if ( MNS_Order_Status::SUBMITTED === (string) ( $order['status'] ?? '' ) && class_exists( 'MNS_Sms', true ) ) {
+				try {
+					MNS_Sms::order_waiting_admin( $order );
+				} catch ( \Throwable $e ) { // phpcs:ignore Generic.CodeAnalysis.EmptyStatement.DetectedCatch
+					// An SMS failure must not fail the order.
 				}
 			}
 

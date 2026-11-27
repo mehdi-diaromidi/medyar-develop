@@ -165,19 +165,7 @@ class MNS_Patient_Orders {
 				$services[] = $one;
 			}
 		}
-		if ( ! $services ) {
-			return '';
-		}
-		if ( count( $services ) === 1 ) {
-			return $services[0];
-		}
-		$extra = count( $services ) - 1;
-		return sprintf(
-			/* translators: 1: first service name, 2: count of remaining services */
-			__( '%1$s، +%2$s خدمت دیگر', 'medyar-nursing-services' ),
-			$services[0],
-			MNS_Format::digits( (string) $extra )
-		);
+		return MNS_Order_Items::title( $services );
 	}
 
 	public static function cells( array $row ): array {

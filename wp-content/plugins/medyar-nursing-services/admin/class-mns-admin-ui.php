@@ -36,6 +36,9 @@ class MNS_Admin_Ui {
 		'bulk_updated'       => array( 'success', '%d مورد به‌روزرسانی شد.' ),
 		'digest_sent'        => array( 'success', 'خلاصهٔ هشدار برای ادمین‌ها ارسال شد.' ),
 		'digest_empty'       => array( 'success', 'ارسال آزمایشی انجام شد (ممکن است گیرنده/محتوا خالی باشد).' ),
+		'trashed'            => array( 'success', 'به زباله‌دان منتقل شد.' ),
+		'restored'           => array( 'success', 'از زباله‌دان بازیابی شد.' ),
+		'purged'             => array( 'success', 'حذف دائمی انجام شد.' ),
 	);
 
 	/** @var array<string,array{0:string,1:string}> */
@@ -183,6 +186,9 @@ class MNS_Admin_Ui {
 			'export'                    => 'خروجی گرفتن',
 			'unlock'                    => 'باز کردن مرحله',
 			'reinstate'                 => 'رفع تعلیق',
+			'trash'                     => 'انتقال به زباله‌دان',
+			'restore'                   => 'بازیابی از زباله‌دان',
+			'purge'                     => 'حذف دائمی',
 		),
 		'audit_entity'  => array(
 			'order'             => 'سفارش',
@@ -192,6 +198,10 @@ class MNS_Admin_Ui {
 			'setting'           => 'تنظیمات',
 			'service_category'  => 'دسته خدمت',
 			'patient'           => 'بیمار',
+			'account'           => 'حساب بیمار',
+			'survey'            => 'نظرسنجی',
+			'recurring'         => 'برنامه تکراری',
+			'file'              => 'فایل',
 		),
 		'field'         => array(
 			'active'               => 'فعال',
@@ -750,6 +760,21 @@ class MNS_Admin_Ui {
 	/**
 	 * Prefer real patient name over mns_* test logins.
 	 */
+	/**
+	 * Who the order is for, as the admin should see it: the patient's name, else the account holder's name, else the
+	 * full contact phone. Masked or generated names (with «*», or «mns_…») are skipped: the admin must be able to call.
+	 */
+	public static function patient_label( string $patient, string $account, string $phone ): string {
+		foreach ( array( $patient, $account ) as $name ) {
+			$name = trim( $name );
+			if ( '' !== $name && false === strpos( $name, '*' ) && 0 !== strpos( $name, 'mns_' ) && ! preg_match( '/^[\d\s+()-]+$/', $name ) ) {
+				return $name;
+			}
+		}
+		$phone = trim( $phone );
+		return '' !== $phone ? self::phone( $phone ) : '—';
+	}
+
 	public static function display_person_name( string $preferred, string $fallback = '' ): string {
 		$preferred = trim( $preferred );
 		$fallback  = trim( $fallback );
@@ -1213,6 +1238,30 @@ class MNS_Admin_Ui {
 			);
 		}
 		echo '</select>';
+	}
+
+	/**
+	 * Manual payment: where did the money go? The admin decides every time (owner decision 2026-11-27);
+	 * nothing is pre-selected, so the form cannot be sent without an answer.
+	 */
+	public static function nurse_share_choice(): void {
+		echo '<fieldset class="mns-share-choice"><legend class="screen-reader-text">سهم پرستار</legend>';
+		echo '<label><input type="radio" name="credit_nurse" value="1" required /> پول به حساب مدیار آمد؛ سهم پرستار به کیف پولش واریز شود</label><br />';
+		echo '<label><input type="radio" name="credit_nurse" value="0" required /> پول دست پرستار است؛ واریز نشود</label>';
+		echo '</fieldset>';
+	}
+
+	/** The answer to nurse_share_choice(), or null when it was not given. */
+	public static function posted_nurse_share_choice(): ?bool {
+		// phpcs:ignore WordPress.Security.NonceVerification.Missing -- caller checked the nonce.
+		$raw = isset( $_POST['credit_nurse'] ) ? sanitize_key( wp_unslash( (string) $_POST['credit_nurse'] ) ) : '';
+		if ( '1' === $raw ) {
+			return true;
+		}
+		if ( '0' === $raw ) {
+			return false;
+		}
+		return null;
 	}
 
 	/**

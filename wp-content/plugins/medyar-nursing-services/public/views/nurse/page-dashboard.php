@@ -15,8 +15,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 MNS_UI::boot_icons();
 
 $use_real = MNS_Nurse_Access::is_real_panel_user( 'nurse' );
-$data     = MNS_Static_Fixtures::get( 'nurse/dashboard' );
-$state    = MNS_Dev::state();
+$data     = array();
 $arr      = static function ( $value ): array {
 	return is_array( $value ) ? $value : array();
 };
@@ -36,8 +35,8 @@ $week        = $arr( $data['week'] ?? array() );
 $onboarding  = $arr( $data['onboarding'] ?? array() );
 $done_today  = (int) ( $data['done_today'] ?? 0 );
 
-$is_new       = 'new_nurse' === $state;
-$is_suspended = 'suspended' === $state;
+$is_new       = false;
+$is_suspended = false;
 
 if ( $use_real ) {
 	$user        = wp_get_current_user();
@@ -75,29 +74,6 @@ if ( $use_real ) {
 		} catch ( \Throwable $e ) {
 			$agenda = array();
 		}
-	}
-} else {
-	if ( 'ended' === $state ) {
-		$in_progress = array();
-	}
-	if ( 'next' === $state ) {
-		$in_progress = array();
-		$unfinished  = array();
-	}
-	if ( 'offline' === $state ) {
-		$accepting = false;
-	}
-	if ( 'empty' === $state || $is_new ) {
-		$in_progress = array();
-		$next        = array();
-		$unfinished  = array();
-		$news        = array();
-		$agenda      = array();
-		$done_today  = 0;
-	}
-	if ( $is_new ) {
-		$accepting = false;
-		$week      = array();
 	}
 }
 
@@ -347,7 +323,7 @@ $render_hero = static function ( array $o, string $sub, bool $live ) use ( $hhmm
 /**
  * Inline confirm that expands inside the card (no modal): question, error line, yes / cancel.
  */
-$render_confirm = static function ( string $id, string $question, string $yes, string $go ): void {
+$render_confirm = static function ( string $id, string $question, string $yes, string $go, array $api = array() ): void {
 	?>
 	<div class="mns-collapse" id="<?php echo esc_attr( $id ); ?>" data-mns-confirm inert>
 		<div class="mns-collapse__inner">
@@ -355,7 +331,17 @@ $render_confirm = static function ( string $id, string $question, string $yes, s
 				<p class="mns-ndash__confirm-q"><?php echo esc_html( $question ); ?></p>
 				<p class="mns-ndash__confirm-err" role="alert" data-mns-confirm-error></p>
 				<div class="mns-ndash__confirm-actions">
-					<button type="button" class="mns-submit-btn" data-mns-confirm-ok data-mns-go="<?php echo esc_url( $go ); ?>">
+					<button
+						type="button"
+						class="mns-submit-btn"
+						data-mns-confirm-ok
+						data-mns-go="<?php echo esc_url( $go ); ?>"
+						<?php if ( $api ) : ?>
+							data-mns-exec="<?php echo esc_attr( $api['exec'] ); ?>"
+							data-mns-order="<?php echo esc_attr( $api['code'] ); ?>"
+							data-mns-next="<?php echo esc_url( $api['next'] ); ?>"
+						<?php endif; ?>
+					>
 						<span><?php echo esc_html( $yes ); ?></span>
 					</button>
 					<button type="button" class="mns-ndash__btn" data-mns-confirm-cancel>
@@ -549,15 +535,8 @@ $render_confirm = static function ( string $id, string $question, string $yes, s
 	<?php elseif ( 'next' === $kind ) : ?>
 		<?php
 		$is_today  = ( $next['date'] ?? '' ) === $today_ymd;
-		$open_ts   = (int) ( $next['start'] ?? 0 ) - HOUR_IN_SECONDS;
-		$can_start = $is_today && $now_ts >= $open_ts;
-		$reason    = '';
-		if ( ! $can_start ) {
-			$reason = $is_today
-				/* translators: %s: time */
-				? sprintf( __( 'شروع از ساعت %s امروز ممکن است.', 'medyar-nursing-services' ), MNS_Format::time( $open_ts ) )
-				: __( 'شروع در روز خدمت ممکن است.', 'medyar-nursing-services' );
-		}
+		$reason    = MNS_Time::start_block_reason( (string) ( $next['date'] ?? '' ), (int) ( $next['start'] ?? 0 ) );
+		$can_start = '' === $reason;
 		$tag = $session_tag( $next );
 		?>
 		<section class="mns-card mns-ndash__now mns-ndash__now--navy" aria-labelledby="mns-now-title">
@@ -621,7 +600,19 @@ $render_confirm = static function ( string $id, string $question, string $yes, s
 				'mns-confirm-start',
 				__( 'با شروع خدمت، بیمار دیگر نمی‌تواند سفارش را لغو کند. خدمت شروع شود؟', 'medyar-nursing-services' ),
 				__( 'بله، شروع شود', 'medyar-nursing-services' ),
-				(string) ( $next['start_url'] ?? ( $next['url'] ?? '#' ) )
+				(string) ( $next['url'] ?? '#' ),
+				/* Starts the service from here and continues in its checklist. */
+				$use_real && ! empty( $next['code'] ) ? array(
+					'exec' => 'start',
+					'code' => (string) $next['code'],
+					'next' => add_query_arg(
+						array(
+							'mns_order' => (string) $next['code'],
+							'mns_phase' => 'draft',
+						),
+						MNS_Pages::panel_url( 'nurse', 'checklist' )
+					),
+				) : array()
 			);
 			?>
 		</section>

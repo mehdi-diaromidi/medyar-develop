@@ -27,10 +27,17 @@ class MNS_Assets {
 	}
 
 	public static function enqueue_public(): void {
+		// The nurse's order list keeps its own row layout; it loads first so later refinements in public.css still win.
+		$base = array();
+		if ( 'nurse' === MNS_Pages::current_panel() && 'orders' === MNS_Pages::current_page( 'nurse' ) ) {
+			wp_register_style( 'mns-nurse-orders', MNS_PLUGIN_URL . 'assets/css/nurse-orders.css', array(), self::asset_ver( 'assets/css/nurse-orders.css' ) );
+			$base[] = 'mns-nurse-orders';
+		}
+
 		wp_enqueue_style(
 			self::HANDLE_PUBLIC,
 			MNS_PLUGIN_URL . 'assets/css/public.css',
-			array(),
+			$base,
 			self::asset_ver( 'assets/css/public.css' )
 		);
 
@@ -82,8 +89,6 @@ class MNS_Assets {
 				'restUrl'   => esc_url_raw( rest_url( 'mns/v1' ) ),
 				'nonce'     => wp_create_nonce( 'mns_public' ),
 				'restNonce' => wp_create_nonce( 'wp_rest' ),
-				'uiStatic'  => MNS_Plugin::is_ui_static(),
-				'devTools'  => class_exists( 'MNS_Dev' ) && MNS_Dev::enabled(),
 				'i18n'      => MNS_Copy::for_js(),
 				'calendar'  => MNS_Format::js_calendar(),
 				'supportTel'=> MNS_UI::support_tel_href(),

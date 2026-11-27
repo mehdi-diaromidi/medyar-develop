@@ -16,7 +16,7 @@ class MNS_Time {
 
 	public static function offset(): int {
 		$offset = (int) get_option( self::OFFSET_OPTION, 0 );
-		if ( 0 === $offset || ! class_exists( 'MNS_Role_Switch', true ) || ! MNS_Role_Switch::host_allowed() ) {
+		if ( 0 === $offset || ! class_exists( 'MNS_Test_Clock', true ) || ! MNS_Test_Clock::host_allowed() ) {
 			return 0;
 		}
 		return $offset;
@@ -81,6 +81,60 @@ class MNS_Time {
 			return 0;
 		}
 		return $dt->getTimestamp();
+	}
+
+	/**
+	 * When a nurse may press «شروع خدمت»: from N minutes (S-START-BEFORE) before the slot until the end of
+	 * that service day (Tehran). Returns [open_ts, close_ts]; [0, 0] when the date or slot is unknown.
+	 *
+	 * @return array{0:int,1:int}
+	 */
+	public static function start_window( string $date, string $slot_id ): array {
+		$start = self::slot_start_ts( $date, $slot_id );
+		if ( $start <= 0 ) {
+			return array( 0, 0 );
+		}
+		$before = (int) MNS_Settings::get( 'start_before_minutes' );
+		$before = max( 0, min( 240, $before ) );
+		$end    = DateTimeImmutable::createFromFormat( 'Y-m-d H:i:s', $date . ' 23:59:59', new DateTimeZone( self::TZ ) );
+		return array( $start - $before * MINUTE_IN_SECONDS, $end ? $end->getTimestamp() : $start + DAY_IN_SECONDS );
+	}
+
+	/** Whether «شروع خدمت» is allowed right now for this date/slot. */
+	public static function can_start( string $date, string $slot_id ): bool {
+		list( $open, $close ) = self::start_window( $date, $slot_id );
+		$now = self::now();
+		return $open > 0 && $now >= $open && $now <= $close;
+	}
+
+	/**
+	 * Why «شروع خدمت» is locked, in words for the nurse; '' while it is allowed. «امروز» is said only when the
+	 * button really opens today, otherwise the day itself is named.
+	 *
+	 * @param string $date     Y-m-d service day (Tehran).
+	 * @param int    $start_ts Slot start, see slot_start_ts().
+	 */
+	public static function start_block_reason( string $date, int $start_ts ): string {
+		$tz  = new DateTimeZone( self::TZ );
+		$end = DateTimeImmutable::createFromFormat( 'Y-m-d H:i:s', $date . ' 23:59:59', $tz );
+		if ( $start_ts <= 0 || ! $end ) {
+			return 'زمان این سفارش مشخص نیست. با پشتیبانی تماس بگیرید.';
+		}
+		$now = self::now();
+		if ( $now > $end->getTimestamp() ) {
+			return 'زمان شروع این سفارش گذشته است. با پشتیبانی تماس بگیرید.';
+		}
+		$before = max( 0, min( 240, (int) MNS_Settings::get( 'start_before_minutes' ) ) );
+		$open   = $start_ts - $before * MINUTE_IN_SECONDS;
+		if ( $now >= $open ) {
+			return '';
+		}
+		$opens = ( new DateTimeImmutable( '@' . $open ) )->setTimezone( $tz );
+		$clock = MNS_Format::digits( $opens->format( 'H:i' ) );
+		if ( $opens->format( 'Y-m-d' ) === self::today_tehran() ) {
+			return sprintf( 'شروع از ساعت %s امروز ممکن است.', $clock );
+		}
+		return sprintf( 'شروع خدمت از %1$s، ساعت %2$s ممکن است.', MNS_Format::jdate( $opens->format( 'Y-m-d' ) . ' 12:00:00', false ), $clock );
 	}
 
 	/**

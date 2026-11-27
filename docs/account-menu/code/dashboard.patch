@@ -1,0 +1,22 @@
+--- a/wp-content/plugins/medyar-myaccount-dashboard/templates/myaccount/dashboard.php
++++ b/wp-content/plugins/medyar-myaccount-dashboard/templates/myaccount/dashboard.php
+@@ -140,11 +140,19 @@
+ 		'desc' => 'ورود به پنل کاربری اختصاصی',
+ 		'icon' => 'element-3',
+ 	],
++	'cooperation'          => [
++		'desc' => 'همکاری به‌عنوان متخصص، پرستار یا همکار معرف',
++		'icon' => 'user-add',
++	],
+ ];
+ 
+ $quick_access_items = [];
+ foreach ( $quick_access_map as $endpoint => $item ) {
+ 	if ( ! isset( $menu_items[ $endpoint ] ) ) {
++		continue;
++	}
++	// Roles the user does not have are offered by the «همکاری با مدیار» card instead.
++	if ( class_exists( 'MNS_Account_Menu' ) && MNS_Account_Menu::is_hidden( $endpoint ) ) {
+ 		continue;
+ 	}
+ 	if ( 'sheyda-wallet' === $endpoint && isset( $menu_items['wallet'] ) ) {

@@ -30,7 +30,7 @@ if ( $is_special ) {
 	$f_service = $gain['f_service'];
 	$range     = $gain['range'];
 	if ( $items ) {
-		$invitee_gains = Arp_Commissions_Repo::totals_by_affiliates( wp_list_pluck( $items, 'ID' ) );
+		$invitee_gains = Arp_Commissions_Repo::totals_by_affiliates( wp_list_pluck( $items, 'ID' ), 'direct' );
 	}
 }
 $cols       = $is_special ? 5 : 4;

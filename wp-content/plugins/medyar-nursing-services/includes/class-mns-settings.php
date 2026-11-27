@@ -19,17 +19,24 @@ class MNS_Settings {
 	 * @return array<string,array<string,mixed>>
 	 */
 	public static function definitions(): array {
-		$districts = array();
-		for ( $i = 1; $i <= 22; $i++ ) {
-			$districts[] = sprintf( 'منطقه %d', $i );
-		}
+		$districts = class_exists( 'MNS_Locations', true )
+			? MNS_Locations::tehran_districts()
+			: array_map(
+				static function ( int $i ): string {
+					return sprintf( 'منطقه %d', $i );
+				},
+				range( 1, 22 )
+			);
 
 		$sms_events = array(
 			'nurse_apply',
+			'nurse_apply_admin',
 			'nurse_approved',
 			'nurse_rejected',
 			'order_created',
 			'order_assigned',
+			'order_assigned_nurse',
+			'order_assigned_admin',
 			'service_ended',
 			'urgent_admin',
 			'invoice_issued',
@@ -37,6 +44,20 @@ class MNS_Settings {
 			'payment_ok',
 			'order_unassigned',
 			'order_cancelled',
+			'admin_digest',
+			'order_waiting_admin',
+			'nurse_release_admin',
+			'visit_reminder',
+			'order_review',
+			'order_time_changed',
+			'loyalty_reward',
+			'visit_reminder_nurse',
+			'order_time_changed_nurse',
+			'order_missed_nurse',
+			'report_pending_nurse',
+			'nurse_share_paid',
+			'nurse_suspended',
+			'nurse_reinstated',
 		);
 
 		$defs = array(
@@ -188,14 +209,16 @@ class MNS_Settings {
 					'THR|تهران' => $districts,
 				),
 				'group'   => 'regions',
-				'label'   => 'مناطق شهری',
+				'label'   => 'مناطق تهران',
+				'help'    => 'فقط تهران منطقه‌بندی دارد؛ همین ۲۲ منطقهٔ شهرداری.',
 				's_key'   => 'S-REG-DISTRICTS',
 			),
 			'reg_active'           => array(
 				'type'    => 'list',
 				'default' => array(),
 				'group'   => 'regions',
-				'label'   => 'استان‌های فعال (خالی=همه)',
+				'label'   => 'استان‌های فعال',
+				'help'    => 'خالی = همهٔ استان‌ها. فقط استان‌های انتخاب‌شده در فرم سفارش دیده می‌شوند.',
 				's_key'   => 'S-REG-ACTIVE',
 			),
 			'exe_long_minutes'     => array(
@@ -310,6 +333,37 @@ class MNS_Settings {
 				'label'   => 'تخفیف سفارش اول',
 				's_key'   => 'S-DISC-FIRST',
 			),
+			'disc_loyalty'         => array(
+				'type'    => 'json',
+				'default' => array(
+					'type'  => 'percent',
+					'value' => 0,
+					'cap'   => 0,
+					'days'  => 90,
+				),
+				'group'   => 'loyalty',
+				'label'   => 'تخفیف کارت وفاداری',
+				's_key'   => 'S-DISC-LOYALTY',
+			),
+			'release_notice_hours' => array(
+				'type'    => 'int',
+				'default' => 6,
+				'min'     => 0,
+				'max'     => 72,
+				'group'   => 'assignment',
+				'label'   => 'حداقل مهلت انصراف پرستار',
+				'unit'    => 'ساعت قبل از شروع بازه',
+				'help'    => 'پرستار تا این مدت مانده به شروع بازه می‌تواند سفارش را پس بدهد؛ بعد از آن فقط با پشتیبانی.',
+				's_key'   => 'S-RELEASE-NOTICE',
+			),
+			'release_needs_replacement' => array(
+				'type'    => 'bool',
+				'default' => true,
+				'group'   => 'assignment',
+				'label'   => 'انصراف پرستار فقط با پیداشدن جایگزین',
+				'help'    => 'بله: اگر سیستم نتواند همان لحظه سفارش را خودکار به پرستار دیگری بدهد، لغو انجام نمی‌شود و پرستار باید با پشتیبانی تماس بگیرد. خیر: لغو انجام می‌شود و سفارش منتظر تخصیص می‌ماند.',
+				's_key'   => 'S-RELEASE-REPLACE',
+			),
 			'disc_combine'         => array(
 				'type'    => 'bool',
 				'default' => false,
@@ -384,14 +438,11 @@ class MNS_Settings {
 				'label'   => 'تلفن پشتیبانی',
 				's_key'   => 'S-SUPPORT-PHONE',
 			),
-			'ui_static'            => array(
-				'type'    => 'bool',
-				'default' => true,
-				'group'   => 'general',
-				'label'   => 'UI استاتیک (fixture)',
-				's_key'   => 'S-UI-STATIC',
-			),
 		);
+
+		$sms_defaults = class_exists( 'MNS_Sms', false ) && is_callable( array( 'MNS_Sms', 'default_templates' ) )
+			? MNS_Sms::default_templates()
+			: array();
 
 		foreach ( $sms_events as $evt ) {
 			$defs[ 'sms_pattern_' . $evt ] = array(
@@ -403,7 +454,7 @@ class MNS_Settings {
 			);
 			$defs[ 'sms_template_' . $evt ] = array(
 				'type'    => 'text',
-				'default' => '',
+				'default' => isset( $sms_defaults[ $evt ] ) ? (string) $sms_defaults[ $evt ] : '',
 				'group'   => 'sms',
 				'label'   => 'متن آزاد SMS: ' . $evt,
 				's_key'   => 'S-SMS-TPL-' . strtoupper( $evt ),
@@ -750,7 +801,7 @@ class MNS_Settings {
 		if ( 0 === strpos( $key, 'admin_alert_' ) || ( 0 === strpos( $key, 'nurse_' ) && false !== strpos( $key, 'warn' ) ) ) {
 			return 'alerts';
 		}
-		if ( ! empty( $def['advanced'] ) || in_array( $key, array( 'a13_rate', 'disc_first' ), true ) ) {
+		if ( ! empty( $def['advanced'] ) || in_array( $key, array( 'a13_rate' ), true ) ) {
 			return 'advanced';
 		}
 		if ( 'upload' === $g ) {

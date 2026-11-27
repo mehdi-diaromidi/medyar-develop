@@ -57,9 +57,6 @@ class MNS_Pages {
 			'loyalty',
 			'surveys',
 		);
-		if ( class_exists( 'MNS_Dev' ) && MNS_Dev::enabled() ) {
-			$slugs[] = 'ui-kit';
-		}
 		return $slugs;
 	}
 
@@ -79,9 +76,6 @@ class MNS_Pages {
 			'ratings',
 			'profile',
 		);
-		if ( class_exists( 'MNS_Dev' ) && MNS_Dev::enabled() ) {
-			$slugs[] = 'ui-kit';
-		}
 		return $slugs;
 	}
 

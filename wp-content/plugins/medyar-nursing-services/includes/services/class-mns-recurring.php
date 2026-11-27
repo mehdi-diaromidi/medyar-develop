@@ -473,7 +473,7 @@ class MNS_Recurring {
 			}
 			$out[] = array(
 				'id'             => (string) (int) $plan['id'],
-				'service'        => count( $names ) > 1 ? $names[0] . MNS_Format::digits( ' و ' . ( count( $names ) - 1 ) . ' خدمت دیگر' ) : $names[0],
+				'service'        => MNS_Order_Items::title( $names ),
 				'patient'        => $patient,
 				'pattern'        => self::pattern_label( (string) $plan['pattern'], (string) $meta['start'] ),
 				'pattern_detail' => $slot['label'],

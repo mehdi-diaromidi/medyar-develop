@@ -29,25 +29,6 @@ class MNS_Patient_Entry {
 		add_filter( 'drplus/account_menu_items', array( __CLASS__, 'header_item' ), 15, 2 );
 		add_action( 'woocommerce_account_content', array( __CLASS__, 'account_cta' ), 5 );
 		add_action( 'wp_enqueue_scripts', array( __CLASS__, 'enqueue' ), 30 );
-		add_action( 'wp_footer', array( __CLASS__, 'admin_preview' ), 1 );
-	}
-
-	/**
-	 * Admin-only preview of the home section before it is placed in Elementor: /?mns_preview_cats=1
-	 * (rendered on top of the real page so the theme's own styles apply).
-	 */
-	public static function admin_preview(): void {
-		if ( empty( $_GET['mns_preview_cats'] ) ) { // phpcs:ignore WordPress.Security.NonceVerification.Recommended
-			return;
-		}
-		$can = current_user_can( 'manage_options' )
-			|| ( class_exists( 'MNS_Roles', true ) && current_user_can( MNS_Roles::CAP_MANAGE ) )
-			|| ( is_user_logged_in() && class_exists( 'MNS_Role_Switch', true ) && MNS_Role_Switch::host_allowed() ); // develop host only.
-		if ( ! $can ) {
-			return;
-		}
-		echo '<div id="mns-preview-cats" style="max-width:1126px;margin:40px auto;padding:0 16px">' . self::shortcode_categories( array() ) . '</div>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
-		echo '<script>(function(){var p=document.getElementById("mns-preview-cats"),t=document.querySelector(".elementor-element-10a2989");if(p&&t){t.parentNode.insertBefore(p,t.nextSibling);p.scrollIntoView();}})();</script>';
 	}
 
 	/* ------------------------------------------------------------------ URLs */
@@ -285,7 +266,7 @@ class MNS_Patient_Entry {
 		$t   = MNS_DB::table( 'orders' );
 		$row = $wpdb->get_row(
 			$wpdb->prepare(
-				"SELECT id, code, status, service_date, slot_id, nurse_user_id FROM {$t} WHERE account_user_id = %d AND status IN ('submitted','assigned','in_progress') ORDER BY service_date ASC, id ASC LIMIT 1", // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+				"SELECT id, code, status, service_date, slot_id, nurse_user_id, service_id, patient_id FROM {$t} WHERE account_user_id = %d AND status IN ('submitted','assigned','in_progress') ORDER BY service_date ASC, id ASC LIMIT 1", // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
 				$uid
 			),
 			ARRAY_A
@@ -293,8 +274,99 @@ class MNS_Patient_Entry {
 		return is_array( $row ) ? $row : null;
 	}
 
+	/**
+	 * «A visit is on its way»: which service, where it stands and what happens next, when, for whom and by whom.
+	 *
+	 * @param array<string,mixed> $order Open order row.
+	 */
+	private static function live_order( array $order, int $uid ): void {
+		global $wpdb;
+		$id     = (int) $order['id'];
+		$status = (string) $order['status'];
+		$next   = array(
+			'submitted'   => 'در حال تعیین پرستار هستیم؛ به‌محض تعیین، خبرتان می‌کنیم.',
+			'assigned'    => 'پرستار تعیین شد و در زمان مقرر به نشانی شما می‌آید.',
+			'in_progress' => 'پرستار در حال انجام خدمت است. پس از پایان، فاکتور صادر می‌شود.',
+		);
+		$steps   = array( 'ثبت سفارش', 'تعیین پرستار', 'انجام خدمت', 'پرداخت' );
+		$current = array( 'submitted' => 1, 'assigned' => 2, 'in_progress' => 2 )[ $status ] ?? 1;
+
+		$service = MNS_Services::get( (int) $order['service_id'] );
+		$title   = MNS_Order_Items::title_for( $id, $service ? (string) $service['name'] : 'خدمت پرستاری' );
+
+		$date = (string) $order['service_date'];
+		$day  = MNS_Format::jdate( $date . ' 12:00:00', false );
+		$tz   = new DateTimeZone( MNS_Time::TZ );
+		$near = array(
+			MNS_Time::today_tehran() => 'امروز',
+			( new DateTimeImmutable( MNS_Time::today_tehran(), $tz ) )->modify( '+1 day' )->format( 'Y-m-d' ) => 'فردا',
+		);
+		$when = ( isset( $near[ $date ] ) ? $near[ $date ] . '، ' : '' ) . $day;
+		$hour = class_exists( 'MNS_Admin_Ui', true ) ? MNS_Admin_Ui::slot_label( (string) $order['slot_id'] ) : '';
+
+		$patient = (string) $wpdb->get_var(
+			$wpdb->prepare( 'SELECT name FROM ' . MNS_DB::table( 'patients' ) . ' WHERE id = %d AND owner_user_id = %d', (int) $order['patient_id'], $uid ) // phpcs:ignore WordPress.DB.PreparedSQL
+		);
+		$nurse = '';
+		if ( (int) $order['nurse_user_id'] > 0 ) {
+			$user  = get_userdata( (int) $order['nurse_user_id'] );
+			$nurse = $user ? (string) $user->display_name : '';
+		}
+		$others = max(
+			0,
+			(int) $wpdb->get_var(
+				$wpdb->prepare( 'SELECT COUNT(*) FROM ' . MNS_DB::table( 'orders' ) . " WHERE account_user_id = %d AND status IN ('submitted','assigned','in_progress')", $uid ) // phpcs:ignore WordPress.DB.PreparedSQL
+			) - 1
+		);
+		$facts = array_filter(
+			array(
+				'زمان مراجعه' => $when . ( '' !== $hour && '—' !== $hour ? '، ساعت ' . $hour : '' ),
+				'برای'        => $patient,
+				'پرستار'      => $nurse,
+			),
+			'strlen'
+		);
+		$track = add_query_arg( 'mns_order', rawurlencode( (string) $order['code'] ), MNS_Pages::panel_url( 'patient', 'order-view' ) );
+		?>
+		<p class="mns-entry-cta__eyebrow"><span class="mns-entry-cta__dot"></span><?php echo esc_html( 'سفارش در جریان شما · کد پیگیری ' . self::fa( $order['code'] ) ); ?></p>
+		<h2 class="mns-entry-cta__title" id="mns-entry-cta-title"><?php echo esc_html( $title ); ?></h2>
+		<p class="mns-entry-cta__lead"><?php echo esc_html( $next[ $status ] ?? 'سفارش شما در جریان است.' ); ?></p>
+		<ol class="mns-entry-cta__steps" aria-label="مراحل سفارش">
+			<?php foreach ( $steps as $i => $label ) : ?>
+				<li class="<?php echo $i < $current ? 'is-done' : ( $i === $current ? 'is-now' : '' ); ?>"<?php echo $i === $current ? ' aria-current="step"' : ''; ?>>
+					<span class="mns-entry-cta__mark" aria-hidden="true"><?php echo $i < $current ? '' : esc_html( self::fa( $i + 1 ) ); ?></span>
+					<span><?php echo esc_html( $label ); ?></span>
+				</li>
+			<?php endforeach; ?>
+		</ol>
+		<dl class="mns-entry-cta__facts">
+			<?php foreach ( $facts as $label => $value ) : ?>
+				<div>
+					<dt><?php echo esc_html( $label ); ?></dt>
+					<dd><?php echo esc_html( $value ); ?></dd>
+				</div>
+			<?php endforeach; ?>
+		</dl>
+		<div class="mns-entry-cta__actions">
+			<a class="mns-entry-cta__btn" href="<?php echo esc_url( $track ); ?>">پیگیری همین سفارش</a>
+			<a class="mns-entry-cta__link" href="<?php echo esc_url( self::order_url() ); ?>">ثبت درخواست تازه</a>
+			<?php if ( $others > 0 ) : ?>
+				<a class="mns-entry-cta__link" href="<?php echo esc_url( MNS_Pages::panel_url( 'patient', 'orders' ) ); ?>"><?php echo esc_html( self::fa( $others ) . ' سفارش باز دیگر' ); ?></a>
+			<?php endif; ?>
+		</div>
+		<?php
+	}
+
 	public static function account_cta(): void {
-		if ( ! is_user_logged_in() || ( function_exists( 'is_wc_endpoint_url' ) && is_wc_endpoint_url() ) ) {
+		// Only the WooCommerce My Account dashboard (empty endpoint / "dashboard") — not orders, wallet, etc.
+		if ( ! is_user_logged_in() ) {
+			return;
+		}
+		if ( ! function_exists( 'is_account_page' ) || ! is_account_page() ) {
+			return;
+		}
+		$endpoint = ( function_exists( 'WC' ) && WC()->query ) ? (string) WC()->query->get_current_endpoint() : '';
+		if ( '' !== $endpoint && 'dashboard' !== $endpoint ) {
 			return;
 		}
 		wp_enqueue_style( self::STYLE );
@@ -309,6 +381,13 @@ class MNS_Patient_Entry {
 		$avatar = class_exists( 'MNS_Nurse_Avatar', true ) ? MNS_Nurse_Avatar::default_url( 'female' ) : MNS_PLUGIN_URL . 'assets/img/nurse-avatar-female.svg';
 		$orders = MNS_Pages::panel_url( 'patient', 'orders' );
 		$floats = array( 'inj_serum', 'wound', 'vitals' );
+		if ( $order ) {
+			$service = class_exists( 'MNS_Services', true ) ? MNS_Services::get( (int) $order['service_id'] ) : null;
+			$floats  = $service ? array( (string) $service['category'] ) : array( 'request' );
+			if ( (int) $order['nurse_user_id'] > 0 && class_exists( 'MNS_Nurse_Avatar', true ) ) {
+				$avatar = MNS_Nurse_Avatar::for_user( (int) $order['nurse_user_id'] );
+			}
+		}
 		?>
 		<section class="mns-entry-cta<?php echo $order ? ' mns-entry-cta--live' : ''; ?>" dir="rtl" aria-labelledby="mns-entry-cta-title">
 			<div class="mns-entry-cta__art" aria-hidden="true">
@@ -316,36 +395,11 @@ class MNS_Patient_Entry {
 				<?php foreach ( $floats as $i => $f ) : ?>
 					<span class="mns-entry-cta__float mns-entry-cta__float--<?php echo (int) $i + 1; ?>"><?php echo self::icon( $f ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?></span>
 				<?php endforeach; ?>
-				<span class="mns-entry-cta__pulse"></span>
+				<?php if ( ! $order ) : ?><span class="mns-entry-cta__pulse"></span><?php endif; ?>
 			</div>
 			<div class="mns-entry-cta__body">
 				<?php if ( $order ) : ?>
-					<?php
-					$status = (string) $order['status'];
-					$labels = array(
-						'submitted'   => 'در انتظار تعیین پرستار',
-						'assigned'    => 'پرستار تعیین شد',
-						'in_progress' => 'پرستار در حال انجام خدمت است',
-					);
-					$when = '';
-					if ( class_exists( 'MNS_Admin_Ui', true ) ) {
-						$when = MNS_Admin_Ui::service_day( (string) $order['service_date'] ) . ' · ساعت ' . MNS_Admin_Ui::slot_label( (string) $order['slot_id'] );
-					}
-					$nurse = (int) $order['nurse_user_id'] > 0 && class_exists( 'MNS_Admin_Ui', true ) ? MNS_Admin_Ui::nurse_display_name( (int) $order['nurse_user_id'] ) : '';
-					$track = add_query_arg( 'mns_order', rawurlencode( (string) $order['code'] ), MNS_Pages::panel_url( 'patient', 'order-view' ) );
-					?>
-					<p class="mns-entry-cta__eyebrow"><span class="mns-entry-cta__dot"></span><?php echo esc_html( 'سفارش ' . self::fa( $order['code'] ) ); ?></p>
-					<h2 class="mns-entry-cta__title" id="mns-entry-cta-title"><?php echo esc_html( $labels[ $status ] ?? 'سفارش شما در جریان است' ); ?></h2>
-					<ul class="mns-entry-cta__facts">
-						<?php if ( '' !== $when ) : ?>
-							<li><?php echo self::icon( 'hourly' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?><span><?php echo esc_html( $when ); ?></span></li>
-						<?php endif; ?>
-						<li><?php echo self::icon( 'vitals' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?><span><?php echo esc_html( '' !== $nurse ? 'پرستار: ' . $nurse : 'به‌زودی پرستار مناسب تعیین می‌شود' ); ?></span></li>
-					</ul>
-					<div class="mns-entry-cta__actions">
-						<a class="mns-entry-cta__btn" href="<?php echo esc_url( $track ); ?>">پیگیری سفارش</a>
-						<a class="mns-entry-cta__link" href="<?php echo esc_url( self::order_url() ); ?>">درخواست جدید</a>
-					</div>
+					<?php self::live_order( $order, $uid ); ?>
 				<?php else : ?>
 					<p class="mns-entry-cta__eyebrow">خدمات پرستاری در منزل مدیار</p>
 					<h2 class="mns-entry-cta__title" id="mns-entry-cta-title">پرستار، همین امروز در خانهٔ شما</h2>

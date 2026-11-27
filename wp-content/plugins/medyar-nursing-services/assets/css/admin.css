@@ -956,6 +956,65 @@
 	flex-wrap: wrap;
 	gap: 4px;
 }
+.mns-assign-suggest-lead {
+	margin: 0 0 10px;
+	color: #646970;
+	font-size: 12px;
+	line-height: 1.7;
+}
+.mns-assign-suggestion__reasons {
+	list-style: none;
+	display: grid;
+	gap: 2px;
+	margin: 2px 0 0;
+	padding: 0;
+	color: #3c434a;
+	font-size: 12.5px;
+	line-height: 1.65;
+}
+.mns-assign-suggestion__reasons li {
+	margin: 0;
+	padding-inline-start: 0.9em;
+	position: relative;
+}
+.mns-assign-suggestion__reasons li::before {
+	content: "";
+	position: absolute;
+	inset-inline-start: 0;
+	top: 0.55em;
+	width: 5px;
+	height: 5px;
+	border-radius: 50%;
+	background: #8c8f94;
+}
+.mns-assign-suggestion__scorefold {
+	margin: 4px 0 0;
+	color: #646970;
+	font-size: 12px;
+}
+.mns-assign-suggestion__scorefold summary {
+	cursor: pointer;
+	user-select: none;
+	color: #2271b1;
+}
+.mns-assign-suggestion__scorefold ul {
+	list-style: none;
+	margin: 6px 0 0;
+	padding: 8px 10px;
+	border: 1px solid #e2e4e7;
+	border-radius: 6px;
+	background: #f6f7f7;
+	display: grid;
+	gap: 3px;
+}
+.mns-assign-suggestion__scorefold li { margin: 0; }
+.mns-assign-suggestion__score-total {
+	margin-top: 4px !important;
+	padding-top: 4px;
+	border-top: 1px dashed #d7dde5;
+	font-weight: 600;
+	color: #1d2327;
+}
 .mns-assign-suggest-form { margin: 0; }
 .mns-assign-gap {
 	display: grid;
@@ -1503,6 +1562,70 @@
 .mns-weights__row input[type="range"] { width:100%; margin:0; }
 .mns-weights__row output { font-weight:600; text-align:center; }
 .mns-district-block { margin:0 0 12px; }
+
+/* Regions settings tab — chips shared by provinces + districts */
+.mns-reg-toolbar {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 8px;
+	margin: 8px 0 12px;
+}
+.mns-reg-toolbar__meta {
+	margin-inline-start: auto;
+	color: #646970;
+	font-size: 12px;
+}
+.mns-reg-search {
+	flex: 1 1 180px;
+	min-width: 140px;
+	max-width: 280px;
+	margin: 0;
+}
+.mns-reg-grid {
+	display: grid;
+	grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
+	gap: 8px;
+	margin: 0 0 8px;
+	max-height: 320px;
+	overflow: auto;
+	padding: 4px;
+	list-style: none;
+}
+.mns-reg-chip {
+	display: flex;
+	align-items: center;
+	gap: 8px;
+	margin: 0;
+	padding: 8px 10px;
+	background: #fff;
+	border: 1px solid #dcdcde;
+	border-radius: 4px;
+	cursor: pointer;
+}
+.mns-reg-chip:hover { border-color: #8c8f94; }
+.mns-reg-chip:has(input[type="checkbox"]:checked) {
+	border-color: #2271b1;
+	background: #f0f6fc;
+}
+.mns-reg-chip input[type="checkbox"] { margin: 0; flex: 0 0 auto; }
+.mns-reg-chip__name { flex: 1; min-width: 0; font-weight: 500; }
+.mns-reg-chip__code,
+.mns-reg-chip__idx {
+	font-size: 11px;
+	color: #646970;
+	flex: 0 0 auto;
+}
+.mns-reg-chip__code { font-family: ui-monospace, Consolas, monospace; }
+.mns-reg-empty {
+	padding: 10px 12px;
+	background: #fff;
+	border: 1px dashed #c3c4c7;
+	border-radius: 4px;
+	color: #646970;
+}
+.mns-reg-empty[hidden] { display: none !important; }
+[data-mns-reg-dist-block] .mns-reg-grid { max-height: none; }
 .mns-slots-editor input.small-text { width:4.5em; }
 .mns-sms-events td { vertical-align:middle; }
 .mns-sms-preview { margin-top:4px; font-size:12px; }
@@ -2498,3 +2621,15 @@ textarea.mns-clb2__label { resize: vertical; }
 /* Payment link in the order view */
 .mns-paylink input[readonly] { margin-bottom: 8px; background: #f6f7f7; }
 .mns-paylink__row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+
+/* Service editor: the extras and their prices as one table */
+.mns-wrap .mns-ex td, .mns-wrap .mns-ex th { vertical-align: middle; }
+.mns-wrap .mns-ex input.mns-ex__label { width: 100%; min-width: 180px; }
+.mns-wrap .mns-ex input.mns-ex__price { width: 120px; text-align: left; }
+.mns-wrap .mns-ex th:not(:first-child), .mns-wrap .mns-ex td:not(:first-child) { white-space: nowrap; width: 1%; }
+.mns-ex__note { display: block; margin-top: 4px; color: #646970; font-size: 12px; }
+.mns-ex__end { text-align: end; }
+.mns-ex__empty { color: #646970; }
+.mns-ex__range { margin: 12px 0 0; font-weight: 600; color: #1d2327; }
+#mns-ed-extras .inside { overflow-x: auto; }
+#mns-ed-extras .mns-ed-head-tools .button { display: inline-flex; align-items: center; gap: 4px; }

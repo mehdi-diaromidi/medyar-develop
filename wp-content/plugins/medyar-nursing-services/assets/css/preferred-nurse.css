@@ -1,0 +1,75 @@
+/* «همان پرستار» in the order form and on the dashboard. Plain surfaces, one accent, everything centred. */
+.mns-pn { margin: 0 0 18px; padding: 0; border: 0; min-width: 0; }
+.mns-pn legend { padding: 0; margin: 0 0 8px; }
+.mns-pn__list { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 10px; }
+.mns-pn__item { display: flex; align-items: center; gap: 10px; min-height: 64px; margin: 0; padding: 10px 12px; border: 1px solid #dbe3ec; border-radius: 14px; background: #fff; cursor: pointer; }
+.mns-pn__item:has(input:checked) { border-color: var(--mns-primary, #0272b1); box-shadow: 0 0 0 1px var(--mns-primary, #0272b1); }
+.mns-pn__item:has(input:focus-visible) { outline: 2px solid var(--mns-primary, #0272b1); outline-offset: 2px; }
+.mns-pn__item.is-off { cursor: default; opacity: .55; }
+.mns-pn__item input { flex: none; width: 18px; height: 18px; margin: 0; accent-color: var(--mns-primary, #0272b1); }
+.mns-pn__ico { display: flex; flex: none; align-items: center; justify-content: center; width: 40px; height: 40px; overflow: hidden; border-radius: 50%; background: #f1f6fa; color: var(--mns-primary, #0272b1); }
+.mns-pn__ico img { width: 100%; height: 100%; object-fit: cover; }
+.mns-pn__ico svg { width: 22px; height: 22px; }
+.mns-pn__text { display: flex; flex-direction: column; justify-content: center; gap: 2px; min-width: 0; line-height: 1.7; }
+.mns-pn__text strong { font-size: .92rem; }
+.mns-pn__text small { color: #64748b; font-size: .76rem; }
+/* The chosen nurse: one card that says whether she or he is free, the free times, and the fallback switch. */
+.mns-pn__more { margin-top: 12px; overflow: hidden; border: 1px solid #dbe3ec; border-radius: 16px; background: #fff; }
+.mns-pn__more[hidden] { display: none; }
+.mns-pn__state { --pn-tone: #52697d; --pn-soft: #f1f5f9; display: flex; flex-wrap: wrap; align-items: center; gap: 12px; min-height: 72px; padding: 14px 16px; }
+.mns-pn__state[data-state="free"] { --pn-tone: #13663a; --pn-soft: #e8f7ee; }
+.mns-pn__state[data-state="busy"], .mns-pn__state[data-state="error"] { --pn-tone: #8a5a00; --pn-soft: #fdf3dd; }
+.mns-pn__state[data-state="no"] { --pn-tone: #a1202f; --pn-soft: #fdecee; }
+.mns-pn__mark { display: flex; flex: none; align-items: center; justify-content: center; width: 42px; height: 42px; border-radius: 50%; background: var(--pn-soft); color: var(--pn-tone); }
+.mns-pn__mark i { display: none; align-items: center; justify-content: center; }
+.mns-pn__mark svg { width: 22px; height: 22px; }
+.mns-pn__state[data-state="idle"] i[data-for="idle"],
+.mns-pn__state[data-state="free"] i[data-for="free"],
+.mns-pn__state[data-state="busy"] i[data-for="busy"],
+.mns-pn__state[data-state="no"] i[data-for="no"],
+.mns-pn__state[data-state="error"] i[data-for="error"],
+.mns-pn__state[data-state="wait"] i[data-for="wait"] { display: flex; }
+.mns-pn__spin { width: 20px; height: 20px; border: 2px solid #c9d6e2; border-top-color: var(--mns-primary, #0272b1); border-radius: 50%; animation: mns-pn-spin .8s linear infinite; }
+@keyframes mns-pn-spin { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .mns-pn__spin { animation-duration: 2.4s; } }
+.mns-pn__state-text { display: flex; flex: 1 1 180px; flex-direction: column; justify-content: center; min-width: 0; line-height: 1.8; }
+.mns-pn__state-text strong { font-size: .9rem; color: #12324a; }
+.mns-pn__state[data-state="free"] .mns-pn__state-text strong { color: var(--pn-tone); }
+.mns-pn__state-text small { font-size: .78rem; color: #64748b; }
+/* The theme styles every <button> (tinted fill, «fit-content» width, its own hover and focus), so these two
+   are stated with enough weight to keep their own box in every state. */
+.mns-pn .mns-pn__more .mns-pn__action,
+.mns-pn .mns-pn__more .mns-pn__action:hover,
+.mns-pn .mns-pn__more .mns-pn__action:focus,
+.mns-pn .mns-pn__more .mns-pn__action:focus-within { display: inline-flex; flex: none; align-items: center; justify-content: center; width: auto; min-height: 40px; margin: 0; padding: 6px 14px; border: 1px solid var(--mns-primary, #0272b1); border-radius: 10px; background: #fff; box-shadow: none; color: var(--mns-primary, #0272b1); font: inherit; font-size: .8rem; font-weight: 700; line-height: 1.6; cursor: pointer; }
+.mns-pn .mns-pn__more .mns-pn__action:hover { background: #eef7fd; }
+.mns-pn .mns-pn__more .mns-pn__action[hidden], .mns-pn__times[hidden] { display: none; }
+.mns-pn__times { padding: 0 16px 14px; }
+.mns-pn__times-title { display: block; margin-bottom: 8px; font-size: .78rem; font-weight: 700; color: #52697d; }
+.mns-pn__list-times { display: grid; grid-template-columns: repeat(auto-fill, minmax(132px, 1fr)); gap: 8px; }
+@media (max-width: 600px) { .mns-pn__list-times { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.mns-pn .mns-pn__list-times button,
+.mns-pn .mns-pn__list-times button:hover,
+.mns-pn .mns-pn__list-times button:focus,
+.mns-pn .mns-pn__list-times button:focus-within { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0; width: 100%; min-width: 0; min-height: 62px; margin: 0; padding: 8px 6px; border: 1px solid #cfdbe7; border-radius: 12px; background: #fff; box-shadow: none; color: #12324a; font: inherit; font-size: 1rem; line-height: 1.7; text-align: center; cursor: pointer; }
+.mns-pn .mns-pn__list-times button strong { font-size: .8rem; font-weight: 700; color: #12324a; white-space: nowrap; }
+.mns-pn .mns-pn__list-times button span { font-size: .75rem; font-weight: 500; color: var(--mns-primary, #0272b1); }
+.mns-pn .mns-pn__list-times button:hover { border-color: var(--mns-primary, #0272b1); background: #f2f9fe; }
+.mns-pn .mns-pn__list-times button:disabled { opacity: .5; cursor: default; }
+.mns-pn__more .mns-pn__switch { margin: 0; border: 0; border-top: 1px solid #eef2f6; border-radius: 0; background: #f8fafc; }
+.mns-pn .mns-pn__more .mns-pn__action:focus-visible, .mns-pn .mns-pn__list-times button:focus-visible { outline: 2px solid var(--mns-primary, #0272b1); outline-offset: 2px; }
+.mns-owizard .mns-pn__more .mns-pn__switch .mns-switch-row__ico { background: #eaf4fb; color: var(--mns-primary, #0272b1); }
+.mns-owizard .mns-pn__more .mns-pn__switch .mns-switch-row__text strong { font-size: .86rem; }
+.mns-owizard .mns-pn__more .mns-pn__switch .mns-switch-row__text small { font-size: .76rem; font-weight: 400; }
+
+/* With a named nurse the gender is already decided. */
+.mns-pn-chosen [data-mns-nurse-gender-cards],
+.mns-pn-chosen p.mns-field-block__label:has(+ [data-mns-nurse-gender-cards]),
+.mns-pn-chosen [data-mns-nurse-gender-cards] + .mns-field-hint--warn { display: none; }
+
+/* Dashboard: nurses who visited before */
+.mns-pdash__nurses { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 10px; margin: 0; padding: 0; list-style: none; }
+.mns-pdash__nurses li { display: flex; align-items: center; gap: 10px; margin: 0; padding: 10px 12px; border: 1px solid #dbe3ec; border-radius: 14px; }
+.mns-pdash__nurses .mns-pn__text { flex: 1; }
+.mns-pdash__again { display: inline-flex; flex: none; align-items: center; justify-content: center; min-height: 40px; padding: 6px 12px; border: 1px solid var(--mns-primary, #0272b1); border-radius: 10px; color: var(--mns-primary, #0272b1); font-size: .8rem; text-decoration: none; }
+.mns-pdash__again:hover { background: #eef7fd; }

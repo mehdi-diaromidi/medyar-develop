@@ -14,22 +14,12 @@ MNS_UI::boot_icons();
 $use_real = MNS_Nurse_Access::is_real_panel_user( 'patient' );
 $new_url  = MNS_Pages::panel_url( 'patient', 'new-order' );
 
-$data     = MNS_Static_Fixtures::get( 'patient/dashboard' );
-$variants = isset( $data['variants'] ) && is_array( $data['variants'] ) ? $data['variants'] : array();
-$action   = isset( $data['primary_action'] ) && is_array( $data['primary_action'] ) ? $data['primary_action'] : array();
-
-$state = MNS_Dev::state();
-if ( isset( $variants[ $state ] ) && is_array( $variants[ $state ] ) ) {
-	$action = $variants[ $state ];
-} elseif ( MNS_Dev::is( 'empty' ) && isset( $variants['new_user'] ) ) {
-	$action = $variants['new_user'];
-}
-
-$categories = isset( $data['categories'] ) && is_array( $data['categories'] ) ? $data['categories'] : array();
-$upcoming   = isset( $data['upcoming'] ) && is_array( $data['upcoming'] ) ? $data['upcoming'] : array();
-$loyalty    = isset( $data['loyalty'] ) && is_array( $data['loyalty'] ) ? $data['loyalty'] : array();
-$last       = isset( $data['last_service'] ) && is_array( $data['last_service'] ) ? $data['last_service'] : array();
-$stats      = isset( $data['stats'] ) && is_array( $data['stats'] ) ? $data['stats'] : array();
+$action     = array();
+$categories = array();
+$upcoming   = array();
+$loyalty    = array();
+$last       = array();
+$stats      = array();
 
 $mns_new_user_action = array(
 	'type'      => 'new_user',
@@ -58,7 +48,7 @@ if ( $use_real && class_exists( 'MNS_Patient_Orders_Api', true ) ) {
 		);
 		foreach ( (array) ( $pack['data']['items'] ?? array() ) as $it ) {
 			$upcoming[] = array(
-				'service'  => (string) ( $it['service'] ?? '' ),
+				'service'  => MNS_Patient_Orders::service_label( (array) $it ),
 				'when'     => (string) ( $it['when'] ?? '' ),
 				'patient'  => (string) ( $it['patient'] ?? $it['patient_name'] ?? '' ),
 				'nurse'    => is_array( $it['nurse'] ?? null ) ? (string) ( $it['nurse']['name'] ?? '' ) : (string) ( $it['nurse_name'] ?? '' ),
@@ -102,8 +92,6 @@ if ( $use_real && class_exists( 'MNS_Patient_Orders_Api', true ) ) {
 			);
 		}
 	}
-} elseif ( MNS_Dev::is( 'empty' ) || ( isset( $action['type'] ) && 'new_user' === $action['type'] ) ) {
-	$upcoming = array();
 }
 
 // The category list always comes from the real catalog (also in the admin preview), never from the old sample data.
@@ -364,6 +352,32 @@ $render_quick = static function () use ( $last, $categories, $new_url ): void {
 		$render_upcoming();
 	}
 	?>
+
+	<?php
+	// Nurses who visited before: one tap repeats that visit with the same nurse.
+	$mns_nurses = $use_real ? array_slice( MNS_Preferred_Nurse::history( get_current_user_id() ), 0, 3 ) : array();
+	if ( $mns_nurses ) :
+		$mns_pn_css = 'assets/css/preferred-nurse.css';
+		wp_enqueue_style( 'mns-preferred-nurse', plugins_url( $mns_pn_css, MNS_PLUGIN_DIR . 'medyar-nursing-services.php' ), array(), (string) filemtime( MNS_PLUGIN_DIR . $mns_pn_css ) );
+		?>
+		<section class="mns-card" aria-labelledby="mns-my-nurses">
+			<?php MNS_UI::section_head( array( 'title' => __( 'پرستاران شما', 'medyar-nursing-services' ), 'title_id' => 'mns-my-nurses' ) ); ?>
+			<ul class="mns-pdash__nurses">
+				<?php foreach ( $mns_nurses as $mns_n ) : ?>
+					<li>
+						<span class="mns-pn__ico" aria-hidden="true"><img src="<?php echo esc_url( $mns_n['avatar'] ); ?>" alt="" width="40" height="40" decoding="async"></span>
+						<span class="mns-pn__text">
+							<strong><?php echo esc_html( $mns_n['name'] ); ?></strong>
+							<small><?php echo esc_html( $mns_n['accepting'] ? $mns_n['last_service'] . ' · ' . MNS_Format::jdate_short( $mns_n['last_date'] . ' 12:00:00' ) : __( 'فعلاً سفارش تازه نمی‌پذیرد', 'medyar-nursing-services' ) ); ?></small>
+						</span>
+						<?php if ( $mns_n['accepting'] && '' !== $mns_n['last_code'] ) : ?>
+							<a class="mns-pdash__again" href="<?php echo esc_url( add_query_arg( array( 'mns_repeat' => rawurlencode( $mns_n['last_code'] ), 'mns_same_nurse' => '1' ), $new_url ) ); ?>"><?php echo esc_html__( 'درخواست دوباره', 'medyar-nursing-services' ); ?></a>
+						<?php endif; ?>
+					</li>
+				<?php endforeach; ?>
+			</ul>
+		</section>
+	<?php endif; ?>
 
 	<?php if ( ! empty( $loyalty ) ) : ?>
 		<?php

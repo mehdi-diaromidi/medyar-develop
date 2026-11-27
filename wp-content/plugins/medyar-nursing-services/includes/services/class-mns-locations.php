@@ -33,25 +33,19 @@ class MNS_Locations {
 	}
 
 	/**
-	 * Provinces list: [{code,name,cities:[{id,name}],…}].
+	 * All provinces from the catalog (ignores reg_active). For admin settings pickers.
 	 *
-	 * @return array<int,array<string,mixed>>
+	 * @return array<int,array{code:string,name:string,cities:array<int,array{id:int,name:string}>}>
 	 */
-	public static function provinces(): array {
+	public static function all_provinces(): array {
 		$raw  = self::raw();
 		$list = isset( $raw['provinces'] ) && is_array( $raw['provinces'] ) ? $raw['provinces'] : array();
 		$out  = array();
-		$active = MNS_Settings::get( 'reg_active' );
-		$active = is_array( $active ) ? $active : array();
-
 		foreach ( $list as $prov ) {
 			if ( ! is_array( $prov ) || empty( $prov['code'] ) ) {
 				continue;
 			}
-			$code = strtoupper( sanitize_text_field( (string) $prov['code'] ) );
-			if ( ! empty( $active ) && ! in_array( $code, $active, true ) ) {
-				continue;
-			}
+			$code         = strtoupper( sanitize_text_field( (string) $prov['code'] ) );
 			$cities_names = isset( $prov['cities'] ) && is_array( $prov['cities'] ) ? $prov['cities'] : array();
 			$cities_ids   = isset( $prov['ids'] ) && is_array( $prov['ids'] ) ? $prov['ids'] : array();
 			$cities       = array();
@@ -66,6 +60,25 @@ class MNS_Locations {
 				'name'   => (string) ( $prov['name'] ?? $code ),
 				'cities' => $cities,
 			);
+		}
+		return $out;
+	}
+
+	/**
+	 * Provinces list filtered by reg_active: [{code,name,cities:[{id,name}],…}].
+	 *
+	 * @return array<int,array<string,mixed>>
+	 */
+	public static function provinces(): array {
+		$active = MNS_Settings::get( 'reg_active' );
+		$active = is_array( $active ) ? $active : array();
+		$out    = array();
+		foreach ( self::all_provinces() as $p ) {
+			$code = (string) $p['code'];
+			if ( ! empty( $active ) && ! in_array( $code, $active, true ) ) {
+				continue;
+			}
+			$out[] = $p;
 		}
 		return $out;
 	}
@@ -118,6 +131,24 @@ class MNS_Locations {
 			}
 		}
 		return null;
+	}
+
+	/**
+	 * Fixed Tehran municipality districts ۱…۲۲ (only city with districts).
+	 *
+	 * @return array<int,string>
+	 */
+	public static function tehran_districts(): array {
+		$out = array();
+		for ( $i = 1; $i <= 22; $i++ ) {
+			$out[] = sprintf( 'منطقه %d', $i );
+		}
+		return $out;
+	}
+
+	/** Settings map key for Tehran districts. */
+	public static function tehran_districts_key(): string {
+		return 'THR|تهران';
 	}
 
 	/**

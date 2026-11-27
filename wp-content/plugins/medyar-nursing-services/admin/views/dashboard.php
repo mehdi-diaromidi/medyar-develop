@@ -87,6 +87,12 @@ MNS_Admin_Ui::header(
 		<div class="notice notice-success inline mns-alerts"><p>همه‌چیز مرتب است؛ هشداری نیست.</p></div>
 	<?php endif; ?>
 
+	<?php
+	if ( class_exists( 'MNS_Release_Alerts', true ) ) {
+		MNS_Release_Alerts::render_box(); // nurses who gave an order back, until marked as seen.
+	}
+	?>
+
 	<?php MNS_Admin_Ui::stats( $kpis ); ?>
 
 	<div class="postbox mns-box mns-today-board">

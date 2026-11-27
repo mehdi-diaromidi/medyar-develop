@@ -339,14 +339,33 @@ class MNS_Admin_Orders {
 
 		echo '<div class="mns-assign-zone mns-assign-zone--suggest">';
 		echo '<h3 class="mns-assign-subtitle">پیشنهاد سیستم</h3>';
+		echo '<p class="mns-assign-suggest-lead">پرستاران واجد شرایط، بر اساس سابقه با همین بیمار، رضایت، ظرفیت فعلی و پایبندی (لغو کمتر) مرتب شده‌اند.</p>';
 		echo '<ul class="mns-assign-suggestions">';
 		foreach ( $sugs as $i => $s ) {
 			$nid = (int) ( $s['user_id'] ?? 0 );
 			echo '<li class="mns-assign-suggestion' . ( 0 === $i ? ' is-best' : '' ) . '">';
 			echo '<div class="mns-assign-suggestion__head"><strong>' . esc_html( MNS_Admin_Ui::nurse_display_name( $nid, (string) ( $s['name'] ?? '' ) ) ) . '</strong>';
 			echo '<span class="mns-assign-suggestion__chips">' . self::suggestion_chips_html( $s, $i ) . '</span>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
-			if ( ! empty( $s['breakdown'] ) ) {
-				echo '<span class="mns-assign-suggestion__why">' . esc_html( (string) $s['breakdown'] ) . '</span>';
+			$reasons = isset( $s['reasons'] ) && is_array( $s['reasons'] ) ? $s['reasons'] : array();
+			if ( $reasons ) {
+				echo '<ul class="mns-assign-suggestion__reasons">';
+				foreach ( $reasons as $line ) {
+					$line = trim( (string) $line );
+					if ( '' === $line ) {
+						continue;
+					}
+					echo '<li>' . esc_html( $line ) . '</li>';
+				}
+				echo '</ul>';
+			}
+			$score_lines = isset( $s['breakdown_lines'] ) && is_array( $s['breakdown_lines'] ) ? $s['breakdown_lines'] : array();
+			if ( $score_lines ) {
+				echo '<details class="mns-assign-suggestion__scorefold"><summary>جزئیات امتیاز تناسب</summary><ul>';
+				foreach ( $score_lines as $line ) {
+					echo '<li>' . esc_html( (string) $line ) . '</li>';
+				}
+				echo '<li class="mns-assign-suggestion__score-total">جمع تناسب: ' . esc_html( MNS_Admin_Ui::fa_n( (int) ( $s['score'] ?? 0 ) ) ) . ' از ۱۰۰</li>';
+				echo '</ul></details>';
 			}
 			echo '</div>';
 			echo '<form method="post" action="' . esc_url( admin_url( 'admin-post.php' ) ) . '" class="mns-assign-suggest-form">';
@@ -487,27 +506,26 @@ class MNS_Admin_Orders {
 	 * @param array<string,mixed> $suggestion Suggestion row.
 	 */
 	private static function suggestion_chips_html( array $suggestion, int $index ): string {
-		$out  = MNS_Admin_Ui::flag_chip( 'امتیاز ' . MNS_Admin_Ui::fa_n( (int) ( $suggestion['score'] ?? 0 ) ), 'info' );
-		$reason = (string) ( $suggestion['reason'] ?? '' );
-		if ( '' !== $reason ) {
-			$tone = 0 === $index ? 'ok' : 'neutral';
-			$chip = MNS_Admin_Ui::flag_chip( $reason, $tone );
-			$open = array_values( array_filter( array_map( 'intval', (array) ( $suggestion['open_ids'] ?? array() ) ) ) );
-			if ( $open ) {
-				// One open order → that order; several → the order list filtered to this nurse's open orders.
-				$one  = 1 === count( $open );
-				$url  = MNS_Admin_Ui::url(
-					MNS_Admin_Menu::SLUG_MONITOR,
-					$one
-						? array( 'action' => 'view', 'id' => $open[0] )
-						: array( 'view' => 'open', 'nurse_id' => (int) ( $suggestion['user_id'] ?? 0 ) )
-				);
-				$chip = '<a class="mns-chip-link" href="' . esc_url( $url ) . '" title="' . esc_attr( $one ? 'دیدن سفارش' : 'دیدن سفارش‌های باز این پرستار' ) . '">' . $chip . '</a>';
-			}
-			$out .= $chip;
-		}
+		$out = '';
 		if ( 0 === $index ) {
 			$out .= MNS_Admin_Ui::flag_chip( 'بهترین گزینه', 'ok' );
+		}
+		$score = (int) ( $suggestion['score'] ?? 0 );
+		$out  .= MNS_Admin_Ui::flag_chip( 'تناسب ' . MNS_Admin_Ui::fa_n( $score ) . '٪', 'info' );
+		$open  = array_values( array_filter( array_map( 'intval', (array) ( $suggestion['open_ids'] ?? array() ) ) ) );
+		if ( $open ) {
+			$one  = 1 === count( $open );
+			$url  = MNS_Admin_Ui::url(
+				MNS_Admin_Menu::SLUG_MONITOR,
+				$one
+					? array( 'action' => 'view', 'id' => $open[0] )
+					: array( 'view' => 'open', 'nurse_id' => (int) ( $suggestion['user_id'] ?? 0 ) )
+			);
+			$label = $one
+				? ( '۱ سفارش باز' )
+				: ( MNS_Admin_Ui::fa_n( count( $open ) ) . ' سفارش باز' );
+			$chip = MNS_Admin_Ui::flag_chip( $label, 'warn' );
+			$out .= '<a class="mns-chip-link" href="' . esc_url( $url ) . '" title="' . esc_attr( $one ? 'دیدن سفارش باز' : 'دیدن سفارش‌های باز این پرستار' ) . '">' . $chip . '</a>';
 		}
 		return $out;
 	}

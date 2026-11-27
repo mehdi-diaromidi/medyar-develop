@@ -35,6 +35,9 @@ class MNS_Patient_Orders_Api {
 
 		$where = 'account_user_id = %d';
 		$args  = array( $account_user_id );
+		if ( class_exists( 'MNS_Trash', true ) ) {
+			$where .= ' AND ' . MNS_Trash::alive_sql();
+		}
 		if ( 'active' === $tab ) {
 			$where .= " AND status IN ('submitted','assigned','in_progress','service_ended','needs_review')";
 		} elseif ( 'done' === $tab ) {
@@ -160,8 +163,8 @@ class MNS_Patient_Orders_Api {
 			if ( $svc ) {
 				MNS_Orders::validate_essentials( $svc, $params['essentials'] );
 			}
-			$new = wp_json_encode( $params['essentials'] );
 			$old = (string) ( $row['essentials'] ?? '' );
+			$new = wp_json_encode( MNS_Preferred_Nurse::keep( $params['essentials'], $old ) );
 			if ( $new !== $old ) {
 				$fields['essentials'] = $new;
 				$formats[]            = '%s';
@@ -221,8 +224,9 @@ class MNS_Patient_Orders_Api {
 	private static function owned_row( int $account_user_id, string $code ): array {
 		global $wpdb;
 		$table = MNS_DB::table( 'orders' );
+		$alive = class_exists( 'MNS_Trash', true ) ? ' AND ' . MNS_Trash::alive_sql() : '';
 		$row   = $wpdb->get_row(
-			$wpdb->prepare( "SELECT * FROM {$table} WHERE code = %s LIMIT 1", $code ), // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+			$wpdb->prepare( "SELECT * FROM {$table} WHERE code = %s{$alive} LIMIT 1", $code ), // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
 			ARRAY_A
 		);
 		if ( ! is_array( $row ) || (int) $row['account_user_id'] !== $account_user_id ) {
@@ -480,6 +484,9 @@ class MNS_Patient_Orders_Api {
 		$ot    = MNS_DB::table( 'orders' );
 		$where = 'account_user_id = %d';
 		$args  = array( $uid );
+		if ( class_exists( 'MNS_Trash', true ) ) {
+			$where .= ' AND ' . MNS_Trash::alive_sql();
+		}
 		if ( 'active' === $tab ) {
 			$where .= " AND status IN ('submitted','assigned','in_progress','service_ended','needs_review')";
 		} elseif ( 'done' === $tab ) {

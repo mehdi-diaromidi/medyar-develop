@@ -9,7 +9,8 @@ if ( ! defined( 'ABSPATH' ) ) {
 
 class MNS_Ops_Cron {
 
-	public const HOOK        = 'mns_daily_needs_review';
+	public const HOOK        = 'mns_hourly_needs_review';
+	public const HOOK_OLD    = 'mns_daily_needs_review';
 	public const HOOK_DIGEST = 'mns_admin_alert_digest_tick';
 	public const OPT_SENT    = 'mns_admin_digest_last_sent_ymd';
 	public const OPT_ENABLE  = 'mns_admin_digest_enabled';
@@ -24,39 +25,68 @@ class MNS_Ops_Cron {
 	}
 
 	public static function ensure_scheduled(): void {
+		// The old daily 21:00 job moved every «پایان خدمت» order to «نیازمند بررسی» (and so blocked its invoice).
+		if ( wp_next_scheduled( self::HOOK_OLD ) ) {
+			wp_clear_scheduled_hook( self::HOOK_OLD );
+		}
 		if ( ! wp_next_scheduled( self::HOOK ) ) {
-			$ts = strtotime( 'tomorrow 21:00:00 Asia/Tehran' );
-			if ( ! $ts ) {
-				$ts = time() + DAY_IN_SECONDS;
-			}
-			wp_schedule_event( $ts, 'daily', self::HOOK );
+			wp_schedule_event( time() + 300, 'hourly', self::HOOK );
 		}
 		if ( ! wp_next_scheduled( self::HOOK_DIGEST ) ) {
 			wp_schedule_event( time() + 120, 'hourly', self::HOOK_DIGEST );
 		}
 	}
 
+	/**
+	 * Orders whose time passed without anything happening go to support (owner decision 2026-11-27):
+	 * - assigned, and the service day ended without «شروع خدمت» → needs_review (reason not_started);
+	 * - submitted (no nurse) and the slot already began → needs_review (reason no_nurse).
+	 * «پایان خدمت» orders are left alone: the nurse may still be filling the report, and the invoice follows it.
+	 */
 	public static function run_needs_review(): void {
-		global $wpdb;
-		$table = MNS_DB::table( 'orders' );
-		$ids   = $wpdb->get_col(
-			"SELECT id FROM {$table} WHERE status = 'service_ended' ORDER BY id ASC LIMIT 100" // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
-		);
-		if ( ! is_array( $ids ) ) {
-			return;
-		}
-		foreach ( $ids as $id ) {
+		if ( class_exists( 'MNS_Sms', true ) ) {
 			try {
-				MNS_Order_Machine::transition(
-					'needs_review',
-					array(
-						'order_id'      => (int) $id,
-						'actor_user_id' => 0,
-						'actor_role'    => 'system',
-					)
-				);
+				MNS_Sms::hourly_reminders(); // «فردا نوبت دارید» (18:00) + report reminder.
 			} catch ( \Throwable $e ) { // phpcs:ignore Generic.CodeAnalysis.EmptyStatement.DetectedCatch
 			}
+		}
+		global $wpdb;
+		$table = MNS_DB::table( 'orders' );
+		$today = MNS_Time::today_tehran();
+		$alive = class_exists( 'MNS_Trash', true ) ? ' AND ' . MNS_Trash::alive_sql() : '';
+
+		$late = $wpdb->get_col(
+			$wpdb->prepare( "SELECT id FROM {$table} WHERE status = 'assigned' AND service_date < %s{$alive} ORDER BY id ASC LIMIT 100", $today ) // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+		);
+		foreach ( (array) $late as $id ) {
+			self::to_review( (int) $id, 'assigned', 'not_started' );
+		}
+
+		$waiting = $wpdb->get_results(
+			$wpdb->prepare( "SELECT id, service_date, slot_id FROM {$table} WHERE status = 'submitted' AND service_date <= %s{$alive} ORDER BY id ASC LIMIT 200", $today ), // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+			ARRAY_A
+		);
+		foreach ( (array) $waiting as $row ) {
+			if ( MNS_Time::slot_started( (string) $row['service_date'], (string) $row['slot_id'] ) ) {
+				self::to_review( (int) $row['id'], 'submitted', 'no_nurse' );
+			}
+		}
+	}
+
+	private static function to_review( int $order_id, string $from, string $reason ): void {
+		try {
+			MNS_Order_Machine::transition(
+				'needs_review',
+				array(
+					'order_id'      => $order_id,
+					'from_status'   => $from,
+					'reason'        => $reason,
+					'actor_user_id' => 0,
+					'actor_role'    => 'system',
+				)
+			);
+		} catch ( \Throwable $e ) { // phpcs:ignore Generic.CodeAnalysis.EmptyStatement.DetectedCatch
+			// Changed meanwhile (started, assigned, cancelled): nothing to do.
 		}
 	}
 
@@ -163,6 +193,12 @@ class MNS_Ops_Cron {
 		}
 		$body = "هشدارهای مدیار پرستاری\n" . $pack['lines'] . "\n" . admin_url( 'admin.php?page=mns-dashboard' );
 		$ok   = false;
+		// SMS to the admins chosen on the SMS page (owner decision 2026-11-27), next to the e-mail below.
+		if ( class_exists( 'MNS_Sms', true ) ) {
+			$day  = wp_date( 'Y-m-d' ) . ( $force ? ':' . time() : '' );
+			$sent = MNS_Sms::admin_digest( str_replace( "\n", '، ', (string) $pack['lines'] ), $day );
+			$ok   = $ok || $sent;
+		}
 		$admins = get_users(
 			array(
 				'role'   => 'administrator',
@@ -176,14 +212,11 @@ class MNS_Ops_Cron {
 				$sent = wp_mail( $email, 'هشدارهای عملیاتی مدیار', $body );
 				$ok   = $ok || $sent;
 			}
-			if ( class_exists( 'MNS_Sms', true ) && method_exists( 'MNS_Sms', 'send_raw' ) ) {
-				// Optional raw send if available — skip silently otherwise.
-			}
 		}
 		if ( $ok || $force ) {
 			update_option( self::OPT_DEDUPE, $pack['fingerprint'], false );
 		}
-		return array( 'sent' => $ok, 'skipped' => false, 'detail' => $ok ? 'mailed' : 'no_mail' );
+		return array( 'sent' => $ok, 'skipped' => false, 'detail' => $ok ? 'sent' : 'no_mail' );
 	}
 
 	public static function handle_test_digest(): void {
@@ -216,14 +249,7 @@ class MNS_Ops_Cron {
 				}
 			}
 		}
-		if ( 'pay' === $action && class_exists( 'MNS_Loyalty', true ) ) {
-			$account = (int) ( $order['account_user_id'] ?? 0 );
-			if ( $account ) {
-				try {
-					MNS_Loyalty::add_stamp( $account );
-				} catch ( \Throwable $e ) { // phpcs:ignore Generic.CodeAnalysis.EmptyStatement.DetectedCatch
-				}
-			}
-		}
+		// The loyalty stamp for a payment is added in MNS_Invoices::record_payment(), not here (it would count twice
+		// now that «pay» fires this hook).
 	}
 }

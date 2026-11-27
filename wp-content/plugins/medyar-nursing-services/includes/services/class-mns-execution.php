@@ -161,8 +161,18 @@ class MNS_Execution {
 					'order_id'      => $order_id,
 					'actor_user_id' => $actor,
 					'actor_role'    => 'nurse',
+					'reason'        => 'report' === $step ? 'report' : 'drug',
 				)
 			);
+		}
+		// «پزشک تأیید نکرد» is recorded during the visit: admins hear at once, without waiting for the end
+		// (same dedupe key as the needs_review alert, so it is sent only once per order).
+		if ( 'nurse' === $role && 'drug' === $step && class_exists( 'MNS_Sms', true ) && MNS_Drug_Step::needs_review( $steps['drug'] ) ) {
+			try {
+				MNS_Sms::urgent_admin( $order );
+			} catch ( \Throwable $e ) { // phpcs:ignore Generic.CodeAnalysis.EmptyStatement.DetectedCatch
+				// An SMS failure must never lose what the nurse saved.
+			}
 		}
 		if ( 'nurse' === $role && 'done' === (string) ( $data['state'] ?? '' ) ) {
 			MNS_Pricing::invoice_when_finished( $order_id );

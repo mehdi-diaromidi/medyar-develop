@@ -14,7 +14,7 @@ class MNS_Order_Machine {
 	/**
 	 * Dispatch a named transition.
 	 *
-	 * @param string              $action create|assign|reassign|cancel|cancel_admin|start|end|needs_review|complete|invoice|pay.
+	 * @param string              $action create|assign|reassign|cancel|cancel_admin|start|end|needs_review|complete|invoice|pay|release.
 	 * @param array<string,mixed> $args   Action args.
 	 * @return array<string,mixed> Result (usually order row).
 	 * @throws MNS_Error On guard failure.
@@ -43,6 +43,8 @@ class MNS_Order_Machine {
 				return self::invoice( $args );
 			case 'pay':
 				return self::pay( $args );
+			case 'release':
+				return self::release( $args );
 			default:
 				throw MNS_Error::bad_state();
 		}
@@ -315,10 +317,11 @@ class MNS_Order_Machine {
 				$fresh = self::get_order( $order_id );
 				$pending_hooks[] = array(
 					'order_id' => $order_id,
-					'action'   => 'reassign',
-					'from'     => MNS_Order_Status::ASSIGNED,
-					'to'       => MNS_Order_Status::ASSIGNED,
-					'order'    => $fresh,
+					'action'     => 'reassign',
+					'from'       => MNS_Order_Status::ASSIGNED,
+					'to'         => MNS_Order_Status::ASSIGNED,
+					'order'      => $fresh,
+					'prev_nurse' => $prev,
 				);
 				return $fresh;
 			}
@@ -489,8 +492,13 @@ class MNS_Order_Machine {
 		if ( 'nurse' === $role && $actor !== (int) $row['nurse_user_id'] ) {
 			throw MNS_Error::forbidden();
 		}
-		return MNS_DB::transaction(
-			static function () use ( $order_id, $actor, $role, $row ) {
+		// The start window is enforced here, not only in the page (admin corrections are exempt).
+		if ( 'nurse' === $role && ! MNS_Time::can_start( (string) $row['service_date'], (string) $row['slot_id'] ) ) {
+			throw MNS_Error::bad_state( 'الان زمان شروع این خدمت نیست.' );
+		}
+		$pending_hooks = array();
+		$result = MNS_DB::transaction(
+			static function () use ( $order_id, $actor, $role, $row, &$pending_hooks ) {
 				global $wpdb;
 				$table = MNS_DB::table( 'orders' );
 				$now   = MNS_Time::now_utc();
@@ -519,9 +527,19 @@ class MNS_Order_Machine {
 					}
 				}
 				$fresh = self::get_order( $order_id );
-				return is_array( $fresh ) ? $fresh : $row;
+				$fresh = is_array( $fresh ) ? $fresh : $row;
+				$pending_hooks[] = array(
+					'order_id' => $order_id,
+					'action'   => 'start',
+					'from'     => MNS_Order_Status::ASSIGNED,
+					'to'       => MNS_Order_Status::IN_PROGRESS,
+					'order'    => $fresh,
+				);
+				return $fresh;
 			}
 		);
+		self::fire_hooks( $pending_hooks );
+		return $result;
 	}
 
 	/**
@@ -541,8 +559,9 @@ class MNS_Order_Machine {
 		if ( 'nurse' === $role && $actor !== (int) $row['nurse_user_id'] ) {
 			throw MNS_Error::forbidden();
 		}
-		return MNS_DB::transaction(
-			static function () use ( $order_id, $actor, $role, $row ) {
+		$pending_hooks = array();
+		$result = MNS_DB::transaction(
+			static function () use ( $order_id, $actor, $role, $row, &$pending_hooks ) {
 				global $wpdb;
 				$table = MNS_DB::table( 'orders' );
 				$now   = MNS_Time::now_utc();
@@ -582,19 +601,36 @@ class MNS_Order_Machine {
 					} catch ( \Throwable $e ) { // phpcs:ignore Generic.CodeAnalysis.EmptyStatement.DetectedCatch
 					}
 				}
-				return is_array( $fresh ) ? $fresh : $row;
+				$fresh = is_array( $fresh ) ? $fresh : $row;
+				$pending_hooks[] = array(
+					'order_id' => $order_id,
+					'action'   => 'end',
+					'from'     => MNS_Order_Status::IN_PROGRESS,
+					'to'       => MNS_Order_Status::SERVICE_ENDED,
+					'order'    => $fresh,
+				);
+				return $fresh;
 			}
 		);
+		self::fire_hooks( $pending_hooks );
+		return $result;
 	}
 
 	/**
-	 * service_ended → needs_review (cron / incomplete steps).
+	 * service_ended → needs_review (incomplete report / doctor did not approve), and from the daily cron:
+	 * assigned → needs_review (day passed without a start) and submitted → needs_review (time passed without a nurse).
+	 * Pass `reason` (string) to store why; `from_status` picks the source state (default service_ended).
 	 *
 	 * @param array<string,mixed> $args Args.
 	 * @return array<string,mixed>
 	 */
 	private static function mark_needs_review( array $args ): array {
-		return self::simple_status_change( $args, MNS_Order_Status::SERVICE_ENDED, MNS_Order_Status::NEEDS_REVIEW, 'needs_review' );
+		$from = isset( $args['from_status'] ) ? (string) $args['from_status'] : MNS_Order_Status::SERVICE_ENDED;
+		if ( ! in_array( $from, array( MNS_Order_Status::SERVICE_ENDED, MNS_Order_Status::ASSIGNED, MNS_Order_Status::SUBMITTED ), true ) ) {
+			throw MNS_Error::bad_state();
+		}
+		$args['from_status'] = $from;
+		return self::simple_status_change( $args, $from, MNS_Order_Status::NEEDS_REVIEW, 'needs_review' );
 	}
 
 	/**
@@ -618,23 +654,97 @@ class MNS_Order_Machine {
 	}
 
 	/**
-	 * completed → invoiced.
+	 * service_ended|needs_review → invoiced (owner decision 2026-11-27: invoice → paid, and paid = completed).
+	 * `completed` is still accepted for orders that went the old way (completed before invoice).
 	 *
 	 * @param array<string,mixed> $args Args.
 	 * @return array<string,mixed>
 	 */
 	private static function invoice( array $args ): array {
-		return self::simple_status_change( $args, MNS_Order_Status::COMPLETED, MNS_Order_Status::INVOICED, 'invoice' );
+		$order_id = isset( $args['order_id'] ) ? (int) $args['order_id'] : 0;
+		$row      = self::get_order( $order_id );
+		if ( ! $row ) {
+			throw MNS_Error::not_found();
+		}
+		$from = (string) $row['status'];
+		if ( ! in_array( $from, array( MNS_Order_Status::SERVICE_ENDED, MNS_Order_Status::NEEDS_REVIEW, MNS_Order_Status::COMPLETED ), true ) ) {
+			throw MNS_Error::bad_state();
+		}
+		$args['from_status'] = $from;
+		return self::simple_status_change( $args, $from, MNS_Order_Status::INVOICED, 'invoice' );
 	}
 
 	/**
-	 * invoiced → paid.
+	 * invoiced → paid (the final state; completed_at is stamped here).
 	 *
 	 * @param array<string,mixed> $args Args.
 	 * @return array<string,mixed>
 	 */
 	private static function pay( array $args ): array {
 		return self::simple_status_change( $args, MNS_Order_Status::INVOICED, MNS_Order_Status::PAID, 'pay' );
+	}
+
+	/**
+	 * assigned → submitted: the assigned nurse gives the order back before the start (MNS_Nurse_Release).
+	 *
+	 * @param array<string,mixed> $args order_id, nurse_user_id, reason, payload (log payload json string).
+	 * @return array<string,mixed>
+	 */
+	private static function release( array $args ): array {
+		$order_id = isset( $args['order_id'] ) ? (int) $args['order_id'] : 0;
+		$nurse_id = isset( $args['nurse_user_id'] ) ? (int) $args['nurse_user_id'] : 0;
+		$payload  = isset( $args['log_payload'] ) ? (string) $args['log_payload'] : '';
+		if ( $order_id <= 0 || $nurse_id <= 0 ) {
+			throw MNS_Error::validation( 'انصراف نامعتبر است.' );
+		}
+		$pending_hooks = array();
+		$row = MNS_DB::tx(
+			static function () use ( $order_id, $nurse_id, $payload, &$pending_hooks ) {
+				global $wpdb;
+				$table = MNS_DB::table( 'orders' );
+				$now   = MNS_Time::now_utc();
+				$done  = $wpdb->query(
+					$wpdb->prepare(
+						"UPDATE {$table} SET status = %s, nurse_user_id = NULL, assigned_at = NULL, updated_at = %s WHERE id = %d AND status = %s AND nurse_user_id = %d", // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+						MNS_Order_Status::SUBMITTED,
+						$now,
+						$order_id,
+						MNS_Order_Status::ASSIGNED,
+						$nurse_id
+					)
+				);
+				if ( 1 !== (int) $done ) {
+					throw MNS_Error::bad_state();
+				}
+				// Kept as action «note» with the release marker: MNS_Nurse_Release reads it back (filters and cancel rate).
+				$wpdb->insert(
+					MNS_DB::table( 'order_log' ),
+					array(
+						'order_id'      => $order_id,
+						'actor_user_id' => $nurse_id,
+						'actor_role'    => 'nurse',
+						'action'        => 'note',
+						'from_status'   => MNS_Order_Status::ASSIGNED,
+						'to_status'     => MNS_Order_Status::SUBMITTED,
+						'payload'       => $payload,
+						'created_at'    => $now,
+					),
+					array( '%d', '%d', '%s', '%s', '%s', '%s', '%s', '%s' )
+				);
+				$fresh = self::get_order( $order_id );
+				$pending_hooks[] = array(
+					'order_id'   => $order_id,
+					'action'     => 'release',
+					'from'       => MNS_Order_Status::ASSIGNED,
+					'to'         => MNS_Order_Status::SUBMITTED,
+					'order'      => $fresh,
+					'prev_nurse' => $nurse_id,
+				);
+				return $fresh;
+			}
+		);
+		self::fire_hooks( $pending_hooks );
+		return is_array( $row ) ? $row : array();
 	}
 
 	/**
@@ -650,27 +760,45 @@ class MNS_Order_Machine {
 		if ( ! $row || (string) $row['status'] !== $expect ) {
 			throw MNS_Error::bad_state();
 		}
-		return MNS_DB::transaction(
-			static function () use ( $order_id, $actor, $role, $expect, $to, $action, $row ) {
+		$reason = isset( $args['reason'] ) ? sanitize_key( (string) $args['reason'] ) : '';
+		$pending_hooks = array();
+		$result = MNS_DB::transaction(
+			static function () use ( $order_id, $actor, $role, $expect, $to, $action, $row, $reason, &$pending_hooks ) {
 				global $wpdb;
 				$table = MNS_DB::table( 'orders' );
 				$now   = MNS_Time::now_utc();
 				$extra = '';
 				$params = array( $to, $now, $order_id, $expect );
-				if ( MNS_Order_Status::COMPLETED === $to ) {
+				// «پرداخت‌شده» is the finished state, so it also stamps completed_at.
+				if ( MNS_Order_Status::COMPLETED === $to || MNS_Order_Status::PAID === $to ) {
 					$extra = ', completed_at = %s';
 					array_splice( $params, 1, 0, array( $now ) );
+				}
+				if ( MNS_Order_Status::NEEDS_REVIEW === $to && '' !== $reason ) {
+					$extra .= ', review_reason = %s';
+					array_splice( $params, -3, 0, array( substr( $reason, 0, 32 ) ) );
 				}
 				$sql = "UPDATE {$table} SET status = %s{$extra}, updated_at = %s WHERE id = %d AND status = %s";
 				$ok  = $wpdb->query( $wpdb->prepare( $sql, ...$params ) ); // phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared
 				if ( ! $ok ) {
 					throw MNS_Error::bad_state();
 				}
-				self::write_log( $order_id, $actor, $role, $action, $expect, $to );
+				self::write_log( $order_id, $actor, $role, $action, $expect, $to, '' !== $reason ? array( 'reason' => $reason ) : array() );
 				$fresh = self::get_order( $order_id );
-				return is_array( $fresh ) ? $fresh : $row;
+				$fresh = is_array( $fresh ) ? $fresh : $row;
+				$pending_hooks[] = array(
+					'order_id' => $order_id,
+					'action'   => $action,
+					'from'     => $expect,
+					'to'       => $to,
+					'order'    => $fresh,
+					'reason'   => $reason,
+				);
+				return $fresh;
 			}
 		);
+		self::fire_hooks( $pending_hooks );
+		return $result;
 	}
 
 	/**
@@ -679,8 +807,9 @@ class MNS_Order_Machine {
 	public static function get_order( int $order_id ): ?array {
 		global $wpdb;
 		$table = MNS_DB::table( 'orders' );
+		$alive = class_exists( 'MNS_Trash', true ) ? ' AND ' . MNS_Trash::alive_sql() : '';
 		$row   = $wpdb->get_row(
-			$wpdb->prepare( "SELECT * FROM {$table} WHERE id = %d", $order_id ), // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+			$wpdb->prepare( "SELECT * FROM {$table} WHERE id = %d{$alive}", $order_id ), // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
 			ARRAY_A
 		);
 		return is_array( $row ) ? $row : null;

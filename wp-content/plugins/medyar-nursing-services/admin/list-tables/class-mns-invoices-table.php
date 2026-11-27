@@ -246,10 +246,24 @@ class MNS_Invoices_Table extends MNS_List_Table_Base {
 			case 'issued':
 				return esc_html( MNS_Admin_Ui::jdate( (string) ( $item['issued_at'] ?? '' ), true ) );
 			case 'next':
+				$out = '';
 				if ( ! $paid ) {
-					return '<a class="button button-small" href="#mns-pay-' . (int) $item['id'] . '">ثبت پرداخت دستی</a>';
+					$out = '<a class="button button-small" href="#mns-pay-' . (int) $item['id'] . '">ثبت پرداخت دستی</a>';
+				} else {
+					$out = '<a href="' . esc_url( MNS_Admin_Ui::url( MNS_Admin_Menu::SLUG_MONITOR, array( 'action' => 'view', 'id' => (int) ( $item['order_id'] ?? 0 ) ) ) ) . '">جزئیات سفارش</a>';
 				}
-				return '<a href="' . esc_url( MNS_Admin_Ui::url( MNS_Admin_Menu::SLUG_MONITOR, array( 'action' => 'view', 'id' => (int) ( $item['order_id'] ?? 0 ) ) ) ) . '">جزئیات سفارش</a>';
+				if ( class_exists( 'MNS_Admin_Trash', true ) && class_exists( 'MNS_Trash', true ) && MNS_Trash::ready() ) {
+					ob_start();
+					MNS_Admin_Trash::render_trash_button(
+						'invoice',
+						(int) ( $item['id'] ?? 0 ),
+						MNS_Admin_Menu::SLUG_FINANCE,
+						array( 'tab' => 'invoices' ),
+						'این فاکتور به زباله‌دان منتقل شود؟'
+					);
+					$out .= ' ' . (string) ob_get_clean();
+				}
+				return $out;
 			default:
 				return '';
 		}

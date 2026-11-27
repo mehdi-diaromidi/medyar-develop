@@ -27,9 +27,7 @@ class MNS_Activator {
 		if ( class_exists( 'MNS_Files', false ) || class_exists( 'MNS_Files', true ) ) {
 			MNS_Files::unschedule_orphan_cron();
 		}
-		if ( class_exists( 'MNS_E2E', false ) || class_exists( 'MNS_E2E', true ) ) {
-			MNS_E2E::unschedule_cron();
-		}
+		wp_clear_scheduled_hook( 'mns_e2e_expire' );
 		if ( class_exists( 'MNS_Payments', false ) || class_exists( 'MNS_Payments', true ) ) {
 			MNS_Payments::unschedule();
 			wp_clear_scheduled_hook( 'mns_invoice_remind_sweep' );
@@ -52,7 +50,6 @@ class MNS_Activator {
 	public static function default_settings(): array {
 		return array(
 			'assignment_mode' => 'manual',
-			'ui_static'       => true,
 			'assumptions_ver' => 1,
 		);
 	}

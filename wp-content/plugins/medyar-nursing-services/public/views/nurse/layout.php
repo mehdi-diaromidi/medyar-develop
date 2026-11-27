@@ -15,8 +15,8 @@ if ( ! defined( 'ABSPATH' ) ) {
 
 MNS_UI::boot_icons();
 
-$nav      = MNS_Static_Fixtures::get( 'nurse/nav' );
-$profile  = MNS_Static_Fixtures::get( 'nurse/profile' );
+$nav      = require MNS_PLUGIN_DIR . 'public/nav/nurse.php';
+$profile  = array();
 $account  = function_exists( 'wc_get_page_permalink' ) ? (string) wc_get_page_permalink( 'myaccount' ) : home_url( '/my-account/' );
 $display  = isset( $profile['display_name'] ) ? (string) $profile['display_name'] : ( $user->display_name ?: __( 'پرستار', 'medyar-nursing-services' ) );
 $phone    = isset( $profile['phone'] ) ? (string) $profile['phone'] : '';
@@ -148,18 +148,12 @@ $avatar_url     = class_exists( 'MNS_Nurse_Avatar' )
 			</div>
 		</section>
 		<?php
-		if ( MNS_Dev::is( 'loading' ) ) {
-			MNS_UI::skeleton( array( 'variant' => 'list', 'rows' => 4 ) );
-		} elseif ( MNS_Dev::is( 'error' ) ) {
-			MNS_UI::error_state();
-		} else {
-			$body = MNS_PLUGIN_DIR . 'public/views/nurse/page-' . $page . '.php';
-			if ( ! is_readable( $body ) ) {
-				$body = MNS_PLUGIN_DIR . 'public/views/nurse/page-not-found.php';
-			}
-			if ( is_readable( $body ) ) {
-				require $body;
-			}
+		$body = MNS_PLUGIN_DIR . 'public/views/nurse/page-' . $page . '.php';
+		if ( ! is_readable( $body ) ) {
+			$body = MNS_PLUGIN_DIR . 'public/views/nurse/page-not-found.php';
+		}
+		if ( is_readable( $body ) ) {
+			require $body;
 		}
 		?>
 	</main>

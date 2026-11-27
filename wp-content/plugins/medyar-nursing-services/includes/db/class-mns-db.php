@@ -40,6 +40,7 @@ class MNS_DB {
 		'audit',
 		'notes',
 		'demand_misses',
+		'trash',
 	);
 
 	/** @var array<int,string> Allowed PK columns for lock_row(). */

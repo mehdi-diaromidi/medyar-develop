@@ -12,8 +12,8 @@ if ( ! defined( 'ABSPATH' ) ) {
 
 MNS_UI::boot_icons();
 
-// Real data for approved nurses; fixtures for admin/dev preview (T-1.4).
-$p = MNS_Static_Fixtures::get( 'nurse/profile_full' );
+// The approved nurse's own data.
+$p = array();
 if ( is_user_logged_in() && MNS_Roles::user_is_nurse() && MNS_Nurse_Access::can_use_panel() && ! current_user_can( 'manage_options' ) ) {
 	$uid  = get_current_user_id();
 	$row  = MNS_Nurse_Access::nurse_row( $uid );

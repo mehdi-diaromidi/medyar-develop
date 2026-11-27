@@ -211,6 +211,19 @@ if ( ! $rec ) {
 }
 $box_close();
 
+if ( class_exists( 'MNS_Admin_Trash', true ) && class_exists( 'MNS_Trash', true ) && MNS_Trash::ready() ) {
+	$box_open( 'حذف (زباله‌دان)' );
+	echo '<p class="description">کل حساب، بیماران زیرمجموعه، سفارش‌ها و فاکتورهای مرتبط به زباله‌دان می‌روند.</p>';
+	MNS_Admin_Trash::render_trash_button(
+		'account',
+		(int) $uid,
+		MNS_Admin_Menu::SLUG_PATIENTS,
+		array(),
+		'این حساب و همهٔ موارد مرتبط به زباله‌دان منتقل شوند؟'
+	);
+	$box_close();
+}
+
 echo '</div></div></div>';
 
 MNS_Admin_Ui::footer();

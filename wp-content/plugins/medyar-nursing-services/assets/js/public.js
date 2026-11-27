@@ -1405,7 +1405,7 @@
 			if (elPatient) elPatient.textContent = patientSummary();
 			if (elTime) elTime.textContent = dateValue && dateValue.value && timeValue && timeValue.value ? whenSummary() : 'در مرحله بعد';
 			if (elPlace) elPlace.textContent = placeComplete() ? placeLabel() : 'در مرحله بعد';
-			if (elNurse) elNurse.textContent = genderInput && genderInput.value ? genderNurseLabel(genderInput.value) : 'در مرحله بعد';
+			if (elNurse) elNurse.textContent = (window.mnsPreferredName && window.mnsPreferredName()) || (genderInput && genderInput.value ? genderNurseLabel(genderInput.value) : 'در مرحله بعد');
 			/* Journey nodes: a stop lights up once its answer is known. */
 			[elPatient, elTime, elPlace, elNurse].forEach(function (el) {
 				var li = el && el.closest('li');
@@ -2238,7 +2238,7 @@
 				headline: whenSummary(),
 				time: whenSummary(),
 				address: placeLabel() + (addr ? '، ' + addr : '') + (geoStore[geoCity()] ? ' · موقعیت روی نقشه ثبت شد' : ''),
-				nurse: genderNurseLabel(genderInput ? genderInput.value : '')
+				nurse: (window.mnsPreferredName && window.mnsPreferredName()) || genderNurseLabel(genderInput ? genderInput.value : '')
 			};
 			Object.keys(vals).forEach(function (k) {
 				var el = qs('[data-mns-review-val="' + k + '"]', box);
@@ -2585,6 +2585,17 @@
 			updateSideSummary();
 		}
 
+		/* One of the preferred nurse's free times was pressed. */
+		if (form) {
+			form.addEventListener('mns:pick-when', function (e) {
+				var day = e.detail ? dayById(e.detail.date) : null;
+				if (!day) return;
+				setDay(day, e.detail.slot);
+				scheduleAvailability();
+				scheduleSaveDraft();
+			});
+		}
+
 		function initJalaliPicker() {
 			var $ = window.jQuery;
 			if (!dateInput || !dateSlots.length) return;
@@ -2726,7 +2737,7 @@
 				})
 				.filter(Boolean);
 			if (!svcIds.length && svcId) svcIds = [parseInt(svcId, 10)];
-			return {
+			var scope = {
 				live: live,
 				restBase: restBase,
 				restNonce: restNonce,
@@ -2742,6 +2753,9 @@
 				svcIds: svcIds,
 				manual: catalogMode && isManualSelection()
 			};
+			/* «همان پرستار» (preferred-nurse.js) asks about the same services, place and time. */
+			form.dispatchEvent(new CustomEvent('mns:scope', { detail: { services: svcIds, prov: prov, city: cityId, district: districtNo, date: date, slot: slot } }));
+			return scope;
 		}
 
 		function applyAvailResult(st, message, alts, reasons) {
@@ -3783,29 +3797,17 @@ function genTrackCode() {
 						return row && row.name ? row.name : '';
 					})
 					.filter(Boolean);
-				if (names.length) confirmSvc = names.join(' · ');
+				/* One line everywhere: the first service, then how many more. */
+				if (names.length) confirmSvc = names[0];
+				if (names.length > 1) confirmSvc += '، +' + toFaDigits(String(names.length - 1)) + ' خدمت دیگر';
 			}
 			var chipName = wizard ? qs('[data-mns-svc-name]', wizard) : null;
-			var many = names.length > 1;
-			/* Several services are a list, one under the other, not a run-on line. */
-			function nameList(host) {
-				host.textContent = '';
-				var list = document.createElement('span');
-				list.className = 'mns-ow-svclist';
-				names.forEach(function (name) {
-					var row = document.createElement('span');
-					row.textContent = name;
-					list.appendChild(row);
-				});
-				host.appendChild(list);
-			}
 			if (chipName) {
-				if (many) nameList(chipName);
-				else chipName.textContent = confirmSvc;
-				chipName.parentElement.classList.toggle('is-multi', many);
+				chipName.textContent = confirmSvc;
+				chipName.parentElement.classList.remove('is-multi');
 			}
 			var chipLabel = wizard ? qs('.mns-owizard__svc-chip-label', wizard) : null;
-			if (chipLabel) chipLabel.textContent = many ? 'خدمت‌ها (' + toFaDigits(String(names.length)) + ')' : 'خدمت:';
+			if (chipLabel) chipLabel.textContent = 'خدمت:';
 			/* A nurse is already set, so the visit is next: say when. */
 			var whenNote = qs('[data-mns-confirm-when]', confirm);
 			var day = dateValue ? dateValue.value : '';
@@ -3820,7 +3822,7 @@ function genTrackCode() {
 			}
 			var mini = qs('[data-mns-confirm-mini]', confirm);
 			if (mini) {
-				var nurseLabel = genderInput && genderInput.value === 'female' ? 'خانم' : 'آقا';
+				var nurseLabel = (window.mnsPreferredName && window.mnsPreferredName()) || (genderInput && genderInput.value === 'female' ? 'خانم' : 'آقا');
 				function miniCell(tone, label, value) {
 					return (
 						'<div class="mns-oconfirm__mini-cell mns-oconfirm__mini-cell--' +
@@ -3833,15 +3835,10 @@ function genTrackCode() {
 					);
 				}
 				mini.innerHTML =
-					miniCell('blue', many ? 'خدمت‌ها' : 'خدمت', many ? '' : confirmSvc) +
+					miniCell('blue', 'خدمت', confirmSvc) +
 					miniCell('amber', 'زمان', whenSummary()) +
 					miniCell('green', 'منطقه', placeLabel()) +
 					miniCell('violet', 'پرستار', nurseLabel);
-				if (many) {
-					var first = mini.firstElementChild;
-					first.classList.add('is-multi');
-					nameList(qs('.mns-oconfirm__mini-val', first));
-				}
 			}
 			qsa('[data-mns-step-goto]', wizard || document).forEach(function (btn) {
 				btn.classList.add('is-done');
@@ -3968,6 +3965,7 @@ function genTrackCode() {
 			}
 			var qa = questionAnswers();
 			Object.keys(qa).forEach(function (k) { payload.essentials[k] = qa[k]; });
+			if (window.mnsPreferredNurse) window.mnsPreferredNurse(payload);
 			var idem = (window.crypto && crypto.randomUUID) ? crypto.randomUUID() : 'mns-' + Date.now() + '-' + Math.random().toString(16).slice(2);
 			fetch(restBase.replace(/\/$/, '') + '/orders?_envelope=1', {
 				method: 'POST',
@@ -4351,6 +4349,40 @@ function genTrackCode() {
 			});
 		}
 
+		/* «درخواست مجدد»: tick exactly that order's services and choose its patient, over any older draft. */
+		var again = null;
+		try {
+			again = JSON.parse(form.getAttribute('data-mns-repeat') || 'null');
+		} catch (eAgain) {
+			again = null;
+		}
+		function applyRepeatOrder() {
+			if (!again || !again.services || !again.services.length) return;
+			var wanted = again.services.map(String);
+			var boxes = qsa('[data-mns-svc-check]', form);
+			var isWanted = function (inp) { return wanted.indexOf(String(inp.getAttribute('data-svc-id') || '')) > -1; };
+			var flip = function (inp, on) {
+				if (inp.checked === on) return;
+				inp.checked = on;
+				inp.dispatchEvent(new Event('change', { bubbles: true }));
+			};
+			/* tick first: the last service of the category cannot be unticked */
+			boxes.filter(isWanted).forEach(function (inp) { flip(inp, true); });
+			boxes.filter(function (inp) { return !isWanted(inp); }).forEach(function (inp) { flip(inp, false); });
+			var card = qs('[data-mns-patient-card="saved"][data-value="' + again.patient + '"]', form) ||
+				qs('[data-mns-patient-card="self"]', form);
+			if (card) selectPatientCard(card);
+			var note = qs('[data-mns-shift-note]', form);
+			if (note && note.defaultValue) note.value = note.defaultValue;
+			updateSvcPrice();
+			/* a reload must keep what the visitor changes from here on */
+			var keep = form.getAttribute('data-mns-repeat-url');
+			if (keep && window.history && window.history.replaceState) window.history.replaceState(null, '', keep);
+		}
+		function tellRepeatGaps() {
+			if (again && again.missing > 0) showNoticeNear(form, 'بعضی خدمات سفارش قبلی دیگر ارائه نمی‌شوند؛ انتخاب‌ها را بررسی کنید.', true);
+		}
+
 		var savedDraft = readOrderDraft();
 		/* a service just picked in the in-page list: keep it ticked and stay on the service step */
 		var picked = form.getAttribute('data-mns-picked');
@@ -4375,13 +4407,17 @@ function genTrackCode() {
 					});
 				}
 				var start = parseInt(form.getAttribute('data-mns-start-step') || '1', 10) || 1;
-				finishWizardBoot(picked ? start : (ok ? savedDraft.step : 1));
+				applyRepeatOrder();
+				finishWizardBoot(picked || again ? start : (ok ? savedDraft.step : 1));
+				tellRepeatGaps();
 			});
 		} else {
 			applyDefaultPatient();
 			bootFromSavedGeo(function () {
+				applyRepeatOrder();
 				/* Deep link (?mns_cat / ?mns_service): the server decides, after whitelisting, whether step 1 is already done. */
 				finishWizardBoot(parseInt(form.getAttribute('data-mns-start-step') || '1', 10) || 1);
+				tellRepeatGaps();
 			});
 		}
 	}
@@ -4861,18 +4897,45 @@ function genTrackCode() {
 		return ok;
 	}
 
-	function markCopyBtn(btn, ok) {
-		var label = btn.querySelector('span:not([aria-hidden])') || btn.querySelector('span');
-		var prev = label ? label.textContent : btn.textContent;
-		btn.classList.toggle('is-copied', !!ok);
-		if (label) label.textContent = ok ? t('copied', 'کپی شد') : t('copy_failed', 'کپی نشد');
-		else btn.textContent = ok ? t('copied', 'کپی شد') : t('copy_failed', 'کپی نشد');
-		window.setTimeout(function () {
+	/* Every copy button answers the same way: its copy icon becomes a tick for a moment, then comes back.
+	   No text changes and no message. */
+	function tickCopyBtn(btn) {
+		var icon = btn.querySelector('svg');
+		if (!btn.mnsCopied) {
+			btn.mnsCopied = {
+				paths: icon ? icon.innerHTML : '',
+				stroke: icon ? icon.getAttribute('stroke-width') : null,
+				label: btn.getAttribute('aria-label')
+			};
+		}
+		window.clearTimeout(btn.mnsTimer);
+		if (icon) {
+			icon.innerHTML = '<path d="M20 6 9 17l-5-5"/>';
+			icon.setAttribute('stroke-width', '2.4');
+		}
+		btn.classList.add('is-copied');
+		btn.setAttribute('aria-label', t('copied', 'کپی شد'));
+		btn.mnsTimer = window.setTimeout(function () {
+			var was = btn.mnsCopied;
+			if (icon) {
+				icon.innerHTML = was.paths;
+				if (was.stroke === null) icon.removeAttribute('stroke-width');
+				else icon.setAttribute('stroke-width', was.stroke);
+			}
 			btn.classList.remove('is-copied');
-			if (label) label.textContent = prev;
-			else btn.textContent = prev;
+			if (was.label === null) btn.removeAttribute('aria-label');
+			else btn.setAttribute('aria-label', was.label);
+			btn.mnsCopied = null;
 		}, 1600);
-		showNoticeNear(btn, ok ? t('copied', 'کپی شد') : t('copy_failed', 'کپی نشد'), !ok);
+	}
+
+	/* Only a failed copy needs words. */
+	function markCopyBtn(btn, ok) {
+		if (ok) {
+			tickCopyBtn(btn);
+			return;
+		}
+		showNoticeNear(btn, t('copy_failed', 'کپی نشد'), true);
 	}
 
 	/* Only Android opens «geo:» links in the installed map apps; elsewhere that button stays hidden. */
@@ -6885,7 +6948,9 @@ function genTrackCode() {
 							.then(function (pack) {
 								var body = typeof unwrapMns === 'function' ? unwrapMns(pack.raw) : pack.raw;
 								if (body && body.ok) {
-									window.location.reload();
+									var next = ok.getAttribute('data-mns-next');
+									if (next) window.location.assign(next);
+									else window.location.reload();
 									return;
 								}
 								var msg = (body && body.error && body.error.message) || (body && body.message) || '';

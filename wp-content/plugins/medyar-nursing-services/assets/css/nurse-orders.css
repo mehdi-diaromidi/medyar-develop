@@ -1,0 +1,115 @@
+/* Nurse «سفارش‌های من»: the row layout this page is built on (scoped, so no other page changes). */
+.mns-orders--nurse .mns-order { position: relative; display: grid; grid-template-columns: max-content max-content minmax(0, 1fr) auto; grid-template-areas: "title title title status" "pat pat pat pat" "when when when when" "nurse nurse nurse nurse" "code code code amount" "actions actions actions actions"; align-items: center; row-gap: 8px; margin: 0; padding: 14px; border: 1px solid var(--mo-line); border-radius: 18px; background: #fff; cursor: pointer; transition: border-color 150ms ease, box-shadow 150ms ease; }
+.mns-orders--nurse .mns-order__service { display: contents; }
+.mns-dash .mns-orders--nurse .mns-order__title { grid-area: title; min-width: 0; color: var(--mns-heading); font-size: 0.9375rem; font-weight: 800; line-height: 1.5; text-decoration: none; }
+.mns-orders--nurse .mns-order__status { grid-area: status; justify-self: end; margin-inline-start: 8px; }
+.mns-orders--nurse .mns-order__tags { grid-area: pat; display: flex; }
+.mns-orders--nurse .mns-order__when { grid-area: when; display: flex; align-items: center; gap: 6px; font-size: 0.8125rem; color: var(--mns-text); }
+.mns-orders--nurse .mns-order__when-icon { display: inline-flex; color: var(--mns-primary); }
+.mns-orders--nurse .mns-order__when-icon .mns-icon { width: 16px; height: 16px; }
+.mns-orders--nurse .mns-order__when-short { display: none; }
+.mns-orders--nurse .mns-order__code, .mns-orders--nurse .mns-order__amount { align-self: stretch; display: flex; align-items: center; margin-top: 4px; padding-top: 12px; border-top: 1px dashed #dde3ea; }
+.mns-orders--nurse .mns-order__code { grid-area: code; gap: 6px; }
+.mns-orders--nurse .mns-order__amount { grid-area: amount; justify-content: flex-end; gap: 4px; white-space: nowrap; }
+.mns-orders--nurse .mns-order__code-text { font-size: 0.8125rem; font-weight: 800; color: var(--mns-heading); letter-spacing: 0.01em; font-variant-numeric: tabular-nums; }
+.mns-orders--nurse .mns-order__actions { grid-area: actions; position: relative; display: flex; align-items: center; gap: 8px; margin-top: 2px; }
+.mns-orders.mns-orders--nurse .mns-ofilters { margin: 12px 0 0; }
+.mns-orders.mns-orders--nurse .mns-ofilters[hidden] { display: none !important; }
+@container mns-olist (min-width: 740px) {
+	.mns-orders--nurse .mns-olist__head, .mns-orders--nurse .mns-order { grid-template-columns: minmax(58px, 0.8fr) minmax(96px, 1.3fr) minmax(64px, 0.9fr) minmax(78px, 1fr) minmax(82px, 1.1fr) minmax(86px, 1fr) minmax(78px, 1fr) minmax(140px, auto); column-gap: 4px; }
+	.mns-orders--nurse .mns-order { grid-template-areas: none; grid-template-rows: auto; align-items: center; justify-items: center; min-height: 62px; padding: 8px 12px; row-gap: 0; border-radius: 16px; text-align: center; }
+	.mns-orders--nurse .mns-order > * { grid-area: auto; grid-row: 1; min-width: 0; max-width: 100%; white-space: nowrap; }
+	.mns-orders--nurse .mns-order__code { grid-column: 1; }
+	.mns-orders--nurse .mns-order__service { grid-column: 2; display: block; overflow: hidden; text-overflow: ellipsis; }
+	.mns-orders--nurse .mns-order__tags { grid-column: 3; justify-content: center; }
+	.mns-orders--nurse .mns-order__when { grid-column: 4; }
+	.mns-orders--nurse .mns-order__status { grid-column: 6; }
+	.mns-orders--nurse .mns-order__amount { grid-column: 7; }
+	.mns-orders--nurse .mns-order__actions { grid-column: 8; }
+	.mns-dash .mns-orders--nurse .mns-order__title { font-size: 0.8125rem; line-height: 1.5; }
+	.mns-orders--nurse .mns-order__patient { height: auto; padding: 0; background: none; color: var(--mns-text); font-size: 0.8125rem; }
+	.mns-orders--nurse .mns-order__when { font-size: 0.8125rem; }
+	.mns-orders--nurse .mns-order__when-icon, .mns-orders--nurse .mns-order__when-long { display: none; }
+	.mns-orders--nurse .mns-order__when-short { display: inline; }
+	.mns-orders--nurse .mns-order__status { justify-self: center; margin: 0; }
+	.mns-orders--nurse .mns-order__code { align-self: center; justify-content: center; margin: 0; padding: 0; border: 0; }
+	.mns-orders--nurse .mns-order__code { gap: 4px; }
+}
+.mns-orders--nurse .mns-otable .mns-order__code { display: table-cell; }
+.mns-orders--nurse .mns-otable td.mns-order__code, .mns-orders--nurse .mns-otable td.mns-order__amount { margin: 0; border-top: 0; }
+.mns-orders--nurse .mns-otable .mns-order__code > * { vertical-align: middle; }
+.mns-orders--nurse .mns-otable .mns-order__copy { display: inline-flex; margin-inline-start: 2px; }
+.mns-dash .mns-orders--nurse .mns-otable .mns-order__title { color: var(--mns-heading); font-size: 0.8125rem; font-weight: 600; }
+.mns-dash[data-mns-page="orders"] .mns-orders--nurse .mns-ohistory { container-type: inline-size; container-name: mns-ohist; }
+.mns-dash[data-mns-page="orders"] .mns-orders--nurse .mns-ohistory__card { padding: 18px 20px 10px; border-radius: 24px; }
+.mns-dash[data-mns-page="orders"] .mns-orders--nurse .mns-otable th, .mns-dash[data-mns-page="orders"] .mns-orders--nurse .mns-otable td { text-align: start; }
+.mns-dash[data-mns-page="orders"] .mns-orders--nurse .mns-otable th:first-child, .mns-dash[data-mns-page="orders"] .mns-orders--nurse .mns-otable td:first-child { padding-inline-start: 13px; }
+.mns-dash[data-mns-page="orders"] .mns-orders--nurse .mns-otable th:last-child { padding-inline-end: 13px; text-align: end; }
+.mns-dash[data-mns-page="orders"] .mns-orders--nurse .mns-otable__actions .mns-order__actions { justify-content: flex-end; }
+@container mns-ohist (max-width: 829.98px) {
+	.mns-dash[data-mns-page="orders"] .mns-orders--nurse .mns-ohistory__table { display: none; }
+	.mns-dash[data-mns-page="orders"] .mns-orders--nurse .mns-ohistory__cards { display: flex; }
+}
+@container (min-width: 520px) and (max-width: 739.98px) {
+	.mns-dash[data-mns-page="orders"] .mns-orders--nurse .mns-order { grid-template-columns: max-content minmax(0, 1.2fr) minmax(0, 1fr) auto auto; grid-template-areas: "title title when status actions" "code pat nurse amount actions"; column-gap: 14px; row-gap: 6px; padding: 12px 14px; border-radius: 16px; }
+	.mns-dash[data-mns-page="orders"] .mns-orders--nurse .mns-order__status { justify-self: end; margin: 0; }
+	.mns-dash[data-mns-page="orders"] .mns-orders--nurse .mns-order__code, .mns-dash[data-mns-page="orders"] .mns-orders--nurse .mns-order__amount { align-self: center; margin: 0; padding: 0; border: 0; }
+	.mns-dash[data-mns-page="orders"] .mns-orders--nurse .mns-order__amount { justify-content: flex-end; }
+	.mns-dash[data-mns-page="orders"] .mns-orders--nurse .mns-order__actions { align-self: center; margin: 0; }
+	.mns-dash[data-mns-page="orders"] .mns-orders--nurse .mns-order__when-long { display: none; }
+	.mns-dash[data-mns-page="orders"] .mns-orders--nurse .mns-order__when-short { display: inline; }
+	.mns-dash[data-mns-page="orders"] .mns-orders--nurse .mns-order__when { white-space: nowrap; }
+}
+@container mns-olist (min-width: 740px) {
+	.mns-dash[data-mns-page="orders"] .mns-orders--nurse .mns-olist__head, .mns-dash[data-mns-page="orders"] .mns-orders--nurse .mns-order { grid-template-columns: minmax(110px, 1.5fr) minmax(72px, 1fr) minmax(96px, 1.1fr) minmax(90px, 1.1fr) minmax(90px, 1fr) minmax(84px, 1fr) minmax(140px, 156px); }
+	.mns-dash[data-mns-page="orders"] .mns-orders--nurse .mns-olist__head > :first-child, .mns-dash[data-mns-page="orders"] .mns-orders--nurse .mns-order > .mns-order__code { display: none; }
+	.mns-dash[data-mns-page="orders"] .mns-orders--nurse .mns-order__service { grid-column: 1; }
+	.mns-dash[data-mns-page="orders"] .mns-orders--nurse .mns-order__tags { grid-column: 2; }
+	.mns-dash[data-mns-page="orders"] .mns-orders--nurse .mns-order__when { grid-column: 3; }
+	.mns-dash[data-mns-page="orders"] .mns-orders--nurse .mns-order__status { grid-column: 5; }
+	.mns-dash[data-mns-page="orders"] .mns-orders--nurse .mns-order__amount { grid-column: 6; }
+	.mns-dash[data-mns-page="orders"] .mns-orders--nurse .mns-order__actions { grid-column: 7; }
+}
+.mns-dash[data-mns-page="orders"] .mns-orders--nurse .mns-otable th:first-child, .mns-dash[data-mns-page="orders"] .mns-orders--nurse .mns-otable td.mns-order__code { display: none; }
+.mns-dash[data-mns-page="orders"] .mns-orders--nurse .mns-otable th:nth-child(2), .mns-dash[data-mns-page="orders"] .mns-orders--nurse .mns-otable td:nth-child(2) { padding-inline-start: 13px; }
+@container mns-olist (min-width: 740px) {
+	.mns-dash[data-mns-page="orders"] .mns-orders--nurse .mns-olist__head, .mns-dash[data-mns-page="orders"] .mns-orders--nurse .mns-order { grid-template-columns: minmax(130px, 1.7fr) minmax(72px, 1fr) minmax(90px, 1.1fr) minmax(120px, 1.3fr) minmax(84px, 1fr) minmax(140px, 156px); }
+	.mns-dash[data-mns-page="orders"] .mns-orders--nurse .mns-order { grid-template-rows: auto auto; row-gap: 0; }
+	.mns-dash[data-mns-page="orders"] .mns-orders--nurse .mns-order > * { grid-row: 1 / span 2; }
+	.mns-dash[data-mns-page="orders"] .mns-orders--nurse .mns-order > .mns-order__service { grid-column: 1; grid-row: 1; align-self: end; }
+	.mns-dash[data-mns-page="orders"] .mns-orders--nurse .mns-order > .mns-order__when { grid-column: 1; grid-row: 2; align-self: start; font-size: 0.6875rem; line-height: 1.6; color: var(--mns-muted-strong); }
+	.mns-dash[data-mns-page="orders"] .mns-orders--nurse .mns-order__tags { grid-column: 2; }
+	.mns-dash[data-mns-page="orders"] .mns-orders--nurse .mns-order__status { grid-column: 4; }
+	.mns-dash[data-mns-page="orders"] .mns-orders--nurse .mns-order__amount { grid-column: 5; }
+	.mns-dash[data-mns-page="orders"] .mns-orders--nurse .mns-order__actions { grid-column: 6; }
+}
+.mns-dash[data-mns-page="orders"] .mns-orders--nurse .mns-otable__when { display: block; font-size: 0.6875rem; line-height: 1.6; color: var(--mns-muted-strong); }
+.mns-dash[data-mns-page="orders"] .mns-orders--nurse .mns-otable td { padding-block: 9px; }
+.mns-dash[data-mns-page="orders"] .mns-orders--nurse .mns-otable th:nth-child(5), .mns-dash[data-mns-page="orders"] .mns-orders--nurse .mns-otable td:nth-child(5) { min-width: 120px; }
+@container mns-olist (min-width: 740px) {
+	.mns-dash[data-mns-page="orders"] .mns-orders--nurse .mns-order > .mns-order__service { line-height: 1.4; }
+	.mns-dash[data-mns-page="orders"] .mns-orders--nurse .mns-order > .mns-order__service .mns-order__title { display: block; line-height: 1.5; }
+	.mns-dash[data-mns-page="orders"] .mns-orders--nurse .mns-order > .mns-order__when { line-height: 1.5; }
+}
+.mns-dash[data-mns-page="orders"] .mns-orders--nurse .mns-otable td { padding-block: 7px; }
+.mns-dash[data-mns-page="orders"] .mns-orders--nurse .mns-otable .mns-order__title { line-height: 1.5; }
+.mns-dash[data-mns-page="orders"] .mns-orders--nurse .mns-otable__when { line-height: 1.5; }
+.mns-dash[data-mns-page="orders"] .mns-orders--nurse .mns-otable td { padding-block: 8px; }
+
+/* wide rows: the amount sits plainly in its column, and the row's three buttons stay on one line */
+@container mns-olist (min-width: 740px) {
+	.mns-dash .mns-orders--nurse .mns-order > .mns-order__amount,
+	.mns-dash .mns-orders--nurse .mns-order > .mns-order__code { align-self: center; margin-top: 0; padding-top: 0; border-top: 0; }
+}
+@container mns-olist (min-width: 900px) {
+	.mns-dash .mns-orders--nurse .mns-olist__head,
+	.mns-dash .mns-orders--nurse .mns-order { grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.3fr) minmax(0, 0.9fr) minmax(0, 1fr) minmax(0, 1.1fr) minmax(0, 1fr) minmax(0, 1fr) 272px; }
+	.mns-dash .mns-orders--nurse .mns-order .mns-order__actions:has(.mns-order__quick) { flex-wrap: nowrap; justify-content: flex-end; }
+}
+@container mns-olist (min-width: 740px) and (max-width: 899.98px) {
+	.mns-dash .mns-orders--nurse .mns-olist__head,
+	.mns-dash .mns-orders--nurse .mns-order { grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.3fr) minmax(0, 0.9fr) minmax(0, 1fr) minmax(0, 1.1fr) minmax(0, 1fr) minmax(0, 0.8fr) 232px; }
+	.mns-dash .mns-orders--nurse .mns-order .mns-order__actions:has(.mns-order__quick) { flex-wrap: nowrap; justify-content: flex-end; gap: 6px; }
+	.mns-dash .mns-orders--nurse .mns-order__actions:has(.mns-order__quick) .mns-obtn { padding-inline: 8px; font-size: 0.75rem; }
+	.mns-dash .mns-orders--nurse .mns-order__actions:has(.mns-order__quick) .mns-obtn--icon { width: 36px; padding-inline: 0; }
+}

@@ -104,6 +104,8 @@ class MNS_Nurse_Wallet {
 					)
 				);
 				self::flag_needs_followup( $invoice_id, $ok->get_error_message() );
+			} elseif ( class_exists( 'MNS_Sms', true ) ) {
+				MNS_Sms::share_paid( $nurse_id, $share, $invoice_id );
 			}
 		} catch ( \Throwable $e ) {
 			MNS_Log::error(

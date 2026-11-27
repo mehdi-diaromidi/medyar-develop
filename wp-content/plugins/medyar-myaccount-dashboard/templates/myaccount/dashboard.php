@@ -152,15 +152,20 @@ foreach ( $quick_access_map as $endpoint => $item ) {
 	}
 	$item['endpoint'] = $endpoint;
 	$item['label']    = $menu_items[ $endpoint ];
-	// Theme icons are full classes (drplus-icon-…); map fallbacks are bare names.
+	/*
+	 * Theme WC::my_account_menu_link_icons() falls back to documentmoney for unknown
+	 * endpoints (nurse-panel, wallet, …). Prefer our map icon when the theme only
+	 * returned that generic fallback.
+	 */
+	$map_icon = (string) ( $item['icon'] ?? 'document' );
 	$nav_icon = isset( $nav_icons[ $endpoint ] ) ? (string) $nav_icons[ $endpoint ] : '';
+	$bare_nav = '';
 	if ( '' !== $nav_icon && 0 === strpos( $nav_icon, 'drplus-icon-' ) ) {
-		$item['icon'] = substr( $nav_icon, strlen( 'drplus-icon-' ) );
+		$bare_nav = substr( $nav_icon, strlen( 'drplus-icon-' ) );
 	} elseif ( '' !== $nav_icon ) {
-		$item['icon'] = $nav_icon;
-	} else {
-		$item['icon'] = $item['icon'] ?? 'document';
+		$bare_nav = $nav_icon;
 	}
+	$item['icon'] = ( '' !== $bare_nav && 'documentmoney' !== $bare_nav ) ? $bare_nav : $map_icon;
 	$quick_access_items[] = $item;
 }
 

@@ -617,6 +617,17 @@ class MNS_Admin_Monitor {
 									<?php submit_button( 'لغو سفارش', 'delete', 'submit', false, array( 'data-mns-confirm' => 'سفارش لغو شود؟' ) ); ?>
 								</form>
 							<?php endif; ?>
+							<?php
+							if ( class_exists( 'MNS_Admin_Trash', true ) ) {
+								MNS_Admin_Trash::render_trash_button(
+									'order',
+									$id,
+									MNS_Admin_Menu::SLUG_MONITOR,
+									array(),
+									'سفارش و فاکتور/فایل/نظرسنجی مرتبط به زباله‌دان بروند؟'
+								);
+							}
+							?>
 							<?php if ( 'assigned' === $status ) : ?>
 								<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>">
 									<?php wp_nonce_field( 'mns_monitor_start' ); ?>
@@ -708,6 +719,7 @@ class MNS_Admin_Monitor {
 										<label class="mns-label" for="pay_method">ثبت پرداخت</label>
 										<?php MNS_Admin_Ui::keyed_select( 'method', array( 'cash' => 'نقدی', 'card' => 'کارت‌به‌کارت', 'zarinpal' => 'زرین‌پال' ), 'cash' ); ?>
 										<input type="text" class="regular-text" name="tracking" placeholder="کد پیگیری (اختیاری)" />
+										<?php MNS_Admin_Ui::nurse_share_choice(); ?>
 										<?php submit_button( 'ثبت پرداخت', 'primary', 'submit', false, array( 'data-mns-confirm' => 'پرداخت این فاکتور ثبت شود؟' ) ); ?>
 									</form>
 								<?php endif; ?>
@@ -720,7 +732,7 @@ class MNS_Admin_Monitor {
 										<input type="hidden" name="order_id" value="<?php echo esc_attr( (string) $id ); ?>" />
 										<label class="mns-label" for="inv_amount">مبلغ فاکتور (تومان)</label>
 										<input type="text" class="regular-text mns-money" name="amount" id="inv_amount" value="<?php echo esc_attr( $suggest_amt > 0 ? number_format_i18n( $suggest_amt ) : '' ); ?>" />
-										<p class="description">محاسبه‌شده از هزینهٔ پایه، خدمات اضافه و اقلام مصرفی: <?php echo esc_html( MNS_Admin_Ui::money( $suggest_amt ) ); ?></p>
+										<p class="description">محاسبه‌شده از هزینهٔ پایه، خدمات اضافه و اقلام مصرفی: <?php echo esc_html( MNS_Admin_Ui::money( $suggest_amt ) ); ?>. اگر مبلغ را عوض نکنید، تخفیف سفارش اول و وفاداری (اگر شامل شود) هنگام صدور کم می‌شود؛ مبلغ دیگری بنویسید تا همان مبلغ نهایی باشد.</p>
 										<?php submit_button( 'صدور فاکتور', 'primary', 'submit', false, array( 'data-mns-confirm' => 'فاکتور صادر شود؟' ) ); ?>
 									</form>
 								<?php endif; ?>
@@ -776,6 +788,13 @@ class MNS_Admin_Monitor {
 											<h3 class="mns-subhead">اطلاعات ضروری</h3>
 											<?php foreach ( $ess as $ek => $ev ) : ?>
 												<?php if ( ! is_scalar( $ev ) ) { continue; } ?>
+												<?php if ( 0 === strpos( (string) $ek, 'pref_' ) ) : // the patient's nurse wish: kept, not typed. ?>
+													<input type="hidden" name="essentials[<?php echo esc_attr( (string) $ek ); ?>]" value="<?php echo esc_attr( (string) $ev ); ?>" />
+													<?php if ( 'pref_nurse' === (string) $ek ) : ?>
+														<p class="description">پرستار درخواستی بیمار: <strong><?php echo esc_html( MNS_Preferred_Nurse::name( (int) $ev ) ); ?></strong><?php echo empty( $ess['pref_only'] ) ? '' : ' (فقط همین پرستار)'; ?></p>
+													<?php endif; ?>
+													<?php continue; ?>
+												<?php endif; ?>
 												<label class="mns-label" for="ess_<?php echo esc_attr( sanitize_key( (string) $ek ) ); ?>"><?php echo esc_html( MNS_Admin_Ui::label( 'essential_key', (string) $ek ) ); ?></label>
 												<input type="text" class="regular-text" name="essentials[<?php echo esc_attr( (string) $ek ); ?>]" id="ess_<?php echo esc_attr( sanitize_key( (string) $ek ) ); ?>" value="<?php echo esc_attr( (string) $ev ); ?>" />
 											<?php endforeach; ?>
@@ -1358,8 +1377,20 @@ class MNS_Admin_Monitor {
 		if ( class_exists( 'MNS_Audit', true ) ) {
 			MNS_Audit::log( 'edit', 'order', (int) $row['id'], $before, $after );
 		}
+		$moved = isset( $fields['service_date'] ) || isset( $fields['slot_id'] );
 		if ( ! empty( $row['nurse_user_id'] ) && class_exists( 'MNS_Notifications', true ) ) {
-			MNS_Notifications::add( (int) $row['nurse_user_id'], 'patient_edit', (int) $row['id'] );
+			MNS_Notifications::add( (int) $row['nurse_user_id'], $moved ? 'order_time_changed' : 'patient_edit', (int) $row['id'] );
+		}
+		// Support moved the visit: patient and assigned nurse get «تغییر زمان سفارش» (SMS page, two events).
+		if ( $moved && class_exists( 'MNS_Sms', true ) ) {
+			$fresh = MNS_Order_Machine::get_order( (int) $row['id'] );
+			if ( is_array( $fresh ) ) {
+				try {
+					MNS_Sms::time_changed( $fresh );
+				} catch ( \Throwable $e ) { // phpcs:ignore Generic.CodeAnalysis.EmptyStatement.DetectedCatch
+					// An SMS failure must not undo the saved edit.
+				}
+			}
 		}
 	}
 
@@ -1441,10 +1472,14 @@ class MNS_Admin_Monitor {
 		$id = isset( $_POST['invoice_id'] ) ? (int) $_POST['invoice_id'] : 0;
 		$method = isset( $_POST['method'] ) ? sanitize_key( wp_unslash( (string) $_POST['method'] ) ) : 'cash';
 		$tracking = isset( $_POST['tracking'] ) ? sanitize_text_field( wp_unslash( (string) $_POST['tracking'] ) ) : '';
+		$credit = MNS_Admin_Ui::posted_nurse_share_choice();
 		try {
-			MNS_Invoices::record_payment( $id, $method, $tracking, get_current_user_id() );
+			if ( null === $credit ) {
+				throw MNS_Error::validation( 'مشخص کنید سهم پرستار به کیف پولش واریز شود یا نه.', 'credit_nurse' );
+			}
+			MNS_Invoices::record_payment( $id, $method, $tracking, get_current_user_id(), $credit );
 			if ( class_exists( 'MNS_Audit', true ) ) {
-				MNS_Audit::log( 'pay', 'invoice', $id, null, array( 'method' => $method, 'tracking' => $tracking, 'order_id' => $oid ) );
+				MNS_Audit::log( 'pay', 'invoice', $id, null, array( 'method' => $method, 'tracking' => $tracking, 'order_id' => $oid, 'credit_nurse' => $credit ? 1 : 0 ) );
 			}
 			MNS_Admin_Ui::redirect( MNS_Admin_Menu::SLUG_MONITOR, 'payment_recorded', $back );
 		} catch ( MNS_Error $e ) {

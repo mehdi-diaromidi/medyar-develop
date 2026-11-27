@@ -24,7 +24,6 @@ class MNS_Public {
 		add_action( 'template_redirect', array( $this, 'mark_panels_uncacheable' ), 0 );
 		add_action( 'template_redirect', array( 'MNS_Nurse_Access', 'gate_panels' ) );
 		add_filter( 'document_title_parts', array( $this, 'filter_document_title' ) );
-		add_action( 'wp_footer', array( $this, 'render_dev_tools' ), 40 );
 		add_filter( 'mns_dev_states', array( $this, 'filter_dev_states' ), 10, 3 );
 	}
 
@@ -168,9 +167,9 @@ class MNS_Public {
 
 		if ( 'catalog' === $ctx['panel'] ) {
 			if ( 'service' === $ctx['page'] && '' !== $ctx['service'] ) {
-				$svc = MNS_Static_Fixtures::catalog_service( $ctx['service'] );
-				$parts['title'] = ! empty( $svc['title'] )
-					? (string) $svc['title']
+				$svc = MNS_Services::get( $ctx['service'] );
+				$parts['title'] = ! empty( $svc['name'] )
+					? (string) $svc['name']
 					: __( 'خدمت پرستاری', 'medyar-nursing-services' );
 			} else {
 				$parts['title'] = __( 'خدمات پرستاری در منزل', 'medyar-nursing-services' );
@@ -185,17 +184,6 @@ class MNS_Public {
 			$parts['title'] = MNS_Copy::t( 'state.not_found_title' );
 		}
 		return $parts;
-	}
-
-	public function render_dev_tools(): void {
-		if ( ! MNS_Dev::enabled() ) {
-			return;
-		}
-		$ctx = self::front_context();
-		if ( null === $ctx ) {
-			return;
-		}
-		MNS_Dev::render_switcher( $ctx['panel'], $ctx['page'] );
 	}
 
 	/**

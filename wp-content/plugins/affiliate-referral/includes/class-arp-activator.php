@@ -91,6 +91,7 @@ class Arp_Activator {
 			id bigint(20) unsigned NOT NULL AUTO_INCREMENT,
 			service_id bigint(20) unsigned NOT NULL,
 			percentage decimal(5,2) NOT NULL DEFAULT 0.00,
+			inviter_percentage decimal(5,2) DEFAULT NULL,
 			default_amount decimal(12,2) DEFAULT NULL,
 			superseded_at datetime DEFAULT NULL,
 			updated_at datetime NOT NULL DEFAULT CURRENT_TIMESTAMP,
@@ -135,6 +136,8 @@ class Arp_Activator {
 			id bigint(20) unsigned NOT NULL AUTO_INCREMENT,
 			referral_id bigint(20) unsigned NOT NULL,
 			affiliate_user_id bigint(20) unsigned NOT NULL,
+			kind varchar(20) NOT NULL DEFAULT 'direct',
+			source_user_id bigint(20) unsigned NOT NULL DEFAULT 0,
 			service_id bigint(20) unsigned NOT NULL,
 			percentage_applied decimal(5,2) DEFAULT NULL,
 			amount decimal(12,2) NOT NULL DEFAULT 0.00,
@@ -146,6 +149,7 @@ class Arp_Activator {
 			PRIMARY KEY  (id),
 			KEY referral_id (referral_id),
 			KEY affiliate_user_id (affiliate_user_id),
+			KEY kind (kind),
 			KEY state (state),
 			KEY affiliate_state (affiliate_user_id,state)
 		) {$charset};";

@@ -11,8 +11,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 
 MNS_UI::boot_icons();
 
-$use_real = MNS_Nurse_Access::is_real_panel_user( 'patient' )
-	|| ( is_user_logged_in() && current_user_can( 'manage_options' ) && class_exists( 'MNS_Role_Switch', true ) && MNS_Role_Switch::host_allowed() );
+$use_real = MNS_Nurse_Access::is_real_panel_user( 'patient' );
 
 if ( $use_real ) {
 	$owner = get_current_user_id();
@@ -43,8 +42,8 @@ if ( $use_real ) {
 		);
 	}
 } else {
-	$data  = MNS_Static_Fixtures::get( 'patient/patients_list' );
-	$items = isset( $data['items'] ) && is_array( $data['items'] ) ? $data['items'] : array();
+	$owner = 0;
+	$items = array();
 }
 
 foreach ( $items as $i => $row ) {
@@ -55,11 +54,7 @@ foreach ( $items as $i => $row ) {
 	);
 }
 
-if ( MNS_Dev::is( 'empty' ) ) {
-	$items = array();
-}
-
-$show_form = MNS_Dev::is( 'form' ) || ( isset( $_GET['mns_form'] ) && '1' === (string) wp_unslash( $_GET['mns_form'] ) ); // phpcs:ignore WordPress.Security.NonceVerification.Recommended
+$show_form = isset( $_GET['mns_form'] ) && '1' === (string) wp_unslash( $_GET['mns_form'] ); // phpcs:ignore WordPress.Security.NonceVerification.Recommended
 $new_order = MNS_Pages::panel_url( 'patient', 'new-order' );
 $profile_url = function_exists( 'wc_get_account_endpoint_url' )
 	? (string) wc_get_account_endpoint_url( 'edit-account' )

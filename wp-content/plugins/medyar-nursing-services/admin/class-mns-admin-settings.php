@@ -44,8 +44,12 @@ class MNS_Admin_Settings {
 			}
 			$raw['asg_weights'] = $w;
 		}
-		if ( isset( $_POST['mns_districts'] ) && is_array( $_POST['mns_districts'] ) ) {
-			$raw['reg_districts'] = self::parse_districts_post( wp_unslash( $_POST['mns_districts'] ) ); // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized
+		if ( 'regions' === $tab || ( isset( $_POST['mns_districts'] ) && is_array( $_POST['mns_districts'] ) ) ) {
+			$raw['reg_districts'] = self::parse_tehran_districts_post(
+				isset( $_POST['mns_districts'] ) && is_array( $_POST['mns_districts'] )
+					? wp_unslash( $_POST['mns_districts'] ) // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized
+					: array()
+			);
 		}
 		if ( isset( $_POST['mns_remind'] ) && is_array( $_POST['mns_remind'] ) ) {
 			$r = array();
@@ -71,6 +75,31 @@ class MNS_Admin_Settings {
 				}
 			}
 			$raw['sms_admins'] = array_values( array_unique( $ids ) );
+		}
+
+		// Regions tab: province checkboxes — empty stored value = all provinces active.
+		if ( 'regions' === $tab ) {
+			$known = array();
+			if ( class_exists( 'MNS_Locations', true ) ) {
+				foreach ( MNS_Locations::all_provinces() as $p ) {
+					$known[ (string) $p['code'] ] = true;
+				}
+			}
+			$codes = array();
+			if ( isset( $raw['reg_active'] ) && is_array( $raw['reg_active'] ) ) {
+				foreach ( $raw['reg_active'] as $code ) {
+					$code = strtoupper( sanitize_text_field( (string) $code ) );
+					if ( '' !== $code && ( empty( $known ) || isset( $known[ $code ] ) ) ) {
+						$codes[] = $code;
+					}
+				}
+			}
+			$codes = array_values( array_unique( $codes ) );
+			// All checked (or none posted) → store empty = everyone active.
+			if ( empty( $codes ) || ( ! empty( $known ) && count( $codes ) >= count( $known ) ) ) {
+				$codes = array();
+			}
+			$raw['reg_active'] = $codes;
 		}
 
 		$tab_keys = array();
@@ -114,6 +143,9 @@ class MNS_Admin_Settings {
 				$value   = ( JSON_ERROR_NONE === json_last_error() ) ? $decoded : $value;
 			}
 
+			if ( in_array( $key, array( 'disc_first', 'disc_loyalty' ), true ) && is_array( $value ) ) {
+				$value = MNS_Discounts::clean_config( $value, 'disc_loyalty' === $key ) + ( 'disc_first' === $key ? array( 'services' => array() ) : array() );
+			}
 			if ( 'slots' === $type && is_array( $value ) ) {
 				$biz = MNS_Settings::slots_business_error( $value );
 				if ( null !== $biz ) {
@@ -225,24 +257,64 @@ class MNS_Admin_Settings {
 	}
 
 	/**
+	 * Only Tehran has districts; keep the fixed ۲۲ labels (checkbox subset).
+	 *
+	 * @param array<string,mixed> $posted Posted districts (checkbox values or legacy lines).
+	 * @return array<string,array<int,string>>
+	 */
+	private static function parse_tehran_districts_post( array $posted ): array {
+		$key   = class_exists( 'MNS_Locations', true ) ? MNS_Locations::tehran_districts_key() : 'THR|تهران';
+		$canon = class_exists( 'MNS_Locations', true ) ? MNS_Locations::tehran_districts() : array();
+		if ( empty( $canon ) ) {
+			for ( $i = 1; $i <= 22; $i++ ) {
+				$canon[] = sprintf( 'منطقه %d', $i );
+			}
+		}
+		$allowed = array_fill_keys( $canon, true );
+		$picked  = array();
+
+		$raw_list = array();
+		if ( isset( $posted[ $key ] ) ) {
+			$raw_list = is_array( $posted[ $key ] ) ? $posted[ $key ] : array( $posted[ $key ] );
+		} elseif ( isset( $posted['THR'] ) ) {
+			$raw_list = is_array( $posted['THR'] ) ? $posted['THR'] : array( $posted['THR'] );
+		} else {
+			// Flat checkbox list: mns_districts[] = "منطقه N".
+			foreach ( $posted as $k => $v ) {
+				if ( is_int( $k ) || ctype_digit( (string) $k ) ) {
+					$raw_list[] = $v;
+				} elseif ( is_array( $v ) ) {
+					foreach ( $v as $item ) {
+						$raw_list[] = $item;
+					}
+				}
+			}
+		}
+
+		foreach ( $raw_list as $label ) {
+			$label = sanitize_text_field( (string) $label );
+			if ( '' !== $label && isset( $allowed[ $label ] ) ) {
+				$picked[] = $label;
+			}
+		}
+		$picked = array_values( array_unique( $picked ) );
+		// None or all checked → keep the full canonical set.
+		if ( empty( $picked ) || count( $picked ) >= count( $canon ) ) {
+			$picked = $canon;
+		} else {
+			// Preserve official order ۱…۲۲.
+			$picked = array_values( array_intersect( $canon, $picked ) );
+		}
+
+		return array( $key => $picked );
+	}
+
+	/**
 	 * @param array<string,mixed> $posted Posted districts.
 	 * @return array<string,array<int,string>>
 	 */
 	private static function parse_districts_post( array $posted ): array {
-		$out = array();
-		foreach ( $posted as $city_key => $lines ) {
-			$city_key = sanitize_text_field( (string) $city_key );
-			$items    = array();
-			$text     = is_array( $lines ) ? implode( "\n", $lines ) : (string) $lines;
-			foreach ( preg_split( '/\r\n|\r|\n/', $text ) ?: array() as $line ) {
-				$line = trim( (string) $line );
-				if ( '' !== $line ) {
-					$items[] = sanitize_text_field( $line );
-				}
-			}
-			$out[ $city_key ] = $items;
-		}
-		return $out;
+		return self::parse_tehran_districts_post( $posted );
 	}
 
 	/** The settings tab row, shared with the change log screen (its last tab). */
@@ -261,6 +333,14 @@ class MNS_Admin_Settings {
 		}
 		if ( MNS_Roles::user_can_page( MNS_Admin_Menu::SLUG_AUDIT ) ) {
 			$tabs['audit'] = array( MNS_Admin_Ui::url( MNS_Admin_Menu::SLUG_AUDIT ), 'گزارش تغییرات' );
+		}
+		if ( MNS_Roles::user_can_page( MNS_Admin_Menu::SLUG_TRASH ) ) {
+			$n = class_exists( 'MNS_Trash', true ) ? MNS_Trash::count_roots() : 0;
+			$lab = 'زباله‌دان';
+			if ( $n > 0 ) {
+				$lab .= ' (' . MNS_Admin_Ui::fa_n( $n ) . ')';
+			}
+			$tabs['trash'] = array( MNS_Admin_Ui::url( MNS_Admin_Menu::SLUG_TRASH ), $lab );
 		}
 		$html = '';
 		foreach ( $tabs as $id => $tab ) {
@@ -316,6 +396,8 @@ class MNS_Admin_Settings {
 		echo '<div class="mns-set mns-tab-body"><div class="mns-set__main">';
 		if ( 'sms' === $tab ) {
 			self::render_sms_tab( $by_g['sms'] ?? array(), $errors );
+		} elseif ( 'regions' === $tab ) {
+			self::render_regions_tab( $errors );
 		} else {
 			echo '<form method="post" action="' . esc_url( admin_url( 'admin-post.php' ) ) . '" data-mns-settings-form>';
 			wp_nonce_field( 'mns_settings_save' );
@@ -353,7 +435,7 @@ class MNS_Admin_Settings {
 		$leads = array(
 			'assignment' => 'سفارش تازه چطور به پرستار برسد و تا چند روز جلوتر بتوان سفارش ثبت کرد.',
 			'slots'      => 'ساعت‌هایی که بیمار هنگام ثبت سفارش انتخاب می‌کند.',
-			'regions'    => 'جاهایی که خدمت ارائه می‌شود.',
+			'regions'    => 'استان‌های فعال خدمت، و ۲۲ منطقهٔ شهرداری تهران که بیمار هنگام ثبت سفارش می‌بیند.',
 			'finance'    => 'فاکتور، سهم پرستار و هزینه‌های جانبی.',
 			'alerts'     => 'چه وقت پیشخوان به شما هشدار بدهد.',
 			'loyalty'    => 'نشان پرستاران، تخفیف بیماران و خدمات تکراری.',
@@ -373,7 +455,7 @@ class MNS_Admin_Settings {
 		$plan = array(
 			'assignment' => array(
 				array( 'روش تخصیص', 'پرستار چطور انتخاب شود.', array( 'assignment_mode', 'asg_weights' ) ),
-				array( 'ظرفیت و زمان‌بندی', 'محدودیت‌های ثبت و شروع خدمت.', array( 'slot_capacity', 'schedule_horizon', 'order_horizon', 'start_before_minutes', 'long_wait_days' ) ),
+				array( 'ظرفیت و زمان‌بندی', 'محدودیت‌های ثبت و شروع خدمت.', array( 'slot_capacity', 'schedule_horizon', 'order_horizon', 'start_before_minutes', 'release_notice_hours', 'release_needs_replacement', 'long_wait_days' ) ),
 				array( 'سفارش و عضویت', '', array( 'order_code_digits', 'nurse_reject_reasons' ) ),
 			),
 			'regions'    => array(
@@ -389,11 +471,12 @@ class MNS_Admin_Settings {
 				array( 'عملکرد پرستاران', '', array( 'nurse_cancel_rate_warn', 'nurse_rating_warn' ) ),
 			),
 			'loyalty'    => array(
-				array( 'نشان و تخفیف', '', array( 'badge_threshold', 'badge_min_surveys', 'loyalty_n', 'disc_combine' ) ),
+				array( 'نشان پرستاران', '', array( 'badge_threshold', 'badge_min_surveys' ) ),
+				array( 'تخفیف بیماران', 'تخفیف‌ها خودکار روی فاکتور اعمال می‌شوند و بیمار کدی وارد نمی‌کند.', array( 'disc_first', 'loyalty_n', 'disc_loyalty', 'disc_combine' ) ),
 				array( 'خدمات دوره‌ای', '', array( 'rec_lead_days', 'rec_max' ) ),
 			),
 			'advanced'   => array(
-				array( 'تخفیف و نرخ', '', array( 'a13_rate', 'disc_first' ) ),
+				array( 'نرخ', '', array( 'a13_rate' ) ),
 				array( 'محدودیت فایل‌ها', 'بزرگ‌ترین فایلی که کاربر می‌تواند بفرستد.', array( 'fil_doc_max', 'fil_photo_max', 'fil_report_max' ) ),
 			),
 		);
@@ -459,11 +542,28 @@ class MNS_Admin_Settings {
 			$checks[] = array( ! empty( $admins ), $admins ? 'گیرندگان ادمین انتخاب شده‌اند.' : 'گیرنده‌ای برای اعلان ادمین انتخاب نشده است.' );
 			$queue    = class_exists( 'MSQ_Client', false ) && is_callable( array( 'MSQ_Client', 'is_ready' ) ) && MSQ_Client::is_ready();
 			$checks[] = array( $queue, $queue ? 'صف پیامک مدیار در دسترس است.' : 'صف پیامک مدیار در دسترس نیست.' );
+		} elseif ( 'regions' === $tab ) {
+			$active = (array) MNS_Settings::get( 'reg_active' );
+			$checks[] = array(
+				true,
+				empty( $active )
+					? 'همهٔ استان‌ها فعال‌اند.'
+					: sprintf( '%s استان فعال است.', MNS_Admin_Ui::fa_n( count( $active ) ) ),
+			);
+			$map = (array) MNS_Settings::get( 'reg_districts' );
+			$n   = 0;
+			foreach ( $map as $list ) {
+				$n += is_array( $list ) ? count( $list ) : 0;
+			}
+			$checks[] = array(
+				$n > 0,
+				$n > 0
+					? sprintf( '%s منطقهٔ شهری تعریف شده است.', MNS_Admin_Ui::fa_n( $n ) )
+					: 'هیچ منطقهٔ شهری تعریف نشده است.',
+			);
 		} elseif ( 'general' === $tab ) {
 			$phone    = '' !== trim( (string) MNS_Settings::get( 'support_phone' ) );
 			$checks[] = array( $phone, $phone ? 'تلفن پشتیبانی وارد شده است.' : 'تلفن پشتیبانی خالی است.' );
-			$static   = (bool) MNS_Settings::get( 'ui_static' );
-			$checks[] = array( ! $static, $static ? 'نمایش آزمایشی (دادهٔ ساختگی) روشن است.' : 'پنل‌ها دادهٔ واقعی را نشان می‌دهند.' );
 		}
 		if ( ! $checks ) {
 			return;
@@ -501,6 +601,8 @@ class MNS_Admin_Settings {
 			self::render_districts_editor( $val );
 		} elseif ( 'invoice_remind' === $key && is_array( $val ) ) {
 			self::render_remind_editor( $val );
+		} elseif ( in_array( $key, array( 'disc_first', 'disc_loyalty' ), true ) ) {
+			self::render_discount_editor( $key, is_array( $val ) ? $val : array() );
 		} elseif ( 'bool' === $type ) {
 			echo '<label><input type="checkbox" name="' . esc_attr( $name ) . '" id="' . esc_attr( $id ) . '" value="1" ' . checked( (bool) $val, true, false ) . ' /> فعال</label>';
 		} elseif ( 'enum' === $type ) {
@@ -626,22 +728,129 @@ class MNS_Admin_Settings {
 	}
 
 	/**
+	 * Dedicated regions tab: province checkboxes + per-city district rows.
+	 *
+	 * @param array<string,string> $errors Errors.
+	 */
+	private static function render_regions_tab( array $errors ): void {
+		$active     = (array) MNS_Settings::get( 'reg_active' );
+		$map        = (array) MNS_Settings::get( 'reg_districts' );
+		$provs      = class_exists( 'MNS_Locations', true ) ? MNS_Locations::all_provinces() : array();
+		$all_active = empty( $active );
+
+		echo '<form method="post" action="' . esc_url( admin_url( 'admin-post.php' ) ) . '" data-mns-settings-form data-mns-regions-form>';
+		wp_nonce_field( 'mns_settings_save' );
+		echo '<input type="hidden" name="action" value="mns_settings_save" />';
+		echo '<input type="hidden" name="tab" value="regions" />';
+		echo '<input type="hidden" name="mns_bool_section" value="1" />';
+
+		self::card_start( 'مناطق و شهرها', self::lead_for( 'regions' ) );
+
+		echo '<div class="mns-set-block" data-mns-reg-prov-block>';
+		echo '<h3 class="mns-set-block__title">۱. استان‌های فعال</h3>';
+		echo '<p class="description mns-set-block__hint">استان‌های تیک‌خورده در فرم سفارش و پنل پرستار دیده می‌شوند. اگر همه تیک باشند، همهٔ استان‌ها فعال‌اند.</p>';
+		if ( ! empty( $errors['reg_active'] ) ) {
+			echo '<div class="notice notice-error inline"><p>' . esc_html( $errors['reg_active'] ) . '</p></div>';
+		}
+		echo '<div class="mns-reg-toolbar">';
+		echo '<label class="screen-reader-text" for="mns-reg-prov-q">جستجوی استان</label>';
+		echo '<input type="search" id="mns-reg-prov-q" class="mns-reg-search" placeholder="جستجوی استان…" data-mns-reg-prov-q autocomplete="off" />';
+		echo '<button type="button" class="button button-secondary" data-mns-reg-prov-all>انتخاب همه</button> ';
+		echo '<button type="button" class="button button-secondary" data-mns-reg-prov-none>برداشتن همه</button>';
+		echo '<span class="mns-reg-toolbar__meta" data-mns-reg-prov-count></span>';
+		echo '</div>';
+		echo '<div class="mns-reg-grid" role="group" aria-label="استان‌های فعال" data-mns-reg-prov-grid>';
+		foreach ( $provs as $p ) {
+			$code = (string) $p['code'];
+			$name = (string) $p['name'];
+			$id   = 'mns_reg_prov_' . strtolower( $code );
+			$on   = $all_active || in_array( $code, $active, true );
+			$q    = mb_strtolower( $name . ' ' . $code, 'UTF-8' );
+			echo '<label class="mns-reg-chip" for="' . esc_attr( $id ) . '" data-mns-reg-chip data-q="' . esc_attr( $q ) . '">';
+			echo '<input type="checkbox" name="mns[reg_active][]" id="' . esc_attr( $id ) . '" value="' . esc_attr( $code ) . '" ' . checked( $on, true, false ) . ' data-mns-reg-prov />';
+			echo '<span class="mns-reg-chip__name">' . esc_html( $name ) . '</span>';
+			echo '<span class="mns-reg-chip__code" dir="ltr">' . esc_html( $code ) . '</span>';
+			echo '</label>';
+		}
+		echo '</div>';
+		echo '<p class="mns-reg-empty is-hidden" data-mns-reg-prov-empty hidden>استانی با این جستجو پیدا نشد.</p>';
+		echo '</div>';
+
+		$thr_key  = class_exists( 'MNS_Locations', true ) ? MNS_Locations::tehran_districts_key() : 'THR|تهران';
+		$canon    = class_exists( 'MNS_Locations', true ) ? MNS_Locations::tehran_districts() : array();
+		$saved    = isset( $map[ $thr_key ] ) && is_array( $map[ $thr_key ] ) ? array_map( 'strval', $map[ $thr_key ] ) : array();
+		$all_dist = empty( $saved ) || count( array_intersect( $canon, $saved ) ) >= count( $canon );
+
+		echo '<div class="mns-set-block" data-mns-reg-dist-block>';
+		echo '<h3 class="mns-set-block__title">۲. مناطق تهران</h3>';
+		echo '<p class="description mns-set-block__hint">فقط تهران منطقه‌بندی دارد؛ همین ۲۲ منطقهٔ شهرداری. مناطق تیک‌خورده در فرم سفارش دیده می‌شوند.</p>';
+		if ( ! empty( $errors['reg_districts'] ) ) {
+			echo '<div class="notice notice-error inline"><p>' . esc_html( $errors['reg_districts'] ) . '</p></div>';
+		}
+		echo '<div class="mns-reg-toolbar">';
+		echo '<label class="screen-reader-text" for="mns-reg-dist-q">جستجوی منطقه</label>';
+		echo '<input type="search" id="mns-reg-dist-q" class="mns-reg-search" placeholder="جستجوی منطقه…" data-mns-reg-dist-q autocomplete="off" />';
+		echo '<button type="button" class="button button-secondary" data-mns-reg-dist-all>انتخاب همه</button> ';
+		echo '<button type="button" class="button button-secondary" data-mns-reg-dist-none>برداشتن همه</button>';
+		echo '<span class="mns-reg-toolbar__meta" data-mns-reg-dist-count></span>';
+		echo '</div>';
+		echo '<div class="mns-reg-grid" role="group" aria-label="مناطق تهران" data-mns-reg-dist-grid>';
+		foreach ( $canon as $i => $label ) {
+			$id = 'mns_reg_dist_' . ( $i + 1 );
+			$on = $all_dist || in_array( $label, $saved, true );
+			$q  = mb_strtolower( $label, 'UTF-8' );
+			echo '<label class="mns-reg-chip" for="' . esc_attr( $id ) . '" data-mns-reg-dist-chip data-q="' . esc_attr( $q ) . '">';
+			echo '<input type="checkbox" name="mns_districts[' . esc_attr( $thr_key ) . '][]" id="' . esc_attr( $id ) . '" value="' . esc_attr( $label ) . '" ' . checked( $on, true, false ) . ' data-mns-reg-dist />';
+			echo '<span class="mns-reg-chip__name">' . esc_html( $label ) . '</span>';
+			echo '<span class="mns-reg-chip__idx" aria-hidden="true">' . esc_html( MNS_Admin_Ui::fa_n( $i + 1 ) ) . '</span>';
+			echo '</label>';
+		}
+		echo '</div>';
+		echo '<p class="mns-reg-empty is-hidden" data-mns-reg-dist-empty hidden>منطقه‌ای با این جستجو پیدا نشد.</p>';
+		echo '</div>';
+
+		echo '</section>';
+		submit_button( 'ذخیره تنظیمات' );
+		echo '</form>';
+	}
+
+	/**
 	 * @param array<string,array<int,string>> $districts Map.
 	 */
 	private static function render_districts_editor( array $districts ): void {
-		echo '<p class="description">کلید شهر مثل THR|تهران؛ هر خط یک منطقه.</p>';
-		foreach ( $districts as $city => $list ) {
-			$list = is_array( $list ) ? $list : array();
-			echo '<div class="mns-district-block">';
-			echo '<strong>' . esc_html( (string) $city ) . '</strong>';
-			echo '<textarea name="mns_districts[' . esc_attr( (string) $city ) . ']" rows="6" class="large-text">' . esc_textarea( implode( "\n", $list ) ) . '</textarea>';
-			echo '</div>';
-		}
+		unset( $districts );
+		// Legacy field-row path: regions tab uses render_regions_tab instead.
 	}
 
 	/**
 	 * @param array<string,int> $remind Remind map.
 	 */
+	/**
+	 * Discount editor: kind (percent / toman), amount, cap and (loyalty) validity in days.
+	 *
+	 * @param array<string,mixed> $val Current value.
+	 */
+	private static function render_discount_editor( string $key, array $val ): void {
+		$cfg  = MNS_Discounts::clean_config( $val, 'disc_loyalty' === $key );
+		$name = 'mns[' . $key . ']';
+		echo '<div class="mns-disc-editor">';
+		echo '<label>نوع <select name="' . esc_attr( $name . '[type]' ) . '" id="' . esc_attr( 'mns-' . $key ) . '">';
+		echo '<option value="percent" ' . selected( $cfg['type'], 'percent', false ) . '>درصد</option>';
+		echo '<option value="amount" ' . selected( $cfg['type'], 'amount', false ) . '>مبلغ ثابت (تومان)</option>';
+		echo '</select></label> ';
+		echo '<label>مقدار <input type="number" min="0" class="small-text mns-num" name="' . esc_attr( $name . '[value]' ) . '" value="' . esc_attr( (string) $cfg['value'] ) . '" /></label> ';
+		echo '<label>سقف (تومان، ۰ = بدون سقف) <input type="number" min="0" class="regular-text mns-num" name="' . esc_attr( $name . '[cap]' ) . '" value="' . esc_attr( (string) $cfg['cap'] ) . '" /></label>';
+		if ( 'disc_loyalty' === $key ) {
+			echo ' <label>اعتبار <input type="number" min="1" max="365" class="small-text mns-num" name="' . esc_attr( $name . '[days]' ) . '" value="' . esc_attr( (string) $cfg['days'] ) . '" /> روز پس از پرشدن کارت</label>';
+		}
+		echo '</div>';
+		echo '<p class="description">' . esc_html(
+			'disc_loyalty' === $key
+				? 'وقتی کارت وفاداری پر شود، این تخفیف خودکار روی فاکتور بعدی همان حساب اعمال می‌شود و کارت از صفر شروع می‌شود. مقدار ۰ یعنی خاموش.'
+				: 'روی اولین فاکتور هر حساب خودکار اعمال می‌شود (یک بار برای هر شمارهٔ موبایل). مقدار ۰ یعنی خاموش.'
+		) . '</p>';
+	}
+
 	private static function render_remind_editor( array $remind ): void {
 		$after = isset( $remind['after_hours'] ) ? (int) $remind['after_hours'] : 72;
 		$count = isset( $remind['count'] ) ? (int) $remind['count'] : 2;
@@ -779,6 +988,9 @@ class MNS_Admin_Settings {
 		$tkey = 'sms_template_' . $evt;
 		$pat  = (string) MNS_Settings::get( $pkey );
 		$tpl  = (string) MNS_Settings::get( $tkey );
+		if ( '' === trim( $tpl ) && class_exists( 'MNS_Sms', true ) ) {
+			$tpl = MNS_Sms::default_template( $evt );
+		}
 		$vars = array_map( 'strval', (array) ( $meta['vars'] ?? array() ) );
 		$hint = (string) ( $meta['hint'] ?? '' );
 

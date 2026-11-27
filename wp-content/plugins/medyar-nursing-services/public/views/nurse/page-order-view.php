@@ -25,7 +25,6 @@ if ( isset( $_GET['mns_order'] ) ) { // phpcs:ignore WordPress.Security.NonceVer
 $by      = array();
 $d       = array();
 $status  = MNS_Order_Status::ASSIGNED;
-$preview = false;
 $loaded  = false;
 
 $can_staff_view = current_user_can( 'manage_options' )
@@ -51,27 +50,8 @@ if ( '' !== $track_q && class_exists( 'MNS_Nurse_Orders_Api', true ) && ( $use_r
 }
 
 if ( ! $loaded ) {
-	if ( $use_real ) {
-		MNS_UI::partial( 'not-found', array( 'panel' => 'nurse' ) );
-		return;
-	}
-	$pack    = MNS_Static_Fixtures::get( 'nurse/order_view' );
-	$by      = isset( $pack['by_status'] ) && is_array( $pack['by_status'] ) ? $pack['by_status'] : array();
-	$default = (string) ( $pack['default_status'] ?? MNS_Order_Status::ASSIGNED );
-
-	$status  = $default;
-	$preview = MNS_Dev::enabled() || ( class_exists( 'MNS_Plugin' ) && MNS_Plugin::is_ui_static() );
-	if ( $preview ) {
-		$raw = isset( $_GET['mns_state'] ) ? sanitize_key( wp_unslash( $_GET['mns_state'] ) ) : ''; // phpcs:ignore WordPress.Security.NonceVerification.Recommended
-		if ( MNS_Order_Status::is_valid( $raw ) && isset( $by[ $raw ] ) ) {
-			$status = $raw;
-		}
-	}
-	$d      = isset( $by[ $status ] ) && is_array( $by[ $status ] ) ? $by[ $status ] : ( $by[ $default ] ?? array() );
-	$status = (string) ( $d['status'] ?? $status );
-	if ( '' !== $track_q ) {
-		$d['tracking'] = $track_q;
-	}
+	MNS_UI::partial( 'not-found', array( 'panel' => 'nurse' ) );
+	return;
 }
 
 $arr = static function ( $value ): array {
@@ -179,11 +159,7 @@ $track[] = array( 'label' => $step_names['report'], 'state' => $muted || ! $e_do
 $act = array( 'kind' => 'none' );
 if ( 'assigned' === $status ) {
 	$can    = ! empty( $d['can_start'] );
-	$reason = $can ? '' : sprintf(
-		/* translators: %s: time */
-		__( 'شروع از ساعت %s امروز ممکن است.', 'medyar-nursing-services' ),
-		MNS_Format::time( (int) ( $d['start_ts'] ?? 0 ) - HOUR_IN_SECONDS )
-	);
+	$reason = $can ? '' : (string) ( $d['start_reason'] ?? '' );
 	$act    = array(
 		'kind'    => 'confirm',
 		'label'   => __( 'شروع خدمت', 'medyar-nursing-services' ),
@@ -193,6 +169,7 @@ if ( 'assigned' === $status ) {
 		'yes'     => __( 'بله، شروع شود', 'medyar-nursing-services' ),
 		'go'      => $state_url( 'in_progress' ),
 		'api'     => 'start',
+		'next'    => $checklist_url, // a started service continues in its checklist.
 	);
 } elseif ( in_array( $status, array( 'in_progress', 'medication' ), true ) ) {
 	$act = array(
@@ -250,6 +227,9 @@ $render_action = static function ( string $suffix, string $part = 'all' ) use ( 
 							<?php if ( $use_real && '' !== $api ) : ?>
 								data-mns-exec="<?php echo esc_attr( $api ); ?>"
 								data-mns-order="<?php echo esc_attr( $code ); ?>"
+								<?php if ( ! empty( $act['next'] ) ) : ?>
+									data-mns-next="<?php echo esc_url( $act['next'] ); ?>"
+								<?php endif; ?>
 							<?php endif; ?>
 						><span><?php echo esc_html( $act['yes'] ); ?></span></button>
 						<button type="button" class="mns-nview__btn" data-mns-confirm-cancel><?php echo esc_html__( 'انصراف', 'medyar-nursing-services' ); ?></button>
@@ -387,20 +367,6 @@ $after_end = in_array( $status, array( 'service_ended', 'invoiced', 'paid', 'com
 		</a>
 	</p>
 
-	<?php if ( $preview ) : ?>
-		<nav class="mns-nview__pv" aria-label="<?php echo esc_attr__( 'پیش‌نمایش وضعیت سفارش (فقط محیط توسعه)', 'medyar-nursing-services' ); ?>">
-			<span class="mns-nview__pv-label"><?php echo esc_html__( 'پیش‌نمایش وضعیت', 'medyar-nursing-services' ); ?></span>
-			<span class="mns-nview__pv-list">
-				<?php foreach ( array_keys( $by ) as $slug ) : ?>
-					<a
-						class="mns-nview__pv-item<?php echo (string) $slug === $status ? ' is-active' : ''; ?>"
-						href="<?php echo esc_url( add_query_arg( array( 'mns_order' => $code, 'mns_state' => (string) $slug ), $view_url ) ); ?>"
-						<?php echo (string) $slug === $status ? 'aria-current="true"' : ''; ?>
-					><?php echo esc_html( (string) MNS_Order_Status::get( (string) $slug )['label'] ); ?></a>
-				<?php endforeach; ?>
-			</span>
-		</nav>
-	<?php endif; ?>
 
 	<div class="mns-collapse mns-nview__net" data-mns-net inert>
 		<div class="mns-collapse__inner">
@@ -521,54 +487,69 @@ $after_end = in_array( $status, array( 'service_ended', 'invoiced', 'paid', 'com
 					<span class="mns-nview__ico" aria-hidden="true"><?php echo mns_icon( 'user' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?></span>
 					<div class="mns-nview__person-text">
 						<h2 class="mns-nview__person-name" id="mns-nv-person"><?php echo esc_html( (string) ( $d['patient'] ?? '' ) ); ?></h2>
-						<span class="mns-nview__person-meta"><?php echo esc_html( ( $restricted ? '' : (string) ( $d['patient_meta'] ?? '' ) . ' · ' ) . (string) ( $d['area'] ?? '' ) ); ?></span>
+						<span class="mns-nview__person-meta"><?php echo esc_html( implode( ' · ', array_filter( array( $restricted ? '' : (string) ( $d['patient_meta'] ?? '' ), (string) ( $d['area'] ?? '' ) ), 'strlen' ) ) ); ?></span>
 					</div>
 				</div>
 				<?php if ( $restricted ) : ?>
 					<p class="mns-nview__hint"><?php echo esc_html__( 'تلفن و آدرس بیمار بعد از تکمیل یا لغو سفارش حذف می‌شود.', 'medyar-nursing-services' ); ?></p>
 				<?php else : ?>
-					<?php if ( '' !== trim( (string) ( $d['address'] ?? '' ) ) ) : ?>
-					<div class="mns-nview__addr">
-						<span class="mns-nview__addr-ico" aria-hidden="true"><?php echo mns_icon( 'map-pin' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?></span>
-						<span class="mns-nview__addr-text"><?php echo esc_html( (string) ( $d['address'] ?? '' ) ); ?></span>
-						<button type="button" class="mns-nview__copy" data-mns-copy="<?php echo esc_attr( (string) ( $d['address'] ?? '' ) ); ?>" aria-label="<?php echo esc_attr__( 'کپی آدرس', 'medyar-nursing-services' ); ?>">
-							<?php echo mns_icon( 'copy' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>
-						</button>
-					</div>
-					<?php endif; ?>
 					<?php
+					$nv_address = trim( (string) ( $d['address'] ?? '' ) );
+					$nv_phone   = (string) ( $d['phone'] ?? '' );
 					/* «مسیریابی» whenever there is somewhere to go: the patient's pin, otherwise the written address. */
 					$nv_point = ! empty( $d['location'] ) && is_array( $d['location'] ) ? $d['location'] : null;
 					$nv_route = (string) ( $d['map_url'] ?? '' );
-					if ( '' === $nv_route && ( $nv_point || '' !== trim( (string) ( $d['address'] ?? '' ) ) ) ) {
-						$nv_route = MNS_Geo_Point::map_url( $nv_point, (string) ( $d['address'] ?? '' ) );
+					if ( '' === $nv_route && ( $nv_point || '' !== $nv_address ) ) {
+						$nv_route = MNS_Geo_Point::map_url( $nv_point, $nv_address );
 					}
 					?>
-					<?php if ( '' !== $nv_route ) : ?>
-					<div class="mns-nview__map">
-						<span class="mns-nview__map-label"><?php echo $nv_point ? esc_html__( 'بیمار موقعیت دقیق را روی نقشه ثبت کرده است', 'medyar-nursing-services' ) : esc_html__( 'مسیریابی با نشانی نوشته‌شده انجام می‌شود', 'medyar-nursing-services' ); ?></span>
-						<div class="mns-nview__map-row">
-							<a class="mns-nview__mapbtn mns-nview__mapbtn--main" href="<?php echo esc_url( $nv_route ); ?>" target="_blank" rel="noopener noreferrer"><?php echo mns_icon( 'navigate' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?><span><?php echo esc_html__( 'مسیریابی', 'medyar-nursing-services' ); ?></span></a>
-							<?php if ( $nv_point ) : ?>
-								<?php $nv_pair = MNS_Geo_Point::pair( $nv_point ); ?>
-								<?php /* «geo:» opens the phone's own map apps (Neshan, Balad, …); the script shows it on Android only. */ ?>
-								<a class="mns-nview__mapbtn" href="<?php echo esc_url( 'geo:' . $nv_pair . '?q=' . $nv_pair, array( 'geo' ) ); ?>" data-mns-geo-app hidden><?php echo mns_icon( 'map' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?><span><?php echo esc_html__( 'برنامهٔ مسیریاب', 'medyar-nursing-services' ); ?></span></a>
-								<button type="button" class="mns-nview__mapbtn" data-mns-copy="<?php echo esc_attr( $nv_pair ); ?>"><?php echo mns_icon( 'copy' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?><span><?php echo esc_html__( 'کپی مختصات', 'medyar-nursing-services' ); ?></span></button>
-							<?php endif; ?>
-						</div>
-					</div>
+					<?php if ( '' !== $nv_address || '' !== $nv_phone ) : ?>
+					<ul class="mns-nview__contact">
+						<?php if ( '' !== $nv_address ) : ?>
+						<li class="mns-nview__line">
+							<span class="mns-nview__line-ico" aria-hidden="true"><?php echo mns_icon( 'map-pin' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?></span>
+							<span class="mns-nview__line-text">
+								<span class="mns-nview__line-main"><?php echo esc_html( $nv_address ); ?></span>
+								<span class="mns-nview__line-note<?php echo $nv_point ? ' is-exact' : ''; ?>"><?php echo $nv_point ? esc_html__( 'موقعیت دقیق روی نقشه ثبت شده', 'medyar-nursing-services' ) : esc_html__( 'بدون موقعیت دقیق؛ مسیریابی با همین نشانی', 'medyar-nursing-services' ); ?></span>
+							</span>
+							<button type="button" class="mns-nview__copy" data-mns-copy="<?php echo esc_attr( $nv_address ); ?>" aria-label="<?php echo esc_attr__( 'کپی آدرس', 'medyar-nursing-services' ); ?>">
+								<?php echo mns_icon( 'copy' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>
+							</button>
+						</li>
+						<?php endif; ?>
+						<?php if ( '' !== $nv_phone ) : ?>
+						<li class="mns-nview__line">
+							<span class="mns-nview__line-ico" aria-hidden="true"><?php echo mns_icon( 'phone' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?></span>
+							<span class="mns-nview__line-text">
+								<span class="mns-nview__line-main mns-nview__line-num"><bdi dir="ltr"><?php echo esc_html( MNS_Format::mobile( $nv_phone ) ); ?></bdi></span>
+								<span class="mns-nview__line-note"><?php echo esc_html__( 'شمارهٔ تماس بیمار', 'medyar-nursing-services' ); ?></span>
+							</span>
+							<button type="button" class="mns-nview__copy" data-mns-copy="<?php echo esc_attr( preg_replace( '/\D+/', '', $nv_phone ) ); ?>" aria-label="<?php echo esc_attr__( 'کپی شماره', 'medyar-nursing-services' ); ?>">
+								<?php echo mns_icon( 'copy' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>
+							</button>
+						</li>
+						<?php endif; ?>
+					</ul>
 					<?php endif; ?>
-					<?php if ( ! empty( $d['phone'] ) ) : ?>
-					<div class="mns-nview__pair">
-						<?php if ( ! empty( $d['phone'] ) ) : ?>
-							<a class="mns-nview__btn mns-nview__btn--solid" href="tel:<?php echo esc_attr( preg_replace( '/\D+/', '', (string) $d['phone'] ) ); ?>">
-								<span aria-hidden="true"><?php echo mns_icon( 'phone' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?></span>
-								<?php echo esc_html__( 'تماس', 'medyar-nursing-services' ); ?>
-								<span class="mns-nview__btn-num" dir="ltr"><?php echo esc_html( MNS_Format::mobile( (string) $d['phone'] ) ); ?></span>
-							</a>
+					<?php if ( '' !== $nv_route || '' !== $nv_phone ) : ?>
+					<div class="mns-nview__acts">
+						<?php if ( '' !== $nv_route ) : ?>
+							<a class="mns-nview__act mns-nview__act--go" href="<?php echo esc_url( $nv_route ); ?>" target="_blank" rel="noopener noreferrer"><?php echo mns_icon( 'navigate' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?><span><?php echo esc_html__( 'مسیریابی', 'medyar-nursing-services' ); ?></span></a>
+						<?php endif; ?>
+						<?php if ( '' !== $nv_phone ) : ?>
+							<a class="mns-nview__act" href="tel:<?php echo esc_attr( preg_replace( '/\D+/', '', $nv_phone ) ); ?>"><?php echo mns_icon( 'phone' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?><span><?php echo esc_html__( 'تماس', 'medyar-nursing-services' ); ?></span></a>
 						<?php endif; ?>
 					</div>
-					<?php elseif ( '' === trim( (string) ( $d['address'] ?? '' ) ) ) : ?>
+					<?php endif; ?>
+					<?php if ( $nv_point ) : ?>
+						<?php $nv_pair = MNS_Geo_Point::pair( $nv_point ); ?>
+						<div class="mns-nview__more">
+							<?php /* «geo:» opens the phone's own map apps (Neshan, Balad, …); the script shows it on Android only. */ ?>
+							<a class="mns-nview__morelink" href="<?php echo esc_url( 'geo:' . $nv_pair . '?q=' . $nv_pair, array( 'geo' ) ); ?>" data-mns-geo-app hidden><?php echo mns_icon( 'map' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?><span><?php echo esc_html__( 'باز کردن در برنامهٔ مسیریاب', 'medyar-nursing-services' ); ?></span></a>
+							<button type="button" class="mns-nview__morelink" data-mns-copy="<?php echo esc_attr( $nv_pair ); ?>"><?php echo mns_icon( 'copy' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?><span><?php echo esc_html__( 'کپی مختصات', 'medyar-nursing-services' ); ?></span></button>
+						</div>
+					<?php endif; ?>
+					<?php if ( '' === $nv_address && '' === $nv_phone ) : ?>
 						<p class="mns-nview__hint"><?php echo esc_html__( 'تلفن و نشانی بیمار برای این سفارش دیگر نمایش داده نمی‌شود.', 'medyar-nursing-services' ); ?></p>
 					<?php endif; ?>
 				<?php endif; ?>
@@ -668,10 +649,62 @@ $after_end = in_array( $status, array( 'service_ended', 'invoiced', 'paid', 'com
 				</section>
 			<?php endif; ?>
 
+			<?php
+			/* Giving the order back: only the assigned nurse, only before the start; locked when the admin forced it. */
+			$release = $loaded && class_exists( 'MNS_Nurse_Release', true ) ? MNS_Nurse_Release::state( $code, get_current_user_id() ) : null;
+			if ( $release ) {
+				foreach ( array( 'css', 'js' ) as $release_type ) {
+					$release_file = 'assets/' . $release_type . '/nurse-release.' . $release_type;
+					$release_ver  = MNS_VERSION . '.' . (string) @filemtime( MNS_PLUGIN_DIR . $release_file ); // phpcs:ignore WordPress.PHP.NoSilencedErrors.Discouraged
+					if ( 'css' === $release_type ) {
+						wp_enqueue_style( 'mns-nurse-release', MNS_PLUGIN_URL . $release_file, array(), $release_ver );
+					} else {
+						wp_enqueue_script( 'mns-nurse-release', MNS_PLUGIN_URL . $release_file, array(), $release_ver, true );
+					}
+				}
+			}
+			?>
 			<section class="mns-card mns-nview__help">
 				<h2 class="mns-nview__help-title"><?php echo esc_html__( 'مشکل دارم یا نیاز به تغییر', 'medyar-nursing-services' ); ?></h2>
-				<p class="mns-nview__hint"><?php echo esc_html__( 'برای لغو، تغییر زمان، اصلاح اطلاعات ثبت‌شده یا هر مشکل دیگر با پشتیبانی تماس بگیرید.', 'medyar-nursing-services' ); ?></p>
+				<p class="mns-nview__hint"><?php echo $release ? esc_html__( 'برای تغییر زمان، اصلاح اطلاعات ثبت‌شده یا هر مشکل دیگر با پشتیبانی تماس بگیرید.', 'medyar-nursing-services' ) : esc_html__( 'برای لغو، تغییر زمان، اصلاح اطلاعات ثبت‌شده یا هر مشکل دیگر با پشتیبانی تماس بگیرید.', 'medyar-nursing-services' ); ?></p>
 				<?php MNS_UI::support_call( array( 'variant' => 'outline' ) ); ?>
+				<?php if ( $release ) : ?>
+					<div class="mns-release" data-mns-release data-code="<?php echo esc_attr( $code ); ?>" data-done-url="<?php echo esc_url( $list_url ); ?>">
+						<?php if ( $release['forced'] ) : ?>
+							<button type="button" disabled aria-describedby="mns-release-why"><?php echo esc_html__( 'لغو سفارش', 'medyar-nursing-services' ); ?></button>
+							<p class="mns-release__why" id="mns-release-why">
+								<?php
+								echo '' !== $release['reason']
+									/* translators: %s: the admin's reason */
+									? esc_html( sprintf( __( 'تخصیص اجباری توسط ادمین. دلیل: %s', 'medyar-nursing-services' ), $release['reason'] ) )
+									: esc_html__( 'این سفارش به‌صورت اجباری توسط ادمین به شما تخصیص داده شده است.', 'medyar-nursing-services' );
+								?>
+							</p>
+						<?php elseif ( ! empty( $release['late'] ) ) : ?>
+							<button type="button" disabled aria-describedby="mns-release-why"><?php echo esc_html__( 'لغو سفارش', 'medyar-nursing-services' ); ?></button>
+							<p class="mns-release__why" id="mns-release-why">
+								<?php
+								/* translators: %s: hours before the slot */
+								echo esc_html( sprintf( __( 'لغو فقط تا %s ساعت پیش از شروع بازه ممکن است؛ حالا با پشتیبانی تماس بگیرید.', 'medyar-nursing-services' ), MNS_Format::digits( (string) (int) $release['hours'] ) ) );
+								?>
+							</p>
+						<?php else : ?>
+							<button type="button" data-mns-release-open aria-expanded="false" aria-controls="mns-release-panel"><?php echo esc_html__( 'لغو سفارش', 'medyar-nursing-services' ); ?></button>
+							<div class="mns-release__panel" id="mns-release-panel" data-mns-release-panel hidden>
+								<label>
+									<span><?php echo esc_html__( 'دلیل لغو', 'medyar-nursing-services' ); ?></span>
+									<textarea rows="3" maxlength="300"></textarea>
+								</label>
+								<p class="mns-release__why is-error" data-mns-release-error role="alert" hidden></p>
+								<p class="mns-release__why"><?php echo esc_html__( 'سفارش از فهرست شما برداشته و برای پرستار دیگری در نظر گرفته می‌شود.', 'medyar-nursing-services' ); ?></p>
+								<div class="mns-release__row">
+									<button type="button" class="mns-release__yes" data-mns-release-yes><?php echo esc_html__( 'بله، لغو شود', 'medyar-nursing-services' ); ?></button>
+									<button type="button" class="mns-release__back" data-mns-release-back><?php echo esc_html__( 'بازگشت', 'medyar-nursing-services' ); ?></button>
+								</div>
+							</div>
+						<?php endif; ?>
+					</div>
+				<?php endif; ?>
 			</section>
 		</div>
 	</div>

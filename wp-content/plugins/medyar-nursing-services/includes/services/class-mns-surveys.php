@@ -73,7 +73,7 @@ class MNS_Surveys {
 		return array(
 			'id'            => (string) $r['id'],
 			'order'         => $order ? (string) ( $order['code'] ?? '' ) : '',
-			'service'       => $svc ? (string) $svc['name'] : '',
+			'service'       => MNS_Order_Items::title_for( (int) $r['order_id'], $svc ? (string) $svc['name'] : '' ),
 			'when'          => $when,
 			'nurse'         => $nurse_name,
 			'nurse_user_id' => $nid,

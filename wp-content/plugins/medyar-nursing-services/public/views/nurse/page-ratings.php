@@ -21,39 +21,12 @@ $num = static function ( $v ): string {
 	return MNS_Format::digits( number_format( (float) $v, 1 ) );
 };
 
-$preview  = MNS_Dev::enabled() || ( class_exists( 'MNS_Plugin' ) && MNS_Plugin::is_ui_static() );
 $use_real = MNS_Nurse_Access::is_real_panel_user( 'nurse' );
 $case     = 'ok';
 $r        = array();
 
 if ( $use_real ) {
 	$r = MNS_Surveys::ratings_for_nurse( get_current_user_id() );
-} else {
-	$data = MNS_Static_Fixtures::get( 'nurse/ratings' );
-	$r    = is_array( $data ) ? $data : array();
-	// phpcs:disable WordPress.Security.NonceVerification.Recommended
-	if ( $preview && isset( $_GET['mns_case'] ) ) {
-		$c = sanitize_key( wp_unslash( $_GET['mns_case'] ) );
-		if ( in_array( $c, array( 'ok', 'top', 'new', 'empty' ), true ) ) {
-			$case = $c;
-		}
-	}
-	// phpcs:enable WordPress.Security.NonceVerification.Recommended
-	if ( 'top' === $case ) {
-		$r['overall'] = 4.9;
-		$r['science'] = 4.9;
-		$r['ethics']  = 5.0;
-		$r['order']   = 4.8;
-	} elseif ( 'new' === $case ) {
-		$r['overall']  = 4.5;
-		$r['science']  = 5.0;
-		$r['ethics']   = 4.5;
-		$r['order']    = 4.0;
-		$r['sample']   = 2;
-		$r['services'] = 3;
-	} elseif ( 'empty' === $case ) {
-		$r = array();
-	}
 }
 
 $self_url = MNS_Pages::panel_url( 'nurse', 'ratings' );
@@ -144,15 +117,6 @@ $stars = static function ( float $score, string $label ) use ( $num ): void {
 ?>
 <div class="mns-ncl mns-nrt">
 
-	<?php if ( $preview ) : ?>
-		<nav class="mns-ncl__pv" aria-label="<?php echo esc_attr__( 'پیش‌نمایش (فقط محیط توسعه)', 'medyar-nursing-services' ); ?>">
-			<span class="mns-ncl__pv-list">
-				<?php foreach ( $cases as $k => $label ) : ?>
-					<a class="mns-ncl__pv-item<?php echo $k === $case ? ' is-active' : ''; ?>" href="<?php echo esc_url( add_query_arg( 'mns_case', $k, $self_url ) ); ?>"><?php echo esc_html( $label ); ?></a>
-				<?php endforeach; ?>
-			</span>
-		</nav>
-	<?php endif; ?>
 
 	<header class="arp-refs__head mns-ncl__top">
 		<div class="arp-refs__intro">

@@ -40,6 +40,15 @@ class MNS_Nurse_Orders_Api {
 				$items[] = self::list_item( $row );
 			}
 		}
+		// Orders the nurse gave back stay in the list as «لغوشده», without anything about the patient.
+		if ( 1 === $p && ( 'all' === $tab || 'done' === $tab ) && class_exists( 'MNS_Nurse_Release', true ) ) {
+			foreach ( MNS_Nurse_Release::released_orders( $nurse_user_id ) as $row ) {
+				$item             = self::list_item( array_merge( $row, array( 'status' => 'cancelled', 'patient_id' => 0, 'steps' => '' ) ) );
+				$item['released'] = true;
+				$items[]          = $item;
+				++$total;
+			}
+		}
 		return array(
 			'data' => array( 'items' => $items ),
 			'meta' => array(
@@ -104,8 +113,9 @@ class MNS_Nurse_Orders_Api {
 		$item = array(
 			'code'     => (string) $row['code'],
 			'tracking' => (string) $row['code'],
-			'service'  => $svc ? (string) $svc['name'] : '',
-			'category' => $svc ? (string) ( $svc['category_label'] ?? '' ) : '',
+			'service'  => MNS_Order_Items::title_for( (int) $row['id'], $svc ? (string) $svc['name'] : '' ),
+			// Cards show the category; with several services they show the order title instead.
+			'category' => MNS_Order_Items::is_multi( (int) $row['id'] ) ? MNS_Order_Items::title_for( (int) $row['id'] ) : ( $svc ? (string) ( $svc['category_label'] ?? '' ) : '' ),
 			'cat_icon' => $svc ? MNS_Services::category_icon( (string) ( $svc['category'] ?? '' ) ) : '',
 			'when'     => (string) $row['service_date'] . ' · ' . (string) $row['slot_id'],
 			'status'   => $status,
@@ -255,7 +265,7 @@ class MNS_Nurse_Orders_Api {
 		$out = array(
 			'code'              => (string) $row['code'],
 			'status'            => $status,
-			'service'           => $svc ? $svc['name'] : '',
+			'service'           => MNS_Order_Items::title_for( $oid, $svc ? (string) $svc['name'] : '' ),
 			'cat_icon'          => $svc ? MNS_Services::category_icon( (string) ( $svc['category'] ?? '' ) ) : '',
 			'services'          => $names,
 			'checklist_groups'  => $groups,
@@ -281,11 +291,48 @@ class MNS_Nurse_Orders_Api {
 	}
 
 	/**
+	 * The order page of an order this nurse gave back: what it was and when, nothing about the patient.
+	 *
+	 * @param array<string,mixed> $row Order row.
+	 * @return array<string,mixed>
+	 */
+	private static function released_view( array $row ): array {
+		$svc   = MNS_Services::get( (int) $row['service_id'] );
+		$title = MNS_Order_Items::title_for( (int) $row['id'], $svc ? (string) $svc['name'] : '' );
+		$hours = preg_match( '/^(\d+)-(\d+)$/', (string) $row['slot_id'], $m ) ? array( (int) $m[1], (int) $m[2] ) : array( 0, 0 );
+		return array(
+			'status'       => 'cancelled',
+			'released'     => true,
+			'cancelled_by' => 'شما',
+			'service'      => $title,
+			'services'     => array( $title ),
+			'cat_icon'     => $svc ? MNS_Services::category_icon( (string) ( $svc['category'] ?? '' ) ) : '',
+			'tracking'     => (string) $row['code'],
+			'date'         => (string) $row['service_date'],
+			'from'         => $hours[0],
+			'to'           => $hours[1],
+			'patient'      => 'بیمار',
+			'area'         => 'منطقهٔ ' . MNS_Format::digits( (string) (int) $row['district_no'] ),
+			'restricted'   => true,
+			'needs_drug'   => false,
+			'steps'        => array(
+				'checklist' => array( 'state' => 'locked' ),
+				'drug'      => array( 'state' => 'locked' ),
+				'report'    => array( 'state' => 'locked' ),
+			),
+		);
+	}
+
+	/**
 	 * View-model for nurse order-view template (T-E.3).
 	 *
 	 * @return array<string,mixed>
 	 */
 	public static function view_model_for( int $nurse_user_id, string $code ): array {
+		$given_back = class_exists( 'MNS_Nurse_Release', true ) ? MNS_Nurse_Release::released_orders( $nurse_user_id, $code ) : array();
+		if ( $given_back ) {
+			return self::released_view( $given_back[0] );
+		}
 		$own = self::resolve_order_row( $code );
 		if ( $own && (int) ( $own['nurse_user_id'] ?? 0 ) === $nurse_user_id ) {
 			MNS_Pricing::invoice_when_finished( (int) $own['id'] );
@@ -301,7 +348,7 @@ class MNS_Nurse_Orders_Api {
 		$start_ts = class_exists( 'MNS_Time', true )
 			? MNS_Time::slot_start_ts( (string) ( $api['date'] ?? '' ), $slot )
 			: 0;
-		$can_start = $start_ts > 0 && ( MNS_Time::now() >= ( $start_ts - HOUR_IN_SECONDS ) );
+		$can_start = class_exists( 'MNS_Time', true ) && MNS_Time::can_start( (string) ( $api['date'] ?? '' ), $slot );
 		$ess_lines = array();
 		foreach ( (array) ( $api['essentials'] ?? array() ) as $k => $v ) {
 			if ( 'rx_file_id' === $k || ! is_scalar( $v ) || '' === (string) $v ) {
@@ -424,6 +471,7 @@ class MNS_Nurse_Orders_Api {
 			'steps'            => $steps,
 			'can_start'        => $can_start && 'assigned' === $status,
 			'start_ts'         => $start_ts,
+			'start_reason'     => class_exists( 'MNS_Time', true ) ? MNS_Time::start_block_reason( (string) ( $api['date'] ?? '' ), (int) $start_ts ) : '',
 			'urgent'           => false,
 			'changed'          => false,
 			'cancelled_by'     => '',

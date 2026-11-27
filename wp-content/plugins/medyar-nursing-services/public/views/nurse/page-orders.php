@@ -15,7 +15,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 
 MNS_UI::boot_icons();
 
-$data  = MNS_Static_Fixtures::get( 'nurse/orders' );
+$data  = array();
 $use_real = MNS_Nurse_Access::is_real_panel_user( 'nurse' );
 if ( $use_real && class_exists( 'MNS_Nurse_Orders_Api', true ) ) {
 	try {
@@ -41,10 +41,6 @@ if ( $use_real && class_exists( 'MNS_Nurse_Orders_Api', true ) ) {
 }
 $items = isset( $data['items'] ) && is_array( $data['items'] ) ? $data['items'] : array();
 $rate  = (float) ( $data['summary']['rating'] ?? 0 );
-
-if ( MNS_Dev::is( 'empty' ) ) {
-	$items = array();
-}
 
 $months_fa = MNS_Format::month_names();
 $today_ymd = ( MNS_Time::dt( 'today', wp_timezone() ) )->format( 'Y-m-d' );

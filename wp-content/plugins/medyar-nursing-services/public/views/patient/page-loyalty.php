@@ -1,6 +1,6 @@
 <?php
 /**
- * Loyalty: stamp card with the way to the next reward, active discount codes, first-order discount.
+ * Loyalty: stamp card with the way to the next reward, the earned discount (applied automatically, no code), first-order discount.
  *
  * @package medyar-nursing-services
  */
@@ -15,20 +15,12 @@ if ( MNS_Nurse_Access::is_real_panel_user( 'patient' ) && class_exists( 'MNS_Loy
 	$d        = MNS_Loyalty::for_account( get_current_user_id() );
 	$filled   = max( 0, (int) $d['filled'] );
 	$required = max( 1, (int) $d['required'] );
-	$codes    = array();
+	$reward   = is_array( $d['reward'] ?? null ) ? $d['reward'] : null;
 } else {
-$d        = MNS_Static_Fixtures::get( 'patient/loyalty' );
-$filled   = isset( $d['filled'] ) ? max( 0, (int) $d['filled'] ) : 0;
-$required = isset( $d['required'] ) ? max( 1, (int) $d['required'] ) : 5;
-$codes    = isset( $d['codes'] ) && is_array( $d['codes'] ) ? $d['codes'] : array();
-
-if ( MNS_Dev::is( 'empty' ) ) {
-	$filled = 0;
-	$codes  = array();
-}
-if ( MNS_Dev::is( 'full' ) ) {
-	$filled = $required;
-}
+	$d        = array();
+	$filled   = 0;
+	$required = 5;
+	$reward   = null;
 }
 $filled    = min( $filled, $required );
 $left      = $required - $filled;
@@ -67,7 +59,7 @@ MNS_UI::page_header(
 				<p class="mns-loy__sub">
 					<?php
 					echo $complete
-						? esc_html__( 'کارت کامل شد و کد تخفیف شما صادر شد.', 'medyar-nursing-services' )
+						? esc_html__( 'کارت کامل شد؛ تخفیف شما روی فاکتور بعدی اعمال می‌شود.', 'medyar-nursing-services' )
 						: esc_html(
 							sprintf(
 								/* translators: %s: remaining stamps */
@@ -105,45 +97,36 @@ MNS_UI::page_header(
 		<p class="mns-loy__rule"><?php echo esc_html( (string) ( $d['rules'] ?? '' ) ); ?></p>
 	</section>
 
-	<?php /* ---- Codes ---- */ ?>
+	<?php /* ---- Earned discount (automatic, no code to type) ---- */ ?>
 	<section class="mns-loy__section" aria-labelledby="mns-loy-codes">
-		<h2 class="mns-loy__h" id="mns-loy-codes"><?php echo esc_html__( 'کدهای تخفیف فعال', 'medyar-nursing-services' ); ?></h2>
-		<?php if ( empty( $codes ) ) : ?>
+		<h2 class="mns-loy__h" id="mns-loy-codes"><?php echo esc_html__( 'تخفیف آماده', 'medyar-nursing-services' ); ?></h2>
+		<?php if ( ! $reward ) : ?>
 			<div class="mns-loy__empty">
 				<span class="mns-loy__empty-ico" aria-hidden="true"><?php echo mns_icon( 'gift' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?></span>
-				<p><?php echo esc_html__( 'کد فعالی ندارید. با تکمیل کارت مهر، کد تخفیف اینجا نمایش داده می‌شود.', 'medyar-nursing-services' ); ?></p>
+				<p><?php echo esc_html__( 'فعلاً تخفیف آماده‌ای ندارید. با تکمیل کارت مهر، تخفیف خودکار روی فاکتور بعدی شما اعمال می‌شود.', 'medyar-nursing-services' ); ?></p>
 			</div>
 		<?php else : ?>
+			<?php
+			$label = (string) ( $reward['label'] ?? '' );
+			$value = '';
+			if ( preg_match( '/^(\S+)/u', $label, $m ) ) {
+				$value = $m[1];
+			}
+			?>
 			<ul class="mns-loy__codes">
-				<?php foreach ( $codes as $code ) : ?>
-					<?php
-					$label = (string) ( $code['label'] ?? '' );
-					$value = '';
-					if ( preg_match( '/([۰-۹0-9]+)\s*٪/u', $label, $m ) ) {
-						$value = $m[1] . '٪';
-					}
-					?>
-					<li class="mns-loy__coupon">
-						<div class="mns-loy__coupon-stub">
-							<strong><?php echo esc_html( '' !== $value ? MNS_Format::digits( $value ) : '٪' ); ?></strong>
-							<small><?php echo esc_html__( 'تخفیف', 'medyar-nursing-services' ); ?></small>
-						</div>
-						<div class="mns-loy__coupon-body">
-							<p class="mns-loy__coupon-label"><?php echo esc_html( $label ); ?></p>
-							<code class="mns-loy__coupon-code" dir="ltr"><?php echo esc_html( (string) ( $code['code'] ?? '' ) ); ?></code>
-							<?php if ( ! empty( $code['expires'] ) ) : ?>
-								<p class="mns-loy__coupon-exp"><?php echo esc_html__( 'انقضا:', 'medyar-nursing-services' ); ?> <?php echo esc_html( MNS_Format::human( (string) $code['expires'], false ) ); ?></p>
-							<?php endif; ?>
-						</div>
-						<div class="mns-loy__coupon-act">
-							<button type="button" class="mns-outline-btn mns-loy__copy" data-mns-copy="<?php echo esc_attr( (string) ( $code['code'] ?? '' ) ); ?>">
-								<?php echo mns_icon( 'copy' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>
-								<span><?php echo esc_html( MNS_Copy::t( 'action.copy' ) ); ?></span>
-							</button>
-							<a class="mns-loy__use" href="<?php echo esc_url( $new_url ); ?>"><?php echo esc_html__( 'استفاده در سفارش', 'medyar-nursing-services' ); ?></a>
-						</div>
-					</li>
-				<?php endforeach; ?>
+				<li class="mns-loy__coupon">
+					<div class="mns-loy__coupon-stub">
+						<strong><?php echo esc_html( '' !== $value ? $value : '٪' ); ?></strong>
+						<small><?php echo esc_html__( 'تخفیف', 'medyar-nursing-services' ); ?></small>
+					</div>
+					<div class="mns-loy__coupon-body">
+						<p class="mns-loy__coupon-label"><?php echo esc_html( $label ); ?></p>
+						<p class="mns-loy__coupon-exp"><?php echo esc_html__( 'خودکار روی فاکتور بعدی شما کم می‌شود؛ لازم نیست کدی وارد کنید.', 'medyar-nursing-services' ); ?></p>
+						<?php if ( ! empty( $reward['expires'] ) ) : ?>
+							<p class="mns-loy__coupon-exp"><?php echo esc_html__( 'اعتبار تا:', 'medyar-nursing-services' ); ?> <?php echo esc_html( MNS_Format::human( (string) $reward['expires'], false ) ); ?></p>
+						<?php endif; ?>
+					</div>
+				</li>
 			</ul>
 		<?php endif; ?>
 	</section>

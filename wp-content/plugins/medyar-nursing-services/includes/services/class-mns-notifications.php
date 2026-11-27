@@ -39,10 +39,15 @@ class MNS_Notifications {
 			}
 		}
 		if ( 'reassign' === $action ) {
-			$payload = array();
-			// previous nurse notified without PII beyond order id.
-			if ( ! empty( $order['nurse_user_id'] ) ) {
-				self::add( (int) $order['nurse_user_id'], 'order_reassigned', $oid );
+			// The previous nurse: the order was given to someone else (no PII beyond the order id).
+			$prev = isset( $h['prev_nurse'] ) ? (int) $h['prev_nurse'] : 0;
+			$new  = ! empty( $order['nurse_user_id'] ) ? (int) $order['nurse_user_id'] : 0;
+			if ( $prev > 0 && $prev !== $new ) {
+				self::add( $prev, 'order_reassigned', $oid );
+			}
+			// The new nurse: an ordinary new assignment.
+			if ( $new > 0 && $prev !== $new ) {
+				self::add( $new, 'order_assigned', $oid );
 			}
 		}
 		if ( 'assign' === $action && ! empty( $order['nurse_user_id'] ) ) {

@@ -17,13 +17,6 @@ $state   = 'form';
 if ( in_array( $status, array( 'pending', 'rejected', 'suspended', 'approved' ), true ) ) {
 	$state = $status;
 }
-// Dev preview override for admins.
-if ( class_exists( 'MNS_Dev' ) && MNS_Dev::enabled() && current_user_can( 'manage_options' ) ) {
-	$raw = isset( $_GET['mns_state'] ) ? sanitize_key( wp_unslash( $_GET['mns_state'] ) ) : ''; // phpcs:ignore WordPress.Security.NonceVerification.Recommended
-	if ( in_array( $raw, array( 'form', 'pending', 'rejected', 'suspended', 'approved' ), true ) ) {
-		$state = $raw;
-	}
-}
 if ( isset( $_GET['mns_state'] ) && 'pending' === sanitize_key( wp_unslash( $_GET['mns_state'] ) ) ) { // phpcs:ignore WordPress.Security.NonceVerification.Recommended
 	$state = 'pending';
 }

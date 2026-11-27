@@ -67,8 +67,9 @@ class Arp_Services_Repo {
 
 	/**
 	 * Suggested commission for a service: price × active rule percentage, else the rule's fixed default amount.
+	 * Inviter share (special inviters of the referring affiliate): price × inviter percentage.
 	 *
-	 * @return array{price:?float,percentage:?float,amount:?float}
+	 * @return array{price:?float,percentage:?float,amount:?float,inviter_percentage:?float,inviter_amount:?float}
 	 */
 	public static function commission_suggestion( int $service_id ): array {
 		$service    = self::get( $service_id );
@@ -81,10 +82,14 @@ class Arp_Services_Repo {
 		} elseif ( $rule && null !== $rule['default_amount'] && (float) $rule['default_amount'] > 0 ) {
 			$amount = (float) $rule['default_amount'];
 		}
+		$inviter_pct    = ( $rule && null !== ( $rule['inviter_percentage'] ?? null ) ) ? (float) $rule['inviter_percentage'] : null;
+		$inviter_amount = ( null !== $price && $price > 0 && $inviter_pct ) ? round( $price * $inviter_pct / 100 ) : null;
 		return array(
-			'price'      => $price,
-			'percentage' => $percentage,
-			'amount'     => $amount,
+			'price'              => $price,
+			'percentage'         => $percentage,
+			'amount'             => $amount,
+			'inviter_percentage' => $inviter_pct,
+			'inviter_amount'     => $inviter_amount,
 		);
 	}
 }

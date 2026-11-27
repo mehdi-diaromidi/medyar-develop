@@ -19,11 +19,10 @@ $arr = static function ( $value ): array {
 	return is_array( $value ) ? $value : array();
 };
 
-$preview = MNS_Dev::enabled() || ( class_exists( 'MNS_Plugin' ) && MNS_Plugin::is_ui_static() );
 $use_real = MNS_Nurse_Access::is_real_panel_user( 'nurse' );
 
 $bundle     = null;
-$data       = MNS_Static_Fixtures::get( 'nurse/availability' );
+$data       = array();
 $case       = 'ok';
 $slots      = array();
 $days       = array();
@@ -47,59 +46,6 @@ if ( $use_real ) {
 			'support_tel'   => (string) ( $data['support_tel'] ?? 'tel:02188607015' ),
 		)
 	);
-} else {
-	$slots = $arr( $data['slots'] ?? array() );
-	// phpcs:disable WordPress.Security.NonceVerification.Recommended
-	if ( $preview && isset( $_GET['mns_case'] ) ) {
-		$c = sanitize_key( wp_unslash( $_GET['mns_case'] ) );
-		if ( in_array( $c, array( 'ok', 'off', 'away', 'none' ), true ) ) {
-			$case = $c;
-		}
-	}
-	// phpcs:enable WordPress.Security.NonceVerification.Recommended
-
-	$tz    = wp_timezone();
-	$today = MNS_Time::dt( 'today', $tz );
-
-	$base      = $arr( $data['base_week'] ?? array() );
-	$overrides = $arr( $data['overrides'] ?? array() );
-	$orders    = $arr( $data['order_slots'] ?? array() );
-	$regions   = $arr( $data['regions'] ?? array() );
-	if ( 'none' === $case ) {
-		$base      = array( array(), array(), array(), array(), array(), array(), array() );
-		$overrides = array();
-		$regions   = array();
-	}
-	if ( 'away' === $case ) {
-		foreach ( array( 0, 1, 2 ) as $off_days ) {
-			$overrides[ $today->modify( '+' . $off_days . ' days' )->format( 'Y-m-d' ) ] = array();
-		}
-	}
-
-	$jt     = MNS_Format::g2j( (int) $today->format( 'Y' ), (int) $today->format( 'n' ), (int) $today->format( 'j' ) );
-	$start  = $today->modify( '-' . ( (int) $jt[2] - 1 ) . ' days' );
-	$end    = $today->modify( '+' . (int) ( $data['max_days'] ?? 90 ) . ' days' );
-	$cursor = $start;
-	while ( $cursor <= $end ) {
-		$iso    = $cursor->format( 'Y-m-d' );
-		$dow    = ( (int) $cursor->format( 'N' ) + 1 ) % 7;
-		$j      = MNS_Format::g2j( (int) $cursor->format( 'Y' ), (int) $cursor->format( 'n' ), (int) $cursor->format( 'j' ) );
-		$starts = $arr( $base[ $dow ] ?? array() );
-		$days[] = array(
-			'iso'    => $iso,
-			'y'      => (int) $j[0],
-			'm'      => (int) $j[1],
-			'd'      => (int) $j[2],
-			'dow'    => $dow,
-			'past'   => $cursor < $today,
-			'today'  => $iso === $today->format( 'Y-m-d' ),
-			'base'   => array_values( $starts ),
-			'on'     => array_values( array_key_exists( $iso, $overrides ) ? $arr( $overrides[ $iso ] ) : $starts ),
-			'orders' => array_values( $arr( $orders[ $iso ] ?? array() ) ),
-		);
-		$cursor = $cursor->modify( '+1 day' );
-	}
-	$accepting = ! empty( $data['accepting'] );
 }
 
 /* Status line for the case (the accept switch can still turn it into "paused"). */
@@ -199,15 +145,6 @@ if ( isset( $_GET['mns_tab'] ) ) {
 	<span hidden data-mns-nvl-check-all><?php echo mns_icon( 'check' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?></span>
 	<span hidden data-mns-nvl-clear-all><?php echo mns_icon( 'x' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?></span>
 
-	<?php if ( $preview ) : ?>
-		<nav class="mns-ncl__pv" aria-label="<?php echo esc_attr__( 'پیش‌نمایش (فقط محیط توسعه)', 'medyar-nursing-services' ); ?>">
-			<span class="mns-ncl__pv-list">
-				<?php foreach ( $cases as $k => $label ) : ?>
-					<a class="mns-ncl__pv-item<?php echo $k === $case ? ' is-active' : ''; ?>" href="<?php echo esc_url( add_query_arg( 'mns_case', $k, $self_url ) ); ?>"><?php echo esc_html( $label ); ?></a>
-				<?php endforeach; ?>
-			</span>
-		</nav>
-	<?php endif; ?>
 
 	<div class="mns-collapse mns-ncl__net" data-mns-net inert>
 		<div class="mns-collapse__inner">

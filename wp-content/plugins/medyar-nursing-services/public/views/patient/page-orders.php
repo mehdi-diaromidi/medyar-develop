@@ -18,10 +18,10 @@ MNS_UI::boot_icons();
 
 $use_real = MNS_Nurse_Access::is_real_panel_user( 'patient' );
 
-$data     = MNS_Static_Fixtures::get( 'patient/orders' );
-$items    = isset( $data['items'] ) && is_array( $data['items'] ) ? $data['items'] : array();
-$patients = isset( $data['patients'] ) && is_array( $data['patients'] ) ? $data['patients'] : array();
-$services = isset( $data['services'] ) && is_array( $data['services'] ) ? $data['services'] : array();
+$data     = array();
+$items    = array();
+$patients = array();
+$services = array();
 
 if ( $use_real && class_exists( 'MNS_Patient_Orders_Api', true ) ) {
 	try {
@@ -37,10 +37,6 @@ if ( $use_real && class_exists( 'MNS_Patient_Orders_Api', true ) ) {
 	} catch ( \Throwable $e ) {
 		$items = array();
 	}
-}
-
-if ( MNS_Dev::is( 'empty' ) ) {
-	$items = array();
 }
 
 $names = array();
@@ -59,21 +55,6 @@ $allowed_patients = array_map( 'strval', array_keys( $names ) );
 if ( '' !== (string) ( $state['patient'] ?? '' ) && ! in_array( (string) $state['patient'], $allowed_patients, true ) ) {
 	$state['patient'] = '';
 }
-if ( MNS_Dev::is( 'filter-empty' ) ) {
-	$state['q'] = '00000';
-}
-if ( MNS_Dev::is( 'tab-empty' ) ) {
-	$state['tab'] = 'unpaid';
-	$items        = array_values(
-		array_filter(
-			$items,
-			static function ( $row ) {
-				return 'invoiced' !== ( $row['status'] ?? '' );
-			}
-		)
-	);
-}
-
 $result      = MNS_Patient_Orders::query( $items, $state );
 $counts      = $result['counts'];
 $rows        = $result['rows'];

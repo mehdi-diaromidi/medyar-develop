@@ -581,6 +581,7 @@ class MNS_Admin_Finance {
 			echo '<p>فاکتور <bdi dir="ltr"><strong>' . esc_html( (string) ( $item['number'] ?? '' ) ) . '</strong></bdi></p>';
 			MNS_Admin_Ui::keyed_select( 'method', array( 'cash' => 'نقدی', 'card' => 'کارت‌به‌کارت', 'zarinpal' => 'زرین‌پال (دستی)' ), 'cash' );
 			echo ' <input type="text" name="tracking" placeholder="کد پیگیری" class="regular-text" /> ';
+			MNS_Admin_Ui::nurse_share_choice();
 			submit_button( 'ثبت', 'primary small', 'submit', false, array( 'data-mns-confirm' => 'پرداخت ثبت شود؟' ) );
 			echo '</form></div></div>';
 		}
@@ -822,10 +823,14 @@ class MNS_Admin_Finance {
 		$id       = isset( $_POST['invoice_id'] ) ? (int) $_POST['invoice_id'] : 0;
 		$method   = isset( $_POST['method'] ) ? sanitize_key( wp_unslash( (string) $_POST['method'] ) ) : 'cash';
 		$tracking = isset( $_POST['tracking'] ) ? sanitize_text_field( wp_unslash( (string) $_POST['tracking'] ) ) : '';
+		$credit   = MNS_Admin_Ui::posted_nurse_share_choice();
 		try {
-			MNS_Invoices::record_payment( $id, $method, $tracking, get_current_user_id() );
+			if ( null === $credit ) {
+				throw MNS_Error::validation( 'مشخص کنید سهم پرستار به کیف پولش واریز شود یا نه.', 'credit_nurse' );
+			}
+			MNS_Invoices::record_payment( $id, $method, $tracking, get_current_user_id(), $credit );
 			if ( class_exists( 'MNS_Audit', true ) ) {
-				MNS_Audit::log( 'pay', 'invoice', $id, null, array( 'method' => $method, 'tracking' => $tracking ) );
+				MNS_Audit::log( 'pay', 'invoice', $id, null, array( 'method' => $method, 'tracking' => $tracking, 'credit_nurse' => $credit ? 1 : 0 ) );
 			}
 			MNS_Admin_Ui::redirect( MNS_Admin_Menu::SLUG_FINANCE, 'payment_recorded', array( 'tab' => 'invoices', 'view' => 'unpaid' ) );
 		} catch ( MNS_Error $e ) {

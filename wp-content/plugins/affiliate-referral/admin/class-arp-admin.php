@@ -250,9 +250,10 @@ class Arp_Admin {
 		$name   = isset( $_POST['name'] ) ? sanitize_text_field( wp_unslash( $_POST['name'] ) ) : '';
 		$active = isset( $_POST['is_active'] ) ? 1 : 0;
 		// phpcs:enable
-		$price      = self::amount_from_post( 'price' );
-		$percentage = self::amount_from_post( 'percentage' );
-		$back       = array( 'tab' => 'services' );
+		$price       = self::amount_from_post( 'price' );
+		$percentage  = self::amount_from_post( 'percentage' );
+		$inviter_pct = self::amount_from_post( 'inviter_percentage' );
+		$back        = array( 'tab' => 'services' );
 
 		if ( '' === $name ) {
 			Arp_Admin_Ui::redirect( 'arp-settings', 'missing_fields', $back + ( $id ? array( 'edit' => $id ) : array() ) );
@@ -267,10 +268,14 @@ class Arp_Admin {
 		}
 
 		$rule = $id ? Arp_Commission_Rules_Repo::get_active_for_service( $id ) : null;
-		if ( $id && ( null !== $percentage || $rule ) ) {
-			$percentage = min( 100.0, max( 0.0, (float) $percentage ) );
-			if ( ! $rule || abs( (float) $rule['percentage'] - $percentage ) > 0.001 ) {
-				Arp_Commission_Rules_Repo::set_rule( $id, $percentage, $rule && null !== $rule['default_amount'] ? (float) $rule['default_amount'] : null );
+		if ( $id && ( null !== $percentage || null !== $inviter_pct || $rule ) ) {
+			$percentage  = min( 100.0, max( 0.0, (float) $percentage ) );
+			$inviter_pct = null !== $inviter_pct ? min( 100.0, max( 0.0, $inviter_pct ) ) : null;
+			$old_inviter = $rule && null !== ( $rule['inviter_percentage'] ?? null ) ? (float) $rule['inviter_percentage'] : null;
+			$pct_changed = ! $rule || abs( (float) $rule['percentage'] - $percentage ) > 0.001;
+			$inv_changed = ( null === $inviter_pct ) !== ( null === $old_inviter ) || ( null !== $inviter_pct && abs( $inviter_pct - (float) $old_inviter ) > 0.001 );
+			if ( $pct_changed || $inv_changed ) {
+				Arp_Commission_Rules_Repo::set_rule( $id, $percentage, $rule && null !== $rule['default_amount'] ? (float) $rule['default_amount'] : null, $inviter_pct );
 			}
 		}
 		Arp_Admin_Ui::redirect( 'arp-settings', 'saved', $back );
@@ -362,7 +367,13 @@ class Arp_Admin {
 		$service_id = isset( $_POST['service_id'] ) ? absint( $_POST['service_id'] ) : 0; // phpcs:ignore WordPress.Security.NonceVerification.Missing
 		$percentage = self::amount_from_post( 'percentage' );
 		if ( $service_id ) {
-			Arp_Commission_Rules_Repo::set_rule( $service_id, min( 100.0, max( 0.0, (float) $percentage ) ), self::amount_from_post( 'default_amount' ) );
+			$rule = Arp_Commission_Rules_Repo::get_active_for_service( $service_id );
+			Arp_Commission_Rules_Repo::set_rule(
+				$service_id,
+				min( 100.0, max( 0.0, (float) $percentage ) ),
+				self::amount_from_post( 'default_amount' ),
+				$rule && null !== ( $rule['inviter_percentage'] ?? null ) ? (float) $rule['inviter_percentage'] : null
+			);
 		}
 		Arp_Admin_Ui::redirect( 'arp-finance', 'saved', array( 'tab' => 'rules' ) );
 	}
@@ -379,7 +390,9 @@ class Arp_Admin {
 			'id'     => $referral_id,
 		);
 
-		$result = Arp_Commission_Engine::on_status_change( $referral_id, $status_id, self::amount_from_post( 'commission_amount' ), $note );
+		// Rendered only when the affiliate has a special inviter; posted empty means "no inviter commission".
+		$inviter_amount = isset( $_POST['inviter_commission_amount'] ) ? ( self::amount_from_post( 'inviter_commission_amount' ) ?? 0.0 ) : null; // phpcs:ignore WordPress.Security.NonceVerification.Missing
+		$result         = Arp_Commission_Engine::on_status_change( $referral_id, $status_id, self::amount_from_post( 'commission_amount' ), $note, $inviter_amount );
 		if ( is_wp_error( $result ) ) {
 			Arp_Admin_Ui::redirect( 'arp-referrals', $result->get_error_code(), $args );
 		}

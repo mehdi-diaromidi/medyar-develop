@@ -50,50 +50,14 @@ if ( $use_real && class_exists( 'MNS_Payments', true ) ) {
 	$wallet_api = rest_url( 'mns/v1/invoices/' . rawurlencode( $number ) . '/pay-wallet' );
 	$balance    = MNS_Payments::wallet_balance( get_current_user_id() );
 } else {
-	$pack     = MNS_Static_Fixtures::get( 'patient/invoices' );
-	$items    = isset( $pack['items'] ) && is_array( $pack['items'] ) ? $pack['items'] : array();
-	$patients = isset( $pack['patients'] ) && is_array( $pack['patients'] ) ? $pack['patients'] : array();
-	$default  = (string) ( $pack['default_number'] ?? 'INV-2031' );
-	// phpcs:disable WordPress.Security.NonceVerification.Recommended -- read-only view params.
-	$number = isset( $_GET['mns_invoice'] ) ? sanitize_text_field( wp_unslash( $_GET['mns_invoice'] ) ) : $default;
-	// phpcs:enable
-
-	$by_number = array();
-	foreach ( $items as $row ) {
-		$by_number[ (string) $row['number'] ] = $row;
-	}
-	if ( ! isset( $by_number[ $number ] ) ) {
-		$number = $default;
-	}
-	$inv    = $by_number[ $number ] ?? array();
-	$status = (string) ( $inv['status'] ?? 'unpaid' );
-	foreach ( array( 'dispute', 'paid' ) as $dev ) {
-		if ( MNS_Dev::is( $dev ) ) {
-			$status = $dev;
-		}
-	}
-	foreach ( array( 'success', 'failed', 'pending', 'guest', 'not_owner' ) as $dev ) {
-		if ( MNS_Dev::is( $dev ) ) {
-			$result = $dev;
-		}
-	}
-	if ( 'paid' === $status && empty( $inv['paid_at'] ) ) {
-		$inv['paid_at']    = MNS_Patient_Invoices::now( 'Y-m-d H:i' );
-		$inv['pay_method'] = 'online';
-		$inv['txn']        = '842196375';
-	}
-
-	$lines_all = isset( $pack['lines'] ) && is_array( $pack['lines'] ) ? $pack['lines'] : array();
-	$lines     = $lines_all[ $number ] ?? array(
-		array( 'kind' => 'base', 'title' => (string) ( $inv['service'] ?? '' ), 'qty' => 1, 'unit' => (int) ( $inv['amount'] ?? 0 ) ),
+	MNS_UI::empty_state(
+		array(
+			'title' => __( 'فاکتور', 'medyar-nursing-services' ),
+			'text'  => __( 'این فاکتور پیدا نشد یا به حساب شما تعلق ندارد.', 'medyar-nursing-services' ),
+			'icon'  => 'invoice',
+		)
 	);
-	$sum      = MNS_Patient_Invoices::totals( $lines );
-	$total    = $sum['total'];
-	$order    = (string) ( $inv['order'] ?? '' );
-	$patient  = (string) ( $patients[ $inv['patient_id'] ?? '' ] ?? '' );
-	$pay_api    = '';
-	$wallet_api = '';
-	$balance    = 5000000; // Sample balance for the static preview.
+	return;
 }
 
 $charge_url   = function_exists( 'wc_get_account_endpoint_url' ) ? wc_get_account_endpoint_url( 'wallet' ) : '';

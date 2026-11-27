@@ -14,11 +14,41 @@ if ( ! defined( 'ABSPATH' ) ) {
 
 MNS_UI::boot_icons();
 
-// On the develop site an admin previewing this page works with the real catalog too (not the old sample data).
-$use_real = MNS_Nurse_Access::is_real_panel_user( 'patient' )
-	|| ( is_user_logged_in() && current_user_can( 'manage_options' ) && class_exists( 'MNS_Role_Switch', true ) && MNS_Role_Switch::host_allowed() );
+$use_real = MNS_Nurse_Access::is_real_panel_user( 'patient' );
 
-$data = MNS_Static_Fixtures::get( 'patient/new_order' );
+/*
+ * «درخواست مجدد» (?mns_repeat=<code>): the services (and patient) of the visitor's own earlier order. Its first
+ * service then stands in for a deep link, so everything below opens the wizard past the service step.
+ */
+$repeat = null;
+if ( $use_real && class_exists( 'MNS_Orders', true ) && ! empty( $_GET['mns_repeat'] ) && is_string( $_GET['mns_repeat'] ) ) { // phpcs:ignore WordPress.Security.NonceVerification.Recommended
+	try {
+		$repeat    = MNS_Orders::repeat_source( get_current_user_id(), sanitize_text_field( wp_unslash( $_GET['mns_repeat'] ) ) ); // phpcs:ignore WordPress.Security.NonceVerification.Recommended
+		$mns_found = array();
+		foreach ( $repeat ? MNS_Services::categories() : array() as $mns_rc ) {
+			foreach ( (array) ( $mns_rc['services'] ?? array() ) as $mns_rs ) {
+				$mns_at = array_search( (int) ( $mns_rs['id'] ?? 0 ), $repeat['service_ids'], true );
+				if ( false !== $mns_at ) {
+					$mns_found[ $mns_at ] = $mns_rs;
+				}
+			}
+		}
+		ksort( $mns_found );
+		if ( $mns_found ) {
+			$repeat['missing']     = count( $repeat['service_ids'] ) - count( $mns_found );
+			$repeat['service_ids'] = array_values( array_map( 'intval', wp_list_pluck( $mns_found, 'id' ) ) );
+			unset( $_GET['mns_cat'], $_GET['mns_category'], $_GET['service'] );
+			$_GET['mns_service'] = (string) reset( $mns_found )['slug'];
+		} else {
+			$repeat = null; // none of them is offered any more: choose a service as usual.
+		}
+	} catch ( \Throwable $e ) {
+		$repeat = null;
+		MNS_Log::error( 'new_order_repeat: ' . $e->getMessage() );
+	}
+}
+
+$data = array();
 $categories_live = array();
 $primary_category = null;
 if ( $use_real && class_exists( 'MNS_Patients', true ) ) {
@@ -203,6 +233,13 @@ $start_step      = ( $catalog_wizard && $deep_cat && ( $deep_svc || 1 === $deep_
 $deep_pick_note  = $catalog_wizard && $deep_cat && 1 === $start_step;
 $phone        = isset( $data['default_phone'] ) ? (string) $data['default_phone'] : '';
 $prepatient   = isset( $_GET['mns_patient'] ) ? sanitize_text_field( wp_unslash( $_GET['mns_patient'] ) ) : ''; // phpcs:ignore WordPress.Security.NonceVerification.Recommended
+if ( $repeat ) {
+	$prepatient = (string) $repeat['patient_id'];
+	// A service coordinated by hand needs its duration; without it the first step still has to be filled in.
+	if ( $manual_category && '' === $repeat['shift_note'] ) {
+		$start_step = 1;
+	}
+}
 
 // Dates and «has this window started?» always follow the Tehran clock, whatever the site's time zone is.
 $tz_now     = MNS_Time::dt( 'now', new DateTimeZone( MNS_Time::TZ ) );
@@ -407,75 +444,12 @@ $render_confirm = static function ( bool $hidden, string $code, array $mini = ar
 	<?php
 };
 
-/* ---- Dev / admin preview: confirmation only (?mns_state=success) ---- */
-if ( MNS_Dev::is( 'success' ) ) {
-	$mns_done_current = $catalog_wizard ? 5 : 4;
-	$preview_mini     = array(
-		array(
-			'tone'  => 'blue',
-			'label' => __( 'خدمت', 'medyar-nursing-services' ),
-			'value' => $svc_name,
-		),
-		array(
-			'tone'  => 'amber',
-			'label' => __( 'زمان', 'medyar-nursing-services' ),
-			'value' => __( 'امروز، ساعت ۸:۰۰ تا ۱۲:۰۰', 'medyar-nursing-services' ),
-		),
-		array(
-			'tone'  => 'green',
-			'label' => __( 'منطقه', 'medyar-nursing-services' ),
-			'value' => __( 'تهران، منطقه ۸', 'medyar-nursing-services' ),
-		),
-		array(
-			'tone'  => 'violet',
-			'label' => __( 'پرستار', 'medyar-nursing-services' ),
-			'value' => __( 'آقا', 'medyar-nursing-services' ),
-		),
-	);
-	?>
-	<div class="mns-owizard mns-owizard--done" data-mns-current-step="<?php echo esc_attr( (string) $mns_done_current ); ?>">
-		<?php $render_head( $leads['done'], true ); ?>
-		<div class="mns-owizard__done-card">
-			<?php $render_confirm( false, $track_sample, $preview_mini ); ?>
-		</div>
-	</div>
-	<?php
-	return;
-}
-
-/* ---- Dev state: no nurse ---- */
-if ( MNS_Dev::is( 'no_nurse' ) ) {
-	MNS_UI::page_header(
-		array(
-			'title' => __( 'پرستار آزاد نداریم', 'medyar-nursing-services' ),
-			'lead'  => __( 'برای این زمان و منطقه فعلاً پرستار آزاد نیست.', 'medyar-nursing-services' ),
-		)
-	);
-	?>
-	<section class="mns-card">
-		<?php
-		MNS_UI::alert(
-			array(
-				'tone' => 'warning',
-				'text' => __( 'زمان دیگری انتخاب کنید یا با پشتیبانی تماس بگیرید.', 'medyar-nursing-services' ),
-			)
-		);
-		?>
-		<div class="mns-actions-row">
-			<a class="mns-submit-btn mns-submit-btn--auto" href="<?php echo esc_url( remove_query_arg( 'mns_state' ) ); ?>"><?php echo esc_html__( 'تغییر زمان', 'medyar-nursing-services' ); ?></a>
-			<?php MNS_UI::support_call( array( 'variant' => 'outline' ) ); ?>
-		</div>
-	</section>
-	<?php
-	return;
-}
-
 /*
  * No service chosen yet (no valid ?mns_cat / ?mns_service): show the whole catalogue first instead of silently
  * defaulting to the first category. Picking a service re-opens this page with ?mns_service=<slug>, which the
  * deep-link logic above whitelists and turns into "step 1 done". Other safe params (patient, recurring) carry over.
  */
-if ( $use_catalog && ! $deep_cat && ! MNS_Dev::is( 'success' ) && ! MNS_Dev::is( 'no_nurse' ) ) {
+if ( $use_catalog && ! $deep_cat ) {
 	$new_url = MNS_Pages::panel_url( 'patient', 'new-order' );
 	if ( '' !== $prepatient ) {
 		$new_url = add_query_arg( 'mns_patient', rawurlencode( $prepatient ), $new_url );
@@ -629,6 +603,7 @@ $step_labels = $catalog_wizard
 				data-mns-categories="<?php echo esc_attr( $cats_json ); ?>"
 				data-mns-primary-cat="<?php echo esc_attr( $primary_cat_slug ); ?>"
 				data-mns-start-step="<?php echo esc_attr( (string) $start_step ); ?>"
+				<?php if ( $repeat ) : ?>data-mns-repeat="<?php echo esc_attr( $enc( array( 'services' => $repeat['service_ids'], 'patient' => (string) $repeat['patient_id'], 'missing' => $repeat['missing'] ), '{}' ) ); ?>" data-mns-repeat-url="<?php echo esc_url( add_query_arg( 'mns_service', rawurlencode( (string) ( $deep_svc['slug'] ?? '' ) ), MNS_Pages::panel_url( 'patient', 'new-order' ) ) ); ?>"<?php endif; ?>
 				<?php if ( $picked_here ) : ?>data-mns-picked="<?php echo esc_attr( (string) (int) ( $deep_svc['id'] ?? 0 ) ); ?>"<?php endif; ?>
 				data-mns-manual-cat="<?php echo $manual_category ? '1' : '0'; ?>"
 				data-mns-catalog="<?php echo $use_catalog ? '1' : '0'; ?>"
@@ -712,7 +687,7 @@ $step_labels = $catalog_wizard
 						<label class="mns-field-block" data-mns-shift-note-wrap<?php echo $manual_category ? '' : ' hidden'; ?>>
 							<span class="mns-field-block__label"><?php echo esc_html__( 'مدت یا شیفت موردنظر', 'medyar-nursing-services' ); ?><span class="mns-req" aria-hidden="true">*</span></span>
 							<span class="arp-field-block__control arp-field-block__control--area">
-								<textarea name="shift_note" rows="2" maxlength="500" data-mns-shift-note placeholder="<?php echo esc_attr__( 'مثلاً: ۴ ساعت صبح، یا شب‌کر با پرستار خانم', 'medyar-nursing-services' ); ?>"></textarea>
+								<textarea name="shift_note" rows="2" maxlength="500" data-mns-shift-note placeholder="<?php echo esc_attr__( 'مثلاً: ۴ ساعت صبح، یا شب‌کر با پرستار خانم', 'medyar-nursing-services' ); ?>"><?php echo esc_textarea( $repeat ? $repeat['shift_note'] : '' ); ?></textarea>
 							</span>
 						</label>
 					</div>
@@ -881,7 +856,7 @@ $step_labels = $catalog_wizard
 
 						<div class="mns-form-row--2">
 							<label class="mns-field-block">
-								<span class="mns-field-block__label"><?php echo esc_html__( 'استان', 'medyar-nursing-services' ); ?><span class="mns-req" aria-hidden="true">*</span></span>
+								<span class="mns-field-block__label"><?php echo esc_html__( 'استان', 'medyar-nursing-services' ); ?><span class="mns-req" aria-hidden="true">*</span><span class="mns-field-block__opt"><?php echo esc_html__( 'جستجو کنید', 'medyar-nursing-services' ); ?></span></span>
 								<span class="arp-field-block__control arp-field-block__control--select">
 									<span class="arp-field-block__icon" aria-hidden="true"><?php echo $ico( 'map-pin' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?></span>
 									<select class="arp-select-native" name="province_id" data-mns-select data-mns-prov data-mns-select-search required>
@@ -949,6 +924,8 @@ $step_labels = $catalog_wizard
 						</label>
 					</div>
 					</div>
+
+					<?php require MNS_PLUGIN_DIR . 'public/views/patient/preferred-nurse.php'; ?>
 
 					<p class="mns-field-block__label"><?php echo esc_html__( 'جنسیت پرستار', 'medyar-nursing-services' ); ?><span class="mns-req" aria-hidden="true">*</span></p>
 					<div class="mns-nurse-gender" role="radiogroup" data-mns-nurse-gender-cards>

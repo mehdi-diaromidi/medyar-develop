@@ -648,13 +648,24 @@ class MNS_Admin_Services {
 		);
 		$used = MNS_Services::used_on_orders( $id );
 		if ( $used ) {
-			echo '<div class="notice notice-warning"><p>این خدمت در سفارش‌ها استفاده شده؛ حذف ممکن نیست — فقط غیرفعال کنید.</p></div>';
+			echo '<div class="notice notice-warning"><p>این خدمت در سفارش‌ها استفاده شده؛ برای حذف از فهرست، آن را به زباله‌دان بفرستید (سفارش‌های قبلی می‌مانند).</p></div>';
 		}
 		if ( is_readable( $view ) ) {
 			/** @var array<string,mixed> $edit */
 			include $view;
 		} else {
 			echo '<p>فایل ویرایش یافت نشد.</p>';
+		}
+		if ( class_exists( 'MNS_Admin_Trash', true ) ) {
+			echo '<div class="postbox mns-box"><div class="postbox-header"><h2>حذف (زباله‌دان)</h2></div><div class="inside">';
+			MNS_Admin_Trash::render_trash_button(
+				'service',
+				$id,
+				self::SLUG,
+				array(),
+				'این خدمت به زباله‌دان منتقل شود؟'
+			);
+			echo '</div></div>';
 		}
 		MNS_Admin_Ui::footer();
 	}

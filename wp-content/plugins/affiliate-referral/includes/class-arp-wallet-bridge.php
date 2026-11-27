@@ -212,7 +212,10 @@ class Arp_Wallet_Bridge {
 	 * @return true|WP_Error
 	 */
 	private static function credit_deposit( int $user_id, float $amount, int $referral_id, int $commission_id, string $code ) {
-		$desc = sprintf( 'واریز پورسانت همکاری — معرفی #%d', $referral_id );
+		$row  = $commission_id ? Arp_Commissions_Repo::get( $commission_id ) : null;
+		$desc = $row && 'inviter' === ( $row['kind'] ?? '' )
+			? sprintf( 'واریز پورسانت معرف همکار — معرفی #%d توسط %s', $referral_id, Arp_Admin_Ui::user_name( (int) $row['source_user_id'] ) )
+			: sprintf( 'واریز پورسانت همکاری — معرفی #%d', $referral_id );
 		if ( $commission_id ) {
 			$desc .= sprintf( ' (پورسانت #%d)', $commission_id );
 		}

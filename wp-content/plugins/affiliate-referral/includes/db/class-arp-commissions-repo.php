@@ -14,12 +14,16 @@ class Arp_Commissions_Repo {
 		return $row ?: null;
 	}
 
-	public static function get_active_for_referral( int $referral_id ): ?array {
+	/**
+	 * @param string $kind direct (the referring affiliate) | inviter (their special inviter's share).
+	 */
+	public static function get_active_for_referral( int $referral_id, string $kind = 'direct' ): ?array {
 		global $wpdb;
 		$row = $wpdb->get_row(
 			$wpdb->prepare(
-				'SELECT * FROM ' . Arp_Db::commissions() . " WHERE referral_id = %d AND state != 'reversed' ORDER BY id DESC LIMIT 1",
-				$referral_id
+				'SELECT * FROM ' . Arp_Db::commissions() . " WHERE referral_id = %d AND kind = %s AND state != 'reversed' ORDER BY id DESC LIMIT 1",
+				$referral_id,
+				$kind
 			),
 			ARRAY_A
 		);
@@ -45,6 +49,8 @@ class Arp_Commissions_Repo {
 			array(
 				'referral_id'         => (int) $data['referral_id'],
 				'affiliate_user_id'   => (int) $data['affiliate_user_id'],
+				'kind'                => $data['kind'] ?? 'direct',
+				'source_user_id'      => (int) ( $data['source_user_id'] ?? 0 ),
 				'service_id'          => (int) $data['service_id'],
 				'percentage_applied'  => $data['percentage_applied'] ?? null,
 				'amount'              => $data['amount'],
@@ -54,7 +60,7 @@ class Arp_Commissions_Repo {
 				'created_at'          => $now,
 				'updated_at'          => $now,
 			),
-			array( '%d', '%d', '%d', '%f', '%f', '%s', '%s', '%s', '%s', '%s' )
+			array( '%d', '%d', '%s', '%d', '%d', '%f', '%f', '%s', '%s', '%s', '%s', '%s' )
 		);
 		return (int) $wpdb->insert_id;
 	}
@@ -90,7 +96,7 @@ class Arp_Commissions_Repo {
 	/**
 	 * Shared WHERE clause for query()/count().
 	 *
-	 * Supported keys: affiliate_user_id, state, service_id,
+	 * Supported keys: affiliate_user_id(s), state(s), kind, service_id,
 	 * date_from / date_to (Gregorian Y-m-d, site-local).
 	 *
 	 * @param array<string,mixed> $args Filters.
@@ -119,6 +125,10 @@ class Arp_Commissions_Repo {
 		if ( ! empty( $args['state'] ) ) {
 			$where[]  = 'c.state = %s';
 			$params[] = (string) $args['state'];
+		}
+		if ( ! empty( $args['kind'] ) ) {
+			$where[]  = 'c.kind = %s';
+			$params[] = (string) $args['kind'];
 		}
 		if ( ! empty( $args['states'] ) && is_array( $args['states'] ) ) {
 			$states = array_values( array_filter( array_map( 'strval', $args['states'] ) ) );
@@ -233,23 +243,30 @@ class Arp_Commissions_Repo {
 	}
 
 	/**
-	 * @param int[] $user_ids Users.
+	 * @param int[]  $user_ids Users.
+	 * @param string $kind     Optional direct|inviter filter ('' = all).
 	 * @return array<int,array{payable:float,paid:float}>
 	 */
-	public static function totals_by_affiliates( array $user_ids ): array {
+	public static function totals_by_affiliates( array $user_ids, string $kind = '' ): array {
 		global $wpdb;
-		$user_ids = array_filter( array_map( 'intval', $user_ids ) );
+		$user_ids = array_values( array_filter( array_map( 'intval', $user_ids ) ) );
 		if ( ! $user_ids ) {
 			return array();
 		}
-		$in   = implode( ',', array_fill( 0, count( $user_ids ), '%d' ) );
+		$in     = implode( ',', array_fill( 0, count( $user_ids ), '%d' ) );
+		$params = $user_ids;
+		$kind_sql = '';
+		if ( '' !== $kind ) {
+			$kind_sql = ' AND kind = %s';
+			$params[] = $kind;
+		}
 		$rows = $wpdb->get_results(
 			$wpdb->prepare(
 				"SELECT affiliate_user_id,
 					COALESCE(SUM(CASE WHEN state = 'approved' THEN amount END),0) AS payable,
 					COALESCE(SUM(CASE WHEN state = 'paid' THEN amount END),0) AS paid
-				FROM " . Arp_Db::commissions() . " WHERE affiliate_user_id IN ({$in}) GROUP BY affiliate_user_id", // phpcs:ignore
-				$user_ids
+				FROM " . Arp_Db::commissions() . " WHERE affiliate_user_id IN ({$in}){$kind_sql} GROUP BY affiliate_user_id", // phpcs:ignore
+				$params
 			),
 			ARRAY_A
 		);

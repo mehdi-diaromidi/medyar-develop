@@ -1,0 +1,11 @@
+/* Patient order page: the notice about the requested nurse, a yellow band on its own line above the nurse. */
+.mns-dash .mns-oview__nurse.has-note { flex-wrap: wrap; }
+.mns-dash .mns-oview__nurse > p.mns-oview__note { box-sizing: border-box; display: flex; flex: 1 0 100%; align-items: center; gap: 10px; width: 100%; margin: 0; padding: 12px 14px; border: 1px solid #f0cf7a; border-radius: 12px; background: #fff7e0; color: #6b4a06; font-size: 0.8125rem; line-height: 1.9; text-align: start; }
+.mns-dash .mns-oview__note > span:first-child { display: flex; flex: none; color: #b7791f; }
+.mns-dash .mns-oview__note .mns-icon { width: 20px; height: 20px; }
+.mns-dash .mns-oview__note > span:last-child { flex: 1 1 auto; min-width: 0; color: inherit; }
+@media (max-width: 767px) {
+	/* the section is a column on phones: wrapping would put its parts side by side */
+	.mns-dash .mns-oview__nurse.has-note { flex-wrap: nowrap; }
+	.mns-dash .mns-oview__nurse > p.mns-oview__note { flex: none; }
+}

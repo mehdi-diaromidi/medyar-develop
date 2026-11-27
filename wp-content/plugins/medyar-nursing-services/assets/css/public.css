@@ -5434,6 +5434,8 @@ html.mns-drawer-open .mns-bottom-nav {
 }
 .mns-dash .mns-order__copy:hover { color: var(--mns-primary) !important; background: var(--mns-primary-soft) !important; }
 .mns-order__copy .mns-icon { width: 15px; height: 15px; }
+.mns-dash .mns-order__copy.is-copied,
+.mns-dash .mns-order__copy.is-copied:hover { color: #13663a !important; background: #e8f7ee !important; }
 .mns-order__ticket { display: inline-flex; color: var(--mo-amber); }
 .mns-order__ticket .mns-icon { width: 15px; height: 15px; }
 .mns-order__price { font-size: 0.875rem; font-weight: 800; color: var(--mns-heading); }
@@ -6798,6 +6800,21 @@ html.mns-drawer-open .mns-bottom-nav {
 	display: grid;
 	grid-template-columns: repeat(2, minmax(0, 1fr));
 	gap: 20px;
+	align-items: start;
+}
+/* Keep province/city (and similar pairs) on one baseline: equal label row → equal control tops. */
+.mns-owizard .mns-form-row--2 > .mns-field-block {
+	display: flex;
+	flex-direction: column;
+	min-width: 0;
+}
+.mns-owizard .mns-form-row--2 > .mns-field-block > .mns-field-block__label {
+	display: flex;
+	align-items: center;
+	flex-wrap: wrap;
+	column-gap: 0;
+	min-height: 1.5em;
+	box-sizing: border-box;
 }
 .mns-owizard .mns-field-group {
 	min-width: 0;
@@ -16025,12 +16042,6 @@ Components that rely on a transparent / base background say so explicitly. -----
 	text-align: end;
 	color: var(--mns-muted-strong);
 }
-.mns-nview .mns-nview__pair {
-	display: grid;
-	grid-template-columns: repeat(2, minmax(0, 1fr));
-	gap: 8px;
-	margin-top: 8px;
-}
 .mns-nview .mns-nview__hint {
 	margin: 8px 0 0;
 	font-size: 0.8125rem;
@@ -16858,33 +16869,6 @@ Components that rely on a transparent / base background say so explicitly. -----
 }
 
 /* contact: address row with an icon copy button, then call + route as two equal halves */
-.mns-nview .mns-nview__addr {
-	display: flex;
-	align-items: center;
-	gap: 8px;
-	margin: 10px 0 0;
-	padding: 6px 6px 6px 12px;
-	padding-inline: 12px 6px;
-	border-radius: 10px;
-	background: #f6f8fb;
-	font-size: 0.8125rem;
-	line-height: 1.8;
-	color: var(--mns-text);
-}
-.mns-nview .mns-nview__addr-ico {
-	display: inline-flex;
-	flex: 0 0 16px;
-	color: var(--mns-muted-strong);
-}
-.mns-nview .mns-nview__addr-ico .mns-icon {
-	width: 16px;
-	height: 16px;
-}
-.mns-nview .mns-nview__addr-text {
-	flex: 1;
-	min-width: 0;
-	padding-block: 4px;
-}
 .mns-nview .mns-nview__copy,
 .mns-nview .mns-nview__copy:hover,
 .mns-nview .mns-nview__copy:focus,
@@ -16916,34 +16900,6 @@ Components that rely on a transparent / base background say so explicitly. -----
 	width: 18px;
 	height: 18px;
 }
-.mns-nview .mns-nview__pair {
-	display: grid;
-	grid-template-columns: repeat(2, minmax(0, 1fr));
-	gap: 8px;
-	margin-top: 8px;
-}
-.mns-nview .mns-nview__pair > .mns-nview__btn {
-	width: 100%;
-}
-.mns-nview .mns-nview__btn--solid,
-.mns-nview .mns-nview__btn--solid:hover,
-.mns-nview .mns-nview__btn--solid:focus,
-.mns-nview .mns-nview__btn--solid:focus-within,
-.mns-nview .mns-nview__btn--solid:active {
-	border-color: var(--mns-primary);
-	background: var(--mns-primary);
-	color: #fff;
-}
-.mns-nview .mns-nview__btn--solid:hover,
-.mns-nview .mns-nview__btn--solid:active {
-	border-color: var(--mns-primary-hover);
-	background: var(--mns-primary-hover);
-}
-.mns-nview .mns-nview__btn--solid .mns-icon {
-	color: #fff;
-}
-
-/* hover on the small ghost buttons ("seen"): a visible light fill, never the theme's dark teal */
 .mns-nview .mns-nview__btn:not(.mns-nview__btn--solid):not(.mns-nview__btn--primary):hover,
 .mns-nview .mns-nview__btn:not(.mns-nview__btn--solid):not(.mns-nview__btn--primary):active {
 	background: #eef6fb;
@@ -25460,8 +25416,6 @@ a.mns-nvl__link {
 .mns-nview .mns-nview__cat-ico > * { display: flex; align-items: center; justify-content: center; margin: 0; line-height: 0; }
 .mns-nview .mns-nview__cat-ico svg { display: block; width: 20px; height: 20px; margin: 0; }
 .mns-nview .mns-nview__title .mns-nview__title-text { color: #000; font-weight: 900; }
-.mns-nview .mns-nview__pair .mns-nview__btn--solid { grid-column: 1 / -1; flex: 1 1 100%; width: 100%; gap: 8px; }
-.mns-nview .mns-nview__btn-num { font-weight: 800; letter-spacing: .5px; }
 
 /* Patient order view: the status head is centred on one line. */
 .mns-dash .mns-oview__head { align-items: center; }
@@ -25899,13 +25853,30 @@ a.mns-nvl__link {
 /* The place on the order pages */
 .mns-dash a.mns-oview__map, .mns-dash a.mns-oview__map:visited { display: inline-flex; align-items: center; gap: 8px; align-self: flex-start; min-height: 44px; margin-top: 10px; padding: 0 14px; border: 1px solid var(--mns-primary); border-radius: 12px; font-size: 0.8125rem; font-weight: 700; color: var(--mns-primary); text-decoration: none; }
 .mns-oview__map .mns-icon { width: 17px; height: 17px; }
-.mns-nview .mns-nview__map { margin: 10px 0 0; }
-.mns-nview .mns-nview__map-label { display: block; margin-bottom: 6px; font-size: 0.75rem; line-height: 1.8; color: var(--mns-muted-strong); }
-.mns-nview .mns-nview__map-row { display: flex; flex-wrap: wrap; gap: 8px; }
-.mns-dash .mns-nview a.mns-nview__mapbtn, .mns-dash .mns-nview a.mns-nview__mapbtn:visited, .mns-dash .mns-nview button.mns-nview__mapbtn { display: inline-flex; flex: 1 1 130px; align-items: center; justify-content: center; gap: 6px; min-height: 44px; margin: 0; padding: 0 12px; border: 1px solid var(--mns-primary) !important; border-radius: 12px !important; background: #fff !important; color: var(--mns-primary) !important; box-shadow: none !important; font: inherit; font-size: 0.8125rem; font-weight: 700; text-decoration: none; cursor: pointer; }
-.mns-dash .mns-nview a.mns-nview__mapbtn--main { background: var(--mns-primary) !important; color: #fff !important; }
-.mns-dash .mns-nview a.mns-nview__mapbtn[hidden] { display: none; }
-.mns-nview__mapbtn .mns-icon { width: 17px; height: 17px; }
+/* Nurse order view, the patient card: where and who to call, then the two actions side by side */
+.mns-nview .mns-nview__contact { margin: 14px 0 0; padding: 0; border: 1px solid #e6ebf0; border-radius: 14px; list-style: none; }
+.mns-nview .mns-nview__line { display: flex; align-items: center; gap: 10px; margin: 0; padding: 10px 12px; padding-inline: 14px 8px; list-style: none; }
+.mns-nview .mns-nview__line::before { content: none; }
+.mns-nview .mns-nview__line + .mns-nview__line { border-top: 1px solid #e6ebf0; }
+.mns-nview__line-ico { display: flex; flex: none; color: var(--mns-primary); }
+.mns-nview__line-ico .mns-icon { width: 18px; height: 18px; }
+.mns-nview__line-text { display: flex; flex: 1; flex-direction: column; justify-content: center; min-width: 0; }
+.mns-nview__line-main { font-size: 0.875rem; font-weight: 700; line-height: 1.8; color: var(--mns-heading); overflow-wrap: anywhere; }
+.mns-nview__line-num { letter-spacing: .5px; }
+.mns-nview__line-note { font-size: 0.75rem; line-height: 1.8; color: var(--mns-muted-strong); }
+.mns-nview__line-note.is-exact { color: #1a7f4e; }
+.mns-nview .mns-nview__acts { display: flex; gap: 8px; margin: 10px 0 0; }
+.mns-dash .mns-nview a.mns-nview__act, .mns-dash .mns-nview a.mns-nview__act:visited { display: inline-flex; flex: 1 1 0; align-items: center; justify-content: center; gap: 8px; min-width: 0; min-height: 48px; margin: 0; padding: 0 12px; border: 1px solid var(--mns-primary); border-radius: 12px; background: #fff; color: var(--mns-primary); font-size: 0.875rem; font-weight: 800; line-height: 1.5; text-decoration: none; }
+.mns-dash .mns-nview a.mns-nview__act:hover { background: #eef6fb; color: var(--mns-primary); }
+.mns-dash .mns-nview a.mns-nview__act--go, .mns-dash .mns-nview a.mns-nview__act--go:visited { background: var(--mns-primary); color: #fff; }
+.mns-dash .mns-nview a.mns-nview__act--go:hover { border-color: var(--mns-primary-hover); background: var(--mns-primary-hover); color: #fff; }
+.mns-dash .mns-nview a.mns-nview__act:focus-visible { box-shadow: var(--mns-focus-ring); }
+.mns-nview__act .mns-icon { flex: none; width: 20px; height: 20px; }
+.mns-nview .mns-nview__more { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 0 18px; margin: 4px 0 0; }
+.mns-dash .mns-nview a.mns-nview__morelink, .mns-dash .mns-nview a.mns-nview__morelink:visited, .mns-dash .mns-nview button.mns-nview__morelink, .mns-dash .mns-nview button.mns-nview__morelink:hover, .mns-dash .mns-nview button.mns-nview__morelink:focus { display: inline-flex; align-items: center; gap: 6px; width: auto; min-height: 40px; margin: 0; padding: 0 4px; border: 0 !important; border-radius: 8px !important; background: transparent !important; color: var(--mns-primary) !important; box-shadow: none !important; font: inherit; font-size: 0.78125rem; font-weight: 700; text-decoration: none; cursor: pointer; }
+.mns-dash .mns-nview a.mns-nview__morelink[hidden] { display: none; }
+.mns-dash .mns-nview a.mns-nview__morelink:focus-visible, .mns-dash .mns-nview button.mns-nview__morelink:focus-visible { box-shadow: var(--mns-focus-ring) !important; }
+.mns-nview__morelink .mns-icon { width: 15px; height: 15px; }
 
 /* Nurse: «مسیریابی» */
 .mns-dash .mns-ndash a.mns-nvgo, .mns-dash .mns-ndash a.mns-nvgo:visited { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 48px; padding: 0 18px; border: 1px solid var(--mns-primary); border-radius: 14px; background: #fff; color: var(--mns-primary); font-size: 0.875rem; font-weight: 800; text-decoration: none; }
@@ -25917,3 +25888,37 @@ a.mns-nvl__link {
 	.mns-dash .mns-order__actions:has(.mns-order__quick) { flex-wrap: wrap; }
 }
 .mns-dash .mns-otable__actions .mns-order__actions:has(.mns-order__quick) { flex-wrap: wrap; }
+
+/* «حالت نمایشی»: sample data seen by an admin (plain, one line, not alarming). */
+.mns-demo-banner {
+	display: flex;
+	align-items: center;
+	gap: 8px;
+	margin: 0 0 16px;
+	padding: 10px 14px;
+	border: 1px solid var(--mns-border, #e2e8f0);
+	border-radius: 12px;
+	background: #f8fafc;
+	color: #475569;
+	font-size: 0.875rem;
+	line-height: 1.6;
+}
+.mns-demo-banner__ico {
+	display: inline-flex;
+	flex: 0 0 auto;
+	width: 18px;
+	height: 18px;
+	color: #64748b;
+}
+.mns-demo-banner__ico svg {
+	width: 18px;
+	height: 18px;
+}
+
+/* Copy buttons: one «copied» look everywhere (the same as .mns-order__copy). */
+.mns-dash button[data-mns-copy].is-copied,
+.mns-dash button[data-mns-copy].is-copied:hover,
+.mns-dash button[data-mns-copy].is-copied:focus,
+.mns-dash .mns-nview button[data-mns-copy].is-copied,
+.mns-dash .mns-nview button[data-mns-copy].is-copied:hover,
+.mns-dash .mns-nview button[data-mns-copy].is-copied:focus { color: #13663a !important; background: #e8f7ee !important; }

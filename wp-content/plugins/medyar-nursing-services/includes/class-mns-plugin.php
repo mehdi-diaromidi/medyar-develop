@@ -33,7 +33,6 @@ class MNS_Plugin {
 		MNS_Public::instance()->init();
 		MNS_Assets::init();
 		MNS_Rewrite::instance()->init();
-		MNS_Role_Switch::boot();
 
 		// T-0.1: safe boot for backend modules (after existing UI bootstrap).
 		MNS_Backend::boot();
@@ -47,20 +46,4 @@ class MNS_Plugin {
 		);
 	}
 
-	/**
-	 * Whether front-end should serve static fixtures.
-	 * Constant false always wins (production kill-switch).
-	 */
-	public static function is_ui_static(): bool {
-		if ( defined( 'MNS_UI_STATIC' ) && ! MNS_UI_STATIC ) {
-			return false;
-		}
-
-		$settings = get_option( 'mns_settings', array() );
-		if ( is_array( $settings ) && array_key_exists( 'ui_static', $settings ) ) {
-			return (bool) $settings['ui_static'];
-		}
-
-		return defined( 'MNS_UI_STATIC' ) ? (bool) MNS_UI_STATIC : true;
-	}
 }

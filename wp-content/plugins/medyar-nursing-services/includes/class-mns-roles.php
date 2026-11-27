@@ -165,6 +165,7 @@ class MNS_Roles {
 			'mns-settings'     => self::CAP_MANAGE_SETTINGS,
 			'mns-sms'          => self::CAP_MANAGE_SETTINGS,
 			'mns-audit'        => 'manage_options',
+			'mns-trash'        => self::CAP_MANAGE_ORDERS,
 		);
 		return $map[ $slug ] ?? self::CAP_MANAGE;
 	}

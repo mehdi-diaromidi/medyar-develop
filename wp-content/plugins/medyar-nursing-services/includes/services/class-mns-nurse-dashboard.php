@@ -138,6 +138,8 @@ class MNS_Nurse_Dashboard {
 			'order_assigned'   => array( 'orders', __( 'سفارش جدید برای شما ثبت شد: %s', 'medyar-nursing-services' ) ),
 			'order_cancelled'  => array( 'x-circle', __( 'سفارش %s لغو شد.', 'medyar-nursing-services' ) ),
 			'order_reassigned' => array( 'transfer', __( 'سفارش %s به پرستار دیگری داده شد.', 'medyar-nursing-services' ) ),
+			'patient_edit'     => array( 'edit', __( 'اطلاعات سفارش %s ویرایش شد.', 'medyar-nursing-services' ) ),
+			'order_time_changed' => array( 'clock', __( 'زمان سفارش %s توسط پشتیبانی تغییر کرد.', 'medyar-nursing-services' ) ),
 		);
 		foreach ( (array) $notifs as $n ) {
 			if ( ! isset( $types[ $n['type'] ] ) ) {
@@ -232,6 +234,10 @@ class MNS_Nurse_Dashboard {
 				$from
 			)
 		);
+		// Orders the nurse gave back herself count as her cancellations too (owner decision 2026-11-27).
+		if ( class_exists( 'MNS_Nurse_Release', true ) ) {
+			$bad += (int) ( MNS_Nurse_Release::counts_since( array( $uid ), $from )[ $uid ] ?? 0 );
+		}
 		if ( $total + $bad > 0 ) {
 			$out['month'] = array(
 				'services'    => $total,
@@ -284,16 +290,8 @@ class MNS_Nurse_Dashboard {
 	 * @param array<string,mixed> $row Order row.
 	 */
 	private static function service_name( array $row ): string {
-		$svc  = MNS_Services::get( (int) $row['service_id'] );
-		$name = $svc ? (string) $svc['name'] : '';
-		if ( class_exists( 'MNS_Order_Items', true ) ) {
-			$extra = count( MNS_Order_Items::for_order( (int) $row['id'] ) ) - 1;
-			if ( $extra > 0 && '' !== $name ) {
-				/* translators: 1: service name, 2: number of other services */
-				$name = sprintf( __( '%1$s و %2$s خدمت دیگر', 'medyar-nursing-services' ), $name, MNS_Format::digits( (string) $extra ) );
-			}
-		}
-		return $name;
+		$svc = MNS_Services::get( (int) $row['service_id'] );
+		return MNS_Order_Items::title_for( (int) $row['id'], $svc ? (string) $svc['name'] : '' );
 	}
 
 	/**
@@ -302,6 +300,10 @@ class MNS_Nurse_Dashboard {
 	 * @param array<string,mixed> $row Order row.
 	 */
 	private static function service_category( array $row ): string {
+		// Several services: one category would hide the others, so the cards show the order title.
+		if ( MNS_Order_Items::is_multi( (int) ( $row['id'] ?? 0 ) ) ) {
+			return self::service_name( $row );
+		}
 		$svc = MNS_Services::get( (int) $row['service_id'] );
 		if ( ! $svc ) {
 			return '';

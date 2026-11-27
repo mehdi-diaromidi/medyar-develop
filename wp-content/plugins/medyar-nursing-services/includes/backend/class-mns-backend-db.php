@@ -15,10 +15,6 @@ class MNS_Backend_Db {
 	public static function boot(): void {
 		add_action( 'admin_init', array( __CLASS__, 'maybe_auto_migrate' ) );
 		add_action( 'admin_notices', array( __CLASS__, 'render_notices' ) );
-
-		if ( is_admin() ) {
-			MNS_Admin_Db_Status::boot();
-		}
 	}
 
 	/**
@@ -50,17 +46,13 @@ class MNS_Backend_Db {
 			return;
 		}
 
-		$url = admin_url( 'tools.php?page=mns-db-status' );
-
 		if ( MNS_Migrations::needs_run() ) {
 			echo '<div class="notice notice-warning"><p>';
 			echo esc_html__(
 				'پایگاه دادهٔ MNS نیاز به migration دارد.',
 				'medyar-nursing-services'
 			);
-			echo ' <a href="' . esc_url( $url ) . '">';
-			echo esc_html__( 'وضعیت دیتابیس MNS', 'medyar-nursing-services' );
-			echo '</a></p></div>';
+			echo '</p></div>';
 		}
 
 		$log = MNS_Migrations::log();

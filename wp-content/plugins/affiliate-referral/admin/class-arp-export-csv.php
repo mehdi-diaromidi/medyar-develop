@@ -97,7 +97,7 @@ class Arp_Export_Csv {
 						$r['id'],
 						$r['referral_id'],
 						$r['patient_name'] ?? '',
-						Arp_Admin_Ui::user_name( (int) $r['affiliate_user_id'] ),
+						Arp_Admin_Ui::user_name( (int) $r['affiliate_user_id'] ) . ( 'inviter' === ( $r['kind'] ?? '' ) ? ' (پورسانت معرف)' : '' ),
 						$r['service_name'] ?? '',
 						$r['percentage_applied'] ?? '',
 						$r['amount'],

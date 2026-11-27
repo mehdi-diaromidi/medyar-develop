@@ -32,6 +32,7 @@ class MNS_Backend_Orders {
 		MNS_Notifications::boot();
 		MNS_Ops_Cron::boot();
 		MNS_Payments::boot();
+		MNS_Preferred_Nurse::boot();
 		MNS_Pay_Link::boot();
 		MNS_Invoice_Sms::boot();
 		class_exists( 'MNS_Availability_Snapshot', true );
@@ -48,7 +49,6 @@ class MNS_Backend_Orders {
 			class_exists( 'MNS_Admin_Patients', true );
 			class_exists( 'MNS_Admin_Accounts', true );
 			class_exists( 'MNS_Admin_Search', true );
-			class_exists( 'MNS_Admin_Dev_Hub', true );
 			class_exists( 'MNS_Export_Csv', true );
 			MNS_Admin_Orders::boot();
 			MNS_Admin_Monitor::boot();
@@ -56,7 +56,6 @@ class MNS_Backend_Orders {
 			MNS_Admin_Finance::boot();
 			MNS_Admin_Patients::boot();
 			MNS_Admin_Search::boot();
-			MNS_Admin_Dev_Hub::boot();
 			MNS_Export_Csv::boot();
 			if ( class_exists( 'MNS_Migrations', true ) && MNS_Migrations::tables_ready() ) {
 				MNS_Services_Seed::ensure_slice1();

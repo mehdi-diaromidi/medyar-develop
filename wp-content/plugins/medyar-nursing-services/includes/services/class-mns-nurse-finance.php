@@ -161,7 +161,7 @@ class MNS_Nurse_Finance {
 		$offset = ( $page - 1 ) * $per;
 		$rows   = $wpdb->get_results(
 			$wpdb->prepare(
-				"SELECT i.id, i.status, i.nurse_share, i.meta, {$when} AS at, o.code, o.service_id, p.name AS patient, s.name AS service
+				"SELECT i.id, i.status, i.nurse_share, i.meta, {$when} AS at, o.id AS order_id, o.code, o.service_id, p.name AS patient, s.name AS service
 				FROM {$it} i
 				LEFT JOIN {$ot} o ON o.id = i.order_id
 				LEFT JOIN {$pt} p ON p.id = o.patient_id
@@ -178,14 +178,11 @@ class MNS_Nurse_Finance {
 		);
 		$list = array();
 		foreach ( (array) $rows as $r ) {
-			$meta  = json_decode( (string) $r['meta'], true );
-			$extra = is_array( $meta ) && isset( $meta['items'] ) && is_array( $meta['items'] ) ? count( $meta['items'] ) - 1 : 0;
 			$ymd   = ( new DateTimeImmutable( (string) $r['at'] . ' UTC' ) )->setTimezone( $tz )->format( 'Y-m-d' );
 			$list[] = array(
 				'ymd'     => $ymd,
 				'code'    => (string) $r['code'],
-				'service' => (string) $r['service'],
-				'extra'   => max( 0, $extra ),
+				'service' => MNS_Order_Items::title_for( (int) $r['order_id'], (string) $r['service'] ),
 				'patient' => (string) $r['patient'],
 				'share'   => (int) $r['nurse_share'],
 				'paid'    => 'paid' === $r['status'],

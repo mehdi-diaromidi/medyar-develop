@@ -32,17 +32,21 @@
 	function initStatusForms() {
 		each( '.arp-status-form', function ( form ) {
 			var select = form.querySelector( '#status_id' );
-			var field = form.querySelector( '.arp-amount-field' );
-			var input = field && field.querySelector( 'input' );
-			if ( ! select || ! field || ! input ) {
+			var fields = form.querySelectorAll( '.arp-amount-field' );
+			if ( ! select || ! fields.length ) {
 				return;
 			}
 			function sync() {
 				var opt = select.options[ select.selectedIndex ];
 				var needed = !! opt && '1' === opt.getAttribute( 'data-commission' );
-				field.hidden = ! needed;
-				input.required = needed;
-				input.disabled = ! needed;
+				Array.prototype.forEach.call( fields, function ( field ) {
+					var input = field.querySelector( 'input' );
+					field.hidden = ! needed;
+					if ( input ) {
+						input.required = needed && ! field.hasAttribute( 'data-optional' );
+						input.disabled = ! needed;
+					}
+				} );
 			}
 			select.addEventListener( 'change', sync );
 			sync();
@@ -74,19 +78,27 @@
 	function initCommissionPreviews() {
 		each( '[data-arp-commission-preview]', function ( box ) {
 			var price = box.querySelector( '[data-arp-price]' );
-			var pct = box.querySelector( '[data-arp-percent]' );
-			var out = box.querySelector( '[data-arp-commission-out]' );
-			if ( ! price || ! pct || ! out ) {
+			if ( ! price ) {
 				return;
 			}
-			function sync() {
-				var p = parseFloat( toEn( price.value ).replace( /[^\d.]/g, '' ) ) || 0;
-				var r = parseFloat( toEn( pct.value ) ) || 0;
-				out.textContent = p > 0 && r > 0 ? toFa( group( String( Math.round( p * r / 100 ) ) ) ) + ' تومان' : '—';
-			}
-			price.addEventListener( 'input', sync );
-			pct.addEventListener( 'input', sync );
-			sync();
+			/* Each percent input pairs with the output that has the same attribute value ("" or "inviter"). */
+			Array.prototype.forEach.call( box.querySelectorAll( '[data-arp-percent]' ), function ( pct ) {
+				var key = pct.getAttribute( 'data-arp-percent' ) || '';
+				var out = Array.prototype.filter.call( box.querySelectorAll( '[data-arp-commission-out]' ), function ( el ) {
+					return ( el.getAttribute( 'data-arp-commission-out' ) || '' ) === key;
+				} )[ 0 ];
+				if ( ! out ) {
+					return;
+				}
+				function sync() {
+					var p = parseFloat( toEn( price.value ).replace( /[^\d.]/g, '' ) ) || 0;
+					var r = parseFloat( toEn( pct.value ) ) || 0;
+					out.textContent = p > 0 && r > 0 ? toFa( group( String( Math.round( p * r / 100 ) ) ) ) + ' تومان' : '—';
+				}
+				price.addEventListener( 'input', sync );
+				pct.addEventListener( 'input', sync );
+				sync();
+			} );
 		} );
 	}
 

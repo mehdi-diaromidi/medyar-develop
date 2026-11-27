@@ -18,7 +18,6 @@ class Arp_Panel_Actions {
 			'required'  => 'لطفاً نام بیمار، شماره تماس و نوع خدمت را وارد کنید.',
 			'phone'     => 'شماره موبایل بیمار معتبر نیست (نمونه: ۰۹۱۲۳۴۵۶۷۸۹).',
 			'service'   => 'خدمت انتخاب‌شده در دسترس نیست. لطفاً خدمت دیگری انتخاب کنید.',
-			'duplicate' => 'این بیمار برای همین خدمت، دقایقی پیش توسط شما ثبت شده است.',
 			'no_status' => 'امکان ثبت معرفی در حال حاضر وجود ندارد. لطفاً با پشتیبانی تماس بگیرید.',
 			'failed'    => 'ثبت معرفی با خطا مواجه شد. لطفاً دوباره تلاش کنید.',
 			'ok'        => 'معرفی بیمار با موفقیت ثبت شد.',
@@ -128,10 +127,6 @@ class Arp_Panel_Actions {
 		if ( ! $default ) {
 			return $fail( 'no_status' );
 		}
-		if ( Arp_Referrals_Repo::exists_recent( $uid, $phone, $service_id, 10 * MINUTE_IN_SECONDS ) ) {
-			return $fail( 'duplicate', 'patient_phone' );
-		}
-
 		$id = Arp_Referrals_Repo::insert(
 			array(
 				'affiliate_user_id' => $uid,

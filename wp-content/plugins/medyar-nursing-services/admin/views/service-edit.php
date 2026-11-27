@@ -134,6 +134,18 @@ $money_in = static function ( $v ): string {
 		</section>
 
 		<?php /* ---------------- 2. Operational rules ---------------- */ ?>
+		<?php /* All «extra» questions of the checklist with their prices in one place (the same data as in the builder below). */ ?>
+		<section class="postbox mns-box mns-svc-ed__sec" id="mns-ed-extras">
+			<div class="postbox-header">
+				<h2><span class="dashicons dashicons-money-alt mns-h-icon" aria-hidden="true"></span>خدمات اضافه و قیمت‌ها</h2>
+				<span class="mns-ed-head-tools"><button type="button" class="button button-small" data-mns-ex-add><span class="dashicons dashicons-plus-alt2" aria-hidden="true"></span>افزودن خدمت اضافه</button></span>
+			</div>
+			<div class="inside">
+				<p class="mns-ed-hint">کارهایی که پرستار ممکن است علاوه بر خود خدمت انجام دهد. تغییر قیمت یا تعداد در همین جدول، در چک‌لیست پرستار هم اعمال می‌شود و با «ذخیره» ثبت می‌شود.</p>
+				<div data-mns-ex></div>
+			</div>
+		</section>
+
 		<section class="postbox mns-box mns-svc-ed__sec" id="mns-ed-rules">
 			<div class="postbox-header"><h2>قواعد عملیاتی</h2></div>
 			<div class="inside">
@@ -230,6 +242,7 @@ $money_in = static function ( $v ): string {
 		<div class="mns-svc-ed__sticky">
 			<nav class="mns-ed-nav" aria-label="بخش‌ها">
 				<a href="#mns-ed-basics">مشخصات و قیمت</a>
+				<a href="#mns-ed-extras">خدمات اضافه و قیمت‌ها <span class="mns-count" data-mns-ed-count-ex>۰</span></a>
 				<a href="#mns-ed-rules">قواعد عملیاتی</a>
 				<a href="#mns-ed-checklist">چک‌لیست پرستار <span class="mns-count" data-mns-ed-count-cl>۰</span></a>
 				<a href="#mns-ed-order">فرم سفارش بیمار <span class="mns-count" data-mns-ed-count-q>۰</span></a>

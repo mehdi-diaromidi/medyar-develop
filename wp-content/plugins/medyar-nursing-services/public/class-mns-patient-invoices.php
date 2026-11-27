@@ -284,7 +284,7 @@ class MNS_Patient_Invoices {
 			'amount'         => (int) $db['amount'],
 			'order'          => $order ? (string) $order['code'] : '',
 			'issued'         => substr( self::local( (string) ( $db['issued_at'] ?? '' ) ), 0, 10 ),
-			'service'        => $service ? (string) $service['name'] : __( 'خدمت پرستاری', 'medyar-nursing-services' ),
+			'service'        => MNS_Order_Items::title_for( (int) $db['order_id'], $service ? (string) $service['name'] : __( 'خدمت پرستاری', 'medyar-nursing-services' ) ),
 			'category'       => $service ? (string) $service['category'] : '',
 			'category_label' => $service ? (string) $service['category_label'] : '',
 			'patient_id'     => (string) $patient_id,

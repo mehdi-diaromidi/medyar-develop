@@ -426,9 +426,8 @@ class MNS_Payments {
 			throw MNS_Error::server( 'ذخیرهٔ شناسهٔ درگاه ممکن نشد.' );
 		}
 
-		// Fake gateway redirect is not StartPay — use whatever initiate returned.
 		$redirect = (string) $result['redirect_url'];
-		if ( ! ( $gw instanceof MNS_Payment_Gateway_Fake ) && 0 !== strpos( $redirect, 'http' ) ) {
+		if ( 0 !== strpos( $redirect, 'http' ) ) {
 			$redirect = MNS_Payment_Gateway_Zarinpal::STARTPAY_URL . $authority;
 		}
 

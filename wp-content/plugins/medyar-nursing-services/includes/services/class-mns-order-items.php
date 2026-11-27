@@ -100,6 +100,41 @@ class MNS_Order_Items {
 	}
 
 	/**
+	 * How an order with these services is named wherever one line is shown:
+	 * the first chosen service, or «{first}، +x خدمت دیگر» when there are more.
+	 *
+	 * @param array<int,mixed> $names Service names in the order they are listed (primary first).
+	 */
+	public static function title( array $names ): string {
+		$names = array_values( array_filter( array_map( static function ( $name ): string { return trim( (string) $name ); }, $names ), 'strlen' ) );
+		if ( ! $names ) {
+			return '';
+		}
+		if ( 1 === count( $names ) ) {
+			return $names[0];
+		}
+		return sprintf(
+			/* translators: 1: first service name, 2: count of the other services */
+			__( '%1$s، +%2$s خدمت دیگر', 'medyar-nursing-services' ),
+			$names[0],
+			MNS_Format::digits( (string) ( count( $names ) - 1 ) )
+		);
+	}
+
+	/**
+	 * Title of a stored order. `$fallback` is the order's own service, for old orders without item rows.
+	 */
+	public static function title_for( int $order_id, string $fallback = '' ): string {
+		$title = self::title( array_column( self::for_order( $order_id ), 'name' ) );
+		return '' !== $title ? $title : $fallback;
+	}
+
+	/** Whether the order has more than one service. */
+	public static function is_multi( int $order_id ): bool {
+		return count( self::for_order( $order_id ) ) > 1;
+	}
+
+	/**
 	 * @return array<int,array<string,mixed>>
 	 */
 	public static function for_order( int $order_id ): array {

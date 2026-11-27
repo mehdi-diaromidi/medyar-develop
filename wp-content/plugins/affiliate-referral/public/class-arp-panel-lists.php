@@ -116,6 +116,7 @@ class Arp_Panel_Lists {
 		$filters       = array(
 			'affiliate_user_ids' => $affiliate_ids ? $affiliate_ids : array( 0 ),
 			'states'             => array( 'approved', 'paid' ),
+			'kind'               => 'direct',
 			'service_id'         => $f_service,
 			'date_from'          => $range['date_from'],
 			'date_to'            => $range['date_to'],

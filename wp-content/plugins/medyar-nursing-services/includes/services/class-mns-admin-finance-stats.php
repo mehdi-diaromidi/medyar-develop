@@ -225,7 +225,7 @@ class MNS_Admin_Finance_Stats {
 		$it = MNS_DB::table( 'invoices' );
 		$ot = MNS_DB::table( 'orders' );
 		$joins = " LEFT JOIN {$ot} o ON o.id = i.order_id LEFT JOIN {$wpdb->users} u ON u.ID = i.account_user_id ";
-		$where = array( '1=1' );
+		$where = array( class_exists( 'MNS_Trash', true ) ? MNS_Trash::alive_sql( 'i' ) : '1=1' );
 		$params = array();
 
 		$view = isset( $args['view'] ) ? sanitize_key( (string) $args['view'] ) : '';

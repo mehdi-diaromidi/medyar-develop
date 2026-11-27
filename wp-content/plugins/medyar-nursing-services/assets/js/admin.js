@@ -1854,16 +1854,127 @@
 		paintMode();
 		preview();
 		counts();
+		/* A change made in the builder shows in the price table; the table never redraws under the cursor. */
+		if ( exHost && ! exHost.contains( document.activeElement ) ) { renderExtras(); }
+	}
+
+	/* ---- «extra» questions and their prices as one table (same objects as the builder) ---- */
+	var exHost = $( '[data-mns-ex]' );
+	function extraRefs() {
+		var out = [];
+		( cl.steps || [] ).forEach( function ( s ) {
+			( s.fields || [] ).forEach( function ( f ) { if ( f.type === 'extra' ) { out.push( { sec: s, field: f } ); } } );
+		} );
+		return out;
+	}
+	function toNumber( v ) { return parseInt( en( v ).replace( /[^0-9]/g, '' ), 10 ) || 0; }
+	function grouped( n ) { return fa( Number( n || 0 ).toLocaleString( 'en-US' ) ); }
+	/* Redraws the builder and the figures after a change typed in the table. */
+	function fromTable() {
+		touch( true );
+		var sum = exHost.querySelector( '[data-mns-ex-range]' );
+		if ( sum ) { sum.textContent = rangeText(); }
+		var badge = $( '[data-mns-ed-count-ex]' );
+		if ( badge ) { badge.textContent = fa( extraRefs().length ); }
+	}
+	function rangeText() {
+		var base = toNumber( ( $( '[data-mns-ed-pfrom]' ) || {} ).value || '' );
+		return 'قیمت این خدمت: از ' + grouped( base ) + ' تا ' + grouped( maxPrice() ) + ' تومان';
+	}
+	function renderExtras() {
+		if ( ! exHost ) { return; }
+		var refs = extraRefs();
+		var badge = $( '[data-mns-ed-count-ex]' );
+		if ( badge ) { badge.textContent = fa( refs.length ); }
+		exHost.innerHTML = '';
+		if ( ! refs.length ) {
+			exHost.appendChild( h( 'p', 'mns-ex__empty', 'برای این خدمت خدمت اضافه‌ای تعریف نشده است.' ) );
+		} else {
+			var table = h( 'table', 'widefat striped mns-ex' );
+			var head = h( 'tr' );
+			[ 'عنوان', 'قیمت هر بار (تومان)', 'بیشترین تعداد', 'حداکثر مبلغ', '' ].forEach( function ( t ) { head.appendChild( h( 'th', '', t ) ); } );
+			table.appendChild( h( 'thead' ) ).appendChild( head );
+			var body = table.appendChild( h( 'tbody' ) );
+			refs.forEach( function ( ref ) {
+				var f = ref.field;
+				var tr = h( 'tr' );
+				var most = h( 'strong' );
+				var showMost = function () { most.textContent = grouped( ( Number( f.price ) || 0 ) * ( Number( f.max_qty ) || 1 ) ) + ' تومان'; };
+
+				var label = h( 'input', 'mns-ex__label' );
+				label.type = 'text'; label.value = f.label || ''; label.maxLength = 120; label.placeholder = 'مثلاً تزریق اضافه';
+				label.setAttribute( 'aria-label', 'عنوان خدمت اضافه' );
+				label.addEventListener( 'input', function () { f.label = label.value; fromTable(); } );
+				label.addEventListener( 'change', renderSections );
+
+				var price = h( 'input', 'mns-ex__price' );
+				price.type = 'text'; price.inputMode = 'numeric'; price.dir = 'ltr';
+				price.value = Number( f.price || 0 ).toLocaleString( 'en-US' );
+				price.setAttribute( 'aria-label', 'قیمت هر بار، ' + ( f.label || '' ) );
+				price.addEventListener( 'input', function () { f.price = toNumber( price.value ); showMost(); fromTable(); } );
+				price.addEventListener( 'change', function () { price.value = Number( f.price || 0 ).toLocaleString( 'en-US' ); renderSections(); } );
+
+				var qty = h( 'select' );
+				qty.setAttribute( 'aria-label', 'بیشترین تعداد، ' + ( f.label || '' ) );
+				for ( var q = 1; q <= 20; q++ ) { var o = h( 'option', '', fa( q ) ); o.value = q; if ( ( Number( f.max_qty ) || 1 ) === q ) { o.selected = true; } qty.appendChild( o ); }
+				qty.addEventListener( 'change', function () { f.max_qty = parseInt( qty.value, 10 ); showMost(); fromTable(); renderSections(); } );
+
+				var del = iconBtn( 'trash', 'حذف', 'is-danger' );
+				del.addEventListener( 'click', function () {
+					if ( ! window.confirm( '«' + ( f.label || 'این مورد' ) + '» حذف شود؟' ) ) { return; }
+					var at = ref.sec.fields.indexOf( f );
+					if ( at > -1 ) { ref.sec.fields.splice( at, 1 ); }
+					fromTable(); renderExtras(); renderSections();
+				} );
+
+				showMost();
+				[ label, price, qty, most, del ].forEach( function ( node, i ) {
+					var td = h( 'td', i === 4 ? 'mns-ex__end' : '' );
+					td.appendChild( node );
+					if ( i === 0 && f.shared ) { td.appendChild( h( 'span', 'mns-ex__note', 'مشترک: در سفارش چندخدمتی فقط یک بار پرسیده می‌شود' ) ); }
+					tr.appendChild( td );
+				} );
+				body.appendChild( tr );
+			} );
+			exHost.appendChild( table );
+		}
+		var range = h( 'p', 'mns-ex__range', rangeText() );
+		range.setAttribute( 'data-mns-ex-range', '' );
+		exHost.appendChild( range );
+	}
+	var exAdd = $( '[data-mns-ex-add]' );
+	if ( exAdd ) {
+		exAdd.addEventListener( 'click', function () {
+			var refs = extraRefs();
+			var sec = refs.length ? refs[ refs.length - 1 ].sec : null;
+			if ( ! sec ) {
+				( cl.steps || [] ).forEach( function ( s ) { if ( ! sec && s.title === 'خدمات اضافه' ) { sec = s; } } );
+			}
+			if ( ! sec ) { sec = { key: '', title: 'خدمات اضافه', hint: '', needs: '', fields: [] }; cl.steps.push( sec ); }
+			if ( ! Array.isArray( sec.fields ) ) { sec.fields = []; }
+			var field = newField( 'extra' );
+			sec.fields.push( field );
+			fromTable(); renderExtras(); renderSections();
+			var inputs = exHost.querySelectorAll( '.mns-ex__label' );
+			if ( inputs.length ) { inputs[ inputs.length - 1 ].focus(); inputs[ inputs.length - 1 ].select(); }
+		} );
+	}
+	var baseInput = $( '[data-mns-ed-pfrom]' );
+	if ( baseInput ) {
+		baseInput.addEventListener( 'input', function () {
+			var sum = exHost && exHost.querySelector( '[data-mns-ex-range]' );
+			if ( sum ) { sum.textContent = rangeText(); }
+		} );
 	}
 	window.addEventListener( 'beforeunload', function ( e ) {
 		if ( dirty ) { e.preventDefault(); e.returnValue = ''; }
 	} );
 	form.addEventListener( 'input', function ( e ) {
-		if ( e.target.closest( '[data-mns-clb2], [data-mns-qb]' ) ) { return; }
+		if ( e.target.closest( '[data-mns-clb2], [data-mns-qb], [data-mns-ex]' ) ) { return; }
 		touch( false );
 	} );
 	form.addEventListener( 'change', function ( e ) {
-		if ( e.target.closest( '[data-mns-clb2], [data-mns-qb]' ) ) { return; }
+		if ( e.target.closest( '[data-mns-clb2], [data-mns-qb], [data-mns-ex]' ) ) { return; }
 		touch( false );
 	} );
 
@@ -2384,6 +2495,7 @@
 	}, true );
 
 	renderSections();
+	renderExtras();
 	renderQuestions();
 	paintMode();
 	preview();
@@ -2442,5 +2554,166 @@
 		document.addEventListener( 'DOMContentLoaded', initCounters );
 	} else {
 		initCounters();
+	}
+}() );
+
+/* Regions settings: province + fixed Tehran districts (search / select-all). */
+( function () {
+	'use strict';
+	var FA = '\u06F0\u06F1\u06F2\u06F3\u06F4\u06F5\u06F6\u06F7\u06F8\u06F9';
+	function toFa( n ) {
+		return String( n ).replace( /\d/g, function ( d ) {
+			return FA.charAt( Number( d ) );
+		} );
+	}
+	function norm( s ) {
+		return String( s || '' )
+			.toLowerCase()
+			.replace( /[\u064A\u06CC]/g, '\u064A' )
+			.replace( /[\u0643\u06A9]/g, '\u0643' )
+			.replace( /\u200C/g, '' )
+			.trim();
+	}
+	function form() {
+		return document.querySelector( '[data-mns-regions-form]' );
+	}
+	function syncCount( boxSel, metaSel, noun ) {
+		var root = form();
+		if ( ! root ) {
+			return;
+		}
+		var boxes = root.querySelectorAll( boxSel );
+		var n = 0;
+		var total = boxes.length;
+		Array.prototype.forEach.call( boxes, function ( el ) {
+			if ( el.checked ) {
+				n += 1;
+			}
+		} );
+		var meta = root.querySelector( metaSel );
+		if ( ! meta ) {
+			return;
+		}
+		if ( ! n ) {
+			meta.textContent = '\u0647\u06CC\u0686\u200C\u06A9\u062F\u0627\u0645 \u0627\u0646\u062A\u062E\u0627\u0628 \u0646\u0634\u062F\u0647 (\u0630\u062E\u06CC\u0631\u0647 = \u0647\u0645\u0647 \u0641\u0639\u0627\u0644)';
+		} else if ( n >= total ) {
+			meta.textContent = '\u0647\u0645\u0647\u0654 ' + toFa( total ) + ' ' + noun + ' \u0641\u0639\u0627\u0644';
+		} else {
+			meta.textContent = toFa( n ) + ' \u0627\u0632 ' + toFa( total ) + ' ' + noun + ' \u0641\u0639\u0627\u0644';
+		}
+	}
+	function syncProvCount() {
+		syncCount( '[data-mns-reg-prov]', '[data-mns-reg-prov-count]', '\u0627\u0633\u062A\u0627\u0646' );
+	}
+	function syncDistCount() {
+		syncCount( '[data-mns-reg-dist]', '[data-mns-reg-dist-count]', '\u0645\u0646\u0637\u0642\u0647' );
+	}
+	function filterChips( scope, q, chipSel, emptySel ) {
+		var query = norm( q );
+		var shown = 0;
+		Array.prototype.forEach.call( scope.querySelectorAll( chipSel ), function ( chip ) {
+			var hay = norm( chip.getAttribute( 'data-q' ) || chip.textContent || '' );
+			var ok = ! query || hay.indexOf( query ) !== -1;
+			chip.hidden = ! ok;
+			chip.style.display = ok ? '' : 'none';
+			if ( ok ) {
+				shown += 1;
+			}
+		} );
+		var empty = scope.querySelector( emptySel );
+		if ( empty ) {
+			if ( query && ! shown ) {
+				empty.hidden = false;
+				empty.classList.remove( 'is-hidden' );
+			} else {
+				empty.hidden = true;
+				empty.classList.add( 'is-hidden' );
+			}
+		}
+	}
+	function filterProvinces() {
+		var root = form();
+		if ( ! root ) {
+			return;
+		}
+		var block = root.querySelector( '[data-mns-reg-prov-block]' ) || root;
+		var input = root.querySelector( '[data-mns-reg-prov-q]' );
+		filterChips( block, input ? input.value : '', '[data-mns-reg-chip]', '[data-mns-reg-prov-empty]' );
+	}
+	function filterDistricts() {
+		var root = form();
+		if ( ! root ) {
+			return;
+		}
+		var block = root.querySelector( '[data-mns-reg-dist-block]' );
+		if ( ! block ) {
+			return;
+		}
+		var input = block.querySelector( '[data-mns-reg-dist-q]' );
+		filterChips( block, input ? input.value : '', '[data-mns-reg-dist-chip]', '[data-mns-reg-dist-empty]' );
+	}
+	function setAll( sel, on ) {
+		var root = form();
+		if ( ! root ) {
+			return;
+		}
+		Array.prototype.forEach.call( root.querySelectorAll( sel ), function ( el ) {
+			el.checked = !! on;
+		} );
+	}
+	document.addEventListener( 'click', function ( e ) {
+		var t = e.target;
+		if ( ! t || ! t.closest ) {
+			return;
+		}
+		if ( t.closest( '[data-mns-reg-prov-all]' ) ) {
+			setAll( '[data-mns-reg-prov]', true );
+			syncProvCount();
+			return;
+		}
+		if ( t.closest( '[data-mns-reg-prov-none]' ) ) {
+			setAll( '[data-mns-reg-prov]', false );
+			syncProvCount();
+			return;
+		}
+		if ( t.closest( '[data-mns-reg-dist-all]' ) ) {
+			setAll( '[data-mns-reg-dist]', true );
+			syncDistCount();
+			return;
+		}
+		if ( t.closest( '[data-mns-reg-dist-none]' ) ) {
+			setAll( '[data-mns-reg-dist]', false );
+			syncDistCount();
+		}
+	} );
+	document.addEventListener( 'change', function ( e ) {
+		if ( ! e.target || ! e.target.matches ) {
+			return;
+		}
+		if ( e.target.matches( '[data-mns-reg-prov]' ) ) {
+			syncProvCount();
+		} else if ( e.target.matches( '[data-mns-reg-dist]' ) ) {
+			syncDistCount();
+		}
+	} );
+	document.addEventListener( 'input', function ( e ) {
+		var t = e.target;
+		if ( ! t || ! t.matches ) {
+			return;
+		}
+		if ( t.matches( '[data-mns-reg-prov-q]' ) ) {
+			filterProvinces();
+		} else if ( t.matches( '[data-mns-reg-dist-q]' ) ) {
+			filterDistricts();
+		}
+	} );
+	function boot() {
+		syncProvCount();
+		syncDistCount();
+	}
+	if ( document.readyState === 'loading' ) {
+		document.addEventListener( 'DOMContentLoaded', boot );
+	} else {
+		boot();
 	}
 }() );
