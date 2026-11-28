@@ -717,9 +717,8 @@ class MNS_Admin_Monitor {
 										<input type="hidden" name="order_id" value="<?php echo esc_attr( (string) $id ); ?>" />
 										<input type="hidden" name="invoice_id" value="<?php echo esc_attr( (string) (int) $inv['id'] ); ?>" />
 										<label class="mns-label" for="pay_method">ثبت پرداخت</label>
-										<?php MNS_Admin_Ui::keyed_select( 'method', array( 'cash' => 'نقدی', 'card' => 'کارت‌به‌کارت', 'zarinpal' => 'زرین‌پال' ), 'cash' ); ?>
-										<input type="text" class="regular-text" name="tracking" placeholder="کد پیگیری (اختیاری)" />
-										<?php MNS_Admin_Ui::nurse_share_choice(); ?>
+										<p class="description">برای پرداخت زرین‌پالی که خودکار ثبت نشده است. سهم پرستار به کیف پولش واریز می‌شود.</p>
+										<input type="text" class="regular-text" name="tracking" placeholder="کد پیگیری زرین‌پال (اختیاری)" />
 										<?php submit_button( 'ثبت پرداخت', 'primary', 'submit', false, array( 'data-mns-confirm' => 'پرداخت این فاکتور ثبت شود؟' ) ); ?>
 									</form>
 								<?php endif; ?>
@@ -1381,6 +1380,13 @@ class MNS_Admin_Monitor {
 		if ( ! empty( $row['nurse_user_id'] ) && class_exists( 'MNS_Notifications', true ) ) {
 			MNS_Notifications::add( (int) $row['nurse_user_id'], $moved ? 'order_time_changed' : 'patient_edit', (int) $row['id'] );
 		}
+		if ( ! $moved && ! empty( $row['nurse_user_id'] ) && class_exists( 'MNS_Sms', true ) ) {
+			try {
+				MNS_Sms::order_edited( $row );
+			} catch ( \Throwable $e ) { // phpcs:ignore Generic.CodeAnalysis.EmptyStatement.DetectedCatch
+				// An SMS failure must not undo the saved edit.
+			}
+		}
 		// Support moved the visit: patient and assigned nurse get «تغییر زمان سفارش» (SMS page, two events).
 		if ( $moved && class_exists( 'MNS_Sms', true ) ) {
 			$fresh = MNS_Order_Machine::get_order( (int) $row['id'] );
@@ -1470,13 +1476,10 @@ class MNS_Admin_Monitor {
 		$oid = isset( $_POST['order_id'] ) ? (int) $_POST['order_id'] : 0;
 		$back = self::detail_back( $oid );
 		$id = isset( $_POST['invoice_id'] ) ? (int) $_POST['invoice_id'] : 0;
-		$method = isset( $_POST['method'] ) ? sanitize_key( wp_unslash( (string) $_POST['method'] ) ) : 'cash';
+		$method = 'zarinpal';
 		$tracking = isset( $_POST['tracking'] ) ? sanitize_text_field( wp_unslash( (string) $_POST['tracking'] ) ) : '';
-		$credit = MNS_Admin_Ui::posted_nurse_share_choice();
+		$credit = true; // the money reached Medyar.
 		try {
-			if ( null === $credit ) {
-				throw MNS_Error::validation( 'مشخص کنید سهم پرستار به کیف پولش واریز شود یا نه.', 'credit_nurse' );
-			}
 			MNS_Invoices::record_payment( $id, $method, $tracking, get_current_user_id(), $credit );
 			if ( class_exists( 'MNS_Audit', true ) ) {
 				MNS_Audit::log( 'pay', 'invoice', $id, null, array( 'method' => $method, 'tracking' => $tracking, 'order_id' => $oid, 'credit_nurse' => $credit ? 1 : 0 ) );

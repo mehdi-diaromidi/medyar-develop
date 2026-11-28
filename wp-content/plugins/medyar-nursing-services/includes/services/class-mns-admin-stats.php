@@ -725,10 +725,10 @@ class MNS_Admin_Stats {
 	 *
 	 * @return array<int,array{date:string,label:string,orders:int,revenue:int}>
 	 */
-	public static function chart_daily_14(): array {
+	public static function chart_daily_14( int $back = 0 ): array {
 		global $wpdb;
 		$tz   = new DateTimeZone( MNS_Time::TZ );
-		$end  = MNS_Time::dt( 'today', $tz );
+		$end  = MNS_Time::dt( 'today', $tz )->modify( '-' . ( 14 * $back ) . ' days' ); // $back = 1: the 14 days before.
 		$days = array();
 		for ( $i = 13; $i >= 0; $i-- ) {
 			$days[] = $end->modify( '-' . $i . ' days' )->format( 'Y-m-d' );
@@ -783,84 +783,6 @@ class MNS_Admin_Stats {
 			);
 		}
 		return $out;
-	}
-
-	/**
-	 * Simple dual-series SVG for 14-day ops chart (orders + revenue).
-	 *
-	 * @param array<int,array{date:string,label:string,orders:int,revenue:int}> $series chart_daily_14().
-	 */
-	public static function chart_svg_14( array $series ): string {
-		if ( empty( $series ) ) {
-			return '';
-		}
-		// UI polish: bars = orders, line = paid revenue; short Jalali day labels; native tooltips per day.
-		$w       = 720;
-		$h       = 220;
-		$pad     = array( 't' => 22, 'r' => 16, 'b' => 30, 'l' => 16 );
-		$inner_w = $w - $pad['l'] - $pad['r'];
-		$inner_h = $h - $pad['t'] - $pad['b'];
-		$max_o   = max( 1, max( array_column( $series, 'orders' ) ) );
-		$max_r   = max( 1, max( array_column( $series, 'revenue' ) ) );
-		$n       = count( $series );
-		$slot_w  = $inner_w / max( 1, $n );
-		$bw      = max( 6, $slot_w * 0.5 );
-
-		$grid = '';
-		for ( $g = 0; $g <= 4; $g++ ) {
-			$gy    = $pad['t'] + $inner_h * $g / 4;
-			$grid .= sprintf( '<line x1="%1$d" x2="%2$d" y1="%3$.1f" y2="%3$.1f" stroke="#f0f0f1" stroke-width="1"/>', $pad['l'], $w - $pad['r'], $gy );
-		}
-
-		$pts_r  = array();
-		$bars   = '';
-		$labels = '';
-		$label_every = $n > 10 ? 2 : 1;
-		foreach ( $series as $i => $pt ) {
-			$cx  = $pad['l'] + $slot_w * $i + $slot_w / 2;
-			$ord = (int) $pt['orders'];
-			$rev = (int) $pt['revenue'];
-			$bh  = ( $ord / $max_o ) * $inner_h;
-			$by  = $pad['t'] + $inner_h - $bh;
-			$yr  = $pad['t'] + $inner_h - ( ( $rev / $max_r ) * $inner_h );
-			$pts_r[] = round( $cx, 1 ) . ',' . round( $yr, 1 );
-			$short   = class_exists( 'MNS_Admin_Ui', true ) ? MNS_Admin_Ui::chart_label( (string) $pt['label'] ) : (string) $pt['label'];
-			$tip     = (string) $pt['label'] . ' — سفارش: ' . ( class_exists( 'MNS_Admin_Ui', true ) ? MNS_Admin_Ui::fa_n( $ord ) : $ord )
-				. ' · درآمد: ' . ( class_exists( 'MNS_Admin_Ui', true ) ? MNS_Admin_Ui::money( $rev ) : $rev );
-			$bars   .= sprintf(
-				'<g><title>%5$s</title><rect x="%1$.1f" y="%6$d" width="%3$.1f" height="%7$d" fill="transparent"/><rect x="%1$.1f" y="%2$.1f" width="%3$.1f" height="%4$.1f" fill="#2271b1" opacity="0.28" rx="2"/></g>',
-				$cx - $bw / 2,
-				$by,
-				$bw,
-				max( 0.0, $bh ),
-				esc_html( $tip ),
-				$pad['t'],
-				$inner_h
-			);
-			if ( $ord > 0 ) {
-				$bars .= sprintf(
-					'<text x="%1$.1f" y="%2$.1f" text-anchor="middle" font-size="10" fill="#2271b1">%3$s</text>',
-					$cx,
-					$by - 4,
-					esc_html( class_exists( 'MNS_Admin_Ui', true ) ? MNS_Admin_Ui::fa_n( $ord ) : (string) $ord )
-				);
-			}
-			if ( 0 === ( $n - 1 - $i ) % $label_every ) {
-				$labels .= sprintf(
-					'<text x="%1$.1f" y="%2$d" text-anchor="middle" font-size="10" fill="#646970">%3$s</text>',
-					$cx,
-					$h - 10,
-					esc_html( $short )
-				);
-			}
-		}
-
-		return '<svg class="mns-chart-svg" viewBox="0 0 ' . (int) $w . ' ' . (int) $h . '" role="img" aria-label="تعداد سفارش و درآمد ۱۴ روز اخیر">'
-			. $grid
-			. $bars
-			. '<polyline fill="none" stroke="#0f766e" stroke-width="2.5" stroke-linejoin="round" points="' . esc_attr( implode( ' ', $pts_r ) ) . '"/>'
-			. $labels
-			. '</svg>';
 	}
 
 	/**

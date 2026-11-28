@@ -107,7 +107,8 @@ class MNS_Nurse_Applications {
 
 		$ip     = isset( $_SERVER['REMOTE_ADDR'] ) ? (string) wp_unslash( $_SERVER['REMOTE_ADDR'] ) : '';
 		$ip_bin = null;
-		if ( $ip && function_exists( 'inet_pton' ) ) {
+		$by_admin = ! empty( $data['by_admin'] ); // filled in by an admin: their address is not the nurse's.
+		if ( $ip && ! $by_admin && function_exists( 'inet_pton' ) ) {
 			$packed = inet_pton( $ip );
 			if ( false !== $packed ) {
 				$ip_bin = $packed;
@@ -203,7 +204,8 @@ class MNS_Nurse_Applications {
 			}
 		);
 
-		foreach ( $pending_hooks as $h ) {
+		// No «waiting for review» messages when the admin adds the nurse: approval follows at once.
+		foreach ( $by_admin ? array() : $pending_hooks as $h ) {
 			do_action( 'mns_nurse_applied', $h['user_id'], $h['row'] );
 		}
 

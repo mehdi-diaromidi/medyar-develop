@@ -23,6 +23,7 @@ class MNS_Admin_Nurses {
 		add_action( 'admin_post_mns_nurse_accepting_off', array( __CLASS__, 'handle_accepting_off' ) );
 		add_action( 'admin_post_mns_nurse_note', array( __CLASS__, 'handle_note' ) );
 		add_filter( 'set_screen_option_mns_nurses_per_page', array( __CLASS__, 'set_per_page' ), 10, 3 );
+		MNS_Admin_Nurse_Add::boot();
 	}
 
 	/**
@@ -310,6 +311,11 @@ class MNS_Admin_Nurses {
 		}
 		MNS_Services_Seed::ensure_slice1();
 
+		if ( ! empty( $_GET['mns_add'] ) ) { // phpcs:ignore WordPress.Security.NonceVerification.Recommended
+			MNS_Admin_Nurse_Add::render();
+			return;
+		}
+
 		$detail = isset( $_GET['mns_nurse'] ) ? absint( $_GET['mns_nurse'] ) : 0; // phpcs:ignore WordPress.Security.NonceVerification.Recommended
 		if ( $detail > 0 ) {
 			self::render_detail( $detail );
@@ -327,7 +333,7 @@ class MNS_Admin_Nurses {
 		self::$table->prepare_items();
 		$counts = class_exists( 'MNS_Admin_Stats', true ) ? MNS_Admin_Stats::nurse_view_counts() : array();
 
-		MNS_Admin_Ui::header( 'عضویت پرستاران' );
+		MNS_Admin_Ui::header( 'عضویت پرستاران', array( array( 'label' => 'افزودن پرستار', 'url' => MNS_Admin_Nurse_Add::url() ) ) );
 		self::render_flash();
 		// Summary cards removed: the status views below already show the same counts.
 		echo '<form method="get">';

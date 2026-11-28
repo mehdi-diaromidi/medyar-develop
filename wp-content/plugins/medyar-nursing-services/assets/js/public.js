@@ -1003,6 +1003,26 @@
 			if (choice.on) updateRecurring();
 		}
 
+		/* «همان پرستار»: the nurse picked ('' = Medyar picks) and whether another one may come instead. */
+		function preferredChoice() {
+			var radio = qs('input[name="mns_pn"]:checked', form);
+			var sw = qs('[data-mns-pn-switch]', form);
+			return { nurse: radio ? radio.value : '', fallback: !sw || sw.getAttribute('aria-pressed') === 'true' };
+		}
+		function setPreferred(choice) {
+			if (!choice) return;
+			var sw = qs('[data-mns-pn-switch]', form);
+			if (sw) {
+				sw.setAttribute('aria-pressed', choice.fallback === false ? 'false' : 'true');
+				sw.classList.toggle('is-on', choice.fallback !== false);
+			}
+			if (!choice.nurse) return;
+			var radio = qsa('input[name="mns_pn"]', form).filter(function (r) { return r.value === String(choice.nurse) && !r.disabled; })[0];
+			if (!radio) return;
+			radio.checked = true;
+			radio.dispatchEvent(new Event('change', { bubbles: true }));
+		}
+
 		function collectOrderDraft() {
 			var svcIds = selectedSvcChecks().map(function (inp) {
 				return parseInt(inp.getAttribute('data-svc-id') || '0', 10);
@@ -1039,6 +1059,7 @@
 				notes: notesEl ? notesEl.value : '',
 				geo: geoStore,
 				rep: repeatChoice(),
+				preferred: preferredChoice(),
 				rxFiles: rxItems.map(function (it) {
 					return { id: it.id || 0, name: it.name || '' };
 				})
@@ -1574,9 +1595,14 @@
 			return false;
 		}
 
+		/* «No nurse here» belongs to the narrowest place field on screen: the district (cards for Tehran, a list for
+		   other divided cities), otherwise the city, otherwise the province. */
 		function availTargetForReason(code) {
 			if (code === 'geo') {
-				if (areaNeeded() && areaSelect && !areaSelect.disabled) return areaSelect;
+				if (areaNeeded()) {
+					if (areaDcardWrap && !areaDcardWrap.hidden) return areaDcardWrap;
+					if (areaSelect && !areaSelect.disabled) return areaSelect;
+				}
 				if (citySelect && citySelect.value) return citySelect;
 				return provSelect;
 			}
@@ -1585,18 +1611,6 @@
 				return timeValue || dateInput || qs('[data-mns-datetime-wrap]', form);
 			}
 			return qs('[data-mns-datetime-wrap]', form) || citySelect || provSelect;
-		}
-
-		/** Geo maps to province + city (and area when the city uses districts). */
-		function availTargetsForReason(code) {
-			if (code === 'geo') {
-				var targets = [];
-				if (provSelect) targets.push(provSelect);
-				if (citySelect && citySelect.value) targets.push(citySelect);
-				if (areaNeeded() && areaSelect && !areaSelect.disabled) targets.push(areaSelect);
-				return targets.length ? targets : [availTargetForReason(code)];
-			}
-			return [availTargetForReason(code)];
 		}
 
 		/* «پنجشنبه ۶ آذر، ۸ تا ۱۲» */
@@ -1631,10 +1645,8 @@
 			var first = true;
 			reasons.forEach(function (r) {
 				if (!r || !r.message) return;
-				availTargetsForReason(r.code).forEach(function (target) {
-					fail(r.message, target, { noScroll: !first, noFocus: true });
-					first = false;
-				});
+				fail(r.message, availTargetForReason(r.code), { noScroll: !first, noFocus: true });
+				first = false;
 			});
 			return false;
 		}
@@ -4383,6 +4395,10 @@ function genTrackCode() {
 			if (again && again.missing > 0) showNoticeNear(form, 'بعضی خدمات سفارش قبلی دیگر ارائه نمی‌شوند؛ انتخاب‌ها را بررسی کنید.', true);
 		}
 
+		form.addEventListener('click', function (e) {
+			if (e.target.closest && e.target.closest('[data-mns-pn-switch], [data-mns-pn-auto]')) scheduleSaveDraft();
+		});
+
 		var savedDraft = readOrderDraft();
 		/* a service just picked in the in-page list: keep it ticked and stay on the service step */
 		var picked = form.getAttribute('data-mns-picked');
@@ -4408,6 +4424,8 @@ function genTrackCode() {
 				}
 				var start = parseInt(form.getAttribute('data-mns-start-step') || '1', 10) || 1;
 				applyRepeatOrder();
+				/* a nurse named in the address (or by «درخواست مجدد») wins over the saved choice */
+				if (!again && !/[?&]mns_nurse=/.test(window.location.search)) setPreferred(savedDraft.preferred);
 				finishWizardBoot(picked || again ? start : (ok ? savedDraft.step : 1));
 				tellRepeatGaps();
 			});
@@ -4655,17 +4673,28 @@ function genTrackCode() {
 			if (!el) return;
 			/* Fixed overlays must not be trapped under `.mns-dash { isolation: isolate }`. */
 			if (el.parentElement !== document.body) document.body.appendChild(el);
+			window.clearTimeout(el.mnsHide);
 			el.removeAttribute('hidden');
+			document.documentElement.classList.add('mns-drawer-open');
+			/* a bottom sheet waits below the screen until it is «open»; the reflow lets it slide up from there */
+			void el.offsetWidth;
+			el.classList.add('is-open');
 			var panel = qs('.mns-dialog__panel', el);
 			if (panel) panel.focus({ preventScroll: true });
-			document.documentElement.classList.add('mns-drawer-open');
 		}
 		function closeDialog(el) {
-			if (!el) return;
-			el.setAttribute('hidden', '');
-			if (!qs('.mns-dialog:not([hidden])')) {
-				document.documentElement.classList.remove('mns-drawer-open');
-			}
+			if (!el || el.hasAttribute('hidden')) return;
+			var finish = function () {
+				el.setAttribute('hidden', '');
+				if (!qs('.mns-dialog:not([hidden])')) {
+					document.documentElement.classList.remove('mns-drawer-open');
+				}
+			};
+			var slides = el.classList.contains('mns-dialog--sheet') && el.classList.contains('is-open');
+			el.classList.remove('is-open');
+			window.clearTimeout(el.mnsHide);
+			if (slides) el.mnsHide = window.setTimeout(finish, 360);
+			else finish();
 		}
 		qsa('[data-mns-dialog-open]').forEach(function (btn) {
 			btn.addEventListener('click', function () {
@@ -6333,7 +6362,47 @@ function genTrackCode() {
 					reason.focus();
 					return;
 				}
-				/* TODO(backend): POST lines[] + reason + nonce → invoice status «dispute», admin notified. */
+				var api = form.getAttribute('data-mns-dispute-api') || '';
+				var send = qs('[type="submit"]', form);
+				var errBox = qs('[data-mns-dispute-error]', form);
+				var failed = function (msg) {
+					if (send) send.disabled = false;
+					if (errBox) {
+						errBox.textContent = msg || 'ثبت اعتراض ممکن نشد. دوباره تلاش کنید.';
+						errBox.hidden = false;
+					}
+				};
+				if (!api || !restNonce) {
+					failed('');
+					return;
+				}
+				if (send) {
+					if (send.disabled) return;
+					send.disabled = true;
+				}
+				if (errBox) errBox.hidden = true;
+				fetch(api + (api.indexOf('?') >= 0 ? '&' : '?') + '_envelope=1', {
+					method: 'POST',
+					credentials: 'same-origin',
+					headers: { 'Content-Type': 'application/json', 'X-WP-Nonce': restNonce },
+					body: JSON.stringify({
+						reason: reason ? reason.value.trim() : '',
+						lines: qsa('input[name="lines[]"]:checked', form).map(function (el) { return parseInt(el.value, 10); })
+					})
+				})
+					.then(function (r) { return r.json(); })
+					.then(function (raw) {
+						var body = raw && raw.body ? raw.body : raw;
+						if (body && body.ok) {
+							showDisputed();
+							return;
+						}
+						failed((body && body.error && body.error.message) || '');
+					})
+					.catch(function () { failed(''); });
+			});
+			/* Only after the server has stored it: the page shows the locked state. */
+			var showDisputed = function () {
 				dlg.setAttribute('hidden', '');
 				if (!qs('.mns-dialog:not([hidden])')) document.documentElement.classList.remove('mns-drawer-open');
 				var chip = qs('[data-mns-invoice-status] .mns-ostatus', root);
@@ -6343,12 +6412,12 @@ function genTrackCode() {
 					if (lbl) lbl.textContent = t('dispute', 'اعتراض در حال بررسی');
 				}
 				payBtns.forEach(function (b) { b.disabled = true; });
-				toggles.forEach(function (el) { el.disabled = true; });
+				switches.forEach(function (el) { el.disabled = true; });
 				qsa('[data-mns-pay-locked], [data-mns-dispute-note]', root).forEach(function (el) { el.hidden = false; });
 				qsa('[data-mns-dispute-open]', root).forEach(function (el) { el.hidden = true; });
 				var note = qs('[data-mns-dispute-note]', root);
 				if (note) note.scrollIntoView({ behavior: 'smooth', block: 'center' });
-			});
+			};
 		}
 	}
 

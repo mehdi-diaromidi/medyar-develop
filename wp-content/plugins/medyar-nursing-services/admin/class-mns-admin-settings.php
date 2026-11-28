@@ -12,6 +12,38 @@ class MNS_Admin_Settings {
 	public static function boot(): void {
 		add_action( 'admin_post_mns_settings_save', array( __CLASS__, 'handle_save' ) );
 		add_action( 'admin_post_mns_sms_test', array( __CLASS__, 'handle_sms_test' ) );
+		add_action( 'wp_ajax_mns_sms_make_pattern', array( __CLASS__, 'ajax_make_pattern' ) );
+	}
+
+	/** «ساخت پترن در فراز»: creates it from the text on screen and keeps both the text and the new code. */
+	public static function ajax_make_pattern(): void {
+		if ( ! MNS_Roles::user_can_page( MNS_Admin_Menu::SLUG_SETTINGS ) ) {
+			wp_send_json_error( array( 'message' => 'شما اجازهٔ این کار را ندارید.' ), 403 );
+		}
+		check_ajax_referer( 'mns_sms_pattern' );
+		$event    = isset( $_POST['event'] ) ? sanitize_key( wp_unslash( (string) $_POST['event'] ) ) : '';
+		$template = isset( $_POST['template'] ) ? sanitize_textarea_field( wp_unslash( (string) $_POST['template'] ) ) : '';
+		if ( ! MNS_REST::rate_limit( 'sms_pattern_' . get_current_user_id(), 60, 60 ) ) {
+			wp_send_json_error( array( 'message' => 'تعداد درخواست‌ها زیاد است؛ یک دقیقه بعد دوباره تلاش کنید.' ), 429 );
+		}
+		try {
+			$code = MNS_Faraz_Patterns::create( $event, $template );
+		} catch ( MNS_Error $e ) {
+			// A missing plugin or key stops «create all» at once.
+			wp_send_json_error( array( 'message' => $e->getMessage(), 'stop' => '' !== MNS_Faraz_Patterns::unavailable_reason() ) );
+		} catch ( \Throwable $e ) {
+			MNS_Log::error( 'faraz_pattern_exception', array( 'event' => $event, 'err' => $e->getMessage() ) );
+			wp_send_json_error( array( 'message' => 'ساخت پترن ممکن نشد.' ) );
+		}
+		// The text is saved with its code, because a send takes its variables from the text.
+		$saved = MNS_Settings::set( 'sms_template_' . $event, $template ) && MNS_Settings::set( 'sms_pattern_' . $event, $code );
+		if ( class_exists( 'MNS_Audit', true ) ) {
+			MNS_Audit::log( 'sms_pattern', 'settings', 0, null, array( 'event' => $event, 'pattern' => $code ) );
+		}
+		if ( ! $saved ) {
+			wp_send_json_error( array( 'message' => 'پترن ساخته شد (کد ' . $code . ') ولی ذخیره نشد؛ کد را دستی وارد و ذخیره کنید.', 'code' => $code ) );
+		}
+		wp_send_json_success( array( 'code' => $code ) );
 	}
 
 	public static function handle_save(): void {
@@ -473,7 +505,7 @@ class MNS_Admin_Settings {
 			'loyalty'    => array(
 				array( 'نشان پرستاران', '', array( 'badge_threshold', 'badge_min_surveys' ) ),
 				array( 'تخفیف بیماران', 'تخفیف‌ها خودکار روی فاکتور اعمال می‌شوند و بیمار کدی وارد نمی‌کند.', array( 'disc_first', 'loyalty_n', 'disc_loyalty', 'disc_combine' ) ),
-				array( 'خدمات دوره‌ای', '', array( 'rec_lead_days', 'rec_max' ) ),
+				array( 'خدمات دوره‌ای', '', array( 'rec_max' ) ),
 			),
 			'advanced'   => array(
 				array( 'نرخ', '', array( 'a13_rate' ) ),
@@ -898,6 +930,19 @@ class MNS_Admin_Settings {
 		echo '<input type="hidden" name="action" value="mns_settings_save" />';
 		echo '<input type="hidden" name="tab" value="sms" />';
 		echo '<input type="hidden" name="mns_bool_section" value="1" />';
+		echo '<div class="notice notice-info inline"><p>برای ساخت پترن، دکمهٔ «کپی پترن فراز» زیر هر متن را بزنید و در پنل فراز اس‌ام‌اس جای‌گذاری کنید؛ متغیرها خودکار به شکل <code dir="ltr">%name%</code> درمی‌آیند و لینک‌ها همان‌طور ثابت می‌مانند. سپس کد پترن را در همان ردیف وارد کنید. اگر بعداً متن را عوض کردید، پترن را هم دوباره بسازید.</p></div>';
+
+		$missing = MNS_Faraz_Patterns::unavailable_reason();
+		$host    = (string) wp_parse_url( home_url(), PHP_URL_HOST );
+		echo '<div class="mns-set-card mns-sms-bulk" data-mns-pattern-box data-nonce="' . esc_attr( wp_create_nonce( 'mns_sms_pattern' ) ) . '" data-host="' . esc_attr( $host ) . '">';
+		echo '<h2 class="title">ساخت خودکار پترن در فراز</h2>';
+		if ( '' !== $missing ) {
+			echo '<p class="mns-sms-bulk__warn">' . esc_html( $missing ) . '</p>';
+		} else {
+			echo '<p class="mns-set-card__lead">پترن‌ها در حساب فراز ساخته می‌شوند و کدشان خودکار در همین صفحه ذخیره می‌شود. آدرس داخل متن‌ها <strong dir="ltr">' . esc_html( $host ) . '</strong> است؛ پترن نهایی را روی سایت اصلی بسازید.</p>';
+		}
+		echo '<p class="mns-sms-bulk__row"><button type="button" class="button button-primary" data-mns-make-all' . ( '' !== $missing ? ' disabled' : '' ) . '>ساخت همهٔ پترن‌های خالی</button> <span data-mns-make-progress aria-live="polite"></span></p>';
+		echo '<ul class="mns-sms-bulk__errors" data-mns-make-errors></ul></div>';
 
 		foreach ( $groups as $gid => $gmeta ) {
 			self::card_start( $gmeta['title'], $gmeta['lead'] );
@@ -1013,6 +1058,9 @@ class MNS_Admin_Settings {
 			echo implode( '، ', $parts ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
 			echo '</p>';
 		}
+		echo '<p class="mns-sms-copy"><button type="button" class="button" data-mns-copy-pattern="' . esc_attr( $tkey ) . '"><span class="dashicons dashicons-admin-page" aria-hidden="true"></span><span data-mns-copy-label>کپی پترن فراز</span></button>';
+		echo ' <button type="button" class="button button-secondary" data-mns-make-pattern="' . esc_attr( $evt ) . '"' . ( '' !== MNS_Faraz_Patterns::unavailable_reason() ? ' disabled' : '' ) . '><span class="dashicons dashicons-cloud-upload" aria-hidden="true"></span><span data-mns-make-label>ساخت پترن در فراز</span></button>';
+		echo '<span class="mns-sms-copy__msg" data-mns-make-msg aria-live="polite"></span></p>';
 		echo '<p class="description mns-sms-counter" data-for="' . esc_attr( $tkey ) . '" aria-live="polite"></p>';
 		echo '</td></tr>';
 

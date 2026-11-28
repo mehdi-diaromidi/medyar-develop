@@ -152,16 +152,18 @@ class MNS_Execution {
 			throw MNS_Error::server( 'ذخیرهٔ مرحله ممکن نشد.' );
 		}
 		// A visit that was not fully done, or a medicine the doctor did not approve, goes to support before any invoice.
-		if ( 'nurse' === $role && 'service_ended' === (string) $order['status']
-			&& ( ( 'report' === $step && MNS_Report_Form::needs_review( (array) ( $data['sections']['values'] ?? array() ) ) )
-				|| ( 'drug' === $step && 'done' === (string) ( $data['state'] ?? '' ) && MNS_Drug_Step::needs_review( $data ) ) ) ) {
+		// A refusal registered during the visit is picked up here when the report arrives.
+		$bad_report = 'report' === $step && MNS_Report_Form::needs_review( (array) ( $data['sections']['values'] ?? array() ) );
+		$bad_drug   = ( 'drug' === $step || 'report' === $step )
+			&& 'done' === (string) ( $steps['drug']['state'] ?? '' ) && MNS_Drug_Step::needs_review( (array) $steps['drug'] );
+		if ( 'nurse' === $role && 'service_ended' === (string) $order['status'] && ( $bad_report || $bad_drug ) ) {
 			MNS_Order_Machine::transition(
 				'needs_review',
 				array(
 					'order_id'      => $order_id,
 					'actor_user_id' => $actor,
 					'actor_role'    => 'nurse',
-					'reason'        => 'report' === $step ? 'report' : 'drug',
+					'reason'        => $bad_report ? 'report' : 'drug',
 				)
 			);
 		}

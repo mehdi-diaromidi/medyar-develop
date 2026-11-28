@@ -165,8 +165,6 @@ class MNS_Invoices_Table extends MNS_List_Table_Base {
 			'method',
 			array(
 				''         => 'همه روش‌ها',
-				'cash'     => 'نقدی',
-				'card'     => 'کارت‌به‌کارت',
 				'zarinpal' => 'زرین‌پال',
 				'wallet'   => 'کیف پول',
 				'split'    => 'کیف پول و زرین‌پال',

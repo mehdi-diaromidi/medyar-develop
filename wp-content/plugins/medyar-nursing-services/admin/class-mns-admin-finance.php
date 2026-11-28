@@ -29,7 +29,7 @@ class MNS_Admin_Finance {
 		'overview'  => 'پولی که در بازهٔ انتخابی از فاکتورهای پرداخت‌شده دریافت شده است.',
 		'invoices'  => 'همهٔ فاکتورها، و سفارش‌های تمام‌شده‌ای که هنوز فاکتور ندارند.',
 		'nurses'    => 'سهم هر پرستار: چقدر به کیف پول او واریز شده و چقدر مانده است.',
-		'attention' => 'پرداخت‌ها و واریزهایی که کامل انجام نشده‌اند و باید بررسی شوند.',
+		'attention' => 'اعتراض بیماران به مبلغ، و پرداخت‌ها و واریزهایی که کامل انجام نشده‌اند.',
 		'reports'   => 'گزارش‌های غیرمالی و ترکیبی: وضعیت سفارش‌ها، لغو، سرعت، پوشش و عملکرد.',
 	);
 
@@ -41,6 +41,7 @@ class MNS_Admin_Finance {
 		add_action( 'admin_post_mns_finance_issue', array( __CLASS__, 'handle_issue' ) );
 		add_action( 'admin_post_mns_finance_note', array( __CLASS__, 'handle_note' ) );
 		add_action( 'admin_post_mns_finance_resolve', array( __CLASS__, 'handle_resolve' ) );
+		add_action( 'admin_post_mns_finance_dispute', array( __CLASS__, 'handle_dispute' ) );
 		add_action( 'admin_post_mns_finance_wallet_retry', array( __CLASS__, 'handle_wallet_retry' ) );
 		add_filter( 'set_screen_option_mns_invoices_per_page', array( __CLASS__, 'set_per_page' ), 10, 3 );
 	}
@@ -162,7 +163,7 @@ class MNS_Admin_Finance {
 		$counts  = MNS_Admin_Finance_Stats::invoice_view_counts();
 		$waiting = array(
 			'invoices'  => (int) $counts['unpaid'] + (int) $counts['ready'],
-			'attention' => ( class_exists( 'MNS_Payments', true ) ? count( MNS_Payments::list_attention( 200 ) ) : 0 ) + (int) $counts['followup'],
+			'attention' => ( class_exists( 'MNS_Payments', true ) ? count( MNS_Payments::list_attention( 200 ) ) : 0 ) + (int) $counts['followup'] + MNS_Invoice_Disputes::open_count(),
 		);
 		echo '<nav class="nav-tab-wrapper wp-clearfix mns-tabs" aria-label="بخش‌های مالی">';
 		foreach ( self::TABS as $slug => $label ) {
@@ -455,7 +456,7 @@ class MNS_Admin_Finance {
 		$step = self::axis_step( $max );
 		$top  = $step * 4;
 		$x    = static function ( int $i ) use ( $n, $l, $iw ): float {
-			return $n < 2 ? $l + $iw / 2 : $l + $iw - $iw * $i / ( $n - 1 );
+			return $n < 2 ? $l + $iw / 2 : $l + $iw * $i / ( $n - 1 ); // time runs left to right.
 		};
 		$y    = static function ( int $v ) use ( $t, $ih, $top ): float {
 			return $t + $ih - $ih * max( 0, $v ) / $top;
@@ -470,7 +471,8 @@ class MNS_Admin_Finance {
 		foreach ( $now as $i => $p ) {
 			/* every few steps, counted from the newest so that today is always named */
 			if ( 0 === ( $n - 1 - $i ) % $every ) {
-				$anchor = $n > 1 && 0 === $i ? 'start' : ( $n > 1 && $n - 1 === $i ? 'end' : 'middle' );
+				// the text is right-to-left: «end» is its left edge, «start» its right edge.
+				$anchor = $n > 1 && 0 === $i ? 'end' : ( $n > 1 && $n - 1 === $i ? 'start' : 'middle' );
 				$out   .= sprintf( '<text x="%.1f" y="%d" text-anchor="%s">%s</text>', $x( $i ), $h - 8, $anchor, esc_html( $p['label'] ) );
 			}
 		}
@@ -579,9 +581,8 @@ class MNS_Admin_Finance {
 			echo '<input type="hidden" name="action" value="mns_finance_pay" />';
 			echo '<input type="hidden" name="invoice_id" value="' . esc_attr( (string) $id ) . '" />';
 			echo '<p>فاکتور <bdi dir="ltr"><strong>' . esc_html( (string) ( $item['number'] ?? '' ) ) . '</strong></bdi></p>';
-			MNS_Admin_Ui::keyed_select( 'method', array( 'cash' => 'نقدی', 'card' => 'کارت‌به‌کارت', 'zarinpal' => 'زرین‌پال (دستی)' ), 'cash' );
-			echo ' <input type="text" name="tracking" placeholder="کد پیگیری" class="regular-text" /> ';
-			MNS_Admin_Ui::nurse_share_choice();
+			echo '<p class="description">برای پرداخت زرین‌پالی که خودکار ثبت نشده است. سهم پرستار به کیف پولش واریز می‌شود.</p>';
+			echo '<input type="text" name="tracking" placeholder="کد پیگیری زرین‌پال" class="regular-text" /> ';
 			submit_button( 'ثبت', 'primary small', 'submit', false, array( 'data-mns-confirm' => 'پرداخت ثبت شود؟' ) );
 			echo '</form></div></div>';
 		}
@@ -594,7 +595,6 @@ class MNS_Admin_Finance {
 		$range  = MNS_Admin_Finance_Stats::resolve_range( array( 'range' => $choice ) );
 		global $wpdb;
 		$it = MNS_DB::table( 'invoices' );
-		$pt = MNS_DB::table( 'payments' );
 		$tz = new DateTimeZone( MNS_Time::TZ );
 		$utc = new DateTimeZone( 'UTC' );
 		$a = ( new DateTimeImmutable( $range['from'] . ' 00:00:00', $tz ) )->setTimezone( $utc )->format( 'Y-m-d H:i:s' );
@@ -606,10 +606,7 @@ class MNS_Admin_Finance {
 					COUNT(*) AS services,
 					COALESCE(SUM(i.nurse_share),0) AS share_total,
 					COALESCE(SUM(CASE WHEN i.status = 'paid' AND i.meta LIKE '%%credited_at%%' THEN i.nurse_share ELSE 0 END),0) AS credited,
-					COALESCE(SUM(CASE WHEN i.status = 'unpaid' THEN i.nurse_share ELSE 0 END),0) AS pending_patient,
-					COALESCE(SUM(CASE WHEN i.status = 'paid' AND EXISTS(
-						SELECT 1 FROM {$pt} p WHERE p.invoice_id = i.id AND p.method IN ('cash','card')
-					) THEN i.nurse_share ELSE 0 END),0) AS manual_no_wallet
+					COALESCE(SUM(CASE WHEN i.status = 'unpaid' THEN i.nurse_share ELSE 0 END),0) AS pending_patient
 				FROM {$it} i
 				WHERE i.nurse_user_id IS NOT NULL AND i.nurse_user_id > 0
 				AND COALESCE(i.paid_at, i.issued_at) BETWEEN %s AND %s
@@ -631,7 +628,7 @@ class MNS_Admin_Finance {
 			'بازهٔ زمانی'
 		);
 		echo '<span class="mns-fin-period__dates">' . esc_html( self::period_text( $range['from'], $range['to'] ) ) . '</span></div>';
-		echo '<div class="mns-fin-scroll"><table class="widefat striped mns-fin-table"><thead><tr><th>پرستار</th><th>خدمت</th><th>سهم کل</th><th>واریز شده به کیف پول</th><th>منتظر پرداخت بیمار</th><th>پرداخت نقدی/کارت (به کیف واریز نشده)</th><th>موجودی کیف</th></tr></thead><tbody>';
+		echo '<div class="mns-fin-scroll"><table class="widefat striped mns-fin-table"><thead><tr><th>پرستار</th><th>خدمت</th><th>سهم کل</th><th>واریز شده به کیف پول</th><th>منتظر پرداخت بیمار</th><th>موجودی کیف</th></tr></thead><tbody>';
 		$money_chip = static function ( int $amount, string $tone ): string {
 			return $amount > 0 ? '<span class="mns-fin-chip is-' . esc_attr( $tone ) . '">' . esc_html( MNS_Admin_Ui::money( $amount ) ) . '</span>' : '<span class="mns-muted">—</span>';
 		};
@@ -653,7 +650,6 @@ class MNS_Admin_Finance {
 				echo '<td><strong>' . esc_html( MNS_Admin_Ui::money( (int) ( $r['share_total'] ?? 0 ) ) ) . '</strong></td>';
 				echo '<td>' . $money_chip( (int) ( $r['credited'] ?? 0 ), 'ok' ) . '</td>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
 				echo '<td>' . $money_chip( (int) ( $r['pending_patient'] ?? 0 ), 'wait' ) . '</td>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
-				echo '<td>' . $money_chip( (int) ( $r['manual_no_wallet'] ?? 0 ), 'info' ) . '</td>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
 				echo '<td>' . esc_html( null === $bal ? '—' : MNS_Admin_Ui::money( $bal ) ) . '</td>';
 				echo '</tr>';
 			}
@@ -684,6 +680,8 @@ class MNS_Admin_Finance {
 				$numbers[ (int) $inv['id'] ] = (string) $inv['number'];
 			}
 		}
+		self::render_disputes();
+
 		echo '<h2 class="mns-fin-title">پرداخت‌های مشکل‌دار</h2>';
 		echo '<p class="description">«ثبت نتیجه» فقط یادداشت شما را نگه می‌دارد و وضعیت پرداخت را تغییر نمی‌دهد.</p>';
 		echo '<div class="mns-fin-scroll"><table class="widefat striped mns-fin-table"><thead><tr><th>فاکتور</th><th>مشکل</th><th>یعنی چه و چه کنم</th><th>مبلغ</th><th>زمان</th><th>اقدام</th></tr></thead><tbody>';
@@ -821,13 +819,10 @@ class MNS_Admin_Finance {
 		}
 		check_admin_referer( 'mns_finance_pay' );
 		$id       = isset( $_POST['invoice_id'] ) ? (int) $_POST['invoice_id'] : 0;
-		$method   = isset( $_POST['method'] ) ? sanitize_key( wp_unslash( (string) $_POST['method'] ) ) : 'cash';
+		$method   = 'zarinpal';
 		$tracking = isset( $_POST['tracking'] ) ? sanitize_text_field( wp_unslash( (string) $_POST['tracking'] ) ) : '';
-		$credit   = MNS_Admin_Ui::posted_nurse_share_choice();
+		$credit   = true; // the money reached Medyar.
 		try {
-			if ( null === $credit ) {
-				throw MNS_Error::validation( 'مشخص کنید سهم پرستار به کیف پولش واریز شود یا نه.', 'credit_nurse' );
-			}
 			MNS_Invoices::record_payment( $id, $method, $tracking, get_current_user_id(), $credit );
 			if ( class_exists( 'MNS_Audit', true ) ) {
 				MNS_Audit::log( 'pay', 'invoice', $id, null, array( 'method' => $method, 'tracking' => $tracking, 'credit_nurse' => $credit ? 1 : 0 ) );
@@ -893,6 +888,77 @@ class MNS_Admin_Finance {
 			MNS_Audit::log( 'resolve_attempt', 'invoice', $iid, null, array( 'attempt_id' => $aid, 'note' => $note ) );
 		}
 		MNS_Admin_Ui::redirect( MNS_Admin_Menu::SLUG_FINANCE, 'saved', array( 'tab' => 'attention' ) );
+	}
+
+	/** Patients' objections to an invoice amount, with the answer form. */
+	private static function render_disputes(): void {
+		$rows = MNS_Invoice_Disputes::open_list();
+		echo '<h2 class="mns-fin-title">اعتراض بیماران به مبلغ</h2>';
+		echo '<p class="description">تا وقتی رسیدگی نکنید، بیمار نمی‌تواند این فاکتور را بپردازد. اگر مبلغ درست است، «مبلغ اصلاح‌شده» را خالی بگذارید. پس از ثبت، فاکتور باز می‌شود و پیامک لینک پرداخت فرستاده می‌شود.</p>';
+		echo '<div class="mns-fin-scroll"><table class="widefat striped mns-fin-table mns-fin-disputes"><thead><tr><th>فاکتور و بیمار</th><th>اعتراض بیمار</th><th>مبلغ فاکتور</th><th>زمان ثبت</th><th>رسیدگی</th></tr></thead><tbody>';
+		global $wpdb;
+		$ot = MNS_DB::table( 'orders' );
+		foreach ( $rows as $inv ) {
+			$id      = (int) $inv['id'];
+			$dispute = (array) $inv['dispute'];
+			$order   = $wpdb->get_row( $wpdb->prepare( "SELECT code, contact_phone FROM {$ot} WHERE id = %d", (int) $inv['order_id'] ), ARRAY_A ); // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+			$user    = get_userdata( (int) $inv['account_user_id'] );
+			echo '<tr><td><a href="' . esc_url( MNS_Admin_Ui::url( MNS_Admin_Menu::SLUG_FINANCE, array( 'tab' => 'invoices', 's' => (string) $inv['number'] ) ) ) . '"><code dir="ltr">' . esc_html( (string) $inv['number'] ) . '</code></a>';
+			echo '<div><strong>' . esc_html( $user ? (string) $user->display_name : '—' ) . '</strong></div>';
+			if ( $order && '' !== (string) $order['contact_phone'] ) {
+				echo '<div class="mns-muted"><a href="' . esc_url( 'tel:' . preg_replace( '/\D+/', '', (string) $order['contact_phone'] ) ) . '" dir="ltr">' . esc_html( MNS_Admin_Ui::phone( (string) $order['contact_phone'] ) ) . '</a></div>';
+			}
+			if ( $order ) {
+				echo '<div class="mns-muted">سفارش ' . esc_html( MNS_Format::digits( (string) $order['code'] ) ) . '</div>';
+			}
+			echo '</td><td class="mns-fin-explain">' . nl2br( esc_html( (string) ( $dispute['reason'] ?? '—' ) ) );
+			if ( ! empty( $dispute['lines'] ) ) {
+				echo '<ul class="mns-fin-lines">';
+				foreach ( (array) $dispute['lines'] as $line ) {
+					echo '<li><span>' . esc_html( (string) ( $line['title'] ?? '' ) ) . '</span><span>' . esc_html( MNS_Admin_Ui::money( (int) ( $line['total'] ?? 0 ) ) ) . '</span></li>';
+				}
+				echo '</ul>';
+			}
+			echo '</td><td><strong>' . esc_html( MNS_Admin_Ui::money( (int) $inv['amount'] ) ) . '</strong></td>';
+			echo '<td>' . esc_html( MNS_Admin_Ui::jdate( (string) ( $dispute['at'] ?? $inv['updated_at'] ), true ) ) . '</td>';
+			echo '<td><form method="post" action="' . esc_url( admin_url( 'admin-post.php' ) ) . '" class="mns-fin-answer">';
+			wp_nonce_field( 'mns_finance_dispute' );
+			echo '<input type="hidden" name="action" value="mns_finance_dispute" /><input type="hidden" name="invoice_id" value="' . esc_attr( (string) $id ) . '" />';
+			echo '<input type="text" name="amount" class="mns-money" dir="ltr" inputmode="numeric" placeholder="مبلغ اصلاح‌شده (تومان)" aria-label="مبلغ اصلاح‌شده؛ خالی یعنی بدون تغییر" />';
+			echo '<textarea name="note" rows="2" required maxlength="500" placeholder="نتیجهٔ بررسی" aria-label="نتیجهٔ بررسی"></textarea>';
+			submit_button( 'ثبت و باز کردن پرداخت', 'primary small', 'submit', false, array( 'data-mns-confirm' => 'اعتراض بسته شود و فاکتور دوباره قابل پرداخت شود؟' ) );
+			echo '</form></td></tr>';
+		}
+		if ( ! $rows ) {
+			echo '<tr><td colspan="5">';
+			MNS_Admin_Ui::empty_state( 'اعتراضی در انتظار رسیدگی نیست.' );
+			echo '</td></tr>';
+		}
+		echo '</tbody></table></div>';
+	}
+
+	public static function handle_dispute(): void {
+		if ( ! MNS_Roles::user_can_page( MNS_Admin_Menu::SLUG_FINANCE ) ) {
+			MNS_Admin_Ui::fail( MNS_Admin_Menu::SLUG_FINANCE, 'دسترسی ندارید.', array( 'tab' => 'attention' ) );
+		}
+		check_admin_referer( 'mns_finance_dispute' );
+		$id     = isset( $_POST['invoice_id'] ) ? absint( $_POST['invoice_id'] ) : 0;
+		$raw    = isset( $_POST['amount'] ) ? sanitize_text_field( wp_unslash( (string) $_POST['amount'] ) ) : '';
+		$amount = (int) preg_replace( '/\D+/', '', MNS_Format::to_latin_digits( $raw ) );
+		$note   = isset( $_POST['note'] ) ? wp_unslash( (string) $_POST['note'] ) : '';
+		try {
+			MNS_Invoice_Disputes::resolve( $id, $amount, $note, get_current_user_id() );
+		} catch ( MNS_Error $e ) {
+			MNS_Admin_Ui::fail( MNS_Admin_Menu::SLUG_FINANCE, $e->getMessage(), array( 'tab' => 'attention' ) );
+		}
+		// The objection is closed either way; a message that could not be sent only changes what the admin is told.
+		$sent = false;
+		try {
+			$sent = MNS_Sms::dispute_closed( $id );
+		} catch ( \Throwable $e ) {
+			MNS_Log::error( 'dispute_sms_failed', array( 'invoice_id' => $id, 'err' => $e->getMessage() ) );
+		}
+		MNS_Admin_Ui::redirect( MNS_Admin_Menu::SLUG_FINANCE, $sent ? 'dispute_closed' : 'dispute_closed_nosms', array( 'tab' => 'attention' ) );
 	}
 
 	public static function handle_wallet_retry(): void {

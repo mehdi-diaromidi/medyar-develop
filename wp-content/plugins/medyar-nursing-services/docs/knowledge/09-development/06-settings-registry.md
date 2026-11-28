@@ -37,7 +37,6 @@
 | `S-LOY-N` | `5` | تعداد مهر برای کد تخفیف |
 | `S-DISC-FIRST` | `{type:'percent',value:0,cap:0,services:[]}` | [باز] |
 | `S-DISC-COMBINE` | `false` | [باز] ترکیب تخفیف‌ها |
-| `S-REC-LEAD` | `3` روز | ساخت سفارش نوبت |
 | `S-REC-MAX` | `30` | سقف نوبت |
 
 ## پیامک

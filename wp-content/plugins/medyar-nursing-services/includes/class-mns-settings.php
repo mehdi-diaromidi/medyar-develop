@@ -371,15 +371,6 @@ class MNS_Settings {
 				'label'   => 'ترکیب تخفیف‌ها',
 				's_key'   => 'S-DISC-COMBINE',
 			),
-			'rec_lead_days'        => array(
-				'type'    => 'int',
-				'default' => 3,
-				'min'     => 1,
-				'max'     => 30,
-				'group'   => 'loyalty',
-				'label'   => 'ساخت نوبت دوره‌ای (روز قبل)',
-				's_key'   => 'S-REC-LEAD',
-			),
 			'rec_max'              => array(
 				'type'    => 'int',
 				'default' => 30,
@@ -606,6 +597,16 @@ class MNS_Settings {
 		$stored[ $key ] = $validated;
 		update_option( self::OPTION, $stored, false );
 		return true;
+	}
+
+	/** Drops a saved value, so the default applies again. */
+	public static function forget( string $key ): void {
+		$stored = get_option( self::OPTION, array() );
+		$key    = self::resolve_key( $key );
+		if ( is_array( $stored ) && array_key_exists( $key, $stored ) ) {
+			unset( $stored[ $key ] );
+			update_option( self::OPTION, $stored, false );
+		}
 	}
 
 	/**

@@ -22,6 +22,8 @@ class MNS_Demo {
 	public const ORDERS   = 250;
 
 	private const RUN    = 'mns_demo_run';
+	private const WEEK   = 'mns_demo_week';
+	private const RESET  = 'mns_demo_reset_checklist';
 	private const LOGIN  = 'mns_demo_login';
 	private const BACK   = 'mns_demo_back';
 	private const COOKIE = 'mns_demo_return';
@@ -43,6 +45,8 @@ class MNS_Demo {
 	public static function boot(): void {
 		add_action( 'admin_menu', array( __CLASS__, 'menu' ), 100 );
 		add_action( 'admin_post_' . self::RUN, array( __CLASS__, 'handle_run' ) );
+		add_action( 'admin_post_' . self::WEEK, array( __CLASS__, 'handle_week' ) );
+		add_action( 'admin_post_' . self::RESET, array( __CLASS__, 'handle_reset_checklist' ) );
 		add_action( 'admin_post_' . self::LOGIN, array( __CLASS__, 'handle_login' ) );
 		add_action( 'admin_post_' . self::BACK, array( __CLASS__, 'handle_back' ) );
 		add_action( 'admin_post_nopriv_' . self::BACK, array( __CLASS__, 'handle_back' ) );
@@ -294,12 +298,13 @@ class MNS_Demo {
 	}
 
 	/** Ratings for most finished visits; an open questionnaire for some of the newly paid ones. */
-	private static function add_surveys(): void {
+	private static function add_surveys( int $nurse_id = 0 ): void {
 		global $wpdb;
 		$surveys = MNS_DB::table( 'surveys' );
+		$only    = $nurse_id > 0 ? ' AND o.nurse_user_id = ' . $nurse_id : '';
 		$rows    = $wpdb->get_results(
 			$wpdb->prepare(
-				'SELECT o.id, o.account_user_id, o.nurse_user_id, o.status, o.ended_at FROM ' . MNS_DB::table( 'orders' ) . " o INNER JOIN {$wpdb->usermeta} m ON m.user_id = o.account_user_id AND m.meta_key = %s WHERE o.status IN ('completed','paid') AND o.nurse_user_id IS NOT NULL AND NOT EXISTS (SELECT 1 FROM {$surveys} s WHERE s.order_id = o.id)", // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+				'SELECT o.id, o.account_user_id, o.nurse_user_id, o.status, o.ended_at FROM ' . MNS_DB::table( 'orders' ) . " o INNER JOIN {$wpdb->usermeta} m ON m.user_id = o.account_user_id AND m.meta_key = %s WHERE o.status IN ('completed','paid') AND o.nurse_user_id IS NOT NULL AND NOT EXISTS (SELECT 1 FROM {$surveys} s WHERE s.order_id = o.id){$only}", // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
 				self::META
 			),
 			ARRAY_A
@@ -376,6 +381,173 @@ class MNS_Demo {
 			);
 		}
 		update_option( 'mns_release_alerts', $alerts, false );
+	}
+
+	/* ------------------------------------------------------------- one nurse's busy week */
+
+	/** Visits wanted on today and on each of the six days after it. */
+	private const WEEK_DAYS = array( 3, 2, 3, 2, 2, 3, 1 );
+
+	/** Finished visits wanted in the last thirty days, for the finance and rating pages. */
+	private const WEEK_PAST = 18;
+
+	/**
+	 * Fills one demo nurse's panel: visits for the coming seven days and a month of finished work. Only what is
+	 * missing is added, so running it again creates nothing twice.
+	 *
+	 * @return int Orders created.
+	 */
+	public static function fill_week( int $nurse_id ): int {
+		global $wpdb;
+		$gender = (string) $wpdb->get_var( $wpdb->prepare( 'SELECT gender FROM ' . MNS_DB::table( 'nurses' ) . " WHERE user_id = %d AND status = 'approved'", $nurse_id ) ); // phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared
+		if ( '' === $gender || 'nurse' !== (string) get_user_meta( $nurse_id, self::META, true ) ) {
+			throw MNS_Error::server( 'پرستار نمایشیِ فعال پیدا نشد.' );
+		}
+		$patients = self::user_ids( 'patient' );
+		$services = array();
+		foreach ( MNS_Services::list_active() as $service ) {
+			$services[ (string) $service['category'] ][] = $service;
+		}
+		if ( ! $services || ! $patients ) {
+			throw MNS_Error::server( 'کاتالوگ خدمات یا حساب بیماران نمایشی خالی است.' );
+		}
+		$city      = (int) MNS_Locations::city_id( 'THR', 'تهران' );
+		$districts = array_map( 'intval', (array) $wpdb->get_col( $wpdb->prepare( 'SELECT district_no FROM ' . MNS_DB::table( 'nurse_regions' ) . ' WHERE nurse_id = %d ORDER BY district_no ASC', $nurse_id ) ) ); // phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared
+		$districts = $districts ? $districts : array( 3 );
+		$slots     = self::open_slots();
+		$orders    = MNS_DB::table( 'orders' );
+		$now       = new DateTimeImmutable( 'now', new DateTimeZone( MNS_Time::TZ ) );
+		$today     = $now->setTime( 0, 0 );
+		$seq       = 4000 + $nurse_id * 100;
+		$made      = 0;
+		$add       = static function ( string $status, int $off, string $slot ) use ( &$seq, &$made, $patients, $services, $gender, $city, $districts, $nurse_id ): void {
+			$seq++;
+			$ok = self::make_order(
+				$seq,
+				$patients,
+				$services,
+				array( 'female' => array( $nurse_id ), 'male' => array( $nurse_id ) ),
+				$city,
+				array( 'status' => $status, 'off' => $off, 'slot' => $slot, 'nurse' => $nurse_id, 'gender' => $gender, 'district' => $districts[ $seq % count( $districts ) ] )
+			);
+			if ( $ok ) {
+				$made++;
+			}
+		};
+
+		foreach ( self::WEEK_DAYS as $off => $wanted ) {
+			$date  = $today->modify( '+' . $off . ' days' )->format( 'Y-m-d' );
+			$taken = array_map( 'strval', (array) $wpdb->get_col( $wpdb->prepare( "SELECT slot_id FROM {$orders} WHERE nurse_user_id = %d AND service_date = %s AND status <> 'cancelled'", $nurse_id, $date ) ) ); // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+			$free  = array_values( array_diff( $slots, $taken ) );
+			$need  = min( count( $free ), max( 0, $wanted - count( $taken ) ) );
+			for ( $i = 0; $i < $need; $i++ ) {
+				$slot = $free[ (int) floor( $i * count( $free ) / $need ) ]; // spread over the day's hours.
+				// One of today's visits is under way once its hours have started.
+				$running = 0 === $off && 0 === $i && ! $taken && (int) $slot <= (int) $now->format( 'G' );
+				$add( $running ? 'in_progress' : 'assigned', $off, $slot );
+			}
+		}
+
+		$past = (int) $wpdb->get_var( $wpdb->prepare( "SELECT COUNT(*) FROM {$orders} WHERE nurse_user_id = %d AND service_date >= %s AND service_date < %s AND status IN ('completed','paid','invoiced')", $nurse_id, $today->modify( '-30 days' )->format( 'Y-m-d' ), $today->format( 'Y-m-d' ) ) ); // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+		for ( $i = $past; $i < self::WEEK_PAST; $i++ ) {
+			$off    = -1 - (int) floor( $i * 29 / self::WEEK_PAST );
+			$status = 1 === $i || 3 === $i ? 'invoiced' : ( 2 === $i || 5 === $i ? 'paid' : 'completed' );
+			$add( $status, $off, $slots[ $i % count( $slots ) ] );
+		}
+		self::add_surveys( $nurse_id );
+		return $made;
+	}
+
+	public static function handle_week(): void {
+		self::guard();
+		check_admin_referer( self::WEEK );
+		$uid = isset( $_POST['user_id'] ) ? (int) $_POST['user_id'] : 0;
+		try {
+			$made = self::fill_week( $uid );
+		} catch ( \Throwable $e ) {
+			MNS_Log::error( 'demo_week: ' . $e->getMessage() );
+			wp_die( esc_html( 'کار ناتمام ماند: ' . $e->getMessage() ), '', array( 'back_link' => true ) );
+		}
+		wp_safe_redirect( add_query_arg( array( 'page' => self::PAGE, 'done' => 'week', 'made' => $made ), admin_url( 'admin.php' ) ) );
+		exit;
+	}
+
+	/* ------------------------------------------------------------- a checklist, once more */
+
+	/**
+	 * Puts one order back to the moment before the nurse filled its forms: checklist, medicine and end-of-visit
+	 * report are emptied. A finished or invoiced visit goes back to «service ended» and its unpaid invoice (for a
+	 * demo order, the payment too) is removed, so the nurse can file everything again.
+	 *
+	 * @return string The order's status afterwards.
+	 */
+	public static function reset_checklist( string $code ): string {
+		global $wpdb;
+		$orders = MNS_DB::table( 'orders' );
+		$order  = $wpdb->get_row( $wpdb->prepare( "SELECT * FROM {$orders} WHERE code = %s LIMIT 1", $code ), ARRAY_A ); // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+		if ( ! is_array( $order ) ) {
+			throw MNS_Error::validation( 'سفارشی با این کد پیدا نشد.' );
+		}
+		$demo   = 'patient' === (string) get_user_meta( (int) $order['account_user_id'], self::META, true );
+		$status = (string) $order['status'];
+		if ( 'cancelled' === $status || empty( $order['nurse_user_id'] ) ) {
+			throw MNS_Error::validation( 'این سفارش لغو شده یا پرستار ندارد.' );
+		}
+		$steps              = MNS_Execution::steps_for( (int) $order['id'] );
+		$empty              = MNS_Execution::empty_steps();
+		foreach ( array( 'checklist', 'drug', 'report' ) as $key ) {
+			$steps[ $key ] = $empty[ $key ];
+		}
+		$change             = array( 'steps' => wp_json_encode( $steps ), 'updated_at' => MNS_Time::now_utc() );
+		$after              = $status;
+		// Money really paid on a test account is never erased from here.
+		if ( ! $demo && $wpdb->get_var( $wpdb->prepare( 'SELECT id FROM ' . MNS_DB::table( 'invoices' ) . " WHERE order_id = %d AND status = 'paid' LIMIT 1", (int) $order['id'] ) ) ) { // phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared
+			throw MNS_Error::validation( 'فاکتور این سفارش پرداخت شده است و از اینجا برگردانده نمی‌شود.' );
+		}
+		if ( in_array( $status, array( 'needs_review', 'invoiced', 'paid', 'completed' ), true ) ) {
+			$after                   = $order['ended_at'] ? 'service_ended' : ( $order['started_at'] ? 'in_progress' : 'assigned' );
+			$change['status']        = $after;
+			$change['completed_at']  = null;
+			$change['review_flag']   = 0;
+			$change['review_reason'] = null;
+			$invoices                = (array) $wpdb->get_col( $wpdb->prepare( 'SELECT id FROM ' . MNS_DB::table( 'invoices' ) . ' WHERE order_id = %d', (int) $order['id'] ) ); // phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared
+			foreach ( $invoices as $invoice ) {
+				$wpdb->delete( MNS_DB::table( 'payment_attempts' ), array( 'invoice_id' => (int) $invoice ), array( '%d' ) );
+				$wpdb->delete( MNS_DB::table( 'payments' ), array( 'invoice_id' => (int) $invoice ), array( '%d' ) );
+				$wpdb->delete( MNS_DB::table( 'invoices' ), array( 'id' => (int) $invoice ), array( '%d' ) );
+			}
+		}
+		if ( false === $wpdb->update( $orders, $change, array( 'id' => (int) $order['id'] ) ) ) {
+			throw MNS_Error::server( 'ذخیره انجام نشد.' );
+		}
+		$wpdb->insert(
+			MNS_DB::table( 'order_log' ),
+			array(
+				'order_id'      => (int) $order['id'],
+				'actor_user_id' => get_current_user_id(),
+				'actor_role'    => 'admin',
+				'action'        => 'note',
+				'from_status'   => $status,
+				'to_status'     => $after,
+				'payload'       => wp_json_encode( array( 'note' => 'چک‌لیست، دارو و گزارش برای پر کردن دوباره خالی شدند.' ), JSON_UNESCAPED_UNICODE ),
+				'created_at'    => MNS_Time::now_utc(),
+			)
+		);
+		return $after;
+	}
+
+	public static function handle_reset_checklist(): void {
+		self::guard();
+		check_admin_referer( self::RESET );
+		$code = isset( $_POST['code'] ) ? preg_replace( '/\D+/', '', strtr( (string) wp_unslash( $_POST['code'] ), array( '۰' => '0', '۱' => '1', '۲' => '2', '۳' => '3', '۴' => '4', '۵' => '5', '۶' => '6', '۷' => '7', '۸' => '8', '۹' => '9' ) ) ) : ''; // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized
+		try {
+			$after = self::reset_checklist( (string) $code );
+		} catch ( \Throwable $e ) {
+			MNS_Log::error( 'demo_reset_checklist: ' . $e->getMessage() );
+			MNS_Admin_Ui::fail( self::PAGE, $e->getMessage(), array() );
+		}
+		wp_safe_redirect( add_query_arg( array( 'page' => self::PAGE, 'done' => 'reset', 'order' => $code, 'after' => $after ), admin_url( 'admin.php' ) ) );
+		exit;
 	}
 
 	/* ------------------------------------------------------------- removing */
@@ -569,6 +741,12 @@ class MNS_Demo {
 		$c    = self::counts();
 		$done = isset( $_GET['done'] ) ? sanitize_key( wp_unslash( $_GET['done'] ) ) : ''; // phpcs:ignore WordPress.Security.NonceVerification.Recommended
 		$msgs = array( 'create' => 'داده‌های نمایشی ساخته شد.', 'delete' => 'داده‌های نمایشی حذف شد.', 'wipe' => 'پاک‌سازی کامل انجام شد.' );
+		$made         = isset( $_GET['made'] ) ? (int) $_GET['made'] : 0; // phpcs:ignore WordPress.Security.NonceVerification.Recommended
+		$msgs['week'] = sprintf( '%s سفارش تازه برای پرستار ساخته شد.', MNS_Admin_Ui::fa_n( $made ) );
+		$reset         = isset( $_GET['order'] ) ? preg_replace( '/\D+/', '', (string) wp_unslash( $_GET['order'] ) ) : ''; // phpcs:ignore WordPress.Security
+		$after         = isset( $_GET['after'] ) ? sanitize_key( wp_unslash( $_GET['after'] ) ) : ''; // phpcs:ignore WordPress.Security.NonceVerification.Recommended
+		$names         = array( 'assigned' => 'تخصیص پرستار', 'in_progress' => 'در حال انجام', 'service_ended' => 'پایان خدمت' );
+		$msgs['reset'] = sprintf( 'چک‌لیست، دارو و گزارش سفارش %s خالی شدند. وضعیت سفارش: %s', $reset, $names[ $after ] ?? $after );
 		MNS_Admin_Ui::header( 'داده‌های نمایشی' );
 		if ( isset( $msgs[ $done ] ) ) {
 			echo '<div class="notice notice-success inline"><p>' . esc_html( $msgs[ $done ] ) . '</p></div>';
@@ -600,6 +778,31 @@ class MNS_Demo {
 				echo '</select></label> <button type="submit" class="button">' . esc_html( 'ورود به پنل ' . $label ) . '</button></p></form>';
 			}
 			echo '<p class="description">پایین صفحه دکمهٔ «بازگشت به مدیر» دیده می‌شود.</p></div></div>';
+		}
+
+		if ( $c['nurses'] && $c['patients'] ) {
+			echo '<div class="postbox mns-box"><div class="postbox-header"><h2 class="hndle">پر کردن هفتهٔ یک پرستار</h2></div><div class="inside">';
+			echo '<p class="description">برای امروز و شش روز بعد سفارش تخصیص‌یافته و برای سی روز گذشته کار تمام‌شده با فاکتور و امتیاز می‌سازد. فقط کمبودها اضافه می‌شوند.</p>';
+			echo '<form method="post" action="' . esc_url( admin_url( 'admin-post.php' ) ) . '">';
+			wp_nonce_field( self::WEEK );
+			echo '<input type="hidden" name="action" value="' . esc_attr( self::WEEK ) . '">';
+			echo '<p><label>پرستار <select name="user_id">';
+			foreach ( array_slice( self::user_ids( 'nurse' ), 0, 40 ) as $uid ) {
+				$u = get_userdata( $uid );
+				if ( $u ) {
+					echo '<option value="' . esc_attr( (string) $uid ) . '"' . ( 'سارا کریمی' === $u->display_name ? ' selected' : '' ) . '>' . esc_html( $u->display_name ) . '</option>';
+				}
+			}
+			echo '</select></label> <button type="submit" class="button">ساخت سفارش‌های هفته</button></p></form></div></div>';
+		}
+
+		if ( $c['orders'] ) {
+			echo '<div class="postbox mns-box"><div class="postbox-header"><h2 class="hndle">پر کردن دوبارهٔ فرم‌های پرستار</h2></div><div class="inside">';
+			echo '<p class="description">چک‌لیست، ثبت دارو و گزارش پایان یک سفارش خالی می‌شوند. اگر فاکتور خورده باشد، فاکتور و پرداخت آن حذف و سفارش به «پایان خدمت» برمی‌گردد.</p>';
+			echo '<form method="post" action="' . esc_url( admin_url( 'admin-post.php' ) ) . '">';
+			wp_nonce_field( self::RESET );
+			echo '<input type="hidden" name="action" value="' . esc_attr( self::RESET ) . '">';
+			echo '<p><label>کد سفارش <input type="text" name="code" inputmode="numeric" dir="ltr" class="small-text" required></label> <button type="submit" class="button">خالی کردن فرم‌ها</button></p></form></div></div>';
 		}
 
 		echo '<div class="postbox mns-box"><div class="postbox-header"><h2 class="hndle">پاک‌سازی کامل</h2></div><div class="inside">';
@@ -962,14 +1165,14 @@ class MNS_Demo {
 			$invoice_id = (int) $wpdb->insert_id;
 			$log[]      = array( 'invoice', 'service_ended', 'invoiced', $issued );
 			if ( $paid && $invoice_id > 0 ) {
-				$method = isset( $force['method'] ) ? (string) $force['method'] : ( mt_rand( 0, 9 ) < 7 ? 'zarinpal' : 'manual' );
+				$method = isset( $force['method'] ) ? (string) $force['method'] : self::pick( array( 'zarinpal', 'zarinpal', 'zarinpal', 'zarinpal', 'zarinpal', 'zarinpal', 'wallet', 'wallet', 'split', 'split' ) );
 				$wpdb->insert(
 					MNS_DB::table( 'payments' ),
 					array(
 						'invoice_id'    => $invoice_id,
 						'method'        => $method,
 						'amount'        => $total,
-						'tracking'      => 'zarinpal' === $method ? (string) mt_rand( 100000000, 999999999 ) : 'DEMO-' . $order_id,
+						'tracking'      => 'wallet' === $method ? 'DEMO-' . $order_id : (string) mt_rand( 100000000, 999999999 ),
 						'actor_user_id' => 0,
 						'created_at'    => $issued,
 					)

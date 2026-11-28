@@ -16,7 +16,20 @@ $slots         = MNS_Admin_Ui::slot_options();
 $board         = MNS_Admin_Stats::today_board_slots();
 $waiting       = MNS_Admin_Stats::hydrate_orders( MNS_Admin_Stats::unassigned( 8 ) );
 $recent        = MNS_Admin_Stats::hydrate_orders( MNS_Admin_Stats::recent_orders( 8 ) );
-$chart         = MNS_Admin_Stats::chart_daily_14();
+$chart_metrics = array(
+	'revenue' => array( 'label' => 'درآمد پرداخت‌شده', 'unit' => 'تومان' ),
+	'orders'  => array( 'label' => 'سفارش ثبت‌شده', 'unit' => 'سفارش' ),
+);
+$chart_metric  = isset( $_GET['chart'] ) ? sanitize_key( wp_unslash( (string) $_GET['chart'] ) ) : 'revenue'; // phpcs:ignore WordPress.Security.NonceVerification.Recommended
+$chart_metric  = isset( $chart_metrics[ $chart_metric ] ) ? $chart_metric : 'revenue';
+$chart_short   = static function ( array $days ): array {
+	foreach ( $days as $i => $day ) {
+		$days[ $i ]['label'] = MNS_Admin_Ui::chart_label( (string) $day['label'] );
+	}
+	return $days;
+};
+$chart         = $chart_short( MNS_Admin_Stats::chart_daily_14() );
+$chart_prev    = $chart_short( MNS_Admin_Stats::chart_daily_14( 1 ) );
 $alerts        = MNS_Admin_Stats::ops_alerts();
 $unassigned_m  = (int) MNS_Settings::get( 'admin_alert_unassigned_min' );
 if ( $unassigned_m <= 0 ) {
@@ -267,18 +280,24 @@ MNS_Admin_Ui::header(
 		</div>
 
 		<div class="postbox mns-box mns-box--wide">
-			<div class="postbox-header"><h2>روند ۱۴ روز اخیر</h2></div>
+			<div class="postbox-header" id="mns-trend"><h2>روند ۱۴ روز اخیر</h2></div>
 			<div class="inside">
 				<?php if ( ! $chart ) : ?>
 					<?php MNS_Admin_Ui::empty_state( 'داده‌ای نیست.', 'dashicons-chart-bar' ); ?>
 				<?php else : ?>
-					<div class="mns-chart-wrap">
-						<?php echo MNS_Admin_Stats::chart_svg_14( $chart ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>
+					<?php $chart_meta = $chart_metrics[ $chart_metric ]; ?>
+					<div class="mns-fin-head">
+						<p class="mns-fin-legend">
+							<span><i></i><?php echo esc_html( '۱۴ روز اخیر: ' . MNS_Admin_Ui::money_num( array_sum( array_column( $chart, $chart_metric ) ) ) . ' ' . $chart_meta['unit'] ); ?></span>
+							<span><i class="is-prev"></i><?php echo esc_html( '۱۴ روز قبل از آن: ' . MNS_Admin_Ui::money_num( array_sum( array_column( $chart_prev, $chart_metric ) ) ) . ' ' . $chart_meta['unit'] ); ?></span>
+						</p>
+						<span class="mns-seg" role="group" aria-label="دادهٔ نمودار">
+							<?php foreach ( $chart_metrics as $key => $meta ) : ?>
+								<a href="<?php echo esc_url( MNS_Admin_Ui::url( MNS_Admin_Menu::SLUG_DASHBOARD, array( 'chart' => $key ) ) . '#mns-trend' ); ?>"<?php echo $key === $chart_metric ? ' class="is-on" aria-current="true"' : ''; ?>><?php echo esc_html( $meta['label'] ); ?></a>
+							<?php endforeach; ?>
+						</span>
 					</div>
-					<p class="mns-chart-legend">
-						<span><i class="mns-chart-legend__swatch mns-chart-legend__swatch--bar" aria-hidden="true"></i>تعداد سفارش ثبت‌شده</span>
-						<span><i class="mns-chart-legend__swatch mns-chart-legend__swatch--line" aria-hidden="true"></i>درآمد پرداخت‌شده</span>
-					</p>
+					<div class="mns-fin-scroll"><?php echo MNS_Admin_Finance::trend_svg( $chart, $chart_prev, $chart_metric, $chart_meta ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?></div>
 				<?php endif; ?>
 			</div>
 		</div>

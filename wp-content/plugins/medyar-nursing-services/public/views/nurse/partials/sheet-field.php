@@ -79,7 +79,7 @@ return static function ( bool $disabled, callable $fa, callable $icon, callable 
 		if ( 'extra' === $type ) {
 			$max   = max( 1, (int) ( $f['max_qty'] ?? 1 ) );
 			$qty   = min( $max, max( 0, (int) $str ) );
-			$words = (string) ( $values[ $key . MNS_Checklist::NOTE_SUFFIX ] ?? '' );
+			$words = (string) ( $vals[ $key . MNS_Checklist::NOTE_SUFFIX ] ?? '' );
 			?>
 			<div class="mns-cl__item mns-cl__xtra"<?php echo $attrs; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?> data-max="<?php echo esc_attr( (string) $max ); ?>">
 				<?php if ( 1 === $max ) : ?>

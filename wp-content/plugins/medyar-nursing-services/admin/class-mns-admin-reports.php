@@ -59,7 +59,8 @@ class MNS_Admin_Reports {
 		echo '<div class="mns-rep-grid">';
 		self::box_flow( $flow, $range );
 		self::box_status( $packs['orders'], $range );
-		self::box_speed( $speed, $range );
+		// Hidden for now (owner decision, 2026-11-28). Remove the slashes to bring «کارها چقدر طول می‌کشد؟» back.
+		// self::box_speed( $speed, $range );
 		self::box_coverage( $packs['coverage'], $range );
 		self::box_patients( $packs['patients'], $range );
 		self::box_services( $packs['services'], $range );
@@ -214,7 +215,16 @@ class MNS_Admin_Reports {
 		if ( $short > 0 ) {
 			$list[] = array(
 				'bad',
-				sprintf( 'در هفت روز آینده در %s موقعیت، پرستار آزاد کمتر از نیاز است.', self::n( $short ) ),
+				sprintf( 'در هفت روز آینده در %s موقعیت، سفارش‌ها از پرستاران بیشتر است.', self::n( $short ) ),
+				MNS_Roles::user_can_page( MNS_Admin_Menu::SLUG_COVERAGE ) ? 'دیدن جدول ظرفیت' : '',
+				MNS_Admin_Ui::url( MNS_Admin_Menu::SLUG_COVERAGE ),
+			);
+		}
+		$empty = (array) ( $packs['coverage']['empty_districts'] ?? array() );
+		if ( $empty ) {
+			$list[] = array(
+				'wait',
+				self::empty_sentence( $empty ),
 				MNS_Roles::user_can_page( MNS_Admin_Menu::SLUG_COVERAGE ) ? 'دیدن جدول ظرفیت' : '',
 				MNS_Admin_Ui::url( MNS_Admin_Menu::SLUG_COVERAGE ),
 			);
@@ -233,6 +243,14 @@ class MNS_Admin_Reports {
 			echo '</li>';
 		}
 		echo '</ul></div></div>';
+	}
+
+	/** @param array<int,int> $districts Tehran districts nobody covers in the coming seven days. */
+	private static function empty_sentence( array $districts ): string {
+		return sprintf(
+			count( $districts ) > 1 ? 'مناطق %s تهران در هفت روز آینده هیچ پرستاری ندارند.' : 'منطقهٔ %s تهران در هفت روز آینده هیچ پرستاری ندارد.',
+			implode( '، ', array_map( array( __CLASS__, 'n' ), array_map( 'intval', $districts ) ) )
+		);
 	}
 
 	/* ------------------------------------------------------------ boxes */
@@ -359,10 +377,11 @@ class MNS_Admin_Reports {
 		$short  = (int) ( $pack['rows'][2][1] ?? 0 );
 		$enough = (int) ( $pack['rows'][3][1] ?? 0 );
 		$all    = $short + $enough;
+		$empty  = (array) ( $pack['empty_districts'] ?? array() );
 		if ( ! $all ) {
-			MNS_Admin_Ui::empty_state( 'هنوز برنامه‌ای برای هفت روز آینده ثبت نشده است.', 'dashicons-info' );
+			MNS_Admin_Ui::empty_state( 'برای هفت روز آینده هنوز سفارشی ثبت نشده است.', 'dashicons-info' );
 		} else {
-			self::answer( $short ? sprintf( 'نه همه‌جا: در %s موقعیت کمبود داریم.', self::n( $short ) ) : 'بله، در همهٔ موقعیت‌ها پرستار کافی است.' );
+			self::answer( $short ? sprintf( 'نه همه‌جا: در %s موقعیت، سفارش‌ها از پرستاران بیشتر است.', self::n( $short ) ) : 'بله، برای همهٔ سفارش‌های ثبت‌شده پرستار کافی است.' );
 			self::bars(
 				array(
 					array( 'کافی', $enough, 'ok' ),
@@ -371,7 +390,8 @@ class MNS_Admin_Reports {
 				$all
 			);
 		}
-		self::box_end( 'هر «موقعیت» یعنی یک روز، یک بازهٔ ساعتی و یک منطقه در تهران. این کادر همیشه هفت روز آینده را نشان می‌دهد و به بازهٔ انتخابی وابسته نیست.' );
+		echo '<h3 class="mns-rep-sub">مناطق بدون پرستار</h3><p>' . esc_html( $empty ? self::empty_sentence( $empty ) : 'همهٔ مناطق تهران دست‌کم یک پرستار دارند.' ) . '</p>';
+		self::box_end( 'هر «موقعیت» یعنی یک روز، یک بازهٔ ساعتی و یک منطقهٔ تهران که سفارش دارد؛ «کمبود» یعنی سفارش‌هایش از پرستاران آمادهٔ همان‌جا بیشتر است. این کادر همیشه هفت روز آینده را نشان می‌دهد و به بازهٔ انتخابی وابسته نیست.' );
 	}
 
 	private static function box_patients( array $pack, array $range ): void {

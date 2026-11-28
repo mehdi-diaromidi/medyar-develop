@@ -35,10 +35,6 @@ class MNS_Admin_Menu {
 	 * keep their own address and are reached through tabs or buttons inside the page.
 	 */
 	private const GROUPS = array(
-		'orders'   => array(
-			'label' => 'سفارش‌ها',
-			'pages' => array( self::SLUG_MONITOR, self::SLUG_MANUAL ),
-		),
 		'nurses'   => array(
 			'label' => 'پرستاران',
 			'pages' => array( self::SLUG_NURSES, self::SLUG_COVERAGE ),
@@ -87,7 +83,7 @@ class MNS_Admin_Menu {
 		if ( class_exists( 'MNS_Admin_Stats', true ) && class_exists( 'MNS_DB', true ) && MNS_DB::table( 'orders' ) ) {
 			try {
 				$b = MNS_Admin_Stats::bubbles();
-				$b['finance_attention'] = class_exists( 'MNS_Admin_Stats', true ) ? MNS_Admin_Stats::unpaid_followup_count() : 0;
+				$b['finance_attention'] = ( class_exists( 'MNS_Admin_Stats', true ) ? MNS_Admin_Stats::unpaid_followup_count() : 0 ) + MNS_Invoice_Disputes::open_count();
 				return $b;
 			} catch ( \Throwable $e ) { // phpcs:ignore Generic.CodeAnalysis.EmptyStatement.DetectedCatch
 				// fall through.
@@ -255,7 +251,7 @@ class MNS_Admin_Menu {
 	public static function group_header( string $title, array $actions ): array {
 		$page = self::current_page();
 		// phpcs:ignore WordPress.Security.NonceVerification.Recommended
-		if ( ! empty( $_GET['id'] ) || ! empty( $_GET['mns_nurse'] ) || ! empty( $_GET['mns_bulk_suspend'] ) ) {
+		if ( ! empty( $_GET['id'] ) || ! empty( $_GET['mns_nurse'] ) || ! empty( $_GET['mns_bulk_suspend'] ) || ! empty( $_GET['mns_add'] ) ) {
 			return array( $title, $actions, '' );
 		}
 		if ( self::SLUG_AUDIT === $page ) {
@@ -309,7 +305,8 @@ class MNS_Admin_Menu {
 				$actions,
 				static function ( $action ) use ( $pages ): bool {
 					parse_str( (string) wp_parse_url( (string) ( $action['url'] ?? '' ), PHP_URL_QUERY ), $query );
-					return ! in_array( (string) ( $query['page'] ?? '' ), $pages, true );
+					// «افزودن پرستار» lives on the list's address but is its own screen.
+					return isset( $query['mns_add'] ) || ! in_array( (string) ( $query['page'] ?? '' ), $pages, true );
 				}
 			)
 		);

@@ -145,8 +145,9 @@ class MNS_Invoice_Sms {
 				'code'   => (string) ( $order['code'] ?? $invoice['number'] ),
 				'amount' => (string) (int) $invoice['amount'],
 				'role'   => 'patient',
-				// «{url}» of these two messages is the payment link, which needs no login.
-				'url'    => MNS_Pay_Link::url( $invoice ),
+				// The payment link needs no login; the text holds its fixed part and gets only the token.
+				'token'  => MNS_Pay_Link::token( $invoice ),
+				'url'    => MNS_Pay_Link::url( $invoice ), // for a text saved before the token existed.
 			),
 			$dedupe . ':' . $phone
 		);

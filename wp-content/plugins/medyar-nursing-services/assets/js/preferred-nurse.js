@@ -229,6 +229,7 @@
 
 		function choose() {
 			var nurse = chosen();
+			updateSwitchNote(); /* a restored draft may have flipped the switch */
 			form.classList.toggle('mns-pn-chosen', !!nurse);
 			more.hidden = !nurse;
 			if (nurse) {

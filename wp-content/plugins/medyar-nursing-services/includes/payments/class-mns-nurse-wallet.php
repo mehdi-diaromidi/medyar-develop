@@ -147,5 +147,10 @@ class MNS_Nurse_Wallet {
 			array( '%s', '%s' ),
 			array( '%d' )
 		);
+		try {
+			MNS_Sms::wallet_failed( $invoice_id );
+		} catch ( \Throwable $e ) {
+			MNS_Log::error( 'wallet_sms_failed', array( 'invoice_id' => $invoice_id, 'err' => $e->getMessage() ) );
+		}
 	}
 }

@@ -54,52 +54,57 @@ class MNS_Admin_Manual {
 		?>
 		<?php MNS_Admin_Ui::lead( 'سفارشی را که پشتیبانی تلفنی گرفته ثبت کنید. اول موبایل را جستجو کنید تا حساب و نشانی‌های قبلی پیدا شود.' ); ?>
 
-		<div class="mns-settings-grid">
-			<div class="mns-panel">
-				<h2 class="mns-panel__title">۱. موبایل و حساب</h2>
-				<form method="get" action="<?php echo esc_url( admin_url( 'admin.php' ) ); ?>" class="mns-inline-form">
+		<div class="mns-mo">
+			<section class="mns-set-card mns-mo__lookup">
+				<h2 class="title">۱. حساب مشتری</h2>
+				<p class="mns-set-card__lead">موبایل را جستجو کنید تا حساب، بیماران و نشانی‌های قبلی پیدا شود.</p>
+				<form method="get" action="<?php echo esc_url( admin_url( 'admin.php' ) ); ?>" class="mns-mo__search">
 					<input type="hidden" name="page" value="<?php echo esc_attr( MNS_Admin_Menu::SLUG_MANUAL ); ?>" />
 					<label for="lookup_mobile" class="screen-reader-text">موبایل</label>
 					<input type="tel" class="regular-text" dir="ltr" name="lookup_mobile" id="lookup_mobile" value="<?php echo esc_attr( $lookup_m ); ?>" placeholder="0912…" autocomplete="tel" required />
 					<?php submit_button( 'جستجوی حساب', 'secondary', 'submit', false ); ?>
 				</form>
 				<?php if ( $account ) : ?>
-					<div class="mns-manual-account mns-box--ok">
-						<p><strong>حساب موجود:</strong> <?php echo esc_html( $account['name'] ); ?> <span class="mns-muted" dir="ltr"><?php echo esc_html( MNS_Admin_Ui::phone( $lookup_m ) ); ?></span></p>
+					<div class="mns-mo-account is-found">
+						<p class="mns-mo-account__head"><span class="dashicons dashicons-yes-alt" aria-hidden="true"></span><strong><?php echo esc_html( $account['name'] ); ?></strong><span class="mns-muted" dir="ltr"><?php echo esc_html( MNS_Admin_Ui::phone( $lookup_m ) ); ?></span></p>
 						<?php if ( ! empty( $account['patients'] ) ) : ?>
-							<p class="mns-muted">بیماران ثبت‌شده:</p>
-							<ul class="mns-manual-patients">
-								<?php foreach ( $account['patients'] as $p ) : ?>
-									<li><?php echo esc_html( (string) $p['name'] ); ?><?php echo 'self' === (string) $p['kind'] ? ' <span class="mns-muted">(خودم)</span>' : ''; ?></li>
-								<?php endforeach; ?>
-							</ul>
+							<?php
+							$names = array();
+							foreach ( $account['patients'] as $p ) {
+								$names[] = (string) $p['name'] . ( 'self' === (string) $p['kind'] ? ' (خودم)' : '' );
+							}
+							?>
+							<p class="mns-mo-account__line"><span class="mns-muted">بیماران ثبت‌شده:</span> <?php echo esc_html( implode( '، ', $names ) ); ?></p>
 						<?php endif; ?>
 						<?php if ( ! empty( $account['addresses'] ) ) : ?>
-							<p class="mns-muted">نشانی‌های اخیر (برای انتخاب سریع در فرم پایین):</p>
-							<ul class="mns-manual-addresses">
+							<p class="mns-mo-account__line mns-muted">نشانی‌های اخیر (با انتخاب هر کدام، فرم پایین پر می‌شود):</p>
+							<ul class="mns-mo-addresses">
 								<?php foreach ( $account['addresses'] as $adr ) : ?>
 									<li>
-										<button type="button" class="button-link mns-addr-pick" data-prov="<?php echo esc_attr( (string) $adr['prov'] ); ?>" data-city="<?php echo esc_attr( (string) $adr['city_id'] ); ?>" data-district="<?php echo esc_attr( (string) $adr['district_no'] ); ?>" data-address="<?php echo esc_attr( (string) $adr['address'] ); ?>">
-											<?php echo esc_html( MNS_Admin_Ui::area_label( (string) $adr['prov'], (int) $adr['city_id'], (int) $adr['district_no'] ) ); ?>
+										<button type="button" class="mns-addr-pick" data-prov="<?php echo esc_attr( (string) $adr['prov'] ); ?>" data-city="<?php echo esc_attr( (string) $adr['city_id'] ); ?>" data-district="<?php echo esc_attr( (string) $adr['district_no'] ); ?>" data-address="<?php echo esc_attr( (string) $adr['address'] ); ?>">
+											<strong><?php echo esc_html( MNS_Admin_Ui::area_label( (string) $adr['prov'], (int) $adr['city_id'], (int) $adr['district_no'] ) ); ?></strong>
+											<span><?php echo esc_html( mb_substr( (string) $adr['address'], 0, 60 ) ); ?></span>
 										</button>
-										<span class="mns-muted"><?php echo esc_html( mb_substr( (string) $adr['address'], 0, 60 ) ); ?></span>
 									</li>
 								<?php endforeach; ?>
 							</ul>
 						<?php endif; ?>
 					</div>
 				<?php elseif ( strlen( $lookup_m ) >= 10 ) : ?>
-					<div class="mns-manual-account mns-box--warn">
-						<p>حسابی با این موبایل نیست — در ثبت سفارش نام مشتری را وارد کنید تا حساب ساخته شود.</p>
+					<div class="mns-mo-account is-new">
+						<p class="mns-mo-account__head"><span class="dashicons dashicons-info" aria-hidden="true"></span><span>حسابی با این موبایل نیست؛ نام مشتری را پایین بنویسید تا حساب ساخته شود.</span></p>
 					</div>
 				<?php endif; ?>
+			</section>
 
-				<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>" class="mns-manual-order" data-mns-manual-order data-mns-categories="<?php echo esc_attr( is_string( $cats_json ) ? $cats_json : '[]' ); ?>" data-mns-rest="<?php echo esc_url( rest_url( 'mns/v1' ) ); ?>" data-mns-nonce="<?php echo esc_attr( wp_create_nonce( 'wp_rest' ) ); ?>">
-					<?php wp_nonce_field( 'mns_manual_order' ); ?>
-					<input type="hidden" name="action" value="mns_manual_order" />
+			<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>" class="mns-manual-order mns-set" data-mns-manual-order data-mns-categories="<?php echo esc_attr( is_string( $cats_json ) ? $cats_json : '[]' ); ?>" data-mns-rest="<?php echo esc_url( rest_url( 'mns/v1' ) ); ?>" data-mns-nonce="<?php echo esc_attr( wp_create_nonce( 'wp_rest' ) ); ?>">
+				<?php wp_nonce_field( 'mns_manual_order' ); ?>
+				<input type="hidden" name="action" value="mns_manual_order" />
 
-					<h2 class="mns-panel__title">۲. ثبت سفارش</h2>
-					<table class="form-table" role="presentation">
+				<div class="mns-set__main">
+					<section class="mns-set-card">
+						<h2 class="title">۲. بیمار</h2>
+						<table class="form-table" role="presentation">
 						<tr>
 							<th scope="row"><label for="mobile">موبایل بیمار</label></th>
 							<td>
@@ -136,6 +141,12 @@ class MNS_Admin_Manual {
 						<?php elseif ( $account ) : ?>
 							<input type="hidden" name="patient_id" value="<?php echo esc_attr( (string) (int) $account['patients'][0]['id'] ); ?>" />
 						<?php endif; ?>
+						</table>
+					</section>
+
+					<section class="mns-set-card">
+						<h2 class="title">۳. خدمت</h2>
+						<table class="form-table" role="presentation">
 						<tr>
 							<th scope="row"><label for="mns-cat">دستهٔ خدمت</label></th>
 							<td>
@@ -152,7 +163,6 @@ class MNS_Admin_Manual {
 							<th scope="row">زیرخدمت‌ها</th>
 							<td>
 								<div data-mns-primary-svcs class="mns-manual-svc-list"></div>
-								<p class="mns-manual-price-range"><span class="mns-muted">بازهٔ جمع:</span> <strong data-mns-price-range>—</strong></p>
 								<div class="mns-manual-extras-wrap" data-mns-extras-wrap hidden>
 									<label for="mns-extra-search" class="mns-label">جستجوی خدمات اضافه</label>
 									<input type="search" id="mns-extra-search" class="regular-text" data-mns-extra-search placeholder="نام خدمت…" autocomplete="off" />
@@ -176,6 +186,12 @@ class MNS_Admin_Manual {
 								<textarea class="large-text" name="shift_note" id="shift_note" rows="2" maxlength="500"><?php echo esc_textarea( (string) MNS_Admin_Ui::old( 'shift_note', '' ) ); ?></textarea>
 							</td>
 						</tr>
+						</table>
+					</section>
+
+					<section class="mns-set-card">
+						<h2 class="title">۴. نشانی</h2>
+						<table class="form-table" role="presentation">
 						<tr>
 							<th scope="row"><label for="mns-prov">استان / شهر</label></th>
 							<td class="mns-filters" data-mns-locations>
@@ -193,13 +209,32 @@ class MNS_Admin_Manual {
 							</td>
 						</tr>
 						<tr>
+							<th scope="row"><label for="address">نشانی کامل</label></th>
+							<td>
+								<textarea class="large-text" name="address" id="address" rows="2" required placeholder="خیابان، کوچه، پلاک، واحد"><?php echo esc_textarea( (string) MNS_Admin_Ui::old( 'address', '' ) ); ?></textarea>
+							</td>
+						</tr>
+						</table>
+					</section>
+
+					<section class="mns-set-card">
+						<h2 class="title">۵. زمان و پرستار</h2>
+						<table class="form-table" role="presentation">
+						<tr>
 							<th scope="row"><label for="date">تاریخ خدمت</label></th>
 							<td>
-								<select name="date" id="date" data-mns-date required>
-									<?php foreach ( $date_opts as $d ) : ?>
-										<option value="<?php echo esc_attr( (string) $d['id'] ); ?>" <?php selected( (string) MNS_Admin_Ui::old( 'date', MNS_Time::today_tehran() ), (string) $d['id'] ); ?>><?php echo esc_html( (string) $d['label'] ); ?></option>
-									<?php endforeach; ?>
-								</select>
+								<?php
+								$day_map = array(); // Jalali (latin digits) => the date the form sends.
+								foreach ( $date_opts as $d ) {
+									$day_map[ MNS_Format::to_latin_digits( MNS_Admin_Ui::jalali_ymd_input( (string) $d['id'] ) ) ] = (string) $d['id'];
+								}
+								$sel_day = (string) MNS_Admin_Ui::old( 'date', MNS_Time::today_tehran() );
+								$day_min = (string) array_key_first( $day_map );
+								$day_max = (string) array_key_last( $day_map );
+								?>
+								<input type="text" id="date" class="mns-date-input" dir="ltr" autocomplete="off" value="<?php echo esc_attr( MNS_Admin_Ui::jalali_ymd_input( $sel_day ) ); ?>" data-mns-date-text data-min="<?php echo esc_attr( $day_min ); ?>" data-max="<?php echo esc_attr( $day_max ); ?>" data-days="<?php echo esc_attr( (string) wp_json_encode( $day_map ) ); ?>" />
+								<input type="hidden" name="date" value="<?php echo esc_attr( $sel_day ); ?>" data-mns-date />
+								<p class="description" data-mns-date-msg role="alert"></p>
 							</td>
 						</tr>
 						<tr>
@@ -219,7 +254,9 @@ class MNS_Admin_Manual {
 									endforeach;
 									?>
 								</div>
-								<p class="description" data-mns-a13-msg></p>
+								<p class="mns-mo-check"><button type="button" class="button button-secondary" data-mns-a13-btn><span class="dashicons dashicons-update" aria-hidden="true"></span><span data-mns-a13-label>بررسی بازه‌ها</span></button></p>
+								<p class="mns-mo-legend" aria-label="راهنمای رنگ‌ها"><span><i class="is-green"></i>پرستار هست</span><span><i class="is-yellow"></i>ظرفیت محدود</span><span><i class="is-red"></i>پرستار نیست</span></p>
+								<p class="description" data-mns-a13-msg aria-live="polite"></p>
 								<p class="mns-manual-force" data-mns-force-wrap hidden>
 									<label>
 										<input type="checkbox" name="force_avail" value="1" <?php checked( (bool) MNS_Admin_Ui::old( 'force_avail', '' ) ); ?> data-mns-force />
@@ -228,6 +265,7 @@ class MNS_Admin_Manual {
 								</p>
 							</td>
 						</tr>
+
 						<tr>
 							<th scope="row">ترجیح جنسیت پرستار</th>
 							<td>
@@ -245,12 +283,6 @@ class MNS_Admin_Manual {
 							</td>
 						</tr>
 						<tr>
-							<th scope="row"><label for="address">نشانی کامل</label></th>
-							<td>
-								<textarea class="large-text" name="address" id="address" rows="2" required placeholder="خیابان، کوچه، پلاک، واحد"><?php echo esc_textarea( (string) MNS_Admin_Ui::old( 'address', '' ) ); ?></textarea>
-							</td>
-						</tr>
-						<tr>
 							<th scope="row">پرستار (اختیاری)</th>
 							<td>
 								<?php self::render_nurse_picker( 'nurse_id', (int) MNS_Admin_Ui::old( 'nurse_id', '0' ) ); ?>
@@ -263,25 +295,26 @@ class MNS_Admin_Manual {
 								<textarea class="large-text" name="notes" id="notes" rows="2" placeholder="توضیح کوتاه برای پشتیبانی"><?php echo esc_textarea( (string) MNS_Admin_Ui::old( 'notes', '' ) ); ?></textarea>
 							</td>
 						</tr>
-					</table>
-					<?php submit_button( 'ثبت سفارش تلفنی', 'primary' ); ?>
-				</form>
-			</div>
-
-			<aside class="mns-help-side">
-				<div class="postbox">
-					<div class="postbox-header"><h2>راهنمای سریع</h2></div>
-					<div class="inside">
-						<ol>
-							<li>موبایل را جستجو کنید.</li>
-							<li>دسته و زیرخدمت‌ها را انتخاب کنید؛ بازهٔ قیمت جمع می‌شود.</li>
-							<li>تاریخ شمسی و بازه — رنگ نقطه = دسترسی پرستار (سبز/زرد/قرمز/دستی).</li>
-							<li>قرمز: فقط با «اجبار ثبت» یا انتخاب پرستار مشخص.</li>
-						</ol>
-						<p><a href="<?php echo esc_url( MNS_Admin_Ui::url( MNS_Admin_Menu::SLUG_ASSIGN ) ); ?>">صف تخصیص</a></p>
-					</div>
+						</table>
+					</section>
 				</div>
-			</aside>
+
+				<aside class="mns-set__side mns-mo__side">
+					<div class="postbox">
+						<div class="postbox-header"><h2>خلاصهٔ سفارش</h2></div>
+						<div class="inside">
+							<dl class="mns-mo-sum">
+								<div><dt>خدمت‌ها</dt><dd data-mns-sum="services">—</dd></div>
+								<div><dt>نشانی</dt><dd data-mns-sum="area">—</dd></div>
+								<div><dt>زمان</dt><dd data-mns-sum="when">—</dd></div>
+							</dl>
+							<p class="mns-mo-total"><span>بازهٔ قیمت</span><strong data-mns-price-range>—</strong></p>
+							<button type="submit" class="button button-primary button-large">ثبت سفارش تلفنی</button>
+							<p class="description">اگر پرستار انتخاب نکنید، سفارش به <a href="<?php echo esc_url( MNS_Admin_Ui::url( MNS_Admin_Menu::SLUG_ASSIGN ) ); ?>">صف تخصیص</a> می‌رود. وقتی نقطهٔ بازه قرمز است، فقط با «اجبار ثبت» یا انتخاب پرستار ثبت می‌شود.</p>
+						</div>
+					</div>
+				</aside>
+			</form>
 		</div>
 		<?php
 		MNS_Admin_Ui::footer();

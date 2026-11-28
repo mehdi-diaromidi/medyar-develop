@@ -100,6 +100,162 @@
 		syncCities();
 	}
 
+	/* «افزودن پرستار»: military card for men, quick week picks, and the list of covered cities. */
+	function initNurseAdd() {
+		var form = document.querySelector( '[data-mns-nadd]' );
+		if ( ! form ) {
+			return;
+		}
+		var male = form.querySelector( '[data-mns-nadd-male]' );
+		each( '[data-mns-nadd-gender]', function ( radio ) {
+			radio.addEventListener( 'change', function () {
+				var on = radio.checked && radio.value === 'male';
+				male.hidden = ! on;
+				male.querySelector( 'input' ).required = on;
+			} );
+		} );
+		each( '[data-mns-nadd-week]', function ( btn ) {
+			btn.addEventListener( 'click', function () {
+				var on = btn.getAttribute( 'data-mns-nadd-week' ) === '1';
+				Array.prototype.forEach.call( form.querySelectorAll( '.mns-nadd__week input' ), function ( box ) { box.checked = on; } );
+			} );
+		} );
+
+		var box = form.querySelector( '[data-mns-nadd-regions]' );
+		var provinces = [];
+		try {
+			provinces = JSON.parse( box.getAttribute( 'data-locations' ) ).provinces || [];
+		} catch ( e ) {
+			provinces = [];
+		}
+		var hidden = box.querySelector( '[data-mns-nadd-value]' );
+		var prov = box.querySelector( '[data-mns-nadd-prov]' );
+		var city = box.querySelector( '[data-mns-nadd-city]' );
+		var area = box.querySelector( '[data-mns-nadd-districts]' );
+		var list = box.querySelector( '[data-mns-nadd-list]' );
+		var error = box.querySelector( '[data-mns-nadd-error]' );
+		var picked = [];
+		try {
+			picked = JSON.parse( hidden.value ) || [];
+		} catch ( e ) {
+			picked = [];
+		}
+
+		function provinceOf( code ) {
+			return provinces.filter( function ( p ) { return p.code === code; } )[ 0 ] || null;
+		}
+		function cityOf( code, id ) {
+			var p = provinceOf( code );
+			return p ? p.cities.filter( function ( c ) { return c.id === id; } )[ 0 ] || null : null;
+		}
+		function say( text ) {
+			error.textContent = text;
+			error.hidden = ! text;
+		}
+		function option( select, value, label ) {
+			var o = document.createElement( 'option' );
+			o.value = value;
+			o.textContent = label;
+			select.appendChild( o );
+		}
+		function fillCities() {
+			var p = provinceOf( prov.value );
+			city.innerHTML = '';
+			if ( ! p ) {
+				return;
+			}
+			p.cities.forEach( function ( c ) { option( city, c.id, c.name ); } );
+			option( city, 0, 'همهٔ شهرهای این استان' );
+			/* start on the city that carries the province's name, when there is one */
+			p.cities.forEach( function ( c ) {
+				if ( c.name === p.name ) {
+					city.value = String( c.id );
+				}
+			} );
+			fillDistricts();
+		}
+		function fillDistricts() {
+			var c = cityOf( prov.value, Number( city.value ) );
+			area.innerHTML = '';
+			area.hidden = ! ( c && c.districts.length );
+			if ( area.hidden ) {
+				return;
+			}
+			var all = document.createElement( 'button' );
+			all.type = 'button';
+			all.className = 'button button-small';
+			all.textContent = 'همهٔ مناطق';
+			all.addEventListener( 'click', function () {
+				Array.prototype.forEach.call( area.querySelectorAll( 'input' ), function ( i ) { i.checked = true; } );
+			} );
+			area.appendChild( all );
+			c.districts.forEach( function ( d ) {
+				var label = document.createElement( 'label' );
+				var input = document.createElement( 'input' );
+				input.type = 'checkbox';
+				input.value = d.no;
+				label.appendChild( input );
+				label.appendChild( document.createTextNode( ' ' + d.label ) );
+				area.appendChild( label );
+			} );
+		}
+		function draw() {
+			hidden.value = JSON.stringify( picked );
+			list.innerHTML = '';
+			picked.forEach( function ( item, at ) {
+				var p = provinceOf( item.prov );
+				var c = cityOf( item.prov, item.city_id );
+				var text = ( p ? p.name : item.prov ) + '، ' + ( item.city_id ? ( c ? c.name : item.city_id ) : 'همهٔ شهرها' );
+				if ( item.districts && item.districts.length ) {
+					text += ' (' + item.districts.length.toLocaleString( 'fa-IR' ) + ' منطقه)';
+				}
+				var li = document.createElement( 'li' );
+				var span = document.createElement( 'span' );
+				span.textContent = text;
+				var del = document.createElement( 'button' );
+				del.type = 'button';
+				del.className = 'button-link button-link-delete';
+				del.textContent = 'حذف';
+				del.addEventListener( 'click', function () {
+					picked.splice( at, 1 );
+					draw();
+				} );
+				li.appendChild( span );
+				li.appendChild( del );
+				list.appendChild( li );
+			} );
+		}
+
+		provinces.forEach( function ( p ) { option( prov, p.code, p.name ); } );
+		prov.addEventListener( 'change', fillCities );
+		city.addEventListener( 'change', fillDistricts );
+		box.querySelector( '[data-mns-nadd-add]' ).addEventListener( 'click', function () {
+			var id = Number( city.value );
+			var districts = Array.prototype.map.call( area.querySelectorAll( 'input:checked' ), function ( i ) { return Number( i.value ); } );
+			if ( ! prov.value ) {
+				return;
+			}
+			if ( ! area.hidden && ! districts.length ) {
+				say( 'برای این شهر دست‌کم یک منطقه انتخاب کنید.' );
+				return;
+			}
+			say( '' );
+			picked = picked.filter( function ( item ) { return ! ( item.prov === prov.value && item.city_id === id ); } );
+			picked.push( { prov: prov.value, city_id: id, districts: districts } );
+			draw();
+		} );
+		form.addEventListener( 'submit', function ( e ) {
+			if ( ! picked.length ) {
+				e.preventDefault();
+				e.stopImmediatePropagation();
+				say( 'حداقل یک شهر اضافه کنید.' );
+				box.scrollIntoView( { block: 'center' } );
+			}
+		}, true );
+		fillCities();
+		draw();
+	}
+
 	function initSuggestPicks() {
 		each( '[data-mns-pick-nurse]', function ( btn ) {
 			btn.addEventListener( 'click', function () {
@@ -706,6 +862,38 @@
 		var a13Msg = form.querySelector( '[data-mns-a13-msg]' );
 		var forceWrap = form.querySelector( '[data-mns-force-wrap]' );
 		var slotsRoot = form.querySelector( '[data-mns-slots]' );
+		var dateText = form.querySelector( '[data-mns-date-text]' );
+		var dateHidden = form.querySelector( '[data-mns-date]' );
+		var dateMsg = form.querySelector( '[data-mns-date-msg]' );
+		var dayMap = {};
+		try {
+			dayMap = JSON.parse( ( dateText && dateText.getAttribute( 'data-days' ) ) || '{}' );
+		} catch ( err ) {
+			dayMap = {};
+		}
+		/* The Jalali field fills the date the form sends; a new day asks for the free slots again. */
+		function syncDate() {
+			if ( ! dateText || ! dateHidden ) {
+				return;
+			}
+			var parts = String( dateText.value || '' ).replace( /[\u06F0-\u06F9]/g, function ( d ) {
+				return String( d.charCodeAt( 0 ) - 0x06F0 );
+			} ).trim().split( /[\/\-]/ );
+			var key = parts.length === 3 ? parts[ 0 ] + '/' + ( '0' + parts[ 1 ] ).slice( -2 ) + '/' + ( '0' + parts[ 2 ] ).slice( -2 ) : '';
+			var iso = dayMap[ key ] || '';
+			if ( dateMsg ) {
+				dateMsg.textContent = iso || ! dateText.value ? '' : 'این روز خارج از بازهٔ ثبت سفارش است.';
+			}
+			if ( iso !== dateHidden.value ) {
+				dateHidden.value = iso;
+				dateHidden.dispatchEvent( new Event( 'change', { bubbles: true } ) );
+			}
+		}
+		if ( dateText ) {
+			[ 'change', 'input', 'blur' ].forEach( function ( type ) {
+				dateText.addEventListener( type, syncDate );
+			} );
+		}
 
 		function catBySlug( slug ) {
 			for ( var i = 0; i < cats.length; i++ ) {
@@ -748,7 +936,7 @@
 							'<span class="mns-svc-name">' + svc.name + '</span> <span class="mns-muted mns-svc-range">' + faMoney( svc.price_from ) + ' تا ' + faMoney( svc.price_to ) + ' تومان</span></label>';
 					} );
 					if ( block ) {
-						eh += '<details class="mns-manual-extra-cat" open data-mns-extra-cat><summary><span>' + oc.label + '</span> <span class="mns-muted" data-mns-extra-count>۰</span></summary><div class="mns-manual-svc-list mns-manual-svc-list--extra">' + block + '</div></details>';
+						eh += '<details class="mns-manual-extra-cat" data-mns-extra-cat><summary><span>' + oc.label + '</span> <span class="mns-muted" data-mns-extra-count>۰</span></summary><div class="mns-manual-svc-list mns-manual-svc-list--extra">' + block + '</div></details>';
 					}
 				} );
 			}
@@ -786,7 +974,7 @@
 				var n = det.querySelectorAll( 'input[name="extra_services[]"]:checked' ).length;
 				var badge = det.querySelector( '[data-mns-extra-count]' );
 				if ( badge ) {
-					badge.textContent = String( n );
+					badge.textContent = n.toLocaleString( 'fa-IR' );
 				}
 			} );
 		}
@@ -800,7 +988,60 @@
 				var hay = ( lab.getAttribute( 'data-search-text' ) || lab.textContent || '' ).toLowerCase();
 				lab.hidden = q !== '' && hay.indexOf( q ) < 0;
 			} );
+			// A search opens the groups that have a match and puts away the others.
+			extraWrap.querySelectorAll( '[data-mns-extra-cat]' ).forEach( function ( det ) {
+				var hit = !! det.querySelector( '[data-mns-extra-item]:not([hidden])' );
+				det.hidden = q !== '' && ! hit;
+				det.open = q !== '' ? hit : !! det.querySelector( 'input:checked' );
+			} );
 		}
+
+		/* The side box repeats what has been chosen, so it can be read back to the caller. */
+		function updateSummary() {
+			var put = function ( key, text ) {
+				var el = form.querySelector( '[data-mns-sum="' + key + '"]' );
+				if ( el ) {
+					el.textContent = text || '—';
+				}
+			};
+			var chosen = function ( selector ) {
+				var sel = form.querySelector( selector );
+				var opt = sel && sel.options[ sel.selectedIndex ];
+				return opt && opt.value && opt.value !== '0' ? opt.textContent.trim() : '';
+			};
+			var names = [];
+			form.querySelectorAll( 'input[name="primary_services[]"]:checked, input[name="extra_services[]"]:checked' ).forEach( function ( el ) {
+				var name = el.parentNode.querySelector( '.mns-svc-name' );
+				if ( name ) {
+					names.push( name.textContent );
+				}
+			} );
+			put( 'services', names.join( '، ' ) );
+			var district = '';
+			if ( distHidden && distSelect ) {
+				for ( var i = 0; i < distSelect.options.length; i++ ) {
+					if ( distSelect.options[ i ].value === distHidden.value && distHidden.value !== '0' ) {
+						district = distSelect.options[ i ].textContent.trim();
+					}
+				}
+			}
+			put( 'area', [ chosen( '[data-mns-city]' ), district ].filter( Boolean ).join( '، ' ) );
+			var slot = form.querySelector( 'input[name="slot"]:checked' );
+			var slotText = slot ? slot.closest( '.mns-slot-pill' ).textContent.trim() : '';
+			var day = dateHidden && dateHidden.value && dateText ? dateText.value : '';
+			put( 'when', [ day.replace( /[0-9]/g, function ( d ) { return String.fromCharCode( 0x06F0 + Number( d ) ); } ), slotText ].filter( Boolean ).join( ' · ' ) );
+		}
+		[ 'change', 'click' ].forEach( function ( type ) {
+			form.addEventListener( type, function () {
+				window.setTimeout( updateSummary, 0 );
+			} );
+		} );
+		document.addEventListener( 'click', function ( e ) {
+			if ( e.target.closest && e.target.closest( '.mns-addr-pick' ) ) {
+				window.setTimeout( updateSummary, 400 );
+			}
+		} );
+		window.setTimeout( updateSummary, 400 );
 
 		function selectedServiceIds() {
 			var ids = [];
@@ -885,13 +1126,67 @@
 			} );
 		}
 
-		var a13Timer = null;
-		function queueA13() {
-			if ( a13Timer ) {
-				clearTimeout( a13Timer );
+		/* The slots are checked only when the operator presses the button; a changed choice makes the colours old. */
+		var a13Run = 0; // answers of an earlier choice are ignored.
+		var a13Found = {}; // slot => { state, message } of the last check.
+		var a13Btn = form.querySelector( '[data-mns-a13-btn]' );
+		var a13Label = form.querySelector( '[data-mns-a13-label]' );
+		var A13_ASK = 'برای دیدن وضعیت بازه‌ها «بررسی بازه‌ها» را بزنید.';
+
+		function a13Busy( on ) {
+			if ( a13Btn ) {
+				a13Btn.disabled = on;
+				a13Btn.classList.toggle( 'is-busy', on );
 			}
-			a13Timer = setTimeout( runA13, 300 );
+			if ( a13Label ) {
+				a13Label.textContent = on ? 'در حال بررسی…' : 'بررسی بازه‌ها';
+			}
 		}
+
+		function paintDots( state ) {
+			if ( slotsRoot ) {
+				slotsRoot.querySelectorAll( '[data-mns-slot-dot]' ).forEach( function ( d ) {
+					setDot( d, state );
+				} );
+			}
+		}
+
+		/* The sentence and «اجبار ثبت» follow the slot that is picked, from the last answers. */
+		function showPicked() {
+			var picked = form.querySelector( 'input[name="slot"]:checked' );
+			var found = picked ? a13Found[ picked.value ] : null;
+			if ( a13Msg ) {
+				a13Msg.textContent = found ? found.message : A13_ASK;
+			}
+			if ( forceWrap ) {
+				forceWrap.hidden = ! found || found.state === 'green' || found.state === 'manual' || found.state === 'unknown';
+			}
+		}
+
+		function queueA13() {
+			a13Run++;
+			a13Found = {};
+			a13Busy( false );
+			var force = form.querySelector( '[data-mns-force]' );
+			var cat = catBySlug( catSel ? catSel.value : '' );
+			var manual = !! ( cat && cat.manual_assign );
+			if ( a13Btn ) {
+				a13Btn.hidden = manual;
+			}
+			paintDots( manual ? 'manual' : 'unknown' );
+			if ( a13Msg ) {
+				a13Msg.textContent = manual ? a13Fallback( 'manual' ) : A13_ASK;
+			}
+			if ( forceWrap ) {
+				forceWrap.hidden = true;
+			}
+			// A «force» ticked for an earlier choice must not travel with the new one.
+			if ( force && a13Touched ) {
+				force.checked = false;
+			}
+			a13Touched = true;
+		}
+		var a13Touched = false; // the first paint keeps what the server restored after an error.
 
 		function setDot( dot, state ) {
 			if ( ! dot ) {
@@ -901,35 +1196,33 @@
 		}
 
 		function runA13() {
-			var cat = catBySlug( catSel ? catSel.value : '' );
-			if ( cat && cat.manual_assign ) {
-				if ( slotsRoot ) {
-					slotsRoot.querySelectorAll( '[data-mns-slot-dot]' ).forEach( function ( d ) {
-						setDot( d, 'manual' );
-					} );
-				}
-				if ( a13Msg ) {
-					a13Msg.textContent = a13Fallback( 'manual' );
-				}
-				if ( forceWrap ) {
-					forceWrap.hidden = true;
-				}
-				return;
-			}
 			var ids = selectedServiceIds();
-			if ( ! ids.length || ! restBase ) {
-				return;
-			}
 			var prov = ( form.querySelector( '[name="prov"]' ) || {} ).value || '';
 			var city = ( form.querySelector( '[name="city_id"]' ) || {} ).value || '';
 			var dist = distHidden ? distHidden.value : '0';
 			var date = ( form.querySelector( '[name="date"]' ) || {} ).value || '';
 			var genderEl = form.querySelector( 'input[name="gender"]:checked' );
 			var gender = genderEl ? genderEl.value : '';
-			if ( ! date || ! gender || ! city ) {
+			var missing = ! ids.length ? 'برای دیدن بازه‌های آزاد، خدمت را انتخاب کنید.' : ( ! date || ! gender || ! city ? 'برای دیدن بازه‌های آزاد، تاریخ و نشانی را کامل کنید.' : '' );
+			if ( missing || ! restBase ) {
+				if ( a13Msg ) {
+					a13Msg.textContent = missing;
+				}
 				return;
 			}
+			var run = ++a13Run;
 			var slotInputs = form.querySelectorAll( 'input[name="slot"]' );
+			var left = slotInputs.length;
+			var failed = false;
+			a13Found = {};
+			a13Busy( true );
+			paintDots( 'loading' );
+			if ( forceWrap ) {
+				forceWrap.hidden = true;
+			}
+			if ( a13Msg ) {
+				a13Msg.textContent = 'در حال بررسی بازه‌ها…';
+			}
 			slotInputs.forEach( function ( slotIn ) {
 				var slot = slotIn.value;
 				var dot = slotIn.closest( '.mns-slot-pill' );
@@ -942,25 +1235,44 @@
 					'&slot=' + encodeURIComponent( slot ) +
 					'&gender=' + encodeURIComponent( gender ) +
 					'&_envelope=1';
+				var done = function ( state, message ) {
+					if ( run !== a13Run ) {
+						return;
+					}
+					setDot( dot, state );
+					a13Found[ slot ] = { state: state, message: message };
+					failed = failed || state === 'unknown';
+					left--;
+					if ( left > 0 ) {
+						return;
+					}
+					a13Busy( false );
+					showPicked();
+				};
+				var broken = 'بررسی بازه‌ها ممکن نشد؛ کمی بعد دوباره دکمه را بزنید.';
 				fetch( restBase.replace( /\/$/, '' ) + '/availability/check?' + q, {
 					credentials: 'same-origin',
 					headers: { 'X-WP-Nonce': nonce }
 				} ).then( function ( r ) {
 					return r.json();
-				} ).then( function ( body ) {
-					var st = body && body.data && body.data.state ? body.data.state : ( body && body.state ? body.state : 'red' );
-					setDot( dot, st === 'green' ? 'green' : ( st === 'yellow' ? 'yellow' : ( st === 'manual' ? 'manual' : 'red' ) ) );
-					if ( slotIn.checked && a13Msg ) {
-						var apiMsg = ( body && body.data && body.data.message ) ? body.data.message : ( body && body.message ? body.message : '' );
-						a13Msg.textContent = apiMsg || a13Fallback( st );
-						if ( forceWrap ) {
-							forceWrap.hidden = ( st === 'green' || st === 'manual' );
-						}
+				} ).then( function ( raw ) {
+					// «_envelope=1» wraps the answer: { body: { ok, data }, status, headers }.
+					var res = raw && raw.body ? raw.body : raw;
+					var st = res && res.ok && res.data ? String( res.data.state || '' ) : '';
+					if ( ! st ) {
+						done( 'unknown', ( res && res.error && res.error.message ) || broken );
+						return;
 					}
+					st = st === 'green' || st === 'yellow' || st === 'manual' ? st : 'red';
+					done( st, res.data.message || a13Fallback( st ) );
 				} ).catch( function () {
-					setDot( dot, 'red' );
+					done( 'unknown', broken );
 				} );
 			} );
+		}
+
+		if ( a13Btn ) {
+			a13Btn.addEventListener( 'click', runA13 );
 		}
 
 		if ( extraSearch ) {
@@ -980,10 +1292,13 @@
 				updateExtraCounts();
 				queueA13();
 			}
-			if ( t.name === 'prov' || t.name === 'city_id' || t.name === 'date' || t.name === 'gender' || t.name === 'slot' ) {
+			if ( t.name === 'prov' || t.name === 'city_id' || t.name === 'date' || t.name === 'gender' ) {
 				syncDistrictToHidden();
 				maybeDistrictCards();
 				queueA13();
+			}
+			if ( t.name === 'slot' && Object.keys( a13Found ).length ) {
+				showPicked();
 			}
 		} );
 		if ( distSelect ) {
@@ -1209,6 +1524,7 @@
 	}
 
 	initLocations();
+	initNurseAdd();
 	initSuggestPicks();
 	initAssignBoard();
 	initManualOrder();
@@ -1336,8 +1652,18 @@
 			if ( valid ) {
 				options.selectedDate = value;
 			}
+			/* a field that only takes some days greys the others out */
+			if ( input.getAttribute( 'data-min' ) ) {
+				options.startDate = input.getAttribute( 'data-min' );
+				options.endDate = input.getAttribute( 'data-max' );
+			}
 			$( input ).persianDatepicker( options );
 			var picker = $( input ).data( 'persianDatepicker' );
+			/* with limits the library selects the first day itself: put the chosen one back */
+			if ( picker && valid && options.startDate ) {
+				picker.selectedDate = value;
+				input.value = value;
+			}
 			if ( picker && ! valid ) {
 				/* an empty field leaves the library without a month («undefined» cells): start at today */
 				input.value = '';
@@ -1352,6 +1678,169 @@
 				}
 			} );
 		} );
+	}() );
+
+	/* SMS page: the text as a Faraz pattern ({code} becomes %code%), ready to paste into their panel. */
+	document.addEventListener( 'click', function ( e ) {
+		var btn = e.target.closest && e.target.closest( '[data-mns-copy-pattern]' );
+		if ( ! btn ) {
+			return;
+		}
+		var area = document.getElementById( btn.getAttribute( 'data-mns-copy-pattern' ) );
+		var label = btn.querySelector( '[data-mns-copy-label]' );
+		if ( ! area || ! label ) {
+			return;
+		}
+		var text = area.value.replace( /\r\n/g, '\n' ).replace( /[{%]([a-z_]+)[}%]/g, function ( all, name ) {
+			// Faraz eats a name that starts with two hex characters («date» → «vdate»).
+			return '%' + ( /^[0-9a-fA-F]{2}/.test( name ) ? 'v' : '' ) + name + '%';
+		} ).trim();
+		var say = function ( ok ) {
+			label.textContent = ok ? 'کپی شد' : 'کپی نشد';
+			window.clearTimeout( btn.mnsTimer );
+			btn.mnsTimer = window.setTimeout( function () {
+				label.textContent = 'کپی پترن فراز';
+			}, 1600 );
+		};
+		var fallback = function () {
+			var box = document.createElement( 'textarea' );
+			box.value = text;
+			box.style.position = 'fixed';
+			box.style.opacity = '0';
+			document.body.appendChild( box );
+			box.select();
+			var ok = false;
+			try {
+				ok = document.execCommand( 'copy' );
+			} catch ( err ) {
+				ok = false;
+			}
+			box.remove();
+			say( ok );
+		};
+		if ( navigator.clipboard && navigator.clipboard.writeText ) {
+			navigator.clipboard.writeText( text ).then( function () {
+				say( true );
+			}, fallback );
+		} else {
+			fallback();
+		}
+	} );
+
+	/* SMS page: create a pattern in the Faraz panel, one text or every text that has no code yet. */
+	( function initFarazPatterns() {
+		var box = document.querySelector( '[data-mns-pattern-box]' );
+		if ( ! box || ! cfg.ajaxUrl ) {
+			return;
+		}
+		var host = box.getAttribute( 'data-host' ) || '';
+		var field = function ( event, kind ) {
+			return document.getElementById( 'sms_' + kind + '_' + event );
+		};
+		var title = function ( btn ) {
+			var block = btn.closest( '.mns-set-block' );
+			var head = block && block.querySelector( '.mns-set-block__title' );
+			return head ? head.textContent.trim() : btn.getAttribute( 'data-mns-make-pattern' );
+		};
+		function make( btn ) {
+			var event = btn.getAttribute( 'data-mns-make-pattern' );
+			var area = field( event, 'template' );
+			var code = field( event, 'pattern' );
+			var label = btn.querySelector( '[data-mns-make-label]' );
+			var msg = btn.parentNode.querySelector( '[data-mns-make-msg]' );
+			var body = new URLSearchParams();
+			body.set( 'action', 'mns_sms_make_pattern' );
+			body.set( '_ajax_nonce', box.getAttribute( 'data-nonce' ) );
+			body.set( 'event', event );
+			body.set( 'template', area ? area.value : '' );
+			btn.disabled = true;
+			label.textContent = 'در حال ساخت…';
+			msg.textContent = '';
+			msg.classList.remove( 'is-error' );
+			var finish = function ( ok, text, stop ) {
+				btn.disabled = false;
+				label.textContent = 'ساخت پترن در فراز';
+				msg.textContent = text;
+				msg.classList.toggle( 'is-error', ! ok );
+				return { ok: ok, text: text, stop: !! stop };
+			};
+			return fetch( cfg.ajaxUrl, { method: 'POST', credentials: 'same-origin', body: body } ).then( function ( r ) {
+				return r.json();
+			} ).then( function ( res ) {
+				var data = ( res && res.data ) || {};
+				if ( data.code && code ) {
+					code.value = data.code;
+				}
+				if ( res && res.success ) {
+					return finish( true, 'ساخته و ذخیره شد: ' + data.code );
+				}
+				return finish( false, data.message || 'ساخت پترن ممکن نشد.', data.stop );
+			} ).catch( function () {
+				// The answer was lost: the pattern may exist, so «create all» does not carry on blindly.
+				return finish( false, 'پاسخی نرسید؛ پیش از تلاش دوباره فهرست پترن‌ها را در فراز ببینید.', true );
+			} );
+		}
+		document.addEventListener( 'click', function ( e ) {
+			var btn = e.target.closest && e.target.closest( '[data-mns-make-pattern]' );
+			if ( ! btn || btn.disabled ) {
+				return;
+			}
+			var code = field( btn.getAttribute( 'data-mns-make-pattern' ), 'pattern' );
+			var ask = 'یک پترن تازه با آدرس ' + host + ' در حساب فراز ساخته شود؟';
+			if ( code && code.value.trim() ) {
+				ask += ' کد قبلی (' + code.value.trim() + ') در این صفحه جایگزین می‌شود.';
+			}
+			if ( window.confirm( ask ) ) {
+				make( btn );
+			}
+		} );
+		var all = box.querySelector( '[data-mns-make-all]' );
+		var progress = box.querySelector( '[data-mns-make-progress]' );
+		var errors = box.querySelector( '[data-mns-make-errors]' );
+		if ( all ) {
+			all.addEventListener( 'click', function () {
+				var queue = Array.prototype.filter.call( document.querySelectorAll( '[data-mns-make-pattern]' ), function ( btn ) {
+					var code = field( btn.getAttribute( 'data-mns-make-pattern' ), 'pattern' );
+					return code && ! code.value.trim();
+				} );
+				if ( ! queue.length ) {
+					progress.textContent = 'همهٔ پیامک‌ها کد پترن دارند.';
+					return;
+				}
+				var total = queue.length;
+				if ( ! window.confirm( total.toLocaleString( 'fa-IR' ) + ' پترن با آدرس ' + host + ' در حساب فراز ساخته شود؟' ) ) {
+					return;
+				}
+				var done = 0;
+				var failed = 0;
+				all.disabled = true;
+				errors.textContent = '';
+				var next = function () {
+					var btn = queue.shift();
+					if ( ! btn ) {
+						all.disabled = false;
+						progress.textContent = 'پایان: ' + done.toLocaleString( 'fa-IR' ) + ' ساخته شد، ' + failed.toLocaleString( 'fa-IR' ) + ' ناموفق.';
+						return;
+					}
+					progress.textContent = 'در حال ساخت ' + ( done + failed + 1 ).toLocaleString( 'fa-IR' ) + ' از ' + total.toLocaleString( 'fa-IR' ) + '…';
+					make( btn ).then( function ( res ) {
+						if ( res.ok ) {
+							done++;
+						} else {
+							failed++;
+							var li = document.createElement( 'li' );
+							li.textContent = title( btn ) + ': ' + res.text;
+							errors.appendChild( li );
+						}
+						if ( res.stop ) {
+							queue.length = 0;
+						}
+						window.setTimeout( next, 1200 );
+					} );
+				};
+				next();
+			} );
+		}
 	}() );
 
 	( function initGlobalSearch() {

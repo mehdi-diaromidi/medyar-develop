@@ -34,6 +34,15 @@ class MNS_REST_Payments {
 		);
 		register_rest_route(
 			MNS_REST::NS,
+			'/invoices/(?P<number>[A-Za-z0-9\-_]+)/dispute',
+			array(
+				'methods'             => 'POST',
+				'callback'            => array( __CLASS__, 'dispute' ),
+				'permission_callback' => array( 'MNS_REST', 'permission_patient' ),
+			)
+		);
+		register_rest_route(
+			MNS_REST::NS,
 			'/payments/return',
 			array(
 				'methods'             => 'GET',
@@ -97,6 +106,33 @@ class MNS_REST_Payments {
 			return MNS_REST::fail( $e, $request );
 		} catch ( \Throwable $e ) {
 			MNS_Log::error( 'invoice_wallet_pay_exception', array( 'err' => $e->getMessage() ) );
+			return MNS_REST::fail( MNS_Error::server(), $request );
+		}
+	}
+
+	/**
+	 * «اعتراض به مبلغ»: locks the invoice until support has looked at it.
+	 *
+	 * @param WP_REST_Request $request Request.
+	 * @return WP_REST_Response
+	 */
+	public static function dispute( $request ) {
+		$uid = get_current_user_id();
+		if ( ! MNS_REST::rate_limit( 'inv_dispute_' . $uid, 5, 60 ) ) {
+			return MNS_REST::fail( MNS_Error::rate_limit(), $request );
+		}
+		try {
+			MNS_Invoice_Disputes::submit(
+				sanitize_text_field( (string) $request['number'] ),
+				$uid,
+				(array) $request->get_param( 'lines' ),
+				(string) $request->get_param( 'reason' )
+			);
+			return MNS_REST::success( array( 'status' => MNS_Invoice_Disputes::STATUS ), $request );
+		} catch ( MNS_Error $e ) {
+			return MNS_REST::fail( $e, $request );
+		} catch ( \Throwable $e ) {
+			MNS_Log::error( 'invoice_dispute_exception', array( 'err' => $e->getMessage() ) );
 			return MNS_REST::fail( MNS_Error::server(), $request );
 		}
 	}

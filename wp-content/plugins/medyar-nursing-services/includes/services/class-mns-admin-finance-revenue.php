@@ -201,7 +201,7 @@ class MNS_Admin_Finance_Revenue {
 	}
 
 	/**
-	 * Money by the way it was paid; cash and card-to-card are what the admin records by hand.
+	 * Money by the way it was paid. There is no cash or card-to-card payment; any other stored code counts as online.
 	 *
 	 * @param array<int,array<string,mixed>> $rows Paid rows.
 	 * @return array<string,array{label:string,total:int,count:int}>
@@ -211,11 +211,10 @@ class MNS_Admin_Finance_Revenue {
 			'wallet'   => array( 'label' => 'کیف پول', 'total' => 0, 'count' => 0 ),
 			'zarinpal' => array( 'label' => 'پرداخت آنلاین', 'total' => 0, 'count' => 0 ),
 			'split'    => array( 'label' => 'ترکیبی (کیف پول و آنلاین)', 'total' => 0, 'count' => 0 ),
-			'manual'   => array( 'label' => 'نقدی و کارت‌به‌کارت', 'total' => 0, 'count' => 0 ),
 		);
 		foreach ( $rows as $r ) {
 			$m   = (string) $r['method'];
-			$key = isset( $out[ $m ] ) ? $m : 'manual';
+			$key = isset( $out[ $m ] ) ? $m : 'zarinpal';
 			$out[ $key ]['total'] += (int) $r['amount'];
 			++$out[ $key ]['count'];
 		}

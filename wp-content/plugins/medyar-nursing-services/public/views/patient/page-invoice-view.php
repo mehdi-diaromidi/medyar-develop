@@ -326,7 +326,7 @@ $revised = isset( $inv['revised'] ) && is_array( $inv['revised'] ) ? $inv['revis
 <?php if ( 'paid' !== $status ) : ?>
 	<div class="mns-dialog mns-order-sheet mns-dispute" id="mns-dispute-dialog" hidden data-mns-dialog <?php echo $dispute ? 'data-mns-autoopen' : ''; ?>>
 		<div class="mns-dialog__backdrop" data-mns-dialog-close tabindex="-1"></div>
-		<form class="mns-dialog__panel" role="dialog" aria-modal="true" aria-labelledby="mns-dispute-title" tabindex="-1" data-mns-dispute-form>
+		<form class="mns-dialog__panel" role="dialog" aria-modal="true" aria-labelledby="mns-dispute-title" tabindex="-1" data-mns-dispute-form data-mns-dispute-api="<?php echo esc_url( rest_url( 'mns/v1/invoices/' . rawurlencode( $number ) . '/dispute' ) ); ?>">
 			<?php wp_nonce_field( 'mns_invoice_dispute', 'mns_dispute_nonce' ); ?>
 			<input type="hidden" name="invoice" value="<?php echo esc_attr( $number ); ?>">
 			<span class="mns-order-sheet__handle" aria-hidden="true"></span>
@@ -346,6 +346,7 @@ $revised = isset( $inv['revised'] ) && is_array( $inv['revised'] ) ? $inv['revis
 				<span class="screen-reader-text"><?php echo esc_html__( 'توضیح اعتراض', 'medyar-nursing-services' ); ?></span>
 				<textarea class="arp-field-block__control" name="reason" rows="3" maxlength="500" required placeholder="<?php echo esc_attr__( 'چرا مبلغ را درست نمی‌دانید؟', 'medyar-nursing-services' ); ?>"></textarea>
 			</label>
+			<p class="mns-dispute__error" role="alert" data-mns-dispute-error hidden></p>
 			<button type="submit" class="mns-obtn mns-obtn--primary mns-dispute__submit"><?php echo esc_html__( 'ثبت اعتراض', 'medyar-nursing-services' ); ?></button>
 			<p class="mns-dispute__hint"><?php echo esc_html__( 'پس از ثبت، دکمه پرداخت قفل می‌شود و نتیجه پیامک می‌شود.', 'medyar-nursing-services' ); ?></p>
 		</form>

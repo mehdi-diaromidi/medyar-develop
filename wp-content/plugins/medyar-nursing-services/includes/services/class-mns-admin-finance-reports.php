@@ -66,7 +66,7 @@ class MNS_Admin_Finance_Reports {
 				'total'   => 0,
 			);
 		}
-		$cache_key = 'mns_rep_' . $key . '_' . md5( (string) ( $range['from'] ?? '' ) . '|' . (string) ( $range['to'] ?? '' ) );
+		$cache_key = 'mns_rep2_' . $key . '_' . md5( (string) ( $range['from'] ?? '' ) . '|' . (string) ( $range['to'] ?? '' ) );
 		$pack      = get_transient( $cache_key );
 		if ( ! is_array( $pack ) ) {
 			$pack = self::build( $key, $range );
@@ -373,7 +373,8 @@ class MNS_Admin_Finance_Reports {
 		$demand = 0;
 		$deficit = 0;
 		$ok = 0;
-		foreach ( $cells as $cell ) {
+		$districts = array(); // district number => whether any nurse is free there in any day and slot.
+		foreach ( $cells as $key => $cell ) {
 			if ( ! is_array( $cell ) ) {
 				continue;
 			}
@@ -381,28 +382,38 @@ class MNS_Admin_Finance_Reports {
 			$d = (int) ( $cell['orders'] ?? $cell['demand'] ?? 0 );
 			$supply += $s;
 			$demand += $d;
-			$color = (string) ( $cell['color'] ?? '' );
-			if ( 'red' === $color || $d > $s ) {
+			$district = (int) $key; // the key is «district|date|slot».
+			if ( $district > 0 ) {
+				$districts[ $district ] = ! empty( $districts[ $district ] ) || $s > 0;
+			}
+			// Only places that have orders can be short: more orders than nurses.
+			if ( $d > $s ) {
 				++$deficit;
-			} else {
+			} elseif ( $d > 0 ) {
 				++$ok;
 			}
 		}
+		$empty = array_keys( array_filter( $districts, static function ( bool $covered ): bool {
+			return ! $covered;
+		} ) );
+		sort( $empty );
 		$rows = array(
 			array( 'جمع ظرفیت آزاد (سلول‌ها)', $supply ),
 			array( 'جمع تقاضا/سفارش (سلول‌ها)', $demand ),
-			array( 'سلول‌های کسری', $deficit ),
-			array( 'سلول‌های کافی', $ok ),
+			array( 'موقعیت‌های کمبود (سفارش بیش از پرستار)', $deficit ),
+			array( 'موقعیت‌های سفارش‌دار با پرستار کافی', $ok ),
+			array( 'منطقه‌های بدون پرستار', count( $empty ) ),
 		);
 		$series = array(
 			array( 'label' => 'ظرفیت', 'value' => $supply ),
 			array( 'label' => 'تقاضا', 'value' => $demand ),
 		);
 		return array(
-			'columns' => array( 'شاخص', 'مقدار' ),
-			'rows'    => $rows,
-			'series'  => $series,
-			'total'   => $supply + $demand,
+			'columns'         => array( 'شاخص', 'مقدار' ),
+			'rows'            => $rows,
+			'series'          => $series,
+			'total'           => $supply + $demand,
+			'empty_districts' => $empty,
 		);
 	}
 

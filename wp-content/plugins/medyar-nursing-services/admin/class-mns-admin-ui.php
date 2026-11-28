@@ -12,10 +12,14 @@ class MNS_Admin_Ui {
 	/** Notice key => [type, message]. */
 	private const NOTICES = array(
 		'saved'              => array( 'success', 'تغییرات ذخیره شد.' ),
+		'dispute_closed'     => array( 'success', 'اعتراض بسته شد و پیامک لینک پرداخت برای بیمار در صف ارسال قرار گرفت.' ),
+		'dispute_closed_nosms' => array( 'warning', 'اعتراض بسته شد و فاکتور دوباره قابل پرداخت است، ولی پیامک فرستاده نشد؛ بیمار را خودتان خبر کنید.' ),
 		'assigned'           => array( 'success', 'پرستار تخصیص داده شد.' ),
 		'cancelled'          => array( 'success', 'سفارش لغو شد.' ),
 		'created'            => array( 'success', 'سفارش ثبت شد.' ),
 		'approved'           => array( 'success', 'پرستار تأیید شد.' ),
+		'nurse_added'        => array( 'success', 'پرستار ثبت و فعال شد و پیامک برایش در صف ارسال قرار گرفت.' ),
+		'nurse_added_nosms'  => array( 'warning', 'پرستار ثبت و فعال شد، ولی پیامک سایت خاموش است و پیامکی فرستاده نشد.' ),
 		'rejected'           => array( 'success', 'درخواست رد شد.' ),
 		'suspended'          => array( 'success', 'پرستار تعلیق شد.' ),
 		'reinstated'         => array( 'success', 'تعلیق برداشته شد.' ),
@@ -57,6 +61,7 @@ class MNS_Admin_Ui {
 		'rejected'      => array( 'ردشده', '#E11D48' ),
 		'suspended'     => array( 'تعلیق', '#EA580C' ),
 		'unpaid'        => array( 'پرداخت‌نشده', '#EA580C' ),
+		'dispute'       => array( 'اعتراض بیمار', '#E11D48' ),
 	);
 
 	/** Fallback only when settings slots are unavailable. */
@@ -185,6 +190,7 @@ class MNS_Admin_Ui {
 			'view'                      => 'مشاهده',
 			'export'                    => 'خروجی گرفتن',
 			'unlock'                    => 'باز کردن مرحله',
+			'nurse_add'                 => 'افزودن دستی پرستار',
 			'reinstate'                 => 'رفع تعلیق',
 			'trash'                     => 'انتقال به زباله‌دان',
 			'restore'                   => 'بازیابی از زباله‌دان',
@@ -1238,30 +1244,6 @@ class MNS_Admin_Ui {
 			);
 		}
 		echo '</select>';
-	}
-
-	/**
-	 * Manual payment: where did the money go? The admin decides every time (owner decision 2026-11-27);
-	 * nothing is pre-selected, so the form cannot be sent without an answer.
-	 */
-	public static function nurse_share_choice(): void {
-		echo '<fieldset class="mns-share-choice"><legend class="screen-reader-text">سهم پرستار</legend>';
-		echo '<label><input type="radio" name="credit_nurse" value="1" required /> پول به حساب مدیار آمد؛ سهم پرستار به کیف پولش واریز شود</label><br />';
-		echo '<label><input type="radio" name="credit_nurse" value="0" required /> پول دست پرستار است؛ واریز نشود</label>';
-		echo '</fieldset>';
-	}
-
-	/** The answer to nurse_share_choice(), or null when it was not given. */
-	public static function posted_nurse_share_choice(): ?bool {
-		// phpcs:ignore WordPress.Security.NonceVerification.Missing -- caller checked the nonce.
-		$raw = isset( $_POST['credit_nurse'] ) ? sanitize_key( wp_unslash( (string) $_POST['credit_nurse'] ) ) : '';
-		if ( '1' === $raw ) {
-			return true;
-		}
-		if ( '0' === $raw ) {
-			return false;
-		}
-		return null;
 	}
 
 	/**

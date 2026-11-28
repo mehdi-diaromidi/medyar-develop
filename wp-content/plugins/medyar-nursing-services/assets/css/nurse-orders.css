@@ -113,3 +113,9 @@
 	.mns-dash .mns-orders--nurse .mns-order__actions:has(.mns-order__quick) .mns-obtn { padding-inline: 8px; font-size: 0.75rem; }
 	.mns-dash .mns-orders--nurse .mns-order__actions:has(.mns-order__quick) .mns-obtn--icon { width: 36px; padding-inline: 0; }
 }
+
+/* A long service title stays inside its own column: it wraps to two lines at most, beside its icon. */
+.mns-dash[data-mns-page="orders"] .mns-orders--nurse .mns-order > .mns-order__service .mns-order__title,
+.mns-dash[data-mns-page="orders"] .mns-orders--nurse .mns-otable .mns-order__title { display: flex; align-items: center; gap: 8px; max-width: 100%; min-width: 0; text-align: start; }
+.mns-dash[data-mns-page="orders"] .mns-orders--nurse .mns-order > .mns-order__service .mns-order__title-text,
+.mns-dash[data-mns-page="orders"] .mns-orders--nurse .mns-otable .mns-order__title-text { display: -webkit-box; flex: 0 1 auto; min-width: 0; overflow: hidden; white-space: normal; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; }

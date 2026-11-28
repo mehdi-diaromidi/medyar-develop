@@ -140,6 +140,11 @@ class MNS_Nurse_Release {
 				MNS_Log::error( 'release_reassign ' . $order_id . ': ' . $e->getMessage() );
 			}
 		}
+		try {
+			MNS_Sms::order_unstaffed( $order, $nurse_id );
+		} catch ( \Throwable $e ) {
+			MNS_Log::error( 'release_sms ' . $order_id . ': ' . $e->getMessage() );
+		}
 		return MNS_Order_Status::SUBMITTED;
 	}
 

@@ -196,6 +196,13 @@ class MNS_Patient_Orders_Api {
 		}
 		if ( ! empty( $row['nurse_user_id'] ) ) {
 			MNS_Notifications::add( (int) $row['nurse_user_id'], 'patient_edit', (int) $row['id'] );
+			if ( $edits ) {
+				try {
+					MNS_Sms::order_edited( $row );
+				} catch ( \Throwable $e ) {
+					MNS_Log::error( 'order_edit_sms_failed', array( 'order_id' => (int) $row['id'], 'err' => $e->getMessage() ) );
+				}
+			}
 		}
 		return self::get_for( $account_user_id, $code );
 	}

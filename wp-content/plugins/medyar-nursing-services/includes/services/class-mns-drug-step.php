@@ -5,7 +5,8 @@
  * One list of medicines; each one says whether it needs a prescription or a doctor's approval. When at least one
  * does, the approval is either photos of the prescription, or a phone consult whose result is registered at once and
  * can never be changed. «Not approved» marks those medicines «not given» and sends the order to support.
- * Drafts may be saved during the visit; the final submit is only possible after the service ended.
+ * Drafts and the final submit are possible from the start of the visit, so the medicine can be registered before
+ * the end-of-visit report.
  *
  * Stored in orders.steps: drug = { state, sections: { drugs[], path, rx_photos[], rx_doctor, consult, attempts[] } }.
  * `consult` and `attempts` are only ever written by the server.
@@ -192,8 +193,8 @@ class MNS_Drug_Step {
 	 * @param array<string,mixed> $s Sections.
 	 */
 	public static function final_error( array $s, string $status ): string {
-		if ( ! in_array( $status, array( 'service_ended', 'needs_review' ), true ) ) {
-			return 'ثبت نهایی دارو بعد از پایان خدمت ممکن است.';
+		if ( ! in_array( $status, MNS_Checklist::OPEN_STATUSES, true ) ) {
+			return 'ثبت نهایی دارو بعد از شروع خدمت ممکن است.';
 		}
 		if ( empty( $s['drugs'] ) ) {
 			return 'دست‌کم یک دارو اضافه کنید.';

@@ -620,6 +620,7 @@ class MNS_Payments {
 								'ref_id'     => $ref,
 							)
 						);
+						self::sms_attempt( $aid, 'paid_duplicate' );
 						$outcome = 'duplicate';
 						return true;
 					}
@@ -761,6 +762,16 @@ class MNS_Payments {
 			$fmt[]        = '%s';
 		}
 		$wpdb->update( MNS_DB::table( 'payment_attempts' ), $data, array( 'id' => $id ), $fmt, array( '%d' ) );
+		self::sms_attempt( $id, $status );
+	}
+
+	/** A message problem must never change what happened to the money. */
+	private static function sms_attempt( int $id, string $status ): void {
+		try {
+			MNS_Sms::payment_attempt( $id, $status );
+		} catch ( \Throwable $e ) {
+			MNS_Log::error( 'payment_sms_failed', array( 'attempt_id' => $id, 'err' => $e->getMessage() ) );
+		}
 	}
 
 	private static function sms_payment_ok( int $invoice_id ): void {

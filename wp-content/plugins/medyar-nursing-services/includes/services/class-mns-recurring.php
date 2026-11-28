@@ -220,6 +220,11 @@ class MNS_Recurring {
 						/* tried again on the next run, until its date has passed */
 						$meta['last_error'] = array( 'session' => $n, 'message' => $e->getMessage(), 'at' => MNS_Time::now_utc() );
 						MNS_Log::error( 'recurring_visit_not_placed', array( 'plan_id' => (int) $plan['id'], 'session' => $n, 'err' => $e->getMessage() ) );
+						try {
+							MNS_Sms::recurring_failed( (int) $plan['id'], (int) $plan['patient_id'], $n, $date );
+						} catch ( \Throwable $sms ) {
+							MNS_Log::error( 'recurring_sms_failed', array( 'plan_id' => (int) $plan['id'], 'err' => $sms->getMessage() ) );
+						}
 						break;
 					}
 					self::save( $plan, $meta ); // after each order, so a crash cannot place it twice.

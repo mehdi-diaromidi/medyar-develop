@@ -20,7 +20,6 @@ $dr_status = (string) ( $ord['status'] ?? '' );
 $dr_step   = isset( $steps_db['drug'] ) && is_array( $steps_db['drug'] ) ? $steps_db['drug'] : array();
 $dr_done   = 'done' === (string) ( $dr_step['state'] ?? '' );
 $dr_open   = ! $dr_done && in_array( $dr_status, MNS_Checklist::OPEN_STATUSES, true );
-$dr_ended  = in_array( $dr_status, array( 'service_ended', 'needs_review' ), true );
 $dr_s      = isset( $dr_step['sections'] ) && is_array( $dr_step['sections'] ) ? $dr_step['sections'] : array();
 $dr_drugs  = isset( $dr_s['drugs'] ) && is_array( $dr_s['drugs'] ) ? $dr_s['drugs'] : array();
 $dr_path   = (string) ( $dr_s['path'] ?? '' );
@@ -191,16 +190,11 @@ $dr_card = static function ( array $values, string $i ) use ( $dr_field, $dr_ico
 					<div class="mns-cl__main" data-mns-dr-main>
 						<div class="mns-cl__stat">
 							<span class="mns-cl__status" data-mns-dr-status role="status" aria-live="polite"></span>
-							<?php if ( ! $dr_ended ) : ?>
-								<span>ثبت نهایی دارو بعد از پایان خدمت ممکن است.</span>
-							<?php endif; ?>
 							<span class="mns-cl__tag" data-mns-dr-save hidden></span>
 						</div>
-						<div class="<?php echo $dr_ended ? 'mns-cl__two' : 'mns-dr__one'; ?>">
+						<div class="mns-cl__two">
 							<button type="button" class="mns-cl__btn mns-cl__btn--line" data-mns-dr-draft><span>ذخیرهٔ دارو</span></button>
-							<?php if ( $dr_ended ) : ?>
-								<button type="button" class="mns-cl__btn mns-cl__btn--primary" data-mns-dr-final><span>ثبت نهایی دارو</span></button>
-							<?php endif; ?>
+							<button type="button" class="mns-cl__btn mns-cl__btn--primary" data-mns-dr-final><span>ثبت نهایی دارو</span></button>
 						</div>
 					</div>
 					<div class="mns-cl__confirm" data-mns-dr-confirm hidden>
