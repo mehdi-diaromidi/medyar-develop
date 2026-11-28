@@ -1172,6 +1172,11 @@
 .mns-mo-check .dashicons { width: 16px; height: 16px; font-size: 16px; line-height: 16px; vertical-align: middle; }
 .mns-slot-pill__dot.is-loading { background: #fff; box-shadow: inset 0 0 0 2px #c3c4c7; }
 
+/* Dashboard: «تماس» with the number to call */
+.mns-row-actions .button.mns-call-btn { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; }
+.mns-call-btn .dashicons { width: 14px; height: 14px; font-size: 14px; line-height: 14px; }
+.mns-call-btn bdi { font-weight: 600; }
+
 /* SMS page: «کپی پترن فراز» */
 .mns-sms-copy { margin: 8px 0 0; }
 .mns-sms-copy .button { display: inline-flex; align-items: center; gap: 6px; }
@@ -2715,28 +2720,73 @@ textarea.mns-clb2__label { resize: vertical; }
 
 /* Add a nurse by hand */
 .mns-nadd { max-width: 960px; }
+.mns-nadd [hidden] { display: none !important; }
+.mns-nadd *, .mns-nadd *::before, .mns-nadd *::after { box-sizing: border-box; }
+.mns-nadd .button { max-width: 100%; white-space: normal; }
 .mns-nadd .mns-set-card { overflow: visible; }
 .mns-nadd__search { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 0 0 12px; }
+.mns-nadd__search input[type="search"] { flex: 1 1 280px; min-height: 40px; font-size: 15px; }
+.mns-nadd__search .button { min-height: 40px; }
+.mns-nadd__results > :last-child { margin-bottom: 12px; }
+.mns-nadd__found { margin: 0 0 12px; border: 1px solid #dcdcde; border-radius: 4px; }
+.mns-nadd__found li { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 0; padding: 8px 12px; border-bottom: 1px solid #f0f0f1; }
+.mns-nadd__found li:last-child { border-bottom: 0; }
+.mns-nadd__who { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 14px; }
+.mns-nadd__who bdi { color: #646970; }
 .mns-nadd__users { margin-bottom: 12px; }
 .mns-nadd__users td { vertical-align: middle; }
-.mns-nadd__account { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin: 0 0 12px; padding: 10px 14px; border: 1px solid #dcdcde; border-inline-start: 4px solid #00a32a; border-radius: 4px; background: #f6f7f7; }
+.mns-nadd__account { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin: 0 0 16px; padding: 10px 14px; border: 1px solid #c3c4c7; border-inline-start: 4px solid #00a32a; border-radius: 4px; background: #fff; }
+.mns-nadd__account.is-new { border-inline-start-color: #2271b1; }
 .mns-nadd__account a { margin-inline-start: auto; }
-.mns-nadd__grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 12px 20px; margin-bottom: 12px; }
-.mns-nadd__field { display: flex; flex-direction: column; justify-content: center; gap: 4px; margin: 0; padding: 0; border: 0; }
-.mns-nadd__field[hidden] { display: none; }
+.mns-nadd__grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(240px, 100%), 1fr)); gap: 12px 20px; margin-bottom: 12px; }
+.mns-nadd__field { display: flex; flex-direction: column; justify-content: flex-start; gap: 4px; margin: 0; padding: 0; border: 0; }
 .mns-nadd__field > span:first-child, .mns-nadd__field legend { font-weight: 600; }
 .mns-nadd__field legend { margin-bottom: 4px; }
-.mns-nadd__field b { color: #d63638; }
-.mns-nadd__field input[type="text"], .mns-nadd__field select, .mns-nadd__field textarea { width: 100%; max-width: none; }
-.mns-nadd__field--wide { margin-bottom: 12px; }
+.mns-nadd b { color: #d63638; }
+.mns-nadd__field input[type="text"], .mns-nadd__field select { width: 100%; max-width: none; min-height: 36px; }
+.mns-nadd__msg { color: #b32d2e; }
+.mns-nadd__msg.is-ok { color: #007017; }
+.mns-nadd__form .is-bad input[type="text"], .mns-nadd__form .is-bad select { border-color: #d63638; }
+.mns-nadd__form .mns-set-card.is-bad, .mns-nadd__form .mns-nadd__doc.is-bad { border-color: #d63638; }
+.mns-nadd__form fieldset.is-bad .mns-radio-card, .mns-nadd__bar label.is-bad { outline: 1px solid #d63638; }
+.mns-nadd__more { margin-bottom: 12px; }
+.mns-nadd__more summary { cursor: pointer; color: #2271b1; }
+.mns-nadd__more textarea { width: 100%; margin-top: 8px; }
 .mns-nadd__choices { display: flex; flex-wrap: wrap; }
+.mns-nadd__docs { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(240px, 100%), 1fr)); gap: 12px; margin-bottom: 12px; }
+.mns-nadd__doc { position: relative; display: flex; align-items: center; gap: 12px; min-height: 72px; padding: 10px 12px; border: 1px dashed #8c8f94; border-radius: 4px; cursor: pointer; }
+.mns-nadd__doc[hidden] { display: none; }
+.mns-nadd__doc:hover, .mns-nadd__doc.is-over, .mns-nadd__doc:focus-within { border-color: #2271b1; background: #f0f6fc; }
+.mns-nadd__doc.is-filled { border-style: solid; border-color: #00a32a; }
+.mns-nadd__doc input[type="file"] { position: absolute; width: 1px; height: 1px; opacity: 0; }
+.mns-nadd__thumb { display: flex; flex: 0 0 52px; align-items: center; justify-content: center; width: 52px; height: 52px; overflow: hidden; border-radius: 4px; background: #f0f0f1; }
+.mns-nadd__thumb img { width: 100%; height: 100%; object-fit: cover; }
+.mns-nadd__doc-text { display: flex; flex-direction: column; justify-content: center; gap: 2px; min-width: 0; }
+.mns-nadd__doc-text small { overflow: hidden; color: #646970; text-overflow: ellipsis; white-space: nowrap; }
+.mns-nadd__quick { display: flex; flex-wrap: wrap; gap: 8px; }
 .mns-nadd__week th, .mns-nadd__week td { text-align: center; vertical-align: middle; }
 .mns-nadd__week tbody th { text-align: start; }
-.mns-nadd__week td label { display: flex; align-items: center; justify-content: center; min-height: 28px; }
+.mns-nadd__week td label { display: flex; align-items: center; justify-content: center; min-height: 28px; cursor: pointer; }
+.mns-nadd__week { margin-bottom: 12px; }
 .mns-nadd__pick { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-bottom: 8px; }
-.mns-nadd__pick select { min-width: 200px; }
-.mns-nadd__districts { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; margin-bottom: 10px; padding: 10px 14px; background: #f6f7f7; border: 1px solid #dcdcde; border-radius: 4px; }
+.mns-nadd__pick select { flex: 1 1 180px; min-width: 0; max-width: 320px; }
+.mns-nadd__districts { margin-bottom: 10px; padding: 10px 12px; background: #f6f7f7; border: 1px solid #dcdcde; border-radius: 4px; }
 .mns-nadd__districts[hidden] { display: none; }
-.mns-nadd__error { color: #b32d2e; }
+.mns-nadd__districts > p { display: flex; gap: 8px; margin: 0 0 10px; }
+.mns-nadd__dgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(104px, 1fr)); gap: 6px; }
+.mns-nadd__dgrid label { position: relative; display: flex; align-items: center; justify-content: center; min-height: 34px; padding: 0 6px; border: 1px solid #c3c4c7; border-radius: 4px; background: #fff; text-align: center; cursor: pointer; }
+.mns-nadd__dgrid input { position: absolute; width: 1px; height: 1px; opacity: 0; }
+.mns-nadd__dgrid label:has(input:checked) { border-color: #2271b1; background: #2271b1; color: #fff; }
+.mns-nadd__dgrid label:has(input:focus-visible) { outline: 2px solid #1d2327; outline-offset: 1px; }
 .mns-nadd__list { margin: 0 0 12px; }
 .mns-nadd__list li { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 0; padding: 8px 0; border-bottom: 1px solid #f0f0f1; }
+.mns-nadd__bar { position: sticky; bottom: 0; z-index: 20; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 20px; padding: 12px 16px; border: 1px solid #c3c4c7; border-radius: 4px; background: #fff; box-shadow: 0 -2px 8px rgba(0, 0, 0, .06); }
+.mns-nadd__status { display: flex; flex: 1 1 360px; flex-direction: column; gap: 6px; min-width: 0; }
+.mns-nadd__status p { margin: 0; }
+.mns-nadd__left { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; color: #646970; }
+.mns-nadd__left.is-ok { color: #007017; font-weight: 600; }
+.mns-nadd__error { color: #b32d2e; font-weight: 600; }
+.mns-nadd__error[hidden] { display: none; }
+.mns-nadd__go { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.mns-nadd .mns-nadd__go .button-hero { margin: 0; }
+@media (max-width: 782px) { .mns-nadd__bar { position: static; } .mns-nadd__go .button { width: 100%; } }

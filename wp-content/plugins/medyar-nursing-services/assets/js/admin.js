@@ -100,27 +100,200 @@
 		syncCities();
 	}
 
-	/* «افزودن پرستار»: military card for men, quick week picks, and the list of covered cities. */
+	/* «افزودن پرستار»: live search, checks while typing, quick picks, and saving without leaving the page. */
 	function initNurseAdd() {
+		initNurseAddFinder();
 		var form = document.querySelector( '[data-mns-nadd]' );
 		if ( ! form ) {
 			return;
 		}
+		var LAST = 'mns.nadd.last';
+		var maxSize = Number( form.getAttribute( 'data-max' ) ) || 0;
+		var errorBox = form.querySelector( '[data-mns-nadd-error]' );
+		var leftBox = form.querySelector( '[data-mns-nadd-left]' );
+		var dirty = false;
+		var busy = false;
+
+		function all( sel, root ) {
+			return Array.prototype.slice.call( ( root || form ).querySelectorAll( sel ) );
+		}
+		function wrapOf( key ) {
+			return form.querySelector( '[data-field="' + key + '"]' );
+		}
+		function fieldMessage( input, text, good ) {
+			var wrap = input.closest( '[data-field]' );
+			var msg = wrap && wrap.querySelector( '[data-mns-nadd-msg]' );
+			if ( msg ) {
+				msg.textContent = text;
+				msg.hidden = ! text;
+				msg.classList.toggle( 'is-ok', !! good );
+			}
+			if ( wrap ) {
+				wrap.classList.toggle( 'is-bad', !! text && ! good );
+			}
+			input.mnsBad = !! text && ! good ? text : '';
+		}
+
+		/* ---- numbers: Persian digits are accepted and shown as typed digits only ---- */
+		var nidTimer = 0;
+		function validNationalId( v ) {
+			if ( ! /^\d{10}$/.test( v ) || /^(\d)\1{9}$/.test( v ) ) {
+				return false;
+			}
+			var sum = 0;
+			for ( var i = 0; i < 9; i++ ) {
+				sum += Number( v[ i ] ) * ( 10 - i );
+			}
+			var r = sum % 11;
+			return Number( v[ 9 ] ) === ( r < 2 ? r : 11 - r );
+		}
+		function checkNationalId( input ) {
+			var v = input.value;
+			window.clearTimeout( nidTimer );
+			if ( v.length < 10 ) {
+				fieldMessage( input, '' );
+				return;
+			}
+			if ( ! validNationalId( v ) ) {
+				fieldMessage( input, 'کد ملی معتبر نیست؛ رقم‌ها را دوباره ببینید.' );
+				return;
+			}
+			fieldMessage( input, 'در حال بررسی…', true );
+			nidTimer = window.setTimeout( function () {
+				var url = window.ajaxurl + '?action=mns_nadd_nid&nonce=' + encodeURIComponent( form.getAttribute( 'data-nonce' ) ) +
+					'&nid=' + v + '&user_id=' + encodeURIComponent( form.elements.user_id.value );
+				fetch( url, { credentials: 'same-origin' } )
+					.then( function ( r ) { return r.json(); } )
+					.then( function ( p ) {
+						if ( input.value !== v || ! p || ! p.success ) {
+							return;
+						}
+						fieldMessage( input, p.data.problem || 'کد ملی درست است.', ! p.data.problem );
+						status();
+					} )
+					.catch( function () { fieldMessage( input, '' ); } ); /* checked again when saving */
+			}, 250 );
+		}
+		all( '[data-digits]' ).forEach( function ( input ) {
+			input.addEventListener( 'input', function () {
+				var clean = toEn( input.value ).replace( /\D/g, '' ).slice( 0, Number( input.getAttribute( 'data-digits' ) ) );
+				if ( clean !== input.value ) {
+					input.value = clean;
+				}
+				if ( input.name === 'national_id' ) {
+					checkNationalId( input );
+				} else if ( input.name === 'mobile' ) {
+					fieldMessage( input, input.value.length === 11 && ! /^09/.test( input.value ) ? 'شماره باید با ۰۹ شروع شود.' : '' );
+				}
+			} );
+			if ( input.name === 'national_id' && input.value ) {
+				checkNationalId( input );
+			}
+		} );
+
+		/* ---- gender decides the military card ---- */
 		var male = form.querySelector( '[data-mns-nadd-male]' );
-		each( '[data-mns-nadd-gender]', function ( radio ) {
+		all( '[data-mns-nadd-gender]' ).forEach( function ( radio ) {
 			radio.addEventListener( 'change', function () {
 				var on = radio.checked && radio.value === 'male';
 				male.hidden = ! on;
 				male.querySelector( 'input' ).required = on;
 			} );
 		} );
-		each( '[data-mns-nadd-week]', function ( btn ) {
-			btn.addEventListener( 'click', function () {
-				var on = btn.getAttribute( 'data-mns-nadd-week' ) === '1';
-				Array.prototype.forEach.call( form.querySelectorAll( '.mns-nadd__week input' ), function ( box ) { box.checked = on; } );
+
+		/* ---- documents: choose or drop, see what was picked ---- */
+		all( '[data-mns-nadd-doc]' ).forEach( function ( tile ) {
+			var input = tile.querySelector( 'input[type="file"]' );
+			var name = tile.querySelector( '[data-mns-nadd-file]' );
+			var thumb = tile.querySelector( '.mns-nadd__thumb' );
+			function show() {
+				var file = input.files && input.files[ 0 ];
+				var problem = '';
+				if ( file && maxSize && file.size > maxSize ) {
+					problem = 'حجم فایل بیش از حد مجاز است.';
+				} else if ( file && ! /\.(jpe?g|png|webp|pdf)$/i.test( file.name ) ) {
+					problem = 'نوع فایل مجاز نیست.';
+				}
+				if ( problem ) {
+					input.value = '';
+					file = null;
+				}
+				tile.classList.toggle( 'is-filled', !! file );
+				tile.classList.toggle( 'is-bad', !! problem );
+				name.textContent = problem || ( file ? file.name : 'انتخاب نشده' );
+				thumb.innerHTML = '';
+				if ( file && /^image\//.test( file.type ) ) {
+					var img = document.createElement( 'img' );
+					img.alt = '';
+					img.src = URL.createObjectURL( file );
+					img.onload = function () { URL.revokeObjectURL( img.src ); };
+					thumb.appendChild( img );
+				} else {
+					var icon = document.createElement( 'span' );
+					icon.className = 'dashicons dashicons-' + ( file ? 'media-document' : 'upload' );
+					thumb.appendChild( icon );
+				}
+			}
+			input.addEventListener( 'change', show );
+			[ 'dragenter', 'dragover' ].forEach( function ( type ) {
+				tile.addEventListener( type, function ( e ) {
+					e.preventDefault();
+					tile.classList.add( 'is-over' );
+				} );
+			} );
+			tile.addEventListener( 'dragleave', function () { tile.classList.remove( 'is-over' ); } );
+			tile.addEventListener( 'drop', function ( e ) {
+				e.preventDefault();
+				tile.classList.remove( 'is-over' );
+				if ( e.dataTransfer && e.dataTransfer.files.length ) {
+					input.files = e.dataTransfer.files;
+					dirty = true;
+					show();
+					status();
+				}
 			} );
 		} );
 
+		/* ---- the week: presets, a whole day, a whole time window ---- */
+		var boxes = all( '.mns-nadd__week input' );
+		function hours( id ) {
+			var part = String( id ).split( '-' );
+			return [ Number( part[ 0 ] ), Number( part[ 1 ] ) ];
+		}
+		function toggleSet( set ) {
+			var on = set.some( function ( b ) { return ! b.checked; } );
+			set.forEach( function ( b ) { b.checked = on; } );
+		}
+		all( '[data-mns-nadd-week]' ).forEach( function ( btn ) {
+			btn.addEventListener( 'click', function () {
+				var kind = btn.getAttribute( 'data-mns-nadd-week' );
+				boxes.forEach( function ( b ) {
+					var h = hours( b.value );
+					var day = Number( b.getAttribute( 'data-day' ) );
+					b.checked = kind === 'all' ||
+						( kind === 'day' && h[ 0 ] >= 8 && h[ 1 ] <= 20 ) ||
+						( kind === 'work' && day <= 4 && h[ 0 ] >= 8 && h[ 1 ] <= 16 );
+				} );
+				dirty = true;
+				status();
+			} );
+		} );
+		all( '[data-mns-nadd-row]' ).forEach( function ( btn ) {
+			btn.addEventListener( 'click', function () {
+				toggleSet( boxes.filter( function ( b ) { return b.getAttribute( 'data-day' ) === btn.getAttribute( 'data-mns-nadd-row' ); } ) );
+				dirty = true;
+				status();
+			} );
+		} );
+		all( '[data-mns-nadd-col]' ).forEach( function ( btn ) {
+			btn.addEventListener( 'click', function () {
+				toggleSet( boxes.filter( function ( b ) { return b.value === btn.getAttribute( 'data-mns-nadd-col' ); } ) );
+				dirty = true;
+				status();
+			} );
+		} );
+
+		/* ---- regions ---- */
 		var box = form.querySelector( '[data-mns-nadd-regions]' );
 		var provinces = [];
 		try {
@@ -131,16 +304,15 @@
 		var hidden = box.querySelector( '[data-mns-nadd-value]' );
 		var prov = box.querySelector( '[data-mns-nadd-prov]' );
 		var city = box.querySelector( '[data-mns-nadd-city]' );
+		var addBtn = box.querySelector( '[data-mns-nadd-add]' );
 		var area = box.querySelector( '[data-mns-nadd-districts]' );
 		var list = box.querySelector( '[data-mns-nadd-list]' );
-		var error = box.querySelector( '[data-mns-nadd-error]' );
 		var picked = [];
 		try {
 			picked = JSON.parse( hidden.value ) || [];
 		} catch ( e ) {
 			picked = [];
 		}
-
 		function provinceOf( code ) {
 			return provinces.filter( function ( p ) { return p.code === code; } )[ 0 ] || null;
 		}
@@ -148,9 +320,18 @@
 			var p = provinceOf( code );
 			return p ? p.cities.filter( function ( c ) { return c.id === id; } )[ 0 ] || null : null;
 		}
-		function say( text ) {
-			error.textContent = text;
-			error.hidden = ! text;
+		function entry() {
+			return picked.filter( function ( i ) { return i.prov === prov.value && i.city_id === Number( city.value ); } )[ 0 ] || null;
+		}
+		function put( districts ) {
+			var id = Number( city.value );
+			var old = entry();
+			var next = { prov: prov.value, city_id: id, districts: districts };
+			if ( old ) {
+				picked.splice( picked.indexOf( old ), 1, next );
+			} else {
+				picked.push( next );
+			}
 		}
 		function option( select, value, label ) {
 			var o = document.createElement( 'option' );
@@ -174,40 +355,66 @@
 			} );
 			fillDistricts();
 		}
+		/* A divided city: the district buttons are the pick itself, nothing more to press. */
 		function fillDistricts() {
 			var c = cityOf( prov.value, Number( city.value ) );
+			var current = entry();
 			area.innerHTML = '';
 			area.hidden = ! ( c && c.districts.length );
+			addBtn.hidden = ! area.hidden;
 			if ( area.hidden ) {
 				return;
 			}
-			var all = document.createElement( 'button' );
-			all.type = 'button';
-			all.className = 'button button-small';
-			all.textContent = 'همهٔ مناطق';
-			all.addEventListener( 'click', function () {
-				Array.prototype.forEach.call( area.querySelectorAll( 'input' ), function ( i ) { i.checked = true; } );
+			var tools = document.createElement( 'p' );
+			[ [ 'همهٔ مناطق', true ], [ 'هیچ‌کدام', false ] ].forEach( function ( pair ) {
+				var b = document.createElement( 'button' );
+				b.type = 'button';
+				b.className = 'button button-small';
+				b.textContent = pair[ 0 ];
+				b.addEventListener( 'click', function () {
+					all( 'input', area ).forEach( function ( i ) { i.checked = pair[ 1 ]; } );
+					syncDistricts();
+				} );
+				tools.appendChild( b );
 			} );
-			area.appendChild( all );
+			area.appendChild( tools );
+			var grid = document.createElement( 'div' );
+			grid.className = 'mns-nadd__dgrid';
 			c.districts.forEach( function ( d ) {
 				var label = document.createElement( 'label' );
+				label.title = d.label;
 				var input = document.createElement( 'input' );
 				input.type = 'checkbox';
 				input.value = d.no;
+				input.checked = !! ( current && current.districts.indexOf( d.no ) > -1 );
+				input.addEventListener( 'change', syncDistricts );
+				var text = document.createElement( 'span' );
+				text.textContent = d.label;
 				label.appendChild( input );
-				label.appendChild( document.createTextNode( ' ' + d.label ) );
-				area.appendChild( label );
+				label.appendChild( text );
+				grid.appendChild( label );
 			} );
+			area.appendChild( grid );
+		}
+		function syncDistricts() {
+			var districts = all( 'input:checked', area ).map( function ( i ) { return Number( i.value ); } );
+			if ( districts.length ) {
+				put( districts );
+			} else if ( entry() ) {
+				picked.splice( picked.indexOf( entry() ), 1 );
+			}
+			dirty = true;
+			draw();
 		}
 		function draw() {
 			hidden.value = JSON.stringify( picked );
 			list.innerHTML = '';
-			picked.forEach( function ( item, at ) {
+			picked.forEach( function ( item ) {
 				var p = provinceOf( item.prov );
 				var c = cityOf( item.prov, item.city_id );
 				var text = ( p ? p.name : item.prov ) + '، ' + ( item.city_id ? ( c ? c.name : item.city_id ) : 'همهٔ شهرها' );
 				if ( item.districts && item.districts.length ) {
-					text += ' (' + item.districts.length.toLocaleString( 'fa-IR' ) + ' منطقه)';
+					text += c && item.districts.length === c.districts.length ? ' (همهٔ مناطق)' : ' (' + item.districts.length.toLocaleString( 'fa-IR' ) + ' منطقه)';
 				}
 				var li = document.createElement( 'li' );
 				var span = document.createElement( 'span' );
@@ -217,43 +424,288 @@
 				del.className = 'button-link button-link-delete';
 				del.textContent = 'حذف';
 				del.addEventListener( 'click', function () {
-					picked.splice( at, 1 );
+					picked.splice( picked.indexOf( item ), 1 );
+					dirty = true;
+					fillDistricts();
 					draw();
 				} );
 				li.appendChild( span );
 				li.appendChild( del );
 				list.appendChild( li );
 			} );
+			status();
+		}
+
+		/* ---- what is still missing ---- */
+		function missing() {
+			var out = [];
+			var seen = {};
+			all( '[required]' ).forEach( function ( input ) {
+				if ( seen[ input.name ] ) {
+					return;
+				}
+				seen[ input.name ] = true;
+				var empty;
+				if ( input.type === 'radio' ) {
+					empty = ! form.querySelector( 'input[name="' + input.name + '"]:checked' );
+				} else if ( input.type === 'checkbox' ) {
+					empty = ! input.checked;
+				} else if ( input.type === 'file' ) {
+					empty = ! input.files.length;
+				} else {
+					empty = ! input.value.trim() || !! input.mnsBad;
+					if ( input.name === 'national_id' && input.value.length !== 10 ) {
+						empty = true;
+					}
+					if ( input.name === 'mobile' && ! /^09\d{9}$/.test( input.value ) ) {
+						empty = true;
+					}
+				}
+				if ( empty ) {
+					out.push( { key: input.name, label: input.getAttribute( 'data-label' ) || input.name } );
+				}
+			} );
+			if ( ! boxes.some( function ( b ) { return b.checked; } ) ) {
+				out.push( { key: 'week', label: 'برنامه' } );
+			}
+			if ( ! picked.length ) {
+				out.push( { key: 'regions', label: 'مناطق' } );
+			}
+			var order = all( '[data-field]' ).map( function ( el ) { return el.getAttribute( 'data-field' ); } );
+			return out.sort( function ( a, b ) { return order.indexOf( a.key ) - order.indexOf( b.key ); } );
+		}
+		function goTo( key ) {
+			var wrap = wrapOf( key );
+			if ( ! wrap ) {
+				return;
+			}
+			wrap.scrollIntoView( { block: 'center', behavior: 'smooth' } );
+			var input = wrap.matches( 'input' ) ? wrap : wrap.querySelector( 'input:not([type="hidden"]), select' );
+			if ( input ) {
+				input.focus( { preventScroll: true } );
+			}
+		}
+		function status() {
+			var left = missing();
+			leftBox.innerHTML = '';
+			leftBox.classList.toggle( 'is-ok', ! left.length );
+			if ( ! left.length ) {
+				leftBox.textContent = 'همه‌چیز کامل است.';
+				return;
+			}
+			var title = document.createElement( 'span' );
+			title.textContent = left.length.toLocaleString( 'fa-IR' ) + ' مورد مانده:';
+			leftBox.appendChild( title );
+			left.forEach( function ( item ) {
+				var b = document.createElement( 'button' );
+				b.type = 'button';
+				b.className = 'button-link';
+				b.textContent = item.label;
+				b.addEventListener( 'click', function () { goTo( item.key ); } );
+				leftBox.appendChild( b );
+			} );
+		}
+		function say( text ) {
+			errorBox.textContent = text;
+			errorBox.hidden = ! text;
+		}
+
+		/* ---- «like the last nurse»: this browser remembers the last saved week and places ---- */
+		var reuse = box.querySelector( '[data-mns-nadd-reuse]' );
+		var last = null;
+		try {
+			last = JSON.parse( window.localStorage.getItem( LAST ) || 'null' );
+		} catch ( e ) {
+			last = null;
+		}
+		if ( last && last.regions && last.week ) {
+			reuse.hidden = false;
+			reuse.addEventListener( 'click', function () {
+				picked = JSON.parse( JSON.stringify( last.regions ) );
+				boxes.forEach( function ( b ) { b.checked = last.week.indexOf( b.name + '|' + b.value ) > -1; } );
+				dirty = true;
+				fillDistricts();
+				draw();
+			} );
 		}
 
 		provinces.forEach( function ( p ) { option( prov, p.code, p.name ); } );
 		prov.addEventListener( 'change', fillCities );
 		city.addEventListener( 'change', fillDistricts );
-		box.querySelector( '[data-mns-nadd-add]' ).addEventListener( 'click', function () {
-			var id = Number( city.value );
-			var districts = Array.prototype.map.call( area.querySelectorAll( 'input:checked' ), function ( i ) { return Number( i.value ); } );
-			if ( ! prov.value ) {
+		addBtn.addEventListener( 'click', function () {
+			if ( prov.value ) {
+				put( [] );
+				dirty = true;
+				draw();
+			}
+		} );
+
+		form.addEventListener( 'input', function () { dirty = true; status(); } );
+		form.addEventListener( 'change', function ( e ) {
+			if ( e.target !== prov && e.target !== city ) {
+				dirty = true;
+			}
+			var wrap = e.target.closest( '[data-field]' );
+			if ( wrap && ! e.target.mnsBad && e.target.type !== 'file' ) {
+				wrap.classList.remove( 'is-bad' );
+			}
+			status();
+		} );
+		/* Enter moves to the next box instead of sending a half-filled form. */
+		form.addEventListener( 'keydown', function ( e ) {
+			if ( e.key !== 'Enter' || e.target.tagName !== 'INPUT' || e.target.type === 'submit' ) {
 				return;
 			}
-			if ( ! area.hidden && ! districts.length ) {
-				say( 'برای این شهر دست‌کم یک منطقه انتخاب کنید.' );
+			e.preventDefault();
+			var fields = all( 'input:not([type="hidden"]):not([type="file"]):not([type="checkbox"]), select' ).filter( function ( el ) { return el.offsetParent; } );
+			var next = fields[ fields.indexOf( e.target ) + 1 ];
+			if ( next ) {
+				next.focus();
+			}
+		} );
+
+		form.addEventListener( 'submit', function ( e ) {
+			e.preventDefault();
+			e.stopImmediatePropagation();
+			if ( busy ) {
+				return;
+			}
+			var left = missing();
+			all( '.is-bad' ).forEach( function ( el ) { el.classList.remove( 'is-bad' ); } );
+			if ( left.length ) {
+				left.forEach( function ( item ) {
+					if ( wrapOf( item.key ) ) {
+						wrapOf( item.key ).classList.add( 'is-bad' );
+					}
+				} );
+				say( 'اول موارد مانده را کامل کنید.' );
+				goTo( left[ 0 ].key );
 				return;
 			}
 			say( '' );
-			picked = picked.filter( function ( item ) { return ! ( item.prov === prov.value && item.city_id === id ); } );
-			picked.push( { prov: prov.value, city_id: id, districts: districts } );
-			draw();
-		} );
-		form.addEventListener( 'submit', function ( e ) {
-			if ( ! picked.length ) {
-				e.preventDefault();
-				e.stopImmediatePropagation();
-				say( 'حداقل یک شهر اضافه کنید.' );
-				box.scrollIntoView( { block: 'center' } );
+			var button = e.submitter || form.querySelector( '[type="submit"]' );
+			var data = new FormData( form );
+			data.set( 'then', button.value );
+			var buttons = all( '[type="submit"]' );
+			busy = true;
+			buttons.forEach( function ( b ) { b.disabled = true; } );
+			var label = button.textContent;
+			button.textContent = 'در حال ثبت…';
+			function release( text, field ) {
+				busy = false;
+				buttons.forEach( function ( b ) { b.disabled = false; } );
+				button.textContent = label;
+				say( text );
+				if ( field && wrapOf( field ) ) {
+					wrapOf( field ).classList.add( 'is-bad' );
+					goTo( field );
+				}
 			}
+			fetch( form.getAttribute( 'action' ), { method: 'POST', body: data, credentials: 'same-origin', headers: { 'X-MNS-Ajax': '1' } } )
+				.then( function ( r ) { return r.json(); } )
+				.then( function ( p ) {
+					if ( ! p || ! p.success ) {
+						release( ( p && p.data && p.data.message ) || 'ثبت نشد؛ دوباره تلاش کنید.', p && p.data ? p.data.field : '' );
+						return;
+					}
+					try {
+						window.localStorage.setItem( LAST, JSON.stringify( {
+							regions: picked,
+							week: boxes.filter( function ( b ) { return b.checked; } ).map( function ( b ) { return b.name + '|' + b.value; } )
+						} ) );
+					} catch ( err ) { /* private mode */ }
+					dirty = false;
+					window.location.assign( p.data.next );
+				} )
+				.catch( function () { release( 'پاسخی از سرور نیامد. پیش از تلاش دوباره، فهرست پرستاران را ببینید.' ); } );
 		}, true );
+		window.addEventListener( 'beforeunload', function ( e ) {
+			if ( dirty ) {
+				e.preventDefault();
+				e.returnValue = '';
+			}
+		} );
+
 		fillCities();
 		draw();
+	}
+
+	/* Finding the person: results appear while typing; Enter opens the only possible one. */
+	function initNurseAddFinder() {
+		var root = document.querySelector( '[data-mns-nadd-finder]' );
+		if ( ! root ) {
+			return;
+		}
+		var input = root.querySelector( '[data-mns-nadd-q]' );
+		var out = root.querySelector( '[data-mns-nadd-results]' );
+		var timer = 0;
+		var asked = '';
+		function make( tag, cls, text ) {
+			var el = document.createElement( tag );
+			if ( cls ) {
+				el.className = cls;
+			}
+			if ( text ) {
+				el.textContent = text;
+			}
+			return el;
+		}
+		function show( data ) {
+			out.innerHTML = '';
+			if ( data.users.length ) {
+				var ul = make( 'ul', 'mns-nadd__found' );
+				data.users.forEach( function ( u ) {
+					var li = make( 'li' );
+					var who = make( 'span', 'mns-nadd__who' );
+					who.appendChild( make( 'strong', '', u.name ) );
+					var phone = make( 'bdi', '', u.phone || u.login );
+					phone.dir = 'ltr';
+					who.appendChild( phone );
+					var a = make( 'a', 'button' + ( u.open ? ' button-primary' : '' ), u.open ? 'انتخاب' : 'پروندهٔ پرستاری دارد' );
+					a.href = u.url;
+					li.appendChild( who );
+					li.appendChild( a );
+					ul.appendChild( li );
+				} );
+				out.appendChild( ul );
+			} else {
+				out.appendChild( make( 'p', 'mns-nadd__none', 'حسابی پیدا نشد. برای ساخت حساب، شمارهٔ موبایل کامل را بنویسید.' ) );
+			}
+			if ( data[ 'new' ] ) {
+				out.innerHTML = '';
+				var add = make( 'a', 'button button-primary button-large', 'ساخت حساب با ' + data[ 'new' ].mobile + ' و ادامه' );
+				add.href = data[ 'new' ].url;
+				out.appendChild( make( 'p', 'mns-nadd__none', 'حسابی با این موبایل نیست.' ) );
+				out.appendChild( add );
+			}
+		}
+		function ask() {
+			var q = input.value.trim();
+			asked = q;
+			if ( q.length < 2 ) {
+				out.innerHTML = '';
+				return;
+			}
+			fetch( window.ajaxurl + '?action=mns_nadd_find&nonce=' + encodeURIComponent( root.getAttribute( 'data-nonce' ) ) + '&q=' + encodeURIComponent( q ), { credentials: 'same-origin' } )
+				.then( function ( r ) { return r.json(); } )
+				.then( function ( p ) {
+					if ( q === asked && p && p.success ) {
+						show( p.data );
+					}
+				} )
+				.catch( function () { /* the search button still works */ } );
+		}
+		input.addEventListener( 'input', function () {
+			window.clearTimeout( timer );
+			timer = window.setTimeout( ask, 300 );
+		} );
+		root.querySelector( 'form' ).addEventListener( 'submit', function ( e ) {
+			var links = out.querySelectorAll( 'a.button-primary' );
+			if ( links.length === 1 && asked === input.value.trim() ) {
+				e.preventDefault();
+				window.location.assign( links[ 0 ].href );
+			}
+		} );
 	}
 
 	function initSuggestPicks() {
@@ -1794,53 +2246,66 @@
 				make( btn );
 			}
 		} );
-		var all = box.querySelector( '[data-mns-make-all]' );
+		var all = box.querySelectorAll( '[data-mns-make-all]' );
 		var progress = box.querySelector( '[data-mns-make-progress]' );
 		var errors = box.querySelector( '[data-mns-make-errors]' );
-		if ( all ) {
-			all.addEventListener( 'click', function () {
-				var queue = Array.prototype.filter.call( document.querySelectorAll( '[data-mns-make-pattern]' ), function ( btn ) {
-					var code = field( btn.getAttribute( 'data-mns-make-pattern' ), 'pattern' );
-					return code && ! code.value.trim();
-				} );
-				if ( ! queue.length ) {
-					progress.textContent = 'همهٔ پیامک‌ها کد پترن دارند.';
-					return;
-				}
-				var total = queue.length;
-				if ( ! window.confirm( total.toLocaleString( 'fa-IR' ) + ' پترن با آدرس ' + host + ' در حساب فراز ساخته شود؟' ) ) {
-					return;
-				}
-				var done = 0;
-				var failed = 0;
-				all.disabled = true;
-				errors.textContent = '';
-				var next = function () {
-					var btn = queue.shift();
-					if ( ! btn ) {
-						all.disabled = false;
-						progress.textContent = 'پایان: ' + done.toLocaleString( 'fa-IR' ) + ' ساخته شد، ' + failed.toLocaleString( 'fa-IR' ) + ' ناموفق.';
-						return;
-					}
-					progress.textContent = 'در حال ساخت ' + ( done + failed + 1 ).toLocaleString( 'fa-IR' ) + ' از ' + total.toLocaleString( 'fa-IR' ) + '…';
-					make( btn ).then( function ( res ) {
-						if ( res.ok ) {
-							done++;
-						} else {
-							failed++;
-							var li = document.createElement( 'li' );
-							li.textContent = title( btn ) + ': ' + res.text;
-							errors.appendChild( li );
-						}
-						if ( res.stop ) {
-							queue.length = 0;
-						}
-						window.setTimeout( next, 1200 );
-					} );
-				};
-				next();
+		var lock = function ( on ) {
+			Array.prototype.forEach.call( all, function ( b ) {
+				b.disabled = on;
 			} );
-		}
+		};
+		/* One after the other: «empty» takes the texts without a code, «again» takes every text. */
+		var sendAll = function ( again ) {
+			var queue = Array.prototype.filter.call( document.querySelectorAll( '[data-mns-make-pattern]' ), function ( btn ) {
+				var code = field( btn.getAttribute( 'data-mns-make-pattern' ), 'pattern' );
+				return code && ( again || ! code.value.trim() );
+			} );
+			if ( ! queue.length ) {
+				progress.textContent = 'همهٔ پیامک‌ها کد پترن دارند.';
+				return;
+			}
+			var total = queue.length;
+			var ask = total.toLocaleString( 'fa-IR' ) + ' پترن با آدرس ' + host + ' یکی‌یکی در حساب فراز ساخته شود؟';
+			if ( again ) {
+				ask += ' کدهای پترن فعلی این صفحه با کدهای تازه جایگزین می‌شوند و پترن‌های قبلی در فراز می‌مانند.';
+			}
+			if ( ! window.confirm( ask ) ) {
+				return;
+			}
+			var done = 0;
+			var failed = 0;
+			lock( true );
+			errors.textContent = '';
+			var next = function () {
+				var btn = queue.shift();
+				if ( ! btn ) {
+					lock( false );
+					progress.textContent = 'پایان: ' + done.toLocaleString( 'fa-IR' ) + ' ساخته شد، ' + failed.toLocaleString( 'fa-IR' ) + ' ناموفق.';
+					return;
+				}
+				progress.textContent = 'در حال ساخت ' + ( done + failed + 1 ).toLocaleString( 'fa-IR' ) + ' از ' + total.toLocaleString( 'fa-IR' ) + '…';
+				make( btn ).then( function ( res ) {
+					if ( res.ok ) {
+						done++;
+					} else {
+						failed++;
+						var li = document.createElement( 'li' );
+						li.textContent = title( btn ) + ': ' + res.text;
+						errors.appendChild( li );
+					}
+					if ( res.stop ) {
+						queue.length = 0;
+					}
+					window.setTimeout( next, 1200 );
+				} );
+			};
+			next();
+		};
+		Array.prototype.forEach.call( all, function ( b ) {
+			b.addEventListener( 'click', function () {
+				sendAll( 'again' === b.getAttribute( 'data-mns-make-all' ) );
+			} );
+		} );
 	}() );
 
 	( function initGlobalSearch() {

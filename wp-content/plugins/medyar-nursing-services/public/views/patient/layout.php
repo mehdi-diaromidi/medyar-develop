@@ -101,8 +101,6 @@ if ( $show_wallet && null !== $balance_num ) {
 }
 
 $arrow_icon_class = is_rtl() ? 'drplus-icon-square-arrow-right' : 'drplus-icon-square-arrow-left';
-/* Links that leave the patient panel (Medyar account / wallet). */
-$exit_arrow_class = MNS_UI::exit_icon_class();
 
 if ( 'orders' === $page ) {
 	add_filter(
@@ -177,14 +175,14 @@ if ( 'orders' === $page ) {
 						<a href="<?php echo esc_url( $wallet_url ); ?>" title="<?php echo esc_attr__( 'کیف پول من', 'medyar-nursing-services' ); ?>">
 							<span class="mns-dash__nav-icon" aria-hidden="true"><?php echo mns_icon( 'wallet' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?></span>
 							<span class="mns-dash__nav-label"><?php echo esc_html__( 'کیف پول من', 'medyar-nursing-services' ); ?></span>
-							<i class="mns-dash__nav-arrow <?php echo esc_attr( $exit_arrow_class ); ?>" aria-hidden="true"></i>
+							<i class="mns-dash__nav-arrow <?php echo esc_attr( $arrow_icon_class ); ?>" aria-hidden="true"></i>
 						</a>
 					</li>
 					<li class="mns-dash__nav-exit">
 						<a href="<?php echo esc_url( $account ); ?>" title="<?php echo esc_attr__( 'پنل مدیار (حساب کاربری)', 'medyar-nursing-services' ); ?>" target="_self">
 							<span class="mns-dash__nav-icon" aria-hidden="true"><?php echo mns_icon( 'grid' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?></span>
 							<span class="mns-dash__nav-label"><?php echo esc_html__( 'پنل مدیار', 'medyar-nursing-services' ); ?></span>
-							<i class="mns-dash__nav-arrow <?php echo esc_attr( $exit_arrow_class ); ?>" aria-hidden="true"></i>
+							<i class="mns-dash__nav-arrow <?php echo esc_attr( $arrow_icon_class ); ?>" aria-hidden="true"></i>
 						</a>
 					</li>
 					<li class="mns-dash__nav-logout">

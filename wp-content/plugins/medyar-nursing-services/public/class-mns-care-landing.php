@@ -28,7 +28,7 @@ class MNS_Care_Landing {
 	private const SEO_DESC  = 'پرستار در منزل مدیار برای تزریق و سرم، پانسمان، سوند و مراقبت از سالمند. قیمت را پیش از ثبت ببینید، زمان و جنسیت پرستار را انتخاب کنید و پس از خدمت پرداخت کنید.';
 
 	/** Dispatch line (phone requests are handled by the dispatch team) and when it answers. */
-	private const DISPATCH_PHONE = '09195914889';
+	private const DISPATCH_PHONE = '02188607015';
 	private const DISPATCH_HOURS = '۹ تا ۲۱';
 
 	/** Gravity Forms lead form kept as the «call me back» option. */
@@ -170,7 +170,9 @@ class MNS_Care_Landing {
 
 	private static function phone_display(): string {
 		$d = self::phone();
-		if ( 11 === strlen( $d ) ) {
+		if ( 11 === strlen( $d ) && 0 === strpos( $d, '021' ) ) {
+			$d = substr( $d, 0, 3 ) . ' ' . substr( $d, 3, 4 ) . ' ' . substr( $d, 7 ); // Tehran landline.
+		} elseif ( 11 === strlen( $d ) ) {
 			$d = substr( $d, 0, 4 ) . ' ' . substr( $d, 4, 3 ) . ' ' . substr( $d, 7 );
 		}
 		return self::fa( $d );

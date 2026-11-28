@@ -51,8 +51,6 @@ if ( empty( $nav ) ) {
 }
 
 $arrow_icon_class = is_rtl() ? 'drplus-icon-square-arrow-right' : 'drplus-icon-square-arrow-left';
-/* Links that leave the nurse panel (Medyar account / wallet). */
-$exit_arrow_class = MNS_UI::exit_icon_class();
 $header_icons     = defined( 'DRPLUS_URI' )
 	? DRPLUS_URI . '/assets/images/science-group-icons.svg'
 	: get_theme_file_uri( 'assets/images/science-group-icons.svg' );
@@ -111,7 +109,7 @@ $avatar_url     = class_exists( 'MNS_Nurse_Avatar' )
 						<a href="<?php echo esc_url( $settlement_url ); ?>" title="<?php echo esc_attr__( 'برداشت کیف پول', 'medyar-nursing-services' ); ?>" target="_blank" rel="noopener noreferrer">
 							<span class="mns-dash__nav-icon" aria-hidden="true"><?php echo mns_icon( 'wallet' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?></span>
 							<span class="mns-dash__nav-label"><?php echo esc_html__( 'برداشت کیف پول', 'medyar-nursing-services' ); ?></span>
-							<i class="mns-dash__nav-arrow <?php echo esc_attr( $exit_arrow_class ); ?>" aria-hidden="true"></i>
+							<i class="mns-dash__nav-arrow <?php echo esc_attr( $arrow_icon_class ); ?>" aria-hidden="true"></i>
 							<span class="screen-reader-text"><?php echo esc_html( MNS_Copy::t( 'label.external' ) ); ?></span>
 						</a>
 					</li>
@@ -119,7 +117,7 @@ $avatar_url     = class_exists( 'MNS_Nurse_Avatar' )
 						<a href="<?php echo esc_url( $account ); ?>" title="<?php echo esc_attr__( 'پنل مدیار (حساب کاربری)', 'medyar-nursing-services' ); ?>" target="_self">
 							<span class="mns-dash__nav-icon" aria-hidden="true"><?php echo mns_icon( 'grid' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?></span>
 							<span class="mns-dash__nav-label"><?php echo esc_html__( 'پنل مدیار', 'medyar-nursing-services' ); ?></span>
-							<i class="mns-dash__nav-arrow <?php echo esc_attr( $exit_arrow_class ); ?>" aria-hidden="true"></i>
+							<i class="mns-dash__nav-arrow <?php echo esc_attr( $arrow_icon_class ); ?>" aria-hidden="true"></i>
 						</a>
 					</li>
 					<li class="mns-dash__nav-logout">

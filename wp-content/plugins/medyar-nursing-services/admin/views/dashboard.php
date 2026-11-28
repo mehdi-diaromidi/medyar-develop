@@ -212,7 +212,7 @@ MNS_Admin_Ui::header(
 								<td><?php echo esc_html( MNS_Admin_Ui::area_label( (string) ( $r['province_code'] ?? '' ), (int) ( $r['city_id'] ?? 0 ), (int) ( $r['district_no'] ?? 0 ) ) ); ?></td>
 								<td class="mns-row-actions">
 									<?php if ( $phone ) : ?>
-										<a class="button button-small" href="tel:<?php echo esc_attr( $phone ); ?>">تماس</a>
+										<a class="button button-small mns-call-btn" href="tel:<?php echo esc_attr( (string) preg_replace( '/[^0-9+]/', '', MNS_Format::to_latin_digits( $phone ) ) ); ?>"><span class="dashicons dashicons-phone" aria-hidden="true"></span><span>تماس</span><bdi dir="ltr"><?php echo esc_html( MNS_Admin_Ui::phone( $phone ) ); ?></bdi></a>
 									<?php endif; ?>
 									<a class="button button-small" href="<?php echo esc_url( $detail ); ?>">پیگیری</a>
 								</td>

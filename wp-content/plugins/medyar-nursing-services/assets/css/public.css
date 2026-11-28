@@ -403,12 +403,6 @@
 	display: none;
 }
 
-/* Exit links (wallet / Medyar account): always show the outward arrow on the trailing side. */
-.mns-dash__nav li.mns-dash__nav-exit .mns-dash__nav-arrow {
-	opacity: 1;
-	visibility: visible;
-}
-
 .mns-dash__nav-badge {
 	display: inline-flex;
 	align-items: center;

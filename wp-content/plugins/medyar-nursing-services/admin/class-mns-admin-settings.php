@@ -941,7 +941,7 @@ class MNS_Admin_Settings {
 		} else {
 			echo '<p class="mns-set-card__lead">پترن‌ها در حساب فراز ساخته می‌شوند و کدشان خودکار در همین صفحه ذخیره می‌شود. آدرس داخل متن‌ها <strong dir="ltr">' . esc_html( $host ) . '</strong> است؛ پترن نهایی را روی سایت اصلی بسازید.</p>';
 		}
-		echo '<p class="mns-sms-bulk__row"><button type="button" class="button button-primary" data-mns-make-all' . ( '' !== $missing ? ' disabled' : '' ) . '>ساخت همهٔ پترن‌های خالی</button> <span data-mns-make-progress aria-live="polite"></span></p>';
+		echo '<p class="mns-sms-bulk__row"><button type="button" class="button button-primary" data-mns-make-all' . ( '' !== $missing ? ' disabled' : '' ) . '>ساخت همهٔ پترن‌های خالی</button> <button type="button" class="button" data-mns-make-all="again"' . ( '' !== $missing ? ' disabled' : '' ) . '>ساخت دوبارهٔ همه</button> <span data-mns-make-progress aria-live="polite"></span></p>';
 		echo '<ul class="mns-sms-bulk__errors" data-mns-make-errors></ul></div>';
 
 		foreach ( $groups as $gid => $gmeta ) {
