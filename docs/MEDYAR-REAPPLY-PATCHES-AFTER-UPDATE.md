@@ -23,6 +23,7 @@
 | 1d | **mu-plugin** | `medyar-booking-clear-cart.php` (v1.1.0) | معمولاً **خیر** | پاک‌کردن state رزرو بعد از سفارش؛ وابسته به کلیدهای session قالب → بخش ۱‑د |
 | 1e | **mu-plugin** | `medyar-checkout-ui-tweaks.php` (v1.0.0) | معمولاً **خیر** | padding نوار کد تخفیف چک‌اوت → بخش ۱‑هـ |
 | 1f | **mu-plugin** | `medyar-wp-rocket-wc-fragments.php` (v1.0.0) | معمولاً **خیر** | غیرفعال‌سازی کش fragment سبد خالی WP Rocket → بخش ۱‑و |
+| 1g | **mu-plugin** | `medyar-display-name-mask.php` (v1.0.0، فقط سایت اصلی) | معمولاً **خیر** | نام نمایشی مخفی را همیشه «چهار رقم آخر***چهار رقم اول» (مثل `8665***0993`) نگه می‌دارد؛ قالب در هر به‌روزرسانی کاربر نام مخفی‌شده را دوباره مخفی و برعکس می‌کرد. فایل در `medyar-main/wp-content/mu-plugins/` است |
 | 2 | **PWSMS** | `persian-woocommerce-sms/src/Orders.php` | **بله** | پچ ۲-A |
 | 3 | **PWSMS** | `…/src/Helper.php` | **بله** | پچ ۲-B |
 | 4 | **PWSMS** | `…/src/Bot.php` | **بله** | پچ ۲-C |
