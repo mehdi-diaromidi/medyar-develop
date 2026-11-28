@@ -607,6 +607,12 @@ class MNS_Settings {
 		return true;
 	}
 
+	/** Whether somebody has saved a value for this key (otherwise get() answers with the default). */
+	public static function has_saved( string $key ): bool {
+		$stored = get_option( self::OPTION, array() );
+		return is_array( $stored ) && array_key_exists( self::resolve_key( $key ), $stored );
+	}
+
 	/** Drops a saved value, so the default applies again. */
 	public static function forget( string $key ): void {
 		$stored = get_option( self::OPTION, array() );

@@ -283,6 +283,10 @@ class MNS_Orders {
 			);
 
 			MNS_Order_Items::insert_for_order( (int) $order['id'], $pack['rows'] );
+			MNS_Geo_Point::set_order(
+				array( 'id' => $order['id'], 'code' => $order['code'], 'account_user_id' => $account_user_id ),
+				$point
+			);
 
 			$mode = (string) MNS_Settings::get( 'assignment_mode' );
 			if ( ! $manual_assign && 'auto' === $mode ) {
@@ -294,6 +298,13 @@ class MNS_Orders {
 					} else {
 						throw $e;
 					}
+				}
+			}
+			if ( class_exists( 'MNS_Sms', true ) ) {
+				try {
+					MNS_Sms::order_created_admin( $order );
+				} catch ( \Throwable $e ) { // phpcs:ignore Generic.CodeAnalysis.EmptyStatement.DetectedCatch
+					// An SMS failure must not fail the order.
 				}
 			}
 			// Saved without a nurse (manual mode, a support-coordinated service, or nobody free): tell the admins.
@@ -324,10 +335,6 @@ class MNS_Orders {
 			}
 
 			$area_label = isset( $params['area'] ) ? sanitize_text_field( (string) $params['area'] ) : '';
-			MNS_Geo_Point::set_order(
-				array( 'id' => $order['id'], 'code' => $order['code'], 'account_user_id' => $account_user_id ),
-				$point
-			);
 			if ( ! $from_program ) { // a plan keeps its old address; it must not replace the one the patient uses now.
 				MNS_Patients::save_geo( $account_user_id, $prov, $city_id, $area_label, $address, $point_said ? $point : false );
 			}

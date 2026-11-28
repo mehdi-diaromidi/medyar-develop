@@ -196,7 +196,7 @@ class MNS_Ops_Cron {
 		// SMS to the admins chosen on the SMS page (owner decision 2026-11-27), next to the e-mail below.
 		if ( class_exists( 'MNS_Sms', true ) ) {
 			$day  = wp_date( 'Y-m-d' ) . ( $force ? ':' . time() : '' );
-			$sent = MNS_Sms::admin_digest( str_replace( "\n", '، ', (string) $pack['lines'] ), $day );
+			$sent = MNS_Sms::admin_digest( $pack['counts'], str_replace( "\n", '، ', (string) $pack['lines'] ), $day );
 			$ok   = $ok || $sent;
 		}
 		$admins = get_users(

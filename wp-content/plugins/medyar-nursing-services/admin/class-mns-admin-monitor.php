@@ -676,6 +676,12 @@ class MNS_Admin_Monitor {
 						</div>
 					</div>
 
+					<?php
+					if ( $nurse_id > 0 ) {
+						MNS_Nurse_Review::admin_box( $id );
+					}
+					?>
+
 					<div class="postbox mns-box">
 						<div class="postbox-header"><h2>مالی</h2></div>
 						<div class="inside">

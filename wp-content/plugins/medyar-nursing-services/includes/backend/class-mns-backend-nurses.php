@@ -18,6 +18,7 @@ class MNS_Backend_Nurses {
 		MNS_Nurse_MyAccount::boot();
 		MNS_Patient_Entry::boot();
 		MNS_Care_Landing::boot();
+		MNS_Nav_Groups::boot(); // header popover + My account sidebar: same buttons, in titled groups.
 		MNS_Nurse_Release::boot();
 		MNS_Release_Alerts::boot();
 		MNS_Demo::boot();

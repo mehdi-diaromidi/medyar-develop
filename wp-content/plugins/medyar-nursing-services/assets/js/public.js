@@ -6421,6 +6421,45 @@ function genTrackCode() {
 		}
 	}
 
+	/* Nurse order view: the note about a finished visit (saved only when the button is pressed). */
+	document.addEventListener('submit', function (e) {
+		var form = e.target && e.target.matches && e.target.matches('[data-mns-review-form]') ? e.target : null;
+		if (!form) return;
+		e.preventDefault();
+		var send = qs('[type="submit"]', form);
+		var box = qs('[data-mns-review-error]', form);
+		var picked = qs('input[name="score"]:checked', form);
+		var fail = function (msg) {
+			setBtnLoading(send, false);
+			box.textContent = msg || 'ثبت نشد، دوباره تلاش کنید.';
+			box.hidden = false;
+		};
+		if (send.disabled) return;
+		if (!picked) {
+			fail('یک امتیاز انتخاب کنید.');
+			return;
+		}
+		box.hidden = true;
+		setBtnLoading(send, true);
+		var api = form.getAttribute('data-mns-review-api');
+		fetch(api + (api.indexOf('?') >= 0 ? '&' : '?') + '_envelope=1', {
+			method: 'POST',
+			credentials: 'same-origin',
+			headers: { 'Content-Type': 'application/json', 'X-WP-Nonce': form.getAttribute('data-mns-review-nonce') },
+			body: JSON.stringify({ score: parseInt(picked.value, 10), comment: qs('textarea', form).value })
+		})
+			.then(function (r) { return r.json(); })
+			.then(function (raw) {
+				var body = raw && raw.body ? raw.body : raw;
+				if (body && body.ok) {
+					window.location.reload();
+					return;
+				}
+				fail(body && body.error && body.error.message);
+			})
+			.catch(function () { fail(''); });
+	});
+
 	function initOrdersList() {
 		var root = qs('[data-mns-orders]');
 		if (!root) return;

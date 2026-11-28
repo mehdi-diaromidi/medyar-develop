@@ -51,6 +51,33 @@ class MNS_Sms {
 	public const EVT_ORDER_EDITED_NURSE     = 'order_edited_nurse';
 	public const EVT_RECURRING_FAILED_ADMIN = 'recurring_failed_admin';
 
+	// Added 2026-11-28 (owner): full new-order notice and the two «how was it?» messages.
+	public const EVT_ORDER_CREATED_ADMIN = 'order_created_admin';
+	public const EVT_SURVEY_PATIENT      = 'survey_patient';
+	public const EVT_SURVEY_NURSE        = 'survey_nurse';
+
+	/** Every message to an admin opens with these two lines. */
+	public const ADMIN_TITLE    = 'پروژه پرستاری';
+	public const ADMIN_GREETING = 'سلام مدیر';
+
+	/** A text without whatever heading it already opens with. */
+	private static function without_admin_head( string $text ): string {
+		$text = trim( str_replace( "\r\n", "\n", $text ) );
+		do {
+			$before = $text;
+			foreach ( array( self::ADMIN_TITLE, self::ADMIN_GREETING ) as $line ) {
+				if ( 0 === strpos( $text, $line ) ) {
+					$text = ltrim( substr( $text, strlen( $line ) ) );
+				}
+			}
+		} while ( $before !== $text );
+		return $text;
+	}
+
+	private static function with_admin_head( string $text ): string {
+		return self::ADMIN_TITLE . "\n" . self::ADMIN_GREETING . "\n" . self::without_admin_head( $text );
+	}
+
 	/** Hour (Tehran) of the «فردا نوبت دارید» reminders, and hours after «پایان خدمت» before the report reminder. */
 	public const REMINDER_HOUR       = 18;
 	public const REPORT_PENDING_HOURS = 3;
@@ -67,21 +94,21 @@ class MNS_Sms {
 				'audience' => 'ادمین',
 				'group'    => 'admin',
 				'hint'     => 'وقتی سفارشی «نیازمند بررسی» می‌شود: گزارش ناقص، تأییدنشدن دارو، شروع‌نشدن خدمت یا نبود پرستار.',
-				'vars'     => array( 'code' ),
+				'vars'     => array( 'code', 'oid' ),
 			),
 			self::EVT_NURSE_APPLY_ADMIN       => array(
 				'title'    => 'ثبت درخواست عضویت پرستار (ادمین)',
 				'audience' => 'ادمین',
 				'group'    => 'admin',
 				'hint'     => 'برای ادمین‌های انتخاب‌شده وقتی پرستار درخواست عضویت می‌دهد.',
-				'vars'     => array( 'name' ),
+				'vars'     => array( 'name', 'nid' ),
 			),
 			self::EVT_ORDER_ASSIGNED_ADMIN    => array(
 				'title'    => 'تخصیص پرستار (ادمین)',
 				'audience' => 'ادمین',
 				'group'    => 'admin',
 				'hint'     => 'پس از assign/reassign برای ادمین‌های انتخاب‌شده.',
-				'vars'     => array( 'code', 'patient_name', 'date', 'shift' ),
+				'vars'     => array( 'code', 'patient_name', 'date', 'shift', 'oid' ),
 			),
 			self::EVT_NURSE_APPLY             => array(
 				'title'    => 'درخواست عضویت در صف بررسی',
@@ -116,7 +143,7 @@ class MNS_Sms {
 				'audience' => 'پرستار',
 				'group'    => 'nurse',
 				'hint'     => 'برای پرستار تخصیص‌یافته هنگام assign/reassign.',
-				'vars'     => array( 'code', 'patient_name', 'date', 'shift' ),
+				'vars'     => array( 'code', 'patient_name', 'phone', 'service', 'date', 'shift', 'area', 'address', 'loc', 'ref' ),
 			),
 			self::EVT_ORDER_UNASSIGNED        => array(
 				'title'    => 'لغو تخصیص پرستار',
@@ -130,21 +157,21 @@ class MNS_Sms {
 				'audience' => 'بیمار',
 				'group'    => 'patient',
 				'hint'     => 'بعد از ثبت موفق سفارش برای بیمار.',
-				'vars'     => array( 'code' ),
+				'vars'     => array( 'code', 'ref' ),
 			),
 			self::EVT_ORDER_ASSIGNED          => array(
 				'title'    => 'تخصیص پرستار (بیمار)',
 				'audience' => 'بیمار',
 				'group'    => 'patient',
 				'hint'     => 'برای بیمار هنگام assign/reassign.',
-				'vars'     => array( 'code' ),
+				'vars'     => array( 'code', 'nurse_name', 'nurse_gender', 'license', 'nurse_phone', 'service', 'date', 'shift', 'ref' ),
 			),
 			self::EVT_SERVICE_ENDED           => array(
 				'title'    => 'پایان خدمت',
 				'audience' => 'بیمار',
 				'group'    => 'patient',
 				'hint'     => 'وقتی خدمت توسط پرستار پایان یابد.',
-				'vars'     => array( 'code' ),
+				'vars'     => array( 'code', 'ref' ),
 			),
 			self::EVT_INVOICE_ISSUED          => array(
 				'title'    => 'صدور فاکتور / لینک پرداخت',
@@ -165,35 +192,35 @@ class MNS_Sms {
 				'audience' => 'بیمار',
 				'group'    => 'patient',
 				'hint'     => 'بعد از پرداخت موفق فاکتور.',
-				'vars'     => array( 'code', 'amount' ),
+				'vars'     => array( 'code', 'amount', 'ref' ),
 			),
 			self::EVT_ORDER_CANCELLED         => array(
 				'title'    => 'لغو سفارش',
 				'audience' => 'بیمار',
 				'group'    => 'patient',
 				'hint'     => 'وقتی سفارش توسط بیمار یا ادمین لغو شود.',
-				'vars'     => array( 'code' ),
+				'vars'     => array( 'code', 'ref' ),
 			),
 			self::EVT_ADMIN_DIGEST            => array(
 				'title'    => 'خلاصهٔ شبانهٔ هشدارها (ادمین)',
 				'audience' => 'ادمین',
 				'group'    => 'admin',
 				'hint'     => 'ساعت ۲۲ هر شب برای ادمین‌های انتخاب‌شده، فقط اگر هشداری باشد (همراه ایمیل).',
-				'vars'     => array( 'summary' ),
+				'vars'     => array( 'no_nurse', 'not_started', 'applications', 'unpaid', 'sms_fail', 'wallet_fail' ),
 			),
 			self::EVT_ORDER_WAITING_ADMIN     => array(
 				'title'    => 'سفارش بدون پرستار (ادمین)',
 				'audience' => 'ادمین',
 				'group'    => 'admin',
 				'hint'     => 'وقتی سفارشی ثبت شد و پرستاری خودکار تخصیص نیافت (حالت دستی یا نبود پرستار آزاد).',
-				'vars'     => array( 'code', 'patient_name', 'date', 'shift' ),
+				'vars'     => array( 'code', 'patient_name', 'date', 'shift', 'oid' ),
 			),
 			self::EVT_NURSE_RELEASE_ADMIN     => array(
 				'title'    => 'انصراف پرستار از سفارش (ادمین)',
 				'audience' => 'ادمین',
 				'group'    => 'admin',
 				'hint'     => 'وقتی پرستار سفارش تخصیص‌یافته را پس می‌دهد؛ می‌گوید پرستار جایگزین خودکار پیدا شد یا نه.',
-				'vars'     => array( 'code', 'name', 'reason', 'replacement', 'date', 'shift' ),
+				'vars'     => array( 'code', 'name', 'reason', 'replacement', 'date', 'shift', 'oid' ),
 			),
 			self::EVT_VISIT_REMINDER_NURSE    => array(
 				'title'    => 'یادآوری سفارش‌های فردا (پرستار)',
@@ -207,21 +234,21 @@ class MNS_Sms {
 				'audience' => 'پرستار',
 				'group'    => 'nurse',
 				'hint'     => 'وقتی پشتیبانی تاریخ یا بازهٔ سفارشِ تخصیص‌یافته را عوض می‌کند.',
-				'vars'     => array( 'code', 'patient_name', 'date', 'shift' ),
+				'vars'     => array( 'code', 'patient_name', 'date', 'shift', 'ref' ),
 			),
 			self::EVT_ORDER_MISSED_NURSE      => array(
 				'title'    => 'سفارش شروع‌نشده (پرستار)',
 				'audience' => 'پرستار',
 				'group'    => 'nurse',
 				'hint'     => 'وقتی روز خدمت گذشت و «شروع خدمت» زده نشد و سفارش به بررسی پشتیبانی رفت.',
-				'vars'     => array( 'code' ),
+				'vars'     => array( 'code', 'ref' ),
 			),
 			self::EVT_REPORT_PENDING_NURSE    => array(
 				'title'    => 'یادآوری ثبت گزارش (پرستار)',
 				'audience' => 'پرستار',
 				'group'    => 'nurse',
 				'hint'     => 'سه ساعت پس از «پایان خدمت» اگر چک‌لیست/دارو/گزارش هنوز ثبت نهایی نشده باشد (یک بار). تا ثبت نهایی، فاکتور و سهم صادر نمی‌شود.',
-				'vars'     => array( 'code' ),
+				'vars'     => array( 'code', 'ref' ),
 			),
 			self::EVT_NURSE_SHARE_PAID        => array(
 				'title'    => 'واریز سهم پرستار',
@@ -249,21 +276,21 @@ class MNS_Sms {
 				'audience' => 'بیمار',
 				'group'    => 'patient',
 				'hint'     => 'ساعت ۱۸ روز قبل از خدمت، برای سفارش‌هایی که پرستارشان تعیین شده است.',
-				'vars'     => array( 'code', 'date', 'shift' ),
+				'vars'     => array( 'code', 'date', 'shift', 'ref' ),
 			),
 			self::EVT_ORDER_REVIEW            => array(
 				'title'    => 'سفارش در حال بررسی (بیمار)',
 				'audience' => 'بیمار',
 				'group'    => 'patient',
 				'hint'     => 'وقتی زمان سفارش رسید و پرستاری تعیین نشده بود؛ پشتیبانی پیگیری می‌کند.',
-				'vars'     => array( 'code' ),
+				'vars'     => array( 'code', 'ref' ),
 			),
 			self::EVT_TIME_CHANGED            => array(
 				'title'    => 'تغییر زمان سفارش (بیمار)',
 				'audience' => 'بیمار',
 				'group'    => 'patient',
 				'hint'     => 'وقتی پشتیبانی تاریخ یا بازهٔ سفارش را عوض می‌کند.',
-				'vars'     => array( 'code', 'date', 'shift' ),
+				'vars'     => array( 'code', 'date', 'shift', 'ref' ),
 			),
 			self::EVT_DISPUTE_ADMIN => array(
 				'title'    => 'اعتراض بیمار به مبلغ (ادمین)',
@@ -291,7 +318,7 @@ class MNS_Sms {
 				'audience' => 'ادمین',
 				'group'    => 'admin',
 				'hint'     => 'وقتی خود بیمار سفارش را لغو می‌کند.',
-				'vars'     => array( 'code', 'patient_name', 'date', 'shift' ),
+				'vars'     => array( 'code', 'patient_name', 'date', 'shift', 'oid' ),
 			),
 			self::EVT_RECURRING_FAILED_ADMIN => array(
 				'title'    => 'ثبت‌نشدن نوبت دوره‌ای (ادمین)',
@@ -305,7 +332,7 @@ class MNS_Sms {
 				'audience' => 'پرستار',
 				'group'    => 'nurse',
 				'hint'     => 'وقتی بیمار یا پشتیبانی اطلاعات سفارشِ تخصیص‌یافته را عوض می‌کند (غیر از زمان).',
-				'vars'     => array( 'code' ),
+				'vars'     => array( 'code', 'ref' ),
 			),
 			self::EVT_DISPUTE_CLOSED => array(
 				'title'    => 'نتیجهٔ اعتراض به مبلغ (بیمار)',
@@ -319,7 +346,28 @@ class MNS_Sms {
 				'audience' => 'بیمار',
 				'group'    => 'patient',
 				'hint'     => 'وقتی پول پرداخت‌شده روی فاکتور ثبت نشد و به کیف پول بیمار برگشت.',
-				'vars'     => array( 'code', 'amount' ),
+				'vars'     => array( 'amount', 'code', 'ref' ),
+			),
+			self::EVT_ORDER_CREATED_ADMIN => array(
+				'title'    => 'سفارش جدید با جزئیات (ادمین)',
+				'audience' => 'ادمین',
+				'group'    => 'admin',
+				'hint'     => 'با ثبت هر سفارش (سایت، تلفنی یا دوره‌ای). %loc% و %oid% بخش متغیر لینک‌ها هستند.',
+				'vars'     => array( 'code', 'patient_name', 'phone', 'service', 'date', 'shift', 'area', 'address', 'nurse_gender', 'source', 'oid' ),
+			),
+			self::EVT_SURVEY_PATIENT => array(
+				'title'    => 'نظرسنجی پس از تکمیل (بیمار)',
+				'audience' => 'بیمار',
+				'group'    => 'patient',
+				'hint'     => 'وقتی سفارش تکمیل و فاکتور آن صادر شد.',
+				'vars'     => array( 'code' ),
+			),
+			self::EVT_SURVEY_NURSE => array(
+				'title'    => 'ثبت نظر پس از تکمیل (پرستار)',
+				'audience' => 'پرستار',
+				'group'    => 'nurse',
+				'hint'     => 'وقتی سفارش تکمیل شد؛ پرستار در همان صفحهٔ سفارش نظر می‌دهد.',
+				'vars'     => array( 'code', 'ref' ),
 			),
 			self::EVT_LOYALTY_REWARD          => array(
 				'title'    => 'تکمیل کارت وفاداری (بیمار)',
@@ -338,6 +386,164 @@ class MNS_Sms {
 	 * @return array<string,string>
 	 */
 	public static function default_templates(): array {
+		$nurse_dash    = class_exists( 'MNS_Pages' ) ? MNS_Pages::panel_url( 'nurse', 'dashboard' ) : home_url( '/nursing-nurse-panel/?mns_panel=nurse&mns_page=dashboard' );
+		$nurse_orders  = class_exists( 'MNS_Pages' ) ? MNS_Pages::panel_url( 'nurse', 'orders' ) : home_url( '/nursing-nurse-panel/?mns_panel=nurse&mns_page=orders' );
+		$patient_orders = class_exists( 'MNS_Pages' ) ? MNS_Pages::panel_url( 'patient', 'orders' ) : home_url( '/nursing-patient-panel/?mns_panel=patient&mns_page=orders' );
+		$patient_surveys = class_exists( 'MNS_Pages' ) ? MNS_Pages::panel_url( 'patient', 'surveys' ) : home_url( '/nursing-patient-panel/?mns_panel=patient&mns_page=surveys' );
+		$patient_inv   = class_exists( 'MNS_Pages' ) ? MNS_Pages::panel_url( 'patient', 'invoices' ) : home_url( '/nursing-patient-panel/?mns_panel=patient&mns_page=invoices' );
+		$admin_monitor = admin_url( 'admin.php?page=mns-monitor' );
+		$admin_nurses  = admin_url( 'admin.php?page=mns-nurses&tab=review' );
+		$admin_assign  = admin_url( 'admin.php?page=mns-assign' );
+		$admin_finance = admin_url( 'admin.php?page=mns-finance&tab=attention' );
+		$admin_people  = admin_url( 'admin.php?page=mns-patients' );
+		$nurse_finance = class_exists( 'MNS_Pages' ) ? MNS_Pages::panel_url( 'nurse', 'finance' ) : home_url( '/nursing-nurse-panel/?mns_panel=nurse&mns_page=finance' );
+		$patient_loyalty = class_exists( 'MNS_Pages' ) ? MNS_Pages::panel_url( 'patient', 'loyalty' ) : home_url( '/nursing-patient-panel/?mns_panel=patient&mns_page=loyalty' );
+		$site          = home_url( '/' );
+		$pay           = home_url( '/pay/' ); // the only part that differs per invoice is its token.
+		// Links to one record: the address is fixed text, only the last part is a variable.
+		$with          = static function ( string $url, string $query ): string {
+			return $url . ( false === strpos( $url, '?' ) ? '?' : '&' ) . $query;
+		};
+		$patient_order = $with( class_exists( 'MNS_Pages' ) ? MNS_Pages::panel_url( 'patient', 'order-view' ) : home_url( '/nursing-patient-panel/?mns_panel=patient&mns_page=order-view' ), 'mns_order={ref}' );
+		$patient_bill  = $with( class_exists( 'MNS_Pages' ) ? MNS_Pages::panel_url( 'patient', 'invoice-view' ) : home_url( '/nursing-patient-panel/?mns_panel=patient&mns_page=invoice-view' ), 'mns_invoice={ref}' );
+		$nurse_order   = $with( class_exists( 'MNS_Pages' ) ? MNS_Pages::panel_url( 'nurse', 'order-view' ) : home_url( '/nursing-nurse-panel/?mns_panel=nurse&mns_page=order-view' ), 'mns_order={ref}' );
+		$admin_order   = admin_url( 'admin.php?page=mns-monitor&action=view&id={oid}' );
+		$admin_nurse   = admin_url( 'admin.php?page=mns-nurses&tab=review&mns_nurse={nid}' );
+		$route         = 'https://www.google.com/maps/search/?api=1&query={loc}';
+
+		$texts = array(
+			self::EVT_URGENT_ADMIN         => "هشدار فوری سفارش پرستاری\nکد سفارش: {code}\nلطفاً بررسی کنید:\n" . $admin_order,
+			self::EVT_NURSE_APPLY_ADMIN    => "درخواست عضویت پرستاری در صف بررسی است.\nنام: {name}\nبررسی و تأیید:\n" . $admin_nurse,
+			self::EVT_ORDER_ASSIGNED_ADMIN => "پرستار سفارش تخصیص داده شد.\nکد سفارش: {code}\nبیمار: {patient_name}\nتاریخ: {date}\nبازه: {shift}\n" . $admin_order,
+			self::EVT_NURSE_APPLY          => "درخواست شما برای عضویت در پنل پرستاری مدیار در صف بررسی قرار گرفت. نتیجه با پیامک اطلاع داده می‌شود.\nنام: {name}\n" . $site,
+			self::EVT_NURSE_APPROVED       => "درخواست عضویت پرستاری شما تأیید شد و می‌توانید وارد پنل پرستار شوید.\nنام: {name}\n" . $nurse_dash,
+			self::EVT_NURSE_ADDED          => "حساب پرستاری شما در مدیار فعال شد. با همین شماره وارد سایت شوید.\nنام: {name}\n" . $nurse_dash,
+			self::EVT_NURSE_REJECTED       => "متأسفانه درخواست عضویت پرستاری شما رد شد. برای اطلاعات بیشتر با پشتیبانی مدیار تماس بگیرید.\nنام: {name}\n" . $site,
+			self::EVT_ORDER_ASSIGNED_NURSE => "پرستار گرامی، سفارش تازه‌ای به شما تخصیص داده شد.\nکد سفارش: {code}\nبیمار: {patient_name}\nتماس: {phone}\nخدمت: {service}\nتاریخ: {date}\nبازه: {shift}\nمنطقه: {area}\nنشانی: {address}\nمسیریابی:\n" . $route . "\nجزئیات سفارش:\n" . $nurse_order,
+			self::EVT_ORDER_UNASSIGNED     => "پرستار گرامی، تخصیص شما برای این سفارش لغو شد.\nکد سفارش: {code}\n" . $nurse_orders,
+			self::EVT_ORDER_CREATED        => "سلام، سفارش پرستاری شما ثبت شد.\nکد سفارش: {code}\n" . $patient_order,
+			self::EVT_ORDER_ASSIGNED       => "پرستار سفارش شما تعیین شد.\nکد سفارش: {code}\nنام پرستار: {nurse_name}\nجنسیت: {nurse_gender}\nکد نظام پرستاری: {license}\nتماس پرستار: {nurse_phone}\nخدمت: {service}\nتاریخ: {date}\nبازه: {shift}\nجزئیات:\n" . $patient_order,
+			self::EVT_SERVICE_ENDED        => "خدمت پرستاری شما پایان یافت.\nکد سفارش: {code}\n" . $patient_order,
+			self::EVT_INVOICE_ISSUED       => "فاکتور سفارش پرستاری شما صادر شد.\nکد سفارش: {code}\nمبلغ: {amount} تومان\nپرداخت:\n" . $pay . '{token}',
+			self::EVT_INVOICE_REMIND       => "یادآوری: فاکتور سفارش پرستاری شما هنوز پرداخت نشده است.\nکد سفارش: {code}\nمبلغ: {amount} تومان\nپرداخت:\n" . $pay . '{token}',
+			self::EVT_PAYMENT_OK           => "پرداخت فاکتور شما با موفقیت انجام شد.\nشمارهٔ فاکتور: {code}\nمبلغ: {amount} تومان\n" . $patient_bill,
+			self::EVT_ORDER_CANCELLED      => "سفارش پرستاری شما لغو شد.\nکد سفارش: {code}\n" . $patient_order,
+			self::EVT_ADMIN_DIGEST         => "گزارش شبانهٔ پرستاری مدیار:\nبدون پرستار نزدیک شروع: {no_nurse}\nخدمت شروع‌نشده: {not_started}\nدرخواست عضویت بیش از ۲۴ ساعت: {applications}\nفاکتور نیازمند پیگیری: {unpaid}\nپیامک ناموفق: {sms_fail}\nواریز ناموفق کیف پول: {wallet_fail}\n" . admin_url( 'admin.php?page=mns-dashboard' ),
+			self::EVT_ORDER_WAITING_ADMIN  => "سفارش بدون پرستار ثبت شد.\nکد سفارش: {code}\nبیمار: {patient_name}\nتاریخ: {date}\nبازه: {shift}\nتخصیص:\n" . $admin_order,
+			self::EVT_NURSE_RELEASE_ADMIN  => "پرستار از سفارش انصراف داد.\nکد سفارش: {code}\nپرستار: {name}\nدلیل: {reason}\nوضعیت جایگزین: {replacement}\nتاریخ: {date}\nبازه: {shift}\n" . $admin_order,
+			self::EVT_VISIT_REMINDER_NURSE => "پرستار گرامی، فردا سفارش دارید.\nتاریخ: {date}\nتعداد سفارش: {count}\nجزئیات و نشانی‌ها:\n" . $nurse_orders,
+			self::EVT_TIME_CHANGED_NURSE   => "پرستار گرامی، زمان سفارش تغییر کرد.\nکد سفارش: {code}\nبیمار: {patient_name}\nتاریخ: {date}\nبازه: {shift}\n" . $nurse_order,
+			self::EVT_ORDER_MISSED_NURSE   => "پرستار گرامی، سفارش در روز خدمت شروع نشد و برای بررسی به پشتیبانی رفت. لطفاً با پشتیبانی مدیار تماس بگیرید.\nکد سفارش: {code}\n" . $nurse_order,
+			self::EVT_REPORT_PENDING_NURSE => "پرستار گرامی، فرم‌های سفارش هنوز ثبت نهایی نشده است. تا ثبت نهایی، فاکتور صادر و سهم شما واریز نمی‌شود.\nکد سفارش: {code}\n" . $nurse_order,
+			self::EVT_NURSE_SHARE_PAID     => "پرستار گرامی، سهم شما به کیف پولتان واریز شد.\nکد سفارش: {code}\nمبلغ: {amount} تومان\n" . $nurse_finance,
+			self::EVT_NURSE_SUSPENDED      => "حساب پرستاری شما موقتاً تعلیق شد و سفارش جدید نمی‌گیرید. برای اطلاعات بیشتر با پشتیبانی تماس بگیرید.\nنام: {name}\n" . $site,
+			self::EVT_NURSE_REINSTATED     => "حساب پرستاری شما دوباره فعال شد و می‌توانید سفارش بگیرید.\nنام: {name}\n" . $nurse_dash,
+			self::EVT_VISIT_REMINDER       => "یادآوری: خدمت پرستاری شما فردا انجام می‌شود.\nکد سفارش: {code}\nتاریخ: {date}\nبازه: {shift}\n" . $patient_order,
+			self::EVT_ORDER_REVIEW         => "سفارش شما هنوز پرستار ندارد و پشتیبانی آن را بررسی می‌کند. به‌زودی با شما تماس می‌گیریم.\nکد سفارش: {code}\n" . $patient_order,
+			self::EVT_TIME_CHANGED         => "زمان سفارش پرستاری شما تغییر کرد.\nکد سفارش: {code}\nتاریخ: {date}\nبازه: {shift}\n" . $patient_order,
+			self::EVT_DISPUTE_ADMIN          => "بیمار به مبلغ فاکتور اعتراض کرد و فاکتور تا رسیدگی قفل است.\nکد سفارش: {code}\nمبلغ: {amount} تومان\n" . $admin_finance,
+			self::EVT_PAY_PROBLEM_ADMIN      => "پرداختی نیاز به بررسی دستی دارد.\nشمارهٔ فاکتور: {code}\n" . $admin_finance,
+			self::EVT_WALLET_FAIL_ADMIN      => "واریز سهم پرستار به کیف پول ناموفق بود.\nشمارهٔ فاکتور: {code}\n" . $admin_finance,
+			self::EVT_ORDER_CANCELLED_ADMIN  => "بیمار سفارش را لغو کرد.\nکد سفارش: {code}\nبیمار: {patient_name}\nتاریخ: {date}\nبازه: {shift}\n" . $admin_order,
+			self::EVT_RECURRING_FAILED_ADMIN => "ساخت نوبت دوره‌ای ناموفق بود؛ لطفاً پیگیری کنید.\nبیمار: {patient_name}\nتاریخ: {date}\n" . $admin_people,
+			self::EVT_ORDER_EDITED_NURSE     => "پرستار گرامی، اطلاعات سفارش تغییر کرد. پیش از مراجعه دوباره بخوانید.\nکد سفارش: {code}\n" . $nurse_order,
+			self::EVT_DISPUTE_CLOSED         => "اعتراض شما به مبلغ فاکتور بررسی شد.\nکد سفارش: {code}\nمبلغ قابل پرداخت: {amount} تومان\nپرداخت:\n" . $pay . '{token}',
+			self::EVT_PAY_TO_WALLET          => "پرداخت شما روی فاکتور ثبت نشد و مبلغ آن به کیف پولتان برگشت.\nشمارهٔ فاکتور: {code}\nمبلغ: {amount} تومان\n" . $patient_bill,
+			self::EVT_ORDER_CREATED_ADMIN    => "سفارش جدید ثبت شد.\nکد سفارش: {code}\nبیمار: {patient_name}\nتماس: {phone}\nخدمت: {service}\nتاریخ: {date}\nبازه: {shift}\nمنطقه: {area}\nنشانی: {address}\nجنسیت پرستار: {nurse_gender}\nثبت از: {source}\n" . $admin_order,
+			self::EVT_SURVEY_PATIENT         => "سفارش پرستاری شما تکمیل شد. لطفاً به خدمت پرستار امتیاز دهید.\nکد سفارش: {code}\n" . $patient_surveys,
+			self::EVT_SURVEY_NURSE           => "پرستار گرامی، سفارش تکمیل شد. لطفاً نظر خود را دربارهٔ این مراجعه ثبت کنید.\nکد سفارش: {code}\n" . $nurse_order,
+			self::EVT_LOYALTY_REWARD       => "کارت وفاداری شما کامل شد و تخفیف روی فاکتور بعدی خودکار اعمال می‌شود.\nتخفیف: {discount}\n" . $patient_loyalty,
+		);
+
+		foreach ( self::events_catalog() as $event => $meta ) {
+			if ( 'admin' === $meta['group'] && isset( $texts[ $event ] ) ) {
+				$texts[ $event ] = self::with_admin_head( $texts[ $event ] );
+			}
+		}
+		return $texts;
+	}
+
+	/** The texts before every variable got its own label (used once, by upgrade_templates_v3). */
+	private static function linked_templates(): array {
+		$nurse_dash    = class_exists( 'MNS_Pages' ) ? MNS_Pages::panel_url( 'nurse', 'dashboard' ) : home_url( '/nursing-nurse-panel/?mns_panel=nurse&mns_page=dashboard' );
+		$nurse_orders  = class_exists( 'MNS_Pages' ) ? MNS_Pages::panel_url( 'nurse', 'orders' ) : home_url( '/nursing-nurse-panel/?mns_panel=nurse&mns_page=orders' );
+		$patient_orders = class_exists( 'MNS_Pages' ) ? MNS_Pages::panel_url( 'patient', 'orders' ) : home_url( '/nursing-patient-panel/?mns_panel=patient&mns_page=orders' );
+		$patient_surveys = class_exists( 'MNS_Pages' ) ? MNS_Pages::panel_url( 'patient', 'surveys' ) : home_url( '/nursing-patient-panel/?mns_panel=patient&mns_page=surveys' );
+		$patient_inv   = class_exists( 'MNS_Pages' ) ? MNS_Pages::panel_url( 'patient', 'invoices' ) : home_url( '/nursing-patient-panel/?mns_panel=patient&mns_page=invoices' );
+		$admin_monitor = admin_url( 'admin.php?page=mns-monitor' );
+		$admin_nurses  = admin_url( 'admin.php?page=mns-nurses&tab=review' );
+		$admin_assign  = admin_url( 'admin.php?page=mns-assign' );
+		$admin_finance = admin_url( 'admin.php?page=mns-finance&tab=attention' );
+		$admin_people  = admin_url( 'admin.php?page=mns-patients' );
+		$nurse_finance = class_exists( 'MNS_Pages' ) ? MNS_Pages::panel_url( 'nurse', 'finance' ) : home_url( '/nursing-nurse-panel/?mns_panel=nurse&mns_page=finance' );
+		$patient_loyalty = class_exists( 'MNS_Pages' ) ? MNS_Pages::panel_url( 'patient', 'loyalty' ) : home_url( '/nursing-patient-panel/?mns_panel=patient&mns_page=loyalty' );
+		$site          = home_url( '/' );
+		$pay           = home_url( '/pay/' ); // the only part that differs per invoice is its token.
+		// Links to one record: the address is fixed text, only the last part is a variable.
+		$with          = static function ( string $url, string $query ): string {
+			return $url . ( false === strpos( $url, '?' ) ? '?' : '&' ) . $query;
+		};
+		$patient_order = $with( class_exists( 'MNS_Pages' ) ? MNS_Pages::panel_url( 'patient', 'order-view' ) : home_url( '/nursing-patient-panel/?mns_panel=patient&mns_page=order-view' ), 'mns_order={ref}' );
+		$patient_bill  = $with( class_exists( 'MNS_Pages' ) ? MNS_Pages::panel_url( 'patient', 'invoice-view' ) : home_url( '/nursing-patient-panel/?mns_panel=patient&mns_page=invoice-view' ), 'mns_invoice={ref}' );
+		$nurse_order   = $with( class_exists( 'MNS_Pages' ) ? MNS_Pages::panel_url( 'nurse', 'order-view' ) : home_url( '/nursing-nurse-panel/?mns_panel=nurse&mns_page=order-view' ), 'mns_order={ref}' );
+		$admin_order   = admin_url( 'admin.php?page=mns-monitor&action=view&id={oid}' );
+		$admin_nurse   = admin_url( 'admin.php?page=mns-nurses&tab=review&mns_nurse={nid}' );
+		$route         = 'https://www.google.com/maps/search/?api=1&query={loc}';
+
+		$texts = array(
+			self::EVT_URGENT_ADMIN         => "هشدار فوری سفارش پرستاری.\nکد: {code}\nلطفاً بررسی کنید:\n" . $admin_order,
+			self::EVT_NURSE_APPLY_ADMIN    => "درخواست عضویت پرستاری در صف بررسی است.\nنام: {name}\nبررسی و تأیید:\n" . $admin_nurse,
+			self::EVT_ORDER_ASSIGNED_ADMIN => "پرستار برای سفارش {code} تخصیص داده شد.\nبیمار: {patient_name}\nتاریخ: {date}\nشیفت: {shift}\n" . $admin_order,
+			self::EVT_NURSE_APPLY          => "{name} عزیز، درخواست شما برای عضویت در پنل پرستاری مدیار در صف بررسی قرار گرفت. نتیجه از طریق پیامک اطلاع‌رسانی می‌شود.\n" . $site,
+			self::EVT_NURSE_APPROVED       => "{name} عزیز، درخواست عضویت پرستاری شما تأیید شد. هم‌اکنون می‌توانید وارد پنل پرستار شوید.\n" . $nurse_dash,
+			self::EVT_NURSE_ADDED          => "{name} عزیز، حساب پرستاری شما در مدیار فعال شد. با همین شماره وارد سایت شوید و پنل پرستار را ببینید.\n" . $nurse_dash,
+			self::EVT_NURSE_REJECTED       => "{name} عزیز، متأسفانه درخواست عضویت پرستاری شما رد شد.\nبرای اطلاعات بیشتر با پشتیبانی مدیار تماس بگیرید.\n" . $site,
+			self::EVT_ORDER_ASSIGNED_NURSE => "پرستار گرامی، سفارش {code} به شما تخصیص داده شد.\nبیمار: {patient_name}\nتماس: {phone}\nخدمت: {service}\nزمان: {date} - {shift}\nمنطقه: {area}\nنشانی: {address}\nمسیریابی:\n" . $route . "\nجزئیات سفارش:\n" . $nurse_order,
+			self::EVT_ORDER_UNASSIGNED     => "پرستار گرامی، تخصیص شما برای سفارش {code} لغو شد.\n" . $nurse_orders,
+			self::EVT_ORDER_CREATED        => "سلام، سفارش پرستاری شما با کد {code} ثبت شد.\n" . $patient_order,
+			self::EVT_ORDER_ASSIGNED       => "سفارش پرستاری {code}: پرستار شما تعیین شد.\nنام: {nurse_name} ({nurse_gender})\nکد نظام پرستاری: {license}\nتماس پرستار: {nurse_phone}\nخدمت: {service}\nزمان: {date} - {shift}\nجزئیات:\n" . $patient_order,
+			self::EVT_SERVICE_ENDED        => "خدمت سفارش پرستاری {code} پایان یافت.\n" . $patient_order,
+			self::EVT_INVOICE_ISSUED       => "فاکتور سفارش پرستاری {code} به مبلغ {amount} تومان صادر شد.\nپرداخت:\n" . $pay . '{token}',
+			self::EVT_INVOICE_REMIND       => "یادآوری: فاکتور سفارش پرستاری {code} به مبلغ {amount} تومان هنوز پرداخت نشده است.\nپرداخت:\n" . $pay . '{token}',
+			self::EVT_PAYMENT_OK           => "پرداخت فاکتور سفارش پرستاری {code} به مبلغ {amount} تومان با موفقیت انجام شد.\n" . $patient_bill,
+			self::EVT_ORDER_CANCELLED      => "سفارش پرستاری {code} لغو شد.\n" . $patient_order,
+			self::EVT_ADMIN_DIGEST         => "گزارش شبانهٔ پرستاری مدیار:\nبدون پرستار نزدیک شروع: {no_nurse}\nخدمت شروع‌نشده: {not_started}\nدرخواست عضویت بیش از ۲۴ ساعت: {applications}\nفاکتور نیازمند پیگیری: {unpaid}\nپیامک ناموفق: {sms_fail}\nواریز ناموفق کیف پول: {wallet_fail}\n" . admin_url( 'admin.php?page=mns-dashboard' ),
+			self::EVT_ORDER_WAITING_ADMIN  => "سفارش {code} بدون پرستار ثبت شد.\nبیمار: {patient_name}\nتاریخ: {date}\nشیفت: {shift}\nتخصیص:\n" . $admin_order,
+			self::EVT_NURSE_RELEASE_ADMIN  => "انصراف پرستار از سفارش {code}\nپرستار: {name}\nدلیل: {reason}\n{replacement}\nزمان خدمت: {date} - {shift}\n" . $admin_order,
+			self::EVT_VISIT_REMINDER_NURSE => "پرستار گرامی، فردا {date} {count} سفارش دارید. جزئیات و نشانی‌ها:\n" . $nurse_orders,
+			self::EVT_TIME_CHANGED_NURSE   => "پرستار گرامی، زمان سفارش {code} ({patient_name}) تغییر کرد.\nزمان جدید: {date} - {shift}\n" . $nurse_order,
+			self::EVT_ORDER_MISSED_NURSE   => "پرستار گرامی، سفارش {code} در روز خدمت شروع نشد و برای بررسی به پشتیبانی رفت. لطفاً با پشتیبانی مدیار تماس بگیرید.\n" . $nurse_order,
+			self::EVT_REPORT_PENDING_NURSE => "پرستار گرامی، فرم‌های سفارش {code} هنوز ثبت نهایی نشده است. تا ثبت نهایی، فاکتور صادر و سهم شما واریز نمی‌شود.\n" . $nurse_order,
+			self::EVT_NURSE_SHARE_PAID     => "پرستار گرامی، سهم شما از سفارش {code} به مبلغ {amount} تومان به کیف پولتان واریز شد.\n" . $nurse_finance,
+			self::EVT_NURSE_SUSPENDED      => "{name} عزیز، حساب پرستاری شما در مدیار موقتاً تعلیق شد و سفارش جدید نمی‌گیرید. برای اطلاعات بیشتر با پشتیبانی تماس بگیرید.\n" . $site,
+			self::EVT_NURSE_REINSTATED     => "{name} عزیز، حساب پرستاری شما دوباره فعال شد و می‌توانید سفارش بگیرید.\n" . $nurse_dash,
+			self::EVT_VISIT_REMINDER       => "یادآوری: خدمت پرستاری سفارش {code} فردا {date}، بازهٔ {shift} انجام می‌شود.\n" . $patient_order,
+			self::EVT_ORDER_REVIEW         => "سفارش پرستاری {code} هنوز پرستار ندارد و در حال بررسی توسط پشتیبانی است. به‌زودی با شما تماس می‌گیریم.\n" . $patient_order,
+			self::EVT_TIME_CHANGED         => "زمان سفارش پرستاری {code} تغییر کرد.\nزمان جدید: {date} - {shift}\n" . $patient_order,
+			self::EVT_DISPUTE_ADMIN          => "بیمار به مبلغ فاکتور سفارش {code} ({amount} تومان) اعتراض کرد. فاکتور تا رسیدگی قفل است.\n" . $admin_finance,
+			self::EVT_PAY_PROBLEM_ADMIN      => "پرداخت فاکتور {code} نیاز به بررسی دستی دارد.\n" . $admin_finance,
+			self::EVT_WALLET_FAIL_ADMIN      => "واریز سهم پرستار برای فاکتور {code} به کیف پول ناموفق بود.\n" . $admin_finance,
+			self::EVT_ORDER_CANCELLED_ADMIN  => "سفارش {code} توسط بیمار لغو شد.\nبیمار: {patient_name}\nتاریخ: {date}\nشیفت: {shift}\n" . $admin_order,
+			self::EVT_RECURRING_FAILED_ADMIN => "نوبت دوره‌ای {patient_name} برای {date} ثبت نشد. لطفاً پیگیری کنید.\n" . $admin_people,
+			self::EVT_ORDER_EDITED_NURSE     => "پرستار گرامی، اطلاعات سفارش {code} تغییر کرد. پیش از مراجعه دوباره بخوانید.\n" . $nurse_order,
+			self::EVT_DISPUTE_CLOSED         => "اعتراض شما دربارهٔ فاکتور سفارش {code} بررسی شد. مبلغ قابل پرداخت: {amount} تومان.\nپرداخت:\n" . $pay . '{token}',
+			self::EVT_PAY_TO_WALLET          => "مبلغ {amount} تومان پرداختی شما برای فاکتور {code} روی فاکتور ثبت نشد و به کیف پولتان برگشت.\n" . $patient_bill,
+			self::EVT_ORDER_CREATED_ADMIN    => "سفارش جدید {code}\nبیمار: {patient_name}\nتماس: {phone}\nخدمت: {service}\nزمان: {date} - {shift}\nمنطقه: {area}\nنشانی: {address}\nجنسیت پرستار: {nurse_gender}\nثبت از: {source}\n" . $admin_order,
+			self::EVT_SURVEY_PATIENT         => "سفارش پرستاری {code} تکمیل شد. لطفاً به خدمت پرستار امتیاز دهید:\n" . $patient_surveys,
+			self::EVT_SURVEY_NURSE           => "پرستار گرامی، سفارش {code} تکمیل شد. لطفاً نظر خود را دربارهٔ این مراجعه ثبت کنید:\n" . $nurse_order,
+			self::EVT_LOYALTY_REWARD       => "کارت وفاداری شما در مدیار کامل شد؛ {discount} روی فاکتور بعدی شما خودکار اعمال می‌شود.\n" . $patient_loyalty,
+		);
+
+		foreach ( self::events_catalog() as $event => $meta ) {
+			if ( 'admin' === $meta['group'] && isset( $texts[ $event ] ) ) {
+				$texts[ $event ] = self::ADMIN_GREETING . "\n" . $texts[ $event ];
+			}
+		}
+		return $texts;
+	}
+
+	/** The texts before the per-record links (used once, by upgrade_templates_v3). */
+	private static function previous_templates(): array {
 		$nurse_dash    = class_exists( 'MNS_Pages' ) ? MNS_Pages::panel_url( 'nurse', 'dashboard' ) : home_url( '/nursing-nurse-panel/?mns_panel=nurse&mns_page=dashboard' );
 		$nurse_orders  = class_exists( 'MNS_Pages' ) ? MNS_Pages::panel_url( 'nurse', 'orders' ) : home_url( '/nursing-nurse-panel/?mns_panel=nurse&mns_page=orders' );
 		$patient_orders = class_exists( 'MNS_Pages' ) ? MNS_Pages::panel_url( 'patient', 'orders' ) : home_url( '/nursing-patient-panel/?mns_panel=patient&mns_page=orders' );
@@ -393,6 +599,48 @@ class MNS_Sms {
 			self::EVT_PAY_TO_WALLET          => "مبلغ {amount} تومان پرداختی شما برای فاکتور {code} روی فاکتور ثبت نشد و به کیف پولتان برگشت.\n" . $patient_inv,
 			self::EVT_LOYALTY_REWARD       => "کارت وفاداری شما در مدیار کامل شد؛ {discount} روی فاکتور بعدی شما خودکار اعمال می‌شود.\n" . $patient_loyalty,
 		);
+	}
+
+	/**
+	 * New texts take over from every earlier version, without breaking a Faraz pattern: where a pattern code exists,
+	 * the text it was made from stays (a send takes its variables from the text). An edited text keeps its words.
+	 * Every admin text without a pattern opens with the current heading.
+	 */
+	public static function upgrade_templates_v3(): void {
+		if ( '5' === (string) get_option( 'mns_sms_text_rev3', '' ) ) {
+			return;
+		}
+		$catalog = self::events_catalog();
+		$now     = self::default_templates();
+		$earlier = array( self::previous_templates(), self::linked_templates() );
+		foreach ( $catalog as $event => $meta ) {
+			$key     = 'sms_template_' . $event;
+			$saved   = MNS_Settings::has_saved( $key ) ? trim( (string) MNS_Settings::get( $key ) ) : '';
+			$pattern = trim( (string) MNS_Settings::get( 'sms_pattern_' . $event ) );
+			$admin   = 'admin' === $meta['group'];
+			if ( '' !== $pattern ) {
+				// A code typed in without a saved text: it was made from the version just before this one.
+				if ( '' === $saved && isset( $earlier[1][ $event ] ) ) {
+					$old = (string) $earlier[1][ $event ];
+					MNS_Settings::set( $key, $admin ? self::ADMIN_GREETING . "\n" . self::without_admin_head( $old ) : $old );
+				}
+				continue;
+			}
+			if ( '' === $saved ) {
+				continue;
+			}
+			$bare = self::without_admin_head( $saved );
+			foreach ( $earlier as $version ) {
+				if ( isset( $version[ $event ] ) && self::without_admin_head( (string) $version[ $event ] ) === $bare ) {
+					MNS_Settings::forget( $key );
+					continue 2;
+				}
+			}
+			if ( $admin && isset( $now[ $event ] ) && $saved !== self::with_admin_head( $saved ) ) {
+				MNS_Settings::set( $key, self::with_admin_head( $saved ) );
+			}
+		}
+		update_option( 'mns_sms_text_rev3', '5', false );
 	}
 
 	/**
@@ -472,8 +720,18 @@ class MNS_Sms {
 				$vars[ $k ] = 'بیماری ناگهانی';
 			} elseif ( 'replacement' === $k ) {
 				$vars[ $k ] = 'پرستار جایگزین (خودکار): مریم نمونه';
+			} elseif ( in_array( $k, array( 'ref', 'oid', 'nid' ), true ) ) {
+				$vars[ $k ] = 'ref' === $k ? '48215' : '12';
+			} elseif ( 'loc' === $k ) {
+				$vars[ $k ] = '35.75580,51.30390';
+			} elseif ( in_array( $k, array( 'phone', 'nurse_phone' ), true ) ) {
+				$vars[ $k ] = '09120000000';
+			} elseif ( in_array( $k, array( 'service', 'area', 'address', 'source', 'nurse_name', 'nurse_gender', 'license' ), true ) ) {
+				$vars[ $k ] = array( 'service' => 'تزریق و سرم', 'area' => 'منطقهٔ ۷', 'address' => 'جنت‌آباد، پلاک ۱۲', 'source' => 'سایت', 'nurse_name' => 'مریم نمونه', 'nurse_gender' => 'خانم', 'license' => '123456' )[ $k ];
 			} elseif ( 'token' === $k ) {
 				$vars[ $k ] = '1-0123456789abcdef0123';
+			} elseif ( in_array( $k, array( 'no_nurse', 'not_started', 'applications', 'unpaid', 'sms_fail', 'wallet_fail' ), true ) ) {
+				$vars[ $k ] = '2';
 			} elseif ( 'summary' === $k ) {
 				$vars[ $k ] = 'بدون پرستار نزدیک شروع: 1، پرداخت پیگیری: 2';
 			} else {
@@ -513,6 +771,8 @@ class MNS_Sms {
 
 	public static function boot(): void {
 		add_action( 'init', array( __CLASS__, 'upgrade_templates' ) );
+		add_action( 'init', array( __CLASS__, 'upgrade_templates_v3' ), 20 );
+		add_action( 'mns_invoice_issued', array( __CLASS__, 'survey_invites' ), 20, 1 );
 		add_action( 'mns_nurse_applied', array( __CLASS__, 'on_applied' ), 10, 2 );
 		add_action( 'mns_nurse_approved', array( __CLASS__, 'on_approved' ), 10, 2 );
 		add_action( 'mns_nurse_rejected', array( __CLASS__, 'on_rejected' ), 10, 3 );
@@ -550,17 +810,17 @@ class MNS_Sms {
 			);
 		}
 		if ( 'assign' === $action || 'reassign' === $action ) {
-			$ctx = self::order_context_vars( $order );
+			$ctx = self::order_context_vars( $order ) + self::order_detail_vars( $order );
 			if ( $phone ) {
 				self::send(
 					self::EVT_ORDER_ASSIGNED,
 					$phone,
-					array(
+					$ctx + array(
 						'code' => $code,
 						'role' => 'patient',
 						'url'  => self::patient_order_url( $code ),
 					),
-					'mns:order_assigned:' . $oid . ':' . $action . ':' . $phone
+					'mns:order_assigned:' . $oid . ':' . $action . ':' . (int) ( $order['nurse_user_id'] ?? 0 ) . ':' . (string) ( $order['assigned_at'] ?? '' ) . ':' . $phone
 				);
 			}
 			if ( ! empty( $order['nurse_user_id'] ) ) {
@@ -573,7 +833,7 @@ class MNS_Sms {
 							'role' => 'nurse',
 							'url'  => self::nurse_order_url( $code ),
 						),
-						'mns:order_assigned_nurse:' . $oid . ':' . $action . ':' . $nphone
+						'mns:order_assigned_nurse:' . $oid . ':' . $action . ':' . (string) ( $order['assigned_at'] ?? '' ) . ':' . $nphone
 					);
 				}
 			}
@@ -713,6 +973,7 @@ class MNS_Sms {
 				$admin_phone,
 				array(
 					'name' => $name,
+					'nid'  => (string) $user_id,
 					'role' => 'admin',
 					'url'  => $admin_url,
 				),
@@ -767,6 +1028,78 @@ class MNS_Sms {
 			$ok   = $ok || $sent;
 		}
 		return $ok;
+	}
+
+	/**
+	 * Everything the full order messages carry: who and where, the route, and the assigned nurse.
+	 *
+	 * @param array<string,mixed> $order Order row.
+	 * @return array<string,string>
+	 */
+	private static function order_detail_vars( array $order ): array {
+		$service = class_exists( 'MNS_Services', true ) ? MNS_Services::get( (int) ( $order['service_id'] ?? 0 ) ) : null;
+		$name    = $service ? (string) $service['name'] : 'خدمت پرستاری';
+		if ( class_exists( 'MNS_Order_Items', true ) ) {
+			$name = MNS_Order_Items::title_for( (int) ( $order['id'] ?? 0 ), $name );
+		}
+		$address = trim( preg_replace( '/\s+/u', ' ', (string) ( $order['address'] ?? '' ) ) );
+		$point   = class_exists( 'MNS_Geo_Point', true ) ? MNS_Geo_Point::for_order( $order ) : null;
+		$sources = array( 'site' => 'سایت', 'phone' => 'سفارش تلفنی', 'admin' => 'مدیریت', 'recurring' => 'برنامهٔ دوره‌ای' );
+		$vars    = array(
+			'service'      => $name,
+			'phone'        => (string) ( $order['contact_phone'] ?? '' ),
+			'area'         => class_exists( 'MNS_Locations', true ) ? MNS_Locations::place_label( (string) ( $order['province_code'] ?? '' ), (int) ( $order['city_id'] ?? 0 ), (int) ( $order['district_no'] ?? 0 ) ) : '',
+			'address'      => $address,
+			// The chosen place on the map, otherwise a search for the written address.
+			'loc'          => $point ? MNS_Geo_Point::pair( $point ) : rawurlencode( $address ),
+			'source'       => $sources[ (string) ( $order['source'] ?? '' ) ] ?? 'سایت',
+			'nurse_gender' => 'male' === (string) ( $order['gender_pref'] ?? '' ) ? 'آقا' : 'خانم',
+			'nurse_name'   => '',
+			'nurse_phone'  => '',
+			'license'      => '',
+		);
+		$nurse = (int) ( $order['nurse_user_id'] ?? 0 );
+		if ( $nurse > 0 ) {
+			$row                  = class_exists( 'MNS_Nurse_Access', true ) ? MNS_Nurse_Access::nurse_row( $nurse ) : null;
+			$vars['nurse_name']   = self::user_name( $nurse );
+			$vars['nurse_phone']  = self::user_phone( $nurse );
+			$vars['license']      = is_array( $row ) ? (string) ( $row['license_no'] ?? '' ) : '';
+			$vars['nurse_gender'] = is_array( $row ) && 'male' === (string) ( $row['gender'] ?? '' ) ? 'آقا' : 'خانم';
+		}
+		return $vars;
+	}
+
+	/** Every saved order, with all its details, to the admins. */
+	public static function order_created_admin( array $order ): void {
+		$oid = (int) ( $order['id'] ?? 0 );
+		if ( $oid > 0 ) {
+			self::send_admins( self::EVT_ORDER_CREATED_ADMIN, array( 'nurse_gender' => 'male' === (string) ( $order['gender_pref'] ?? '' ) ? 'آقا' : 'خانم' ) + self::order_context_vars( $order ) + self::order_detail_vars( $order ), 'mns:order_created_admin:' . $oid );
+		}
+	}
+
+	/** The order is complete (its invoice exists): both sides are asked how it went. */
+	public static function survey_invites( int $invoice_id ): void {
+		try {
+			$inv = self::invoice_row( $invoice_id );
+			if ( ! $inv ) {
+				return;
+			}
+			$code  = (string) $inv['order_code'];
+			$oid   = (int) $inv['order_id'];
+			$phone = self::user_phone( (int) $inv['account_user_id'] );
+			if ( '' === $phone ) {
+				$phone = (string) $inv['contact_phone'];
+			}
+			if ( '' !== $phone ) {
+				self::send( self::EVT_SURVEY_PATIENT, $phone, array( 'code' => $code, 'role' => 'patient' ), 'mns:survey_patient:' . $oid . ':' . $phone, 25 );
+			}
+			$nphone = ! empty( $inv['nurse_user_id'] ) ? self::user_phone( (int) $inv['nurse_user_id'] ) : '';
+			if ( '' !== $nphone ) {
+				self::send( self::EVT_SURVEY_NURSE, $nphone, array( 'code' => $code, 'role' => 'nurse' ), 'mns:survey_nurse:' . $oid . ':' . $nphone, 25 );
+			}
+		} catch ( \Throwable $e ) {
+			MNS_Log::error( 'survey_sms_failed', array( 'invoice_id' => $invoice_id, 'err' => $e->getMessage() ) );
+		}
 	}
 
 	/** A new order is still without a nurse once it was saved (manual mode, or nobody free). */
@@ -1075,14 +1408,27 @@ class MNS_Sms {
 	/**
 	 * Nightly digest by SMS to the chosen admins (MNS_Ops_Cron sends the e-mail too).
 	 */
-	public static function admin_digest( string $summary, string $day ): bool {
+	public static function admin_digest( array $counts, string $summary, string $day ): bool {
+		// One number per line of the text; on the right, the key MNS_Ops_Cron collects it under.
+		$keys    = array(
+			'no_nurse'     => 'unassigned_near',
+			'not_started'  => 'late_start',
+			'applications' => 'nurse_pending',
+			'unpaid'       => 'payment_follow',
+			'sms_fail'     => 'sms_fail',
+			'wallet_fail'  => 'wallet_fail',
+		);
+		$numbers = array();
+		foreach ( $keys as $var => $key ) {
+			$numbers[ $var ] = (string) (int) ( $counts[ $key ] ?? 0 );
+		}
 		$ok = false;
 		foreach ( self::admin_phones() as $admin_phone ) {
 			$sent = self::send(
 				self::EVT_ADMIN_DIGEST,
 				$admin_phone,
-				array(
-					'summary' => $summary,
+				$numbers + array(
+					'summary' => $summary, // for a text (and Faraz pattern) saved before the separate numbers.
 					'role'    => 'admin',
 					'url'     => admin_url( 'admin.php?page=mns-dashboard' ),
 				),
@@ -1177,6 +1523,14 @@ class MNS_Sms {
 		}
 		if ( empty( $vars['code'] ) && ! empty( $vars['number'] ) ) {
 			$vars['code'] = (string) $vars['number'];
+		}
+		// «ref»: the order code or invoice number a link ends with. «oid»: the admin page of the order.
+		if ( empty( $vars['ref'] ) && ! empty( $vars['code'] ) ) {
+			$vars['ref'] = (string) $vars['code'];
+		}
+		if ( empty( $vars['oid'] ) && ! empty( $vars['code'] ) && false !== strpos( self::template_for( $event ), '{oid}' ) ) {
+			global $wpdb;
+			$vars['oid'] = (string) (int) $wpdb->get_var( $wpdb->prepare( 'SELECT id FROM ' . MNS_DB::table( 'orders' ) . ' WHERE code = %s LIMIT 1', (string) $vars['code'] ) ); // phpcs:ignore WordPress.DB.PreparedSQL
 		}
 		return $vars;
 	}

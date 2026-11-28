@@ -101,6 +101,19 @@ class MNS_Locations {
 	/**
 	 * City name by province + city_id (0 = whole province sentinel).
 	 */
+	/** Where a visit is, in short: the district where there are districts, otherwise the city. */
+	public static function place_label( string $prov, int $city_id, int $district ): string {
+		if ( $district > 0 ) {
+			return 'منطقهٔ ' . ( class_exists( 'MNS_Format', true ) ? MNS_Format::digits( (string) $district ) : (string) $district );
+		}
+		$city = $city_id > 0 ? self::city_name( strtoupper( $prov ), $city_id ) : '';
+		if ( '' !== $city && '*' !== $city ) {
+			return $city;
+		}
+		$province = '' !== $prov ? self::province( strtoupper( $prov ) ) : null;
+		return is_array( $province ) && ! empty( $province['name'] ) ? (string) $province['name'] : '—';
+	}
+
 	public static function city_name( string $prov, int $city_id ): string {
 		if ( 0 === $city_id ) {
 			return '*';

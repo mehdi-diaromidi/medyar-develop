@@ -66,10 +66,11 @@ class Arp_MyAccount_Invited {
 	 * @return array<string,string>
 	 */
 	public static function add_menu_item( array $items ): array {
-		if ( ! is_user_logged_in() ) {
+		unset( $items[ self::ENDPOINT ] );
+		// Only partners (affiliate role) see «همکاران معرفی‌شده» (owner, 2026-11-29).
+		if ( ! is_user_logged_in() || ! class_exists( 'Arp_Roles' ) || ! Arp_Roles::user_is_affiliate() ) {
 			return $items;
 		}
-		unset( $items[ self::ENDPOINT ] );
 		$new      = array();
 		$inserted = false;
 		foreach ( $items as $key => $label ) {

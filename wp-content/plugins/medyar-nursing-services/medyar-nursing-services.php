@@ -2,7 +2,7 @@
 /**
  * Plugin Name: Medyar Nursing Services
  * Description: سامانه سفارش، تخصیص و انجام خدمات پرستاری در منزل (مدیار)
- * Version: 0.9.4
+ * Version: 0.9.5
  * Author: M.Mehdi Diaromidi
  * Text Domain: medyar-nursing-services
  * Requires at least: 5.8

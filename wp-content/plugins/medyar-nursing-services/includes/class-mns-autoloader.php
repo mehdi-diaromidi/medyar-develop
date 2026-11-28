@@ -71,6 +71,8 @@ class MNS_Autoloader {
 		'MNS_Invoice_Sms'      => 'includes/services/class-mns-invoice-sms.php',
 		'MNS_Invoice_Disputes' => 'includes/services/class-mns-invoice-disputes.php',
 		'MNS_Faraz_Patterns'   => 'includes/services/class-mns-faraz-patterns.php',
+		'MNS_Nurse_Review'     => 'includes/services/class-mns-nurse-review.php',
+		'MNS_Nurse_Unseen'     => 'includes/services/class-mns-nurse-unseen.php',
 		'MNS_Pay_Link'         => 'includes/payments/class-mns-pay-link.php',
 		'MNS_Execution'        => 'includes/services/class-mns-execution.php',
 		'MNS_Surveys'          => 'includes/services/class-mns-surveys.php',

@@ -709,6 +709,12 @@ $after_end = in_array( $status, array( 'service_ended', 'invoiced', 'paid', 'com
 		</div>
 	</div>
 
+	<?php
+	if ( $use_real ) {
+		MNS_Nurse_Review::nurse_card( $code, get_current_user_id() );
+	}
+	?>
+
 	<?php if ( in_array( $act['kind'], array( 'confirm', 'step' ), true ) ) : ?>
 		<div class="mns-nview__bar">
 			<?php $render_action( 'm' ); ?>

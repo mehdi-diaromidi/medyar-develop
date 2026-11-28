@@ -260,7 +260,7 @@ class MNS_Nurse_Dashboard {
 			'category' => self::service_category( $row ),
 			'cat_icon' => self::service_icon( $row ),
 			'patient'  => self::patient_name( (int) $row['patient_id'] ),
-			'area'     => ( 'THR' === (string) $row['province_code'] ? 'تهران، ' : '' ) . 'منطقهٔ ' . MNS_Format::digits( (string) (int) $row['district_no'] ),
+			'area'     => ( 'THR' === (string) $row['province_code'] && (int) $row['district_no'] > 0 ? 'تهران، ' : '' ) . MNS_Locations::place_label( (string) $row['province_code'], (int) $row['city_id'], (int) $row['district_no'] ),
 			'status'   => (string) $row['status'],
 			'code'     => (string) $row['code'],
 			'url'      => self::url( (string) $row['code'] ),

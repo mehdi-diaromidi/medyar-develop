@@ -104,7 +104,7 @@ class MNS_Nurse_Orders_Api {
 				$wpdb->prepare( "SELECT name FROM {$pt} WHERE id = %d LIMIT 1", (int) $row['patient_id'] ) // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
 			);
 		}
-		$area = 'منطقهٔ ' . MNS_Format::digits( (string) (int) $row['district_no'] );
+		$area = MNS_Locations::place_label( (string) $row['province_code'], (int) $row['city_id'], (int) $row['district_no'] );
 		$url  = add_query_arg(
 			'mns_order',
 			rawurlencode( (string) $row['code'] ),
@@ -312,7 +312,7 @@ class MNS_Nurse_Orders_Api {
 			'from'         => $hours[0],
 			'to'           => $hours[1],
 			'patient'      => 'بیمار',
-			'area'         => 'منطقهٔ ' . MNS_Format::digits( (string) (int) $row['district_no'] ),
+			'area'         => MNS_Locations::place_label( (string) $row['province_code'], (int) $row['city_id'], (int) $row['district_no'] ),
 			'restricted'   => true,
 			'needs_drug'   => false,
 			'steps'        => array(
@@ -437,7 +437,7 @@ class MNS_Nurse_Orders_Api {
 		}
 		$area = '';
 		if ( is_array( $row ) ) {
-			$area = 'منطقهٔ ' . MNS_Format::digits( (string) (int) ( $row['district_no'] ?? 0 ) );
+			$area = MNS_Locations::place_label( (string) ( $row['province_code'] ?? '' ), (int) ( $row['city_id'] ?? 0 ), (int) ( $row['district_no'] ?? 0 ) );
 		}
 		$address  = (string) ( $api['address'] ?? '' );
 		$location = isset( $api['location'] ) && is_array( $api['location'] ) ? $api['location'] : null;

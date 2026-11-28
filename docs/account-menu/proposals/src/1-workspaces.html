@@ -1,0 +1,92 @@
+<!doctype html><html lang="fa" dir="rtl"><head><meta charset="utf-8"><title>راه‌حل ۱ — فضای کاری</title><link rel="stylesheet" href="../base.css"></head><body>
+<!--ICONS-->
+<div class="head">
+  <div class="head__l"><div class="num">۱</div><div><h1>فضای کاری جدا برای هر نقش</h1><p>یک «سوییچ نقش» بالای منو؛ در هر لحظه فقط دکمه‌های همان نقش دیده می‌شود.</p></div></div>
+  <div class="persona"><svg><use href="#i-user"/></svg>کاربر نمونه: <b>سارا محمدی</b> — بیمار + <span class="tag tag--ok">پرستار</span> <span class="tag tag--ok">همکار</span></div>
+</div>
+
+<div class="cols">
+  <!-- desktop popover -->
+  <div>
+    <div class="col__t"><span class="dot"></span>منوی بالای سایت (دسکتاپ)</div>
+    <div class="site">
+      <div class="site__bar"><span class="logo">مدیار</span><span class="nav"><span>پزشکان</span><span>آزمایش</span><span>پرستاری در منزل</span><span>داروخانه</span></span><span class="acc"><svg><use href="#i-user"/></svg>سارا محمدی<svg><use href="#i-down"/></svg></span></div>
+      <div class="site__body">
+        <div class="pop">
+          <div class="me"><div class="av">س</div><div class="me__t"><div class="me__n">سارا محمدی</div><div class="me__s"><bdi dir="ltr">۸۶۶۵***۰۹۹۳</bdi></div></div><div class="bal"><small>کیف پول</small><b>۲٬۴۵۰٬۰۰۰ تومان</b></div></div>
+          <div class="seg"><span class="on"><svg><use href="#i-user"/></svg>حساب من</span><span><svg><use href="#i-nurse"/></svg>پرستار</span><span><svg><use href="#i-users"/></svg>همکار</span></div>
+          <div class="sec">
+            <div class="it it--on"><svg><use href="#i-home"/></svg><span class="it__l">پیشخوان</span></div>
+            <div class="it"><svg><use href="#i-cal"/></svg><span class="it__l">نوبت‌ها و سفارش‌های من</span></div>
+            <div class="it"><svg><use href="#i-nurse"/></svg><span class="it__l">درخواست پرستار</span></div>
+            <div class="it"><svg><use href="#i-file"/></svg><span class="it__l">پرونده‌های پزشکی</span></div>
+            <div class="it"><svg><use href="#i-wallet"/></svg><span class="it__l">کیف پول</span></div>
+            <div class="it"><svg><use href="#i-bell"/></svg><span class="it__l">اعلان‌ها</span><span class="badge">۲</span></div>
+          </div>
+          <div class="sec">
+            <div class="it"><svg><use href="#i-gear"/></svg><span class="it__l">تنظیمات حساب</span><svg class="chev"><use href="#i-left"/></svg></div>
+            <div class="it it--out"><svg><use href="#i-out"/></svg><span class="it__l">خروج</span></div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="callout"><svg><use href="#i-bulb"/></svg>با زدن «پرستار»، همین فهرست به منوی پنل پرستار تبدیل می‌شود (سفارش‌های امروز، برنامه، مالی).</div>
+  </div>
+
+  <!-- my account sidebar -->
+  <div>
+    <div class="col__t"><span class="dot"></span>منوی کنار «حساب من» — فضای «پرستار» فعال</div>
+    <div class="side">
+      <div class="seg" style="margin:4px 4px 10px"><span><svg><use href="#i-user"/></svg>حساب من</span><span class="on"><svg><use href="#i-nurse"/></svg>پرستار</span><span><svg><use href="#i-users"/></svg>همکار</span></div>
+      <div class="sec" style="padding:2px 0">
+        <div class="it it--on"><svg><use href="#i-home"/></svg><span class="it__l">داشبورد پرستار</span></div>
+        <div class="it"><svg><use href="#i-cal"/></svg><span class="it__l">سفارش‌های من</span><span class="badge">۳</span></div>
+        <div class="it"><svg><use href="#i-grid"/></svg><span class="it__l">برنامه و مناطق</span></div>
+        <div class="it"><svg><use href="#i-wallet"/></svg><span class="it__l">مالی و سهم من</span></div>
+        <div class="it"><svg><use href="#i-check"/></svg><span class="it__l">امتیازهای من</span></div>
+        <div class="it"><svg><use href="#i-user"/></svg><span class="it__l">پروفایل پرستاری</span></div>
+      </div>
+      <div class="sec" style="padding:8px 0 2px">
+        <div class="sec__h">همیشه در دسترس</div>
+        <div class="it"><svg><use href="#i-bell"/></svg><span class="it__l">اعلان‌ها</span></div>
+        <div class="it"><svg><use href="#i-gear"/></svg><span class="it__l">تنظیمات حساب</span></div>
+        <div class="it it--out"><svg><use href="#i-out"/></svg><span class="it__l">خروج</span></div>
+      </div>
+      <div class="callout" style="margin-top:14px"><svg><use href="#i-bulb"/></svg>هر فضا حداکثر ۶ دکمه؛ سوییچ فقط نقش‌هایی را نشان می‌دهد که کاربر دارد.</div>
+    </div>
+  </div>
+
+  <!-- mobile -->
+  <div>
+    <div class="col__t"><span class="dot"></span>موبایل — برگهٔ پایینی (bottom sheet)</div>
+    <div class="phone"><div class="phone__in">
+      <div class="p-bar"><span class="p-ic"><svg><use href="#i-menu"/></svg></span><span class="logo">مدیار</span><span class="p-ic" style="border-color:var(--p);color:var(--p)"><svg><use href="#i-user"/></svg></span></div>
+      <div class="p-body"><div class="ghost"></div><div class="ghost"></div><div class="ghost"></div></div>
+      <div class="scrim"></div>
+      <div class="sheet">
+        <div class="grab"></div>
+        <div class="me" style="border:0;padding:4px 10px 6px"><div class="av">س</div><div class="me__t"><div class="me__n">سارا محمدی</div><div class="me__s">کیف پول: ۲٬۴۵۰٬۰۰۰ تومان</div></div></div>
+        <div class="seg" style="margin:6px 6px 6px"><span class="on">حساب من</span><span>پرستار</span><span>همکار</span></div>
+        <div class="sec" style="padding:4px 2px">
+          <div class="it it--on"><svg><use href="#i-home"/></svg><span class="it__l">پیشخوان</span></div>
+          <div class="it"><svg><use href="#i-cal"/></svg><span class="it__l">نوبت‌ها و سفارش‌های من</span></div>
+          <div class="it"><svg><use href="#i-nurse"/></svg><span class="it__l">درخواست پرستار</span></div>
+          <div class="it"><svg><use href="#i-file"/></svg><span class="it__l">پرونده‌های پزشکی</span></div>
+          <div class="it"><svg><use href="#i-wallet"/></svg><span class="it__l">کیف پول</span></div>
+          <div class="it"><svg><use href="#i-bell"/></svg><span class="it__l">اعلان‌ها</span><span class="badge">۲</span></div>
+        </div>
+        <div class="sec" style="padding:4px 2px">
+          <div class="it"><svg><use href="#i-gear"/></svg><span class="it__l">تنظیمات حساب</span></div>
+          <div class="it it--out"><svg><use href="#i-out"/></svg><span class="it__l">خروج</span></div>
+        </div>
+      </div>
+    </div></div>
+  </div>
+</div>
+
+<div class="foot">
+  <div class="note note--ok"><div class="note__i"><svg><use href="#i-check"/></svg></div><div><b>مزیت</b><span>کاربر همیشه می‌داند «الان در کدام نقش است»؛ فهرست کوتاه و ثابت می‌ماند، هر چند نقش هم داشته باشد.</span></div></div>
+  <div class="note note--warn"><div class="note__i"><svg><use href="#i-alert"/></svg></div><div><b>هزینه</b><span>بیشترین کار: پنل متخصص (قالب) و پنل همکار باید داخل همین سوییچ بنشینند؛ کاربر یک مفهوم تازه یاد می‌گیرد.</span></div></div>
+  <div class="note note--p"><div class="note__i"><svg><use href="#i-user"/></svg></div><div><b>مناسب برای</b><span>وقتی بخش بزرگی از کاربران دو یا سه نقش دارند (پرستار/متخصص که خودشان هم بیمارند).</span></div></div>
+</div>
+</body></html>

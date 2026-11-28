@@ -634,6 +634,10 @@ class MNS_Demo {
 		foreach ( (array) $wpdb->get_col( $wpdb->prepare( "SELECT option_name FROM {$wpdb->options} WHERE option_name LIKE %s", $wpdb->esc_like( 'mns_order_geo_' ) . '%' ) ) as $option ) { // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
 			delete_option( (string) $option );
 		}
+		// The nurses' notes about finished visits.
+		foreach ( (array) $wpdb->get_col( $wpdb->prepare( "SELECT option_name FROM {$wpdb->options} WHERE option_name LIKE %s", $wpdb->esc_like( 'mns_nurse_review_' ) . '%' ) ) as $option ) { // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+			delete_option( (string) $option );
+		}
 		wp_clear_scheduled_hook( 'mns_e2e_hourly_cleanup' );
 		$ids = self::test_user_ids();
 		if ( $ids ) {

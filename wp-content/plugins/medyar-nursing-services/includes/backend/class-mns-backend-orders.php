@@ -35,6 +35,7 @@ class MNS_Backend_Orders {
 		MNS_Preferred_Nurse::boot();
 		MNS_Pay_Link::boot();
 		MNS_Invoice_Sms::boot();
+		MNS_Nurse_Review::boot();
 		class_exists( 'MNS_Availability_Snapshot', true );
 		MNS_Availability_Snapshot::boot();
 		add_filter( 'cron_schedules', array( 'MNS_Payments', 'cron_schedules' ) );

@@ -26,6 +26,19 @@ class MNS_Faraz_Patterns {
 		'reason'       => 200,
 		'replacement'  => 100,
 		'summary'      => 300,
+		'service'      => 120,
+		'address'      => 300,
+		'area'         => 60,
+		'loc'          => 600,
+		'phone'        => 20,
+		'nurse_phone'  => 20,
+		'nurse_name'   => 60,
+		'nurse_gender' => 10,
+		'license'      => 32,
+		'source'       => 30,
+		'ref'          => 30,
+		'oid'          => 20,
+		'nid'          => 20,
 	);
 
 	private const DEFAULT_LENGTH = 100;
@@ -101,6 +114,10 @@ class MNS_Faraz_Patterns {
 		$alien = array_diff( $names, $known );
 		if ( $alien ) {
 			throw MNS_Error::validation( 'این متغیر در این پیامک مقدار ندارد: ' . implode( '، ', $alien ), 'template' );
+		}
+		// Faraz wants a label in front of every variable: «{date} - {shift}» is refused.
+		if ( preg_match( '/\{[a-z_]+\}[^\p{L}{}]*\{[a-z_]+\}/u', $template ) ) {
+			throw MNS_Error::validation( 'فراز دو متغیر پشت سر هم را نمی‌پذیرد؛ پیش از هر متغیر نام آن را بنویسید.', 'template' );
 		}
 		if ( count( $names ) !== count( array_unique( $names ) ) ) {
 			throw MNS_Error::validation( 'فراز هر متغیر را فقط یک بار می‌پذیرد؛ تکرارها را حذف کنید.', 'template' );

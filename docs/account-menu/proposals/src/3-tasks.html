@@ -1,0 +1,108 @@
+<!doctype html><html lang="fa" dir="rtl"><head><meta charset="utf-8"><title>راه‌حل ۳ — کار-محور</title><link rel="stylesheet" href="../base.css">
+<style>
+.two{display:grid;grid-template-columns:1fr 1fr;gap:0}
+.two>.sec{border-top:0}
+.two>.sec+.sec{border-right:1px solid var(--line)}
+.pop--wide{max-width:560px}
+.cols--3{grid-template-columns:1.25fr .85fr 400px}
+</style></head><body>
+<!--ICONS-->
+<div class="head">
+  <div class="head__l"><div class="num">۳</div><div><h1>منوی کار-محور + نوار پایین در موبایل</h1><p>دکمه‌ها بر اساس «چه کاری می‌خواهم بکنم» دو ستون می‌شوند؛ در موبایل یک نوار ثابت پایین صفحه.</p></div></div>
+  <div class="persona"><svg><use href="#i-user"/></svg>کاربر نمونه: <b>سارا محمدی</b> — بیمار + <span class="tag tag--ok">پرستار</span> <span class="tag tag--ok">همکار</span></div>
+</div>
+
+<div class="cols cols--3">
+  <div>
+    <div class="col__t"><span class="dot"></span>منوی بالای سایت (دسکتاپ) — دو ستون</div>
+    <div class="site">
+      <div class="site__bar"><span class="logo">مدیار</span><span class="nav"><span>پزشکان</span><span>آزمایش</span><span>پرستاری در منزل</span></span><span class="acc"><svg><use href="#i-user"/></svg>سارا محمدی<svg><use href="#i-down"/></svg></span></div>
+      <div class="site__body">
+        <div class="pop pop--wide">
+          <div class="me"><div class="av">س</div><div class="me__t"><div class="me__n">سارا محمدی</div><div class="me__s"><bdi dir="ltr">۸۶۶۵***۰۹۹۳</bdi></div></div><div class="bal"><small>کیف پول</small><b>۲٬۴۵۰٬۰۰۰ تومان</b></div></div>
+          <div class="two">
+            <div class="sec">
+              <div class="sec__h">خدمت می‌گیرم</div>
+              <div class="it"><svg><use href="#i-nurse"/></svg><span class="it__l">درخواست پرستار</span></div>
+              <div class="it"><svg><use href="#i-cal"/></svg><span class="it__l">نوبت‌های پزشک</span></div>
+              <div class="it"><svg><use href="#i-bag"/></svg><span class="it__l">سفارش‌های پرستاری</span></div>
+              <div class="it"><svg><use href="#i-chat"/></svg><span class="it__l">گفت‌وگو با پزشک</span></div>
+              <div class="it"><svg><use href="#i-file"/></svg><span class="it__l">پرونده‌های پزشکی</span></div>
+            </div>
+            <div class="sec">
+              <div class="sec__h">با مدیار کار می‌کنم</div>
+              <div class="it"><svg><use href="#i-nurse"/></svg><span class="it__l">پنل پرستار</span><span class="badge">۳</span></div>
+              <div class="it"><svg><use href="#i-users"/></svg><span class="it__l">پنل همکاران</span></div>
+              <div class="it"><svg><use href="#i-wallet"/></svg><span class="it__l">درآمد و برداشت</span></div>
+              <div class="it" style="color:var(--p)"><svg style="color:var(--p)"><use href="#i-plus"/></svg><span class="it__l">پیوستن به‌عنوان متخصص</span></div>
+            </div>
+          </div>
+          <div class="sec" style="display:flex;gap:6px;padding:8px 10px">
+            <div class="it" style="flex:1"><svg><use href="#i-bell"/></svg><span class="it__l">اعلان‌ها</span><span class="badge">۲</span></div>
+            <div class="it" style="flex:1"><svg><use href="#i-gear"/></svg><span class="it__l">حساب</span></div>
+            <div class="it it--out" style="flex:1"><svg><use href="#i-out"/></svg><span class="it__l">خروج</span></div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="callout"><svg><use href="#i-bulb"/></svg>ستون دوم فقط وقتی هست که کاربر نقشی دارد؛ وگرنه فقط یک دکمهٔ «همکاری با مدیار».</div>
+  </div>
+
+  <div>
+    <div class="col__t"><span class="dot"></span>منوی کنار «حساب من» — همان دو گروه</div>
+    <div class="side">
+      <div class="it it--on"><svg><use href="#i-home"/></svg><span class="it__l">پیشخوان</span></div>
+      <div class="sec" style="padding:8px 0"><div class="sec__h">خدمت می‌گیرم</div>
+        <div class="it"><svg><use href="#i-nurse"/></svg><span class="it__l">درخواست پرستار</span></div>
+        <div class="it"><svg><use href="#i-cal"/></svg><span class="it__l">نوبت‌ها و سفارش‌ها</span></div>
+        <div class="it"><svg><use href="#i-chat"/></svg><span class="it__l">گفت‌وگوها</span></div>
+        <div class="it"><svg><use href="#i-file"/></svg><span class="it__l">پرونده‌ها</span></div>
+        <div class="it"><svg><use href="#i-wallet"/></svg><span class="it__l">کیف پول و پرداخت‌ها</span></div>
+      </div>
+      <div class="sec" style="padding:8px 0"><div class="sec__h">با مدیار کار می‌کنم</div>
+        <div class="it"><svg><use href="#i-nurse"/></svg><span class="it__l">پنل پرستار</span></div>
+        <div class="it"><svg><use href="#i-users"/></svg><span class="it__l">پنل همکاران</span></div>
+      </div>
+      <div class="sec" style="padding:8px 0"><div class="sec__h">حساب</div>
+        <div class="it"><svg><use href="#i-bell"/></svg><span class="it__l">اعلان‌ها و تیکت‌ها</span></div>
+        <div class="it"><svg><use href="#i-gear"/></svg><span class="it__l">اطلاعات حساب</span></div>
+        <div class="it it--out"><svg><use href="#i-out"/></svg><span class="it__l">خروج</span></div>
+      </div>
+    </div>
+  </div>
+
+  <div>
+    <div class="col__t"><span class="dot"></span>موبایل — نوار ثابت پایین + برگهٔ «کار با مدیار»</div>
+    <div class="phone"><div class="phone__in">
+      <div class="p-bar"><span class="p-ic"><svg><use href="#i-menu"/></svg></span><span class="logo">مدیار</span><span class="p-ic"><svg><use href="#i-bell"/></svg></span></div>
+      <div class="p-body"><div class="ghost"></div><div class="ghost"></div></div>
+      <div class="scrim" style="bottom:64px"></div>
+      <div class="sheet" style="bottom:64px;border-radius:20px 20px 0 0">
+        <div class="grab"></div>
+        <div class="sec__h" style="padding:0 12px 4px;font-size:12.5px">با مدیار کار می‌کنم</div>
+        <div class="pcards" style="padding:4px 10px 8px">
+          <div class="pcard"><div class="pcard__i"><svg><use href="#i-nurse"/></svg></div><div class="pcard__t"><b>پنل پرستار</b><small>۳ سفارش امروز</small></div></div>
+          <div class="pcard"><div class="pcard__i"><svg><use href="#i-users"/></svg></div><div class="pcard__t"><b>همکاران</b><small>۲ معرفی تازه</small></div></div>
+        </div>
+        <div class="sec" style="padding:2px 6px">
+          <div class="it"><svg><use href="#i-wallet"/></svg><span class="it__l">درآمد و برداشت</span></div>
+          <div class="it" style="color:var(--p)"><svg style="color:var(--p)"><use href="#i-plus"/></svg><span class="it__l">پیوستن به‌عنوان متخصص</span></div>
+        </div>
+      </div>
+      <div class="tabbar">
+        <span><svg><use href="#i-home"/></svg>خانه</span>
+        <span><svg><use href="#i-cal"/></svg>خدمات من</span>
+        <span style="color:var(--p)"><svg style="width:24px;height:24px"><use href="#i-nurse"/></svg>پرستار</span>
+        <span class="on"><svg><use href="#i-brief"/></svg>کار با مدیار</span>
+        <span><svg><use href="#i-user"/></svg>من</span>
+      </div>
+    </div></div>
+  </div>
+</div>
+
+<div class="foot">
+  <div class="note note--ok"><div class="note__i"><svg><use href="#i-check"/></svg></div><div><b>مزیت</b><span>بهترین تجربهٔ موبایل: دکمه‌های اصلی همیشه زیر انگشت شست؛ «خدمت گرفتن» و «کار کردن» از هم جدا و قابل فهم.</span></div></div>
+  <div class="note note--warn"><div class="note__i"><svg><use href="#i-alert"/></svg></div><div><b>هزینه</b><span>متوسط: نوار پایین روی همهٔ صفحه‌ها می‌نشیند و باید با منوی موبایل قالب و دکمهٔ چت هماهنگ شود.</span></div></div>
+  <div class="note note--p"><div class="note__i"><svg><use href="#i-user"/></svg></div><div><b>مناسب برای</b><span>وقتی بیشتر بازدید از موبایل است و می‌خواهیم «درخواست پرستار» همیشه یک لمس فاصله داشته باشد.</span></div></div>
+</div>
+</body></html>

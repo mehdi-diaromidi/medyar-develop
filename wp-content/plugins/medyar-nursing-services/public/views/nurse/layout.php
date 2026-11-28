@@ -55,6 +55,14 @@ $header_icons     = defined( 'DRPLUS_URI' )
 	? DRPLUS_URI . '/assets/images/science-group-icons.svg'
 	: get_theme_file_uri( 'assets/images/science-group-icons.svg' );
 $show_bottom    = ! in_array( $page, array( 'order-view', 'checklist', 'report', 'drug', 'ui-kit' ), true );
+// New visits: opening an order's page makes it «seen», before the menu counts what is left.
+$new_orders = 0;
+if ( MNS_Nurse_Access::is_real_panel_user( 'nurse' ) ) {
+	if ( 'order-view' === $page && isset( $_GET['mns_order'] ) ) { // phpcs:ignore WordPress.Security.NonceVerification.Recommended
+		MNS_Nurse_Unseen::mark( (int) $user->ID, sanitize_text_field( wp_unslash( (string) $_GET['mns_order'] ) ) ); // phpcs:ignore WordPress.Security.NonceVerification.Recommended
+	}
+	$new_orders = MNS_Nurse_Unseen::count( (int) $user->ID );
+}
 $nav_active     = MNS_UI::nav_active( 'nurse', $page );
 $settlement_url = class_exists( 'MTW_MyAccount_UI' )
 	? MTW_MyAccount_UI::section_url( 'withdrawal' )
@@ -100,7 +108,12 @@ $avatar_url     = class_exists( 'MNS_Nurse_Avatar' )
 						<li class="<?php echo $active ? 'is-active' : ''; ?>">
 							<a href="<?php echo esc_url( $url ); ?>" title="<?php echo esc_attr( $label ); ?>"<?php echo $active ? ' aria-current="page"' : ''; ?>>
 								<span class="mns-dash__nav-icon" aria-hidden="true"><?php echo mns_icon( $icon ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?></span>
-								<span class="mns-dash__nav-label"><?php echo esc_html( $label ); ?></span>
+								<span class="mns-dash__nav-label">
+									<?php echo esc_html( $label ); ?>
+									<?php if ( 'orders' === $slug && $new_orders > 0 ) : ?>
+										<span class="mns-dash__nav-badge" aria-label="<?php echo esc_attr( MNS_Format::digits( (string) $new_orders ) . ' سفارش تازه' ); ?>"><?php echo esc_html( MNS_Format::digits( (string) $new_orders ) ); ?></span>
+									<?php endif; ?>
+								</span>
 								<i class="mns-dash__nav-arrow <?php echo esc_attr( $arrow_icon_class ); ?>" aria-hidden="true"></i>
 							</a>
 						</li>
@@ -156,7 +169,7 @@ $avatar_url     = class_exists( 'MNS_Nurse_Avatar' )
 		?>
 	</main>
 	<?php if ( $show_bottom ) : ?>
-		<?php MNS_UI::bottom_nav( 'nurse', $nav_active ); ?>
+		<?php MNS_UI::bottom_nav( 'nurse', $nav_active, array(), array( 'orders' => $new_orders ) ); ?>
 	<?php endif; ?>
 </div>
 <button type="button" class="mns-dash__sidebar-mobile-expand" data-mns-sidebar-expand aria-expanded="false" aria-label="<?php echo esc_attr__( 'باز کردن منوی پنل پرستار', 'medyar-nursing-services' ); ?>">
