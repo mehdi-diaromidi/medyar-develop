@@ -59,6 +59,14 @@ class MNS_Settings {
 			'nurse_suspended',
 			'nurse_reinstated',
 		);
+		// Remember whether MNS_Sms was already loaded: its default texts call get_permalink(), which must not run
+		// this early in the request (before $wp_rewrite exists). Loading the class only for the catalog is safe.
+		$sms_was_loaded = class_exists( 'MNS_Sms', false );
+		// Every event of the SMS catalog gets its pattern/text settings, so a new event can never be shown on the
+		// SMS page without being savable (owner report 2026-11-28: nine newer patterns did not save).
+		if ( class_exists( 'MNS_Sms', true ) && is_callable( array( 'MNS_Sms', 'events_catalog' ) ) ) {
+			$sms_events = array_values( array_unique( array_merge( $sms_events, array_keys( MNS_Sms::events_catalog() ) ) ) );
+		}
 
 		$defs = array(
 			'assignment_mode'      => array(
@@ -431,7 +439,7 @@ class MNS_Settings {
 			),
 		);
 
-		$sms_defaults = class_exists( 'MNS_Sms', false ) && is_callable( array( 'MNS_Sms', 'default_templates' ) )
+		$sms_defaults = $sms_was_loaded && is_callable( array( 'MNS_Sms', 'default_templates' ) )
 			? MNS_Sms::default_templates()
 			: array();
 

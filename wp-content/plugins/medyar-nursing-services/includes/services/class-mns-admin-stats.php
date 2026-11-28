@@ -1033,7 +1033,7 @@ class MNS_Admin_Stats {
 			"SELECT nurse_user_id,
 				SUM(CASE WHEN service_date >= '{$from}' AND status <> 'cancelled' THEN 1 ELSE 0 END) AS done30,
 				SUM(CASE WHEN service_date >= '{$from}' AND status = 'cancelled' AND cancel_counts_for_nurse = 1 THEN 1 ELSE 0 END) AS cancel30,
-				MAX(COALESCE(NULLIF(ended_at,''), NULLIF(assigned_at,''), NULLIF(created_at,''))) AS last_at
+				MAX(COALESCE(ended_at, assigned_at, created_at)) AS last_at
 			FROM {$ot} WHERE nurse_user_id IN ({$in}) GROUP BY nurse_user_id", // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
 			ARRAY_A
 		);
