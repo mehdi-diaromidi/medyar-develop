@@ -17,21 +17,9 @@ class MNS_Admin_Nurse_Add {
 	public const ACTION = 'mns_nurse_add';
 	public const NONCE  = 'mns_nurse_add';
 
-	private const QUALIFICATIONS = array(
-		'diploma' => 'بهیار / کمک‌پرستار',
-		'assoc'   => 'کاردانی پرستاری',
-		'bsc'     => 'کارشناس پرستاری',
-		'msc'     => 'کارشناس ارشد پرستاری',
-		'phd'     => 'دکترای پرستاری',
-	);
+	private const QUALIFICATIONS = MNS_Nurse_Applications::QUALIFICATIONS;
 
-	private const EXPERIENCE = array(
-		'0-1'  => 'کمتر از ۱ سال',
-		'1-3'  => '۱ تا ۳ سال',
-		'3-5'  => '۳ تا ۵ سال',
-		'5-10' => '۵ تا ۱۰ سال',
-		'10+'  => 'بیش از ۱۰ سال',
-	);
+	private const EXPERIENCE = MNS_Nurse_Applications::EXPERIENCE;
 
 	private const DAYS = array( 'شنبه', 'یکشنبه', 'دوشنبه', 'سه‌شنبه', 'چهارشنبه', 'پنجشنبه', 'جمعه' );
 

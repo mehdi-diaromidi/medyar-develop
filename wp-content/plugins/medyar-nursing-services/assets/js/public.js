@@ -6926,6 +6926,33 @@ function genTrackCode() {
 				setCollapse(hint, !on || !!failed);
 				if (noneText) swapText(noneText, noneText.getAttribute(on ? 'data-on' : 'data-off') || '');
 			};
+			/* The state lives on the server; other open panel tabs (dashboard, availability) follow a change at once,
+			   and a page restored with «back» re-reads the last saved state. */
+			var SYNC_KEY = 'mnsNurseAccepting';
+			var applySynced = function (raw) {
+				var on = raw === '1' ? true : raw === '0' ? false : null;
+				if (on === null || accept.classList.contains('is-busy') || accept.classList.contains('is-on') === on) return;
+				paint(on, false);
+			};
+			var readSynced = function () {
+				try {
+					var v = JSON.parse(window.localStorage.getItem(SYNC_KEY) || 'null');
+					return v && typeof v === 'object' ? v : null;
+				} catch (e) {
+					return null;
+				}
+			};
+			var loadedAt = Date.now();
+			window.addEventListener('storage', function (e) {
+				if (e.key !== SYNC_KEY || !e.newValue) return;
+				try {
+					applySynced(JSON.parse(e.newValue).on);
+				} catch (err) {}
+			});
+			window.addEventListener('pageshow', function (e) {
+				var v = readSynced();
+				if (e.persisted && v && v.at > loadedAt) applySynced(v.on);
+			});
 			accept.addEventListener('click', function () {
 				if (accept.classList.contains('is-busy')) return;
 				var before = accept.classList.contains('is-on');
@@ -6950,6 +6977,9 @@ function genTrackCode() {
 				function finishOk(status) {
 					accept.classList.remove('is-busy');
 					paint(next, false);
+					try {
+						window.localStorage.setItem(SYNC_KEY, JSON.stringify({ on: next ? '1' : '0', at: Date.now() }));
+					} catch (e) {}
 					if (status && nvlRoot) {
 						var statusEl = qs('[data-mns-nvl-status]', nvlRoot);
 						var statusText = qs('[data-mns-nvl-status-text]', nvlRoot);
@@ -6963,10 +6993,16 @@ function genTrackCode() {
 					finishFail();
 					return;
 				}
-				if (!restBase || !restNonce || !nvlCfg.live) {
+				/* Real nurses save on every page that shows the switch (before, only the availability page saved). */
+				var live = accept.getAttribute('data-live') === '1' || !!nvlCfg.live;
+				if (!live) {
 					window.setTimeout(function () {
 						accept.classList.remove('is-busy');
 					}, 400);
+					return;
+				}
+				if (!restBase || !restNonce) {
+					finishFail();
 					return;
 				}
 				fetch(restBase.replace(/\/$/, '') + '/nurse/me/accepting?_envelope=1', {

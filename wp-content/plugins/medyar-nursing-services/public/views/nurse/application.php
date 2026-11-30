@@ -124,20 +124,8 @@ $steps = array(
 );
 
 /* Same options/labels as nurse profile «مدرک پرستاری». */
-$quals = array(
-	'diploma' => 'بهیار / کمک‌پرستار',
-	'assoc'   => 'کاردانی پرستاری',
-	'bsc'     => 'کارشناس پرستاری',
-	'msc'     => 'کارشناس ارشد پرستاری',
-	'phd'     => 'دکترای پرستاری',
-);
-$exps  = array(
-	'0-1' => 'کمتر از ۱ سال',
-	'1-3' => '۱ تا ۳ سال',
-	'3-5' => '۳ تا ۵ سال',
-	'5-10' => '۵ تا ۱۰ سال',
-	'10+' => 'بیش از ۱۰ سال',
-);
+$quals = MNS_Nurse_Applications::QUALIFICATIONS;
+$exps  = MNS_Nurse_Applications::EXPERIENCE;
 
 /* Same pattern as affiliate-referral signup-pending / signup-already: status replaces the form. */
 if ( 'pending' === $state ) :

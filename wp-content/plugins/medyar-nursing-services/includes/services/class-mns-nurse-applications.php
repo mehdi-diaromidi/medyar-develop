@@ -9,6 +9,24 @@ if ( ! defined( 'ABSPATH' ) ) {
 
 class MNS_Nurse_Applications {
 
+	/** «مدرک پرستاری» choices: one list for the signup form, the nurse profile and the admin add screen. */
+	public const QUALIFICATIONS = array(
+		'diploma' => 'بهیار / کمک‌پرستار',
+		'assoc'   => 'کاردانی پرستاری',
+		'bsc'     => 'کارشناس پرستاری',
+		'msc'     => 'کارشناس ارشد پرستاری',
+		'phd'     => 'دکترای پرستاری',
+	);
+
+	/** «سابقهٔ کار» choices (keys fit the varchar(8) column). */
+	public const EXPERIENCE = array(
+		'0-1'  => 'کمتر از ۱ سال',
+		'1-3'  => '۱ تا ۳ سال',
+		'3-5'  => '۳ تا ۵ سال',
+		'5-10' => '۵ تا ۱۰ سال',
+		'10+'  => 'بیش از ۱۰ سال',
+	);
+
 	/**
 	 * Iranian national ID checksum.
 	 */

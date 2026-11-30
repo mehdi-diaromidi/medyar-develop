@@ -54,9 +54,17 @@ $mobile     = (string) ( $p['mobile'] ?? '' );
 $about      = (string) ( $p['about'] ?? '' );
 $exp        = (string) ( $p['experience'] ?? '' );
 $qual       = (string) ( $p['qualification'] ?? '' );
-$qual_opts  = is_array( $p['qualification_options'] ?? null ) ? $p['qualification_options'] : array();
+// Same choices as the signup form (the lists were never filled here, so both dropdowns came up empty).
+$qual_opts = MNS_Nurse_Applications::QUALIFICATIONS;
+$exp_opts  = MNS_Nurse_Applications::EXPERIENCE;
+// A value saved earlier that is not in today's list (e.g. typed by an admin) is still shown and kept.
+if ( '' !== $qual && ! isset( $qual_opts[ $qual ] ) ) {
+	$qual_opts[ $qual ] = MNS_Admin_Ui::qualification_label( $qual );
+}
+if ( '' !== $exp && ! isset( $exp_opts[ $exp ] ) ) {
+	$exp_opts[ $exp ] = $exp;
+}
 $qual_label = (string) ( $qual_opts[ $qual ] ?? $qual );
-$exp_opts   = is_array( $p['experience_options'] ?? null ) ? $p['experience_options'] : array();
 $support    = (string) ( $p['support_tel'] ?? '' );
 $avatar_url = MNS_Nurse_Avatar::default_url( (string) ( ( MNS_Nurse_Access::nurse_row( get_current_user_id() ) ?: array() )['gender'] ?? '' ) );
 

@@ -400,6 +400,7 @@ $render_confirm = static function ( string $id, string $question, string $yes, s
 			role="switch"
 			aria-checked="<?php echo $accepting ? 'true' : 'false'; ?>"
 			data-mns-accept
+			data-live="<?php echo $use_real ? '1' : '0'; ?>"
 			data-on-text="<?php echo esc_attr__( 'در دسترس هستم', 'medyar-nursing-services' ); ?>"
 			data-off-text="<?php echo esc_attr__( 'درخواست جدید نمی‌گیرم', 'medyar-nursing-services' ); ?>"
 			data-fail-text="<?php echo esc_attr__( 'ثبت نشد، دوباره تلاش کنید.', 'medyar-nursing-services' ); ?>"
