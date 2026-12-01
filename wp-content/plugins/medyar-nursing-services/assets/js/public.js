@@ -7065,8 +7065,13 @@ function genTrackCode() {
 				if (accept.classList.contains('is-busy')) return;
 				var before = accept.classList.contains('is-on');
 				var next = !before;
-				paint(next, false);
+				/* The switch waits in a loading state (spinner in the knob) until the server answers; it moves only then. */
 				accept.classList.add('is-busy');
+				accept.setAttribute('aria-busy', 'true');
+				if (hintText) {
+					hintText.classList.remove('is-error');
+					hintText.textContent = hintText.getAttribute('data-default') || '';
+				}
 				var restBase = (window.mnsPublic && window.mnsPublic.restUrl) || '';
 				var restNonce = (window.mnsPublic && window.mnsPublic.restNonce) || '';
 				var nvlRoot = qs('[data-mns-nvl]');
@@ -7080,10 +7085,12 @@ function genTrackCode() {
 				if (nvlCfg.restNonce) restNonce = nvlCfg.restNonce;
 				function finishFail() {
 					accept.classList.remove('is-busy');
+					accept.removeAttribute('aria-busy');
 					paint(before, true);
 				}
 				function finishOk(status) {
 					accept.classList.remove('is-busy');
+					accept.removeAttribute('aria-busy');
 					paint(next, false);
 					try {
 						window.localStorage.setItem(SYNC_KEY, JSON.stringify({ on: next ? '1' : '0', at: Date.now() }));
@@ -7106,6 +7113,8 @@ function genTrackCode() {
 				if (!live) {
 					window.setTimeout(function () {
 						accept.classList.remove('is-busy');
+						accept.removeAttribute('aria-busy');
+						paint(next, false);
 					}, 400);
 					return;
 				}
@@ -10462,8 +10471,9 @@ function genTrackCode() {
 		/* nothing is saved while editing: leaving with changes asks first */
 		var scDirty = false;
 		var rgDirty = false;
+		var ugDirty = false;
 		window.addEventListener('beforeunload', function (e) {
-			if (scDirty || rgDirty) {
+			if (scDirty || rgDirty || ugDirty) {
 				e.preventDefault();
 				e.returnValue = '';
 			}
@@ -10827,6 +10837,138 @@ function genTrackCode() {
 				});
 		});
 		renderAll();
+
+		/* ---------------------------------------------------------------- urgent orders: shifts with no urgent order (every day) */
+		(function () {
+			var ug = qs('[data-mns-ug]', root);
+			if (!ug) return;
+			var ugSlotsEl = qs('[data-mns-ug-slots]', ug);
+			var ugSave = qs('[data-mns-ug-save]', ug);
+			var ugDone = qs('[data-mns-ug-done]', ug);
+			var ugReason = qs('[data-mns-ug-reason]', ug);
+			var ugOff = (cfg.urgentOff || []).slice();
+			var ugSaved = ugOff.slice();
+			var ugBusy = false;
+			function ugSame() {
+				return ugOff.length === ugSaved.length && ugOff.every(function (x) {
+					return ugSaved.indexOf(x) > -1;
+				});
+			}
+			function ugRender() {
+				ugSlotsEl.innerHTML = '';
+				slots.forEach(function (s) {
+					var on = ugOff.indexOf(s.id) === -1;
+					var chip = mk('button', 'mns-nvl__sl is-' + (on ? 'on' : 'off'));
+					chip.type = 'button';
+					chip.setAttribute('aria-pressed', on ? 'true' : 'false');
+					var stText = on ? 'فوری می‌گیرم' : 'فوری نمی‌گیرم';
+					chip.setAttribute('aria-label', s.name + '، ' + s.label + '، ' + stText);
+					chip.title = s.name;
+					var top = mk('span', 'mns-nvl__sltop');
+					var ic = mk('span', 'mns-nvl__slic');
+					ic.setAttribute('aria-hidden', 'true');
+					ic.innerHTML = slotIcon(s.id);
+					var hrs = mk('small', '', s.label);
+					hrs.setAttribute('dir', 'ltr');
+					top.appendChild(ic);
+					top.appendChild(hrs);
+					var st = mk('span', 'mns-nvl__slst');
+					var sti = mk('span', 'mns-nvl__slsti');
+					sti.setAttribute('aria-hidden', 'true');
+					sti.innerHTML = on ? iconCheck : iconZzz;
+					st.appendChild(sti);
+					st.appendChild(document.createTextNode(stText));
+					chip.appendChild(top);
+					chip.appendChild(st);
+					chip.addEventListener('click', function () {
+						if (ugBusy) return;
+						var p = ugOff.indexOf(s.id);
+						if (p > -1) ugOff.splice(p, 1);
+						else ugOff.push(s.id);
+						ugChanged();
+					});
+					ugSlotsEl.appendChild(chip);
+				});
+			}
+			function ugChanged() {
+				ugDirty = !ugSame();
+				ugSave.hidden = !ugDirty;
+				ugDone.hidden = true;
+				ugReason.textContent = '';
+				ugRender();
+			}
+			qs('[data-mns-ug-all]', ug).addEventListener('click', function () {
+				if (ugBusy) return;
+				ugOff = [];
+				ugChanged();
+			});
+			qs('[data-mns-ug-none]', ug).addEventListener('click', function () {
+				if (ugBusy) return;
+				ugOff = slots.map(function (s) {
+					return s.id;
+				});
+				ugChanged();
+			});
+			function ugUnlock() {
+				ugBusy = false;
+				ugSave.classList.remove('is-loading');
+				ugSave.disabled = false;
+			}
+			function ugOk(list) {
+				ugUnlock();
+				if (list) ugOff = list.slice();
+				ugSaved = ugOff.slice();
+				ugDirty = false;
+				ugSave.hidden = true;
+				ugDone.hidden = false;
+				ugRender();
+			}
+			ugSave.addEventListener('click', function () {
+				if (ugBusy) return;
+				ugReason.textContent = '';
+				if (navigator.onLine === false) {
+					ugReason.textContent = 'اتصال برقرار نیست؛ دوباره تلاش کنید.';
+					return;
+				}
+				ugBusy = true;
+				ugSave.classList.add('is-loading');
+				ugSave.disabled = true;
+				var restBase = cfg.restUrl || (window.mnsPublic && window.mnsPublic.restUrl) || '';
+				var restNonce = cfg.restNonce || (window.mnsPublic && window.mnsPublic.restNonce) || '';
+				if (!cfg.live || !restBase || !restNonce) {
+					window.setTimeout(function () {
+						ugOk(null);
+					}, 600);
+					return;
+				}
+				fetch(restBase.replace(/\/$/, '') + '/nurse/urgent-off?_envelope=1', {
+					method: 'PUT',
+					credentials: 'same-origin',
+					headers: {
+						'Content-Type': 'application/json',
+						'X-WP-Nonce': restNonce
+					},
+					body: JSON.stringify({ slots: ugOff })
+				})
+					.then(function (r) {
+						return r.json();
+					})
+					.then(function (raw) {
+						var body = unwrapMns(raw);
+						if (body && body.ok && body.data) {
+							ugOk(body.data.urgent_off || []);
+							return;
+						}
+						ugUnlock();
+						ugReason.textContent = body && body.error && body.error.message ? body.error.message : 'ثبت نشد، دوباره تلاش کنید.';
+					})
+					.catch(function () {
+						ugUnlock();
+						ugReason.textContent = 'ثبت نشد، دوباره تلاش کنید.';
+					});
+			});
+			ugRender();
+		})();
 
 		/* ---------------------------------------------------------------- regions: two searchable dropdowns */
 		var rg = qs('[data-mns-rg]', root);

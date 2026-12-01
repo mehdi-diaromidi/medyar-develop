@@ -75,6 +75,15 @@ class MNS_REST_Nurse {
 		);
 		register_rest_route(
 			MNS_REST::NS,
+			'/nurse/urgent-off',
+			array(
+				'methods'             => 'PUT',
+				'callback'            => array( __CLASS__, 'put_urgent_off' ),
+				'permission_callback' => array( __CLASS__, 'perm_approved' ),
+			)
+		);
+		register_rest_route(
+			MNS_REST::NS,
 			'/nurse/regions',
 			array(
 				'methods'             => 'PUT',
@@ -184,7 +193,7 @@ class MNS_REST_Nurse {
 			'last_name'     => $user ? $user->last_name : '',
 			'email'         => $user ? $user->user_email : '',
 			'mobile'        => $mobile,
-			'birthday'      => (string) get_user_meta( $uid, 'birthday', true ),
+			'birthday'      => MNS_Format::birthday_jalali( $uid ),
 			'national_id'   => $row ? (string) $row['national_id'] : '',
 			'gender'        => $row ? (string) $row['gender'] : '',
 			'qualification' => $row ? (string) $row['qualification'] : '',
@@ -237,7 +246,7 @@ class MNS_REST_Nurse {
 		}
 		if ( isset( $params['birthday'] ) ) {
 			// Stored like the rest of the site (theme / partner profile): a midnight-UTC timestamp, from Jalali Y/m/d.
-			$bday = self::birthday_ts( (string) $params['birthday'] );
+			$bday = MNS_Format::birthday_to_store( (string) $params['birthday'] );
 			if ( '' === $bday ) {
 				return MNS_REST::fail( MNS_Error::validation( 'تاریخ تولد معتبر نیست.', 'birthday' ), $request );
 			}
@@ -276,23 +285,6 @@ class MNS_REST_Nurse {
 		}
 
 		return self::get_me( $request );
-	}
-
-	/**
-	 * Jalali "Y/m/d" (Persian or Latin digits) to the midnight-UTC timestamp the theme stores; '' if invalid or in the future.
-	 */
-	private static function birthday_ts( string $raw ): string {
-		$raw = trim( MNS_Format::to_latin_digits( sanitize_text_field( $raw ) ) );
-		if ( ! preg_match( '#^(\d{4})[/\-](\d{1,2})[/\-](\d{1,2})$#', $raw, $m ) ) {
-			return '';
-		}
-		list( $jy, $jm, $jd ) = array( (int) $m[1], (int) $m[2], (int) $m[3] );
-		if ( $jy < 1300 || $jy > 1500 || $jm < 1 || $jm > 12 || $jd < 1 || $jd > 31 || ( $jm > 6 && $jd > 30 ) ) {
-			return '';
-		}
-		list( $gy, $gm, $gd ) = MNS_Format::j2g( $jy, $jm, $jd );
-		$ts = (int) strtotime( sprintf( '%04d-%02d-%02d 00:00:00 UTC', $gy, $gm, $gd ) );
-		return ( $ts > 0 && $ts <= time() ) ? (string) $ts : '';
 	}
 
 	/**
@@ -468,6 +460,22 @@ class MNS_REST_Nurse {
 	/**
 	 * API-NRS-7.
 	 *
+	 * @param WP_REST_Request $request Request.
+	 * @return WP_REST_Response
+	 */
+	public static function put_urgent_off( $request ) {
+		$params = $request->get_json_params();
+		if ( ! is_array( $params ) ) {
+			$params = $request->get_params();
+		}
+		if ( ! isset( $params['slots'] ) || ! is_array( $params['slots'] ) ) {
+			return MNS_REST::fail( MNS_Error::validation( 'بازه‌ها معتبر نیست.', 'slots' ), $request );
+		}
+		$ids = array_map( 'sanitize_text_field', array_map( 'strval', $params['slots'] ) );
+		return MNS_REST::success( array( 'urgent_off' => MNS_Urgent::save_off_slots( get_current_user_id(), $ids ) ), $request );
+	}
+
+	/**
 	 * @param WP_REST_Request $request Request.
 	 * @return WP_REST_Response
 	 */

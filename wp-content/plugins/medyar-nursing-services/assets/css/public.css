@@ -11077,6 +11077,36 @@ Components that rely on a transparent / base background say so explicitly. -----
 .mns-ndash .mns-ndash__accept.is-on .mns-ndash__switch::after {
 	transform: translateX(-20px);
 }
+/* saving: the knob stays put and spins until the server answers */
+.mns-ndash .mns-ndash__accept.is-busy,
+.mns-ndash .mns-ndash__accept.is-busy:hover {
+	cursor: progress;
+}
+.mns-ndash .mns-ndash__accept.is-busy .mns-ndash__switch {
+	opacity: 0.85;
+}
+.mns-ndash .mns-ndash__accept.is-busy .mns-ndash__switch::before {
+	content: "";
+	position: absolute;
+	z-index: 1;
+	top: 6px;
+	inset-inline-start: 6px;
+	width: 12px;
+	height: 12px;
+	box-sizing: border-box;
+	border: 2px solid #d3d9df;
+	border-top-color: #114b5f;
+	border-radius: 50%;
+	opacity: 0;
+	animation: mns-spin 700ms linear infinite, mns-fade-in 150ms ease 80ms forwards;
+}
+.mns-ndash .mns-ndash__accept.is-busy.is-on .mns-ndash__switch::before {
+	inset-inline-start: 26px;
+	border-top-color: var(--mns-success);
+}
+.mns-ndash .mns-ndash__accept.is-busy .mns-ndash__accept-state {
+	opacity: 0.6;
+}
 /* the one-line note under the greeting (replaces the old "no orders" card) */
 .mns-ndash .mns-ndash__me-note {
 	grid-column: 1 / -1;

@@ -551,6 +551,7 @@ class MNS_Admin_Orders {
 			'service_date'  => (string) ( $order['service_date'] ?? '' ),
 			'slot_id'       => (string) ( $order['slot_id'] ?? '' ),
 			'gender_pref'   => (string) ( $order['gender_pref'] ?? '' ),
+			'urgent_slot'   => MNS_Urgent::scope_slot( $order ),
 		);
 		$list = MNS_Eligibility::nurses_for( $scope_row );
 		if ( empty( $list ) ) {

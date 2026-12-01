@@ -94,6 +94,63 @@ class MNS_Urgent {
 		return preg_match( '/^\d{2}:\d{2}$/', $v ) ? $v : '';
 	}
 
+	/** User meta: shifts in which the nurse takes no urgent orders (owner, 2026-12-02; every day). */
+	public const OFF_META = 'mns_urgent_off_slots';
+
+	/** Open shift ids in settings order. */
+	public static function slot_ids(): array {
+		$slots = MNS_Settings::get( 'slots' );
+		if ( ! is_array( $slots ) ) {
+			$slots = MNS_Settings::default_slots();
+		}
+		$out = array();
+		foreach ( $slots as $s ) {
+			if ( is_array( $s ) && ! empty( $s['id'] ) && empty( $s['closed'] ) ) {
+				$out[] = (string) $s['id'];
+			}
+		}
+		return $out;
+	}
+
+	/** Shifts in which this nurse takes no urgent orders. */
+	public static function off_slots( int $nurse_user_id ): array {
+		$v = get_user_meta( $nurse_user_id, self::OFF_META, true );
+		if ( ! is_array( $v ) ) {
+			return array();
+		}
+		return array_values( array_intersect( self::slot_ids(), array_map( 'strval', $v ) ) );
+	}
+
+	/**
+	 * Saves the nurse's «no urgent orders» shifts; unknown ids are dropped.
+	 *
+	 * @param string[] $ids Slot ids.
+	 * @return string[] Saved ids in settings order.
+	 */
+	public static function save_off_slots( int $nurse_user_id, array $ids ): array {
+		$ids = array_values( array_intersect( self::slot_ids(), array_map( 'strval', $ids ) ) );
+		if ( $ids ) {
+			update_user_meta( $nurse_user_id, self::OFF_META, $ids );
+		} else {
+			delete_user_meta( $nurse_user_id, self::OFF_META );
+		}
+		return $ids;
+	}
+
+	/** Whether the nurse takes urgent orders whose arrive-by time falls in this shift. */
+	public static function nurse_takes( int $nurse_user_id, string $slot_id ): bool {
+		return '' === $slot_id || ! in_array( $slot_id, self::off_slots( $nurse_user_id ), true );
+	}
+
+	/** Eligibility scope key for an urgent order: the shift of its arrive-by time ('' when not urgent). */
+	public static function scope_slot( array $order ): string {
+		$t = self::arrive_by( $order );
+		if ( '' !== $t ) {
+			return self::slot_for( $t );
+		}
+		return empty( $order['urgent_flag'] ) ? '' : self::current_slot();
+	}
+
 	/** «فوری · رسیدن تا ساعت ۱۴:۳۰» for an urgent order, '' otherwise. */
 	public static function label( array $order ): string {
 		if ( empty( $order['urgent_flag'] ) ) {

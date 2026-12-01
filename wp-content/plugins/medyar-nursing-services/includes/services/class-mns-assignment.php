@@ -169,6 +169,7 @@ class MNS_Assignment {
 			'service_date'  => (string) $order['service_date'],
 			'slot_id'       => (string) $order['slot_id'],
 			'gender_pref'   => (string) $order['gender_pref'],
+			'urgent_slot'   => MNS_Urgent::scope_slot( $order ),
 		);
 	}
 

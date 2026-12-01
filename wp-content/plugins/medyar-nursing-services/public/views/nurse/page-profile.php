@@ -12,28 +12,6 @@ if ( ! defined( 'ABSPATH' ) ) {
 
 MNS_UI::boot_icons();
 
-if ( ! function_exists( 'self_mns_pf_birthday' ) ) {
-	/**
-	 * Birthday as Jalali "Y/m/d" from the theme's «birthday» meta (a midnight-UTC timestamp, or a date string).
-	 * Read directly: the theme's get_birthday() turns an empty value into "now".
-	 */
-	function self_mns_pf_birthday( int $uid ): string {
-		$raw = trim( (string) get_user_meta( $uid, 'birthday', true ) );
-		if ( '' === $raw ) {
-			return '';
-		}
-		if ( preg_match( '#^(\d{4})/(\d{1,2})/(\d{1,2})$#', MNS_Format::to_latin_digits( $raw ), $m ) && (int) $m[1] < 1500 ) {
-			return sprintf( '%04d/%02d/%02d', (int) $m[1], (int) $m[2], (int) $m[3] ); // Already Jalali (older saves).
-		}
-		$ts = ctype_digit( $raw ) ? (int) $raw : (int) strtotime( $raw . ' UTC' );
-		if ( $ts <= 0 ) {
-			return '';
-		}
-		list( $jy, $jm, $jd ) = MNS_Format::g2j( (int) gmdate( 'Y', $ts ), (int) gmdate( 'n', $ts ), (int) gmdate( 'j', $ts ) );
-		return sprintf( '%04d/%02d/%02d', $jy, $jm, $jd );
-	}
-}
-
 // The approved nurse's own data.
 $p = array();
 if ( is_user_logged_in() && MNS_Roles::user_is_nurse() && MNS_Nurse_Access::can_use_panel() && ! current_user_can( 'manage_options' ) ) {
@@ -58,7 +36,7 @@ if ( is_user_logged_in() && MNS_Roles::user_is_nurse() && MNS_Nurse_Access::can_
 			'national_id'   => $row ? (string) $row['national_id'] : '',
 			// The form reads «nid»: the application's national ID, else the site-wide one (theme «nid» meta).
 			'nid'           => $row && '' !== (string) $row['national_id'] ? (string) $row['national_id'] : (string) get_user_meta( $uid, 'nid', true ),
-			'birthday'      => self_mns_pf_birthday( $uid ),
+			'birthday'      => MNS_Format::birthday_jalali( $uid ),
 			'photo_file_id' => $row ? (int) ( $row['profile_photo_file_id'] ?? 0 ) : 0,
 			'photo_ok'      => $row ? ! empty( $row['photo_approved'] ) : false,
 			'license_no'    => $row ? (string) $row['license_no'] : '',

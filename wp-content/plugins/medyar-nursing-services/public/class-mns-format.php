@@ -303,4 +303,55 @@ class MNS_Format {
 			'weekdays' => self::weekday_names(),
 		);
 	}
+
+	/*
+	 * Birthday: one format for every role (owner, 2026-12-02).
+	 * Stored in the user meta «birthday» as a Gregorian "Y-m-d", exactly as the theme's User::update_user() saves it
+	 * (so the theme's account page, the partner panel and the nurse panel all read the same value).
+	 * Older saves may hold a Unix timestamp or a Jalali "Y/m/d"; every profile reads all of them.
+	 */
+
+	/** Birthday of a user as Jalali "Y/m/d" (Latin digits), '' when none. Read the meta directly: the theme's get_birthday() turns an empty value into "now". */
+	public static function birthday_jalali( int $user_id ): string {
+		return self::birthday_raw_to_jalali( (string) get_user_meta( $user_id, 'birthday', true ) );
+	}
+
+	/** A stored birthday value (Gregorian "Y-m-d", Unix timestamp or Jalali "Y/m/d") as Jalali "Y/m/d", '' when unreadable. */
+	public static function birthday_raw_to_jalali( string $raw ): string {
+		$raw = trim( self::to_latin_digits( $raw ) );
+		if ( '' === $raw ) {
+			return '';
+		}
+		if ( preg_match( '#^(\d{4})[/\-](\d{1,2})[/\-](\d{1,2})#', $raw, $m ) ) {
+			if ( (int) $m[1] < 1600 ) {
+				return sprintf( '%04d/%02d/%02d', (int) $m[1], (int) $m[2], (int) $m[3] );
+			}
+			list( $jy, $jm, $jd ) = self::g2j( (int) $m[1], (int) $m[2], (int) $m[3] );
+			return sprintf( '%04d/%02d/%02d', $jy, $jm, $jd );
+		}
+		if ( ! preg_match( '/^-?\d+$/', $raw ) || 0 === (int) $raw ) {
+			return '';
+		}
+		$ts = (int) $raw;
+		list( $jy, $jm, $jd ) = self::g2j( (int) gmdate( 'Y', $ts ), (int) gmdate( 'n', $ts ), (int) gmdate( 'j', $ts ) );
+		return sprintf( '%04d/%02d/%02d', $jy, $jm, $jd );
+	}
+
+	/**
+	 * A birthday typed in a form (Jalali "Y/m/d", Persian or Latin digits) as the stored Gregorian "Y-m-d";
+	 * '' when invalid or in the future.
+	 */
+	public static function birthday_to_store( string $raw ): string {
+		$raw = trim( self::to_latin_digits( sanitize_text_field( $raw ) ) );
+		if ( ! preg_match( '#^(\d{4})[/\-](\d{1,2})[/\-](\d{1,2})$#', $raw, $m ) ) {
+			return '';
+		}
+		list( $jy, $jm, $jd ) = array( (int) $m[1], (int) $m[2], (int) $m[3] );
+		if ( $jy < 1300 || $jy > 1500 || $jm < 1 || $jm > 12 || $jd < 1 || $jd > 31 || ( $jm > 6 && $jd > 30 ) ) {
+			return '';
+		}
+		list( $gy, $gm, $gd ) = self::j2g( $jy, $jm, $jd );
+		$ymd = sprintf( '%04d-%02d-%02d', $gy, $gm, $gd );
+		return $ymd <= gmdate( 'Y-m-d', time() + 4 * HOUR_IN_SECONDS ) ? $ymd : '';
+	}
 }

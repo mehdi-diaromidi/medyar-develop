@@ -32,10 +32,7 @@ if ( class_exists( '\DrPlus\Utils\User' ) ) {
 }
 
 // Read the meta directly: the theme's get_birthday() turns an empty value into "now".
-$birthday = (string) get_user_meta( $uid, 'birthday', true );
-if ( '' !== $birthday && ! is_numeric( $birthday ) ) {
-	$birthday = (string) strtotime( $birthday );
-}
+$birthday_jalali = Arp_Format::birthday_jalali( (string) get_user_meta( $uid, 'birthday', true ) );
 
 $about     = (string) get_user_meta( $uid, 'arp_about', true );
 $job_id    = (int) get_user_meta( $uid, 'arp_job_type_id', true );
@@ -49,8 +46,6 @@ foreach ( $job_types as $jt ) {
 	}
 }
 
-$birthday_ts     = is_numeric( $birthday ) ? (int) $birthday : 0;
-$birthday_jalali = $birthday_ts > 0 ? Arp_Format::to_jalali( gmdate( 'Y-m-d', $birthday_ts ) ) : '';
 
 $svg = static function ( string $name ): string {
 	$map = array(

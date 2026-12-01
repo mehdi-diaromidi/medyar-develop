@@ -29,6 +29,8 @@ class MNS_Eligibility {
 		$slot_id       = isset( $scope['slot_id'] ) ? sanitize_text_field( (string) $scope['slot_id'] ) : '';
 		$gender        = isset( $scope['gender_pref'] ) ? sanitize_text_field( (string) $scope['gender_pref'] ) : '';
 		$need_capacity = ! array_key_exists( 'require_capacity', $scope ) || ! empty( $scope['require_capacity'] );
+		/* Urgent order: the shift of its arrive-by time; nurses who said «no urgent orders then» drop out. */
+		$urgent_slot = isset( $scope['urgent_slot'] ) ? sanitize_text_field( (string) $scope['urgent_slot'] ) : '';
 
 		if ( empty( $service_ids ) || '' === $province || '' === $service_date || '' === $slot_id || '' === $gender ) {
 			return array();
@@ -94,6 +96,9 @@ class MNS_Eligibility {
 				continue;
 			}
 			if ( ! MNS_Nurse_Schedule::effective( $uid, $service_date, $slot_id ) ) {
+				continue;
+			}
+			if ( '' !== $urgent_slot && ! MNS_Urgent::nurse_takes( $uid, $urgent_slot ) ) {
 				continue;
 			}
 			if ( $need_capacity && self::active_slot_count( $uid, $service_date, $slot_id ) >= $cap ) {

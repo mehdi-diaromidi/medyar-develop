@@ -397,6 +397,7 @@ class MNS_Nurse_Schedule {
 		return array(
 			'status'        => MNS_Nurse_Status::compute( $nurse_user_id ),
 			'accepting'     => $accepting,
+			'urgent_off'    => MNS_Urgent::off_slots( $nurse_user_id ),
 			'slots'         => $slots,
 			'week'          => $week,
 			'days'          => $days,

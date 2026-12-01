@@ -169,4 +169,25 @@ class Arp_Format {
 		list( $jy, $jm ) = self::jalali_today();
 		return self::jalali_to_date( sprintf( '%04d/%02d/01', $jy, $jm ) );
 	}
+
+	/**
+	 * Stored «birthday» user meta (Gregorian "Y-m-d" as the theme saves it, an older Unix timestamp, or a Jalali
+	 * "Y/m/d") as Jalali "Y/m/d"; '' when none. Same rule as MNS_Format::birthday_raw_to_jalali().
+	 */
+	public static function birthday_jalali( string $raw ): string {
+		$raw = trim( self::en( $raw ) );
+		if ( '' === $raw ) {
+			return '';
+		}
+		if ( preg_match( '#^(\d{4})[/\-](\d{1,2})[/\-](\d{1,2})#', $raw, $m ) ) {
+			if ( (int) $m[1] < 1600 ) {
+				return sprintf( '%04d/%02d/%02d', (int) $m[1], (int) $m[2], (int) $m[3] );
+			}
+			return self::to_jalali( sprintf( '%04d-%02d-%02d', (int) $m[1], (int) $m[2], (int) $m[3] ) );
+		}
+		if ( ! preg_match( '/^-?\d+$/', $raw ) || 0 === (int) $raw ) {
+			return '';
+		}
+		return self::to_jalali( gmdate( 'Y-m-d', (int) $raw ) );
+	}
 }

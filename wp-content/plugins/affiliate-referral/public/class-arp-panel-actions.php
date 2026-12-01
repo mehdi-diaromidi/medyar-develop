@@ -70,16 +70,16 @@ class Arp_Panel_Actions {
 	}
 
 	/**
-	 * Jalali "Y/m/d" (or a legacy Unix timestamp) to the midnight-UTC timestamp the theme stores; '' if invalid or in the future.
+	 * Jalali "Y/m/d" (or a legacy Unix timestamp) to the Gregorian "Y-m-d" the theme stores; '' if invalid or in the future.
 	 */
 	private static function birthday( string $raw ): string {
-		if ( ctype_digit( $raw ) ) {
-			$ts = (int) $raw;
+		$raw = trim( Arp_Format::en( $raw ) );
+		if ( preg_match( '/^-?\d+$/', $raw ) ) {
+			$date = gmdate( 'Y-m-d', (int) $raw );
 		} else {
 			$date = Arp_Format::jalali_to_date( $raw );
-			$ts   = '' !== $date ? (int) strtotime( $date . ' 00:00:00 UTC' ) : 0;
 		}
-		return ( $ts > 0 && $ts <= time() ) ? (string) $ts : '';
+		return ( '' !== $date && $date <= gmdate( 'Y-m-d', time() + 4 * HOUR_IN_SECONDS ) ) ? $date : '';
 	}
 
 	/* ---------------------------------------------------------------- referral */

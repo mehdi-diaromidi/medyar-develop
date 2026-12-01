@@ -27,6 +27,7 @@ $case       = 'ok';
 $slots      = array();
 $days       = array();
 $regions    = array();
+$urgent_off = array();
 $accepting  = true;
 $status     = array( 'tone' => 'ok', 'text' => '', 'sub' => '' );
 $live_status = null;
@@ -37,6 +38,7 @@ if ( $use_real ) {
 	$days        = $arr( $bundle['days'] ?? array() );
 	$regions     = $arr( $bundle['regions'] ?? array() );
 	$accepting   = ! empty( $bundle['accepting'] );
+	$urgent_off  = $arr( $bundle['urgent_off'] ?? array() );
 	$live_status = isset( $bundle['status'] ) && is_array( $bundle['status'] ) ? $bundle['status'] : null;
 	$data        = array_merge(
 		is_array( $data ) ? $data : array(),
@@ -96,6 +98,7 @@ $config = array(
 	'days'         => $days,
 	'monthNames'   => array_values( MNS_Format::month_names() ),
 	'regions'      => $regions,
+	'urgentOff'    => array_values( $urgent_off ),
 	'districts'    => $arr( $data['districts'] ?? array() ),
 	'regionOrders' => $arr( $data['region_orders'] ?? array() ),
 	'locationsUrl' => MNS_PLUGIN_URL . 'assets/data/iran-locations.json?v=' . (int) @filemtime( $loc_file ), // phpcs:ignore WordPress.PHP.NoSilencedErrors.Discouraged
@@ -120,6 +123,10 @@ $tabs = array(
 	'regions'  => array(
 		'label' => __( 'مناطق فعالیت', 'medyar-nursing-services' ),
 		'hint'  => __( 'فقط سفارش‌های همین شهرها و مناطق به شما می‌رسد', 'medyar-nursing-services' ),
+	),
+	'urgent'   => array(
+		'label' => __( 'سفارش فوری', 'medyar-nursing-services' ),
+		'hint'  => __( 'بازه‌هایی که سفارش فوری نمی‌گیرید را خاموش کنید؛ هر روز اعمال می‌شود', 'medyar-nursing-services' ),
 	),
 );
 $active_tab = 'schedule';
@@ -340,6 +347,34 @@ if ( isset( $_GET['mns_tab'] ) ) {
 			<div class="mns-nvl__savebar mns-nvl__savebar--plain">
 				<button type="button" class="mns-submit-btn" data-mns-rg-save hidden><span><?php echo esc_html__( 'ذخیرهٔ مناطق', 'medyar-nursing-services' ); ?></span></button>
 				<p class="mns-nvl__done" data-mns-rg-done hidden><?php echo esc_html__( 'ذخیره شد. از همین حالا برای سفارش‌های جدید اعمال می‌شود.', 'medyar-nursing-services' ); ?></p>
+			</div>
+		</div>
+	</section>
+
+	<?php /* 4) Urgent orders: shifts (every day) in which the nurse takes no urgent order. */ ?>
+	<section
+		class="mns-nvl__panel-wrap"
+		role="tabpanel"
+		id="mns-avail-panel-urgent"
+		aria-labelledby="mns-avail-tab-urgent"
+		data-mns-tab-panel="urgent"
+		data-mns-sec="urgent"
+		<?php echo 'urgent' === $active_tab ? '' : ' hidden'; ?>
+	>
+		<p class="mns-nvl__tab-hint"><?php echo esc_html( $tabs['urgent']['hint'] ); ?></p>
+		<div class="mns-ncl__body" data-mns-ug>
+			<div class="mns-nvl__ug">
+				<p class="mns-nvl__ug-lead"><?php echo esc_html__( 'سفارش فوری همان روز ثبت می‌شود و بیمار ساعت رسیدن پرستار را تعیین می‌کند. در بازه‌هایی که خاموش کنید، سفارش فوری به شما داده نمی‌شود؛ سفارش‌های زمان‌بندی‌شده مثل قبل از برنامهٔ ماهانه پیروی می‌کنند.', 'medyar-nursing-services' ); ?></p>
+				<div class="mns-nvl__slots mns-nvl__slots--ug" data-mns-ug-slots></div>
+				<div class="mns-nvl__quick">
+					<button type="button" class="mns-nvl__btn" data-mns-ug-all><?php echo esc_html__( 'در همهٔ بازه‌ها سفارش فوری می‌گیرم', 'medyar-nursing-services' ); ?></button>
+					<button type="button" class="mns-nvl__btn" data-mns-ug-none><?php echo esc_html__( 'سفارش فوری نمی‌گیرم', 'medyar-nursing-services' ); ?></button>
+				</div>
+			</div>
+			<p class="mns-ncl__reason" data-mns-ug-reason role="alert"></p>
+			<div class="mns-nvl__savebar mns-nvl__savebar--plain">
+				<button type="button" class="mns-submit-btn" data-mns-ug-save hidden><span><?php echo esc_html__( 'ذخیرهٔ بازه‌های فوری', 'medyar-nursing-services' ); ?></span></button>
+				<p class="mns-nvl__done" data-mns-ug-done hidden><?php echo esc_html__( 'ذخیره شد. از همین حالا برای سفارش‌های فوری جدید اعمال می‌شود.', 'medyar-nursing-services' ); ?></p>
 			</div>
 		</div>
 	</section>
