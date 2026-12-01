@@ -1,0 +1,84 @@
+<?php
+/**
+ * Map-based autoloader for MHC_* classes.
+ */
+
+if ( ! defined( 'ABSPATH' ) ) {
+	exit;
+}
+
+class MHC_Autoloader {
+
+	/**
+	 * Class => relative path from plugin root.
+	 *
+	 * @var array<string,string>
+	 */
+	private static $map = array(
+		'MHC_Plugin'            => 'includes/class-mhc-plugin.php',
+		'MHC_Activator'         => 'includes/class-mhc-activator.php',
+		'MHC_Roles'             => 'includes/class-mhc-roles.php',
+		'MHC_DB'                => 'includes/db/class-mhc-db.php',
+		'MHC_Schema'            => 'includes/db/class-mhc-schema.php',
+		'MHC_Migrations'        => 'includes/db/class-mhc-migrations.php',
+		'MHC_Clock'             => 'includes/domain/class-mhc-clock.php',
+		'MHC_Labels'            => 'includes/domain/class-mhc-labels.php',
+		'MHC_Course_Machine'    => 'includes/domain/class-mhc-course-machine.php',
+		'MHC_Settings'          => 'includes/services/class-mhc-settings.php',
+		'MHC_Audit'             => 'includes/services/class-mhc-audit.php',
+		'MHC_Access'            => 'includes/services/class-mhc-access.php',
+		'MHC_Icons'             => 'includes/services/class-mhc-icons.php',
+		'MHC_UI'                => 'public/class-mhc-ui.php',
+		'MHC_Pages'             => 'public/class-mhc-pages.php',
+		'MHC_Page_Templates'    => 'public/class-mhc-page-templates.php',
+		'MHC_Assets'            => 'public/class-mhc-assets.php',
+		'MHC_Rewrite'           => 'public/class-mhc-rewrite.php',
+		'MHC_Account_Entry'     => 'public/class-mhc-account-entry.php',
+		'MHC_Shortcodes'        => 'public/class-mhc-shortcodes.php',
+		'MHC_Admin_Menu'        => 'admin/class-mhc-admin-menu.php',
+		'MHC_Admin_Settings'    => 'admin/class-mhc-admin-settings.php',
+		'MHC_Admin_UI'          => 'admin/class-mhc-admin-ui.php',
+	);
+
+	/**
+	 * @var array<int,string>
+	 */
+	private static $fallback_dirs = array(
+		'includes/',
+		'includes/db/',
+		'includes/domain/',
+		'includes/services/',
+		'admin/',
+		'public/',
+	);
+
+	public static function register(): void {
+		spl_autoload_register( array( __CLASS__, 'load' ) );
+	}
+
+	/**
+	 * @param string $class Class name.
+	 */
+	public static function load( string $class ): void {
+		if ( isset( self::$map[ $class ] ) ) {
+			$file = MHC_PLUGIN_DIR . self::$map[ $class ];
+			if ( is_readable( $file ) ) {
+				require_once $file;
+			}
+			return;
+		}
+
+		if ( 0 !== strpos( $class, 'MHC_' ) ) {
+			return;
+		}
+
+		$file_name = 'class-' . str_replace( '_', '-', strtolower( $class ) ) . '.php';
+		foreach ( self::$fallback_dirs as $dir ) {
+			$path = MHC_PLUGIN_DIR . $dir . $file_name;
+			if ( is_readable( $path ) ) {
+				require_once $path;
+				return;
+			}
+		}
+	}
+}

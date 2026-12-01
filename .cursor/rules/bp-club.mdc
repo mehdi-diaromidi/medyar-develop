@@ -1,0 +1,18 @@
+---
+description: Blood-pressure club (medyar-health-clubs) — hard rules for every phase; read docs/bp-club/cursor/00-RULES.md first
+globs: wp-content/plugins/medyar-health-clubs/**, docs/bp-club/**
+alwaysApply: false
+---
+
+# Blood-pressure club: hard rules (summary of docs/bp-club/cursor/00-RULES.md)
+
+- Read, in order: `docs/bp-club/cursor/00-RULES.md`, `01-PRODUCT-SPEC.md`, `02-DATA-AND-LOGIC.md`, `03-UI-GUIDE.md`, `04-TEST-AND-REPORT.md`, then only the current `phases/PHASE-XX.md`.
+- One phase at a time. Never start the next phase before `docs/bp-club/cursor/reviews/PHASE-XX-REVIEW.md` says `APPROVED`.
+- Code only in `wp-content/plugins/medyar-health-clubs/` (plus the one-line `MNS_Nav_Groups::MAP` addition). Theme, WooCommerce, medyar-nursing-services, affiliate-referral, medyar-toman-wallet, medyar-sms-queue are read-only; use their public APIs.
+- The UI must match `docs/bp-club/mockups/png/*.png`; take markup from `docs/bp-club/mockups/build/*.html` and CSS from `docs/bp-club/mockups/kit/`. Fields, dropdowns, date pickers, uploads, buttons and the panel shell are exactly the nursing ones.
+- Time = `MNS_Time::now()` only. SMS = `MSQ_Client::enqueue` after commit, `sms_mode=log_only` during the project. No real payments.
+- Commit and push once per phase, only right after its review says APPROVED: add only the club paths listed in 00-RULES §4, then `git -c user.name="M.Mehdi" -c user.email="mehdidiaromidi@gmail.com" commit -m "BP club: phase XX — ..."` (never your own identity, no Co-authored-by lines, no global git config changes), check `git log -1 --format="%an <%ae>"`, then `git push origin main` (never force). Write the hash to `reports/PHASE-XX-COMMIT.md`.
+- Deploy to the develop site only with `.\deploy.ps1 <paths>`; never to medyarco.com, never touch `C:\Projects\medyar-main`, never read `.ftp.env`.
+- Before every report: lint, deploy, browser tests at 1440 and 375 against the mockups, scenarios, security checks, SMS log check, regression. Report in `docs/bp-club/cursor/reports/PHASE-XX-REPORT.md` + empty `PHASE-XX-DONE`, then poll `reviews/` every 60 s.
+- Product questions go to `docs/bp-club/cursor/questions/Q-<phase>-<n>.md`; never guess.
+- PHP 8.0, `php -l` every PHP file, WordPress coding style, prefix `MHC_`/`mhc_`, nonce + capability/ownership on every handler, `$wpdb->prepare`, escape all output, Persian digits and Jalali dates in the UI.

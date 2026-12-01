@@ -41,6 +41,7 @@ class MNS_Nav_Groups {
 		'specialist-dashboard' => 'panels',
 		'nurse-panel'          => 'panels',
 		'nurse'                => 'panels',
+		'bp-club'              => 'panels',
 		'arp-panel'            => 'panels',
 		'affiliate'            => 'panels',
 		'invited-colleagues'   => 'panels',

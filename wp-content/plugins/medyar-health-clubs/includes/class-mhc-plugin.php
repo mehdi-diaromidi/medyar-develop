@@ -1,0 +1,75 @@
+<?php
+/**
+ * Plugin bootstrap.
+ */
+
+if ( ! defined( 'ABSPATH' ) ) {
+	exit;
+}
+
+class MHC_Plugin {
+
+	/** @var self|null */
+	private static $instance = null;
+
+	public static function instance(): self {
+		if ( null === self::$instance ) {
+			self::$instance = new self();
+		}
+		return self::$instance;
+	}
+
+	public static function mns_ready(): bool {
+		return defined( 'MNS_VERSION' ) && class_exists( 'MNS_Time', false );
+	}
+
+	public static function mns_missing_notice(): void {
+		if ( ! current_user_can( 'activate_plugins' ) ) {
+			return;
+		}
+		echo '<div class="notice notice-error"><p>';
+		echo esc_html__( 'افزونهٔ «باشگاه‌های سلامت مدیار» به «خدمات پرستاری مدیار» نیاز دارد. لطفاً آن را فعال کنید.', 'medyar-health-clubs' );
+		echo '</p></div>';
+	}
+
+	public function init(): void {
+		MHC_Roles::register();
+		MHC_Settings::boot();
+		// Autoload icons file so mhc_icon() exists for templates.
+		class_exists( 'MHC_Icons', true );
+		MHC_Pages::boot();
+		MHC_Page_Templates::instance()->init();
+		MHC_Rewrite::boot();
+		MHC_Assets::boot();
+		MHC_Account_Entry::boot();
+		MHC_Shortcodes::boot();
+		MHC_Access::boot();
+		MHC_Admin_Menu::boot();
+		MHC_Admin_Settings::boot();
+
+		add_action( 'admin_init', array( $this, 'maybe_migrate' ) );
+		add_action( 'admin_init', array( $this, 'maybe_ensure_pages' ) );
+		add_action( 'admin_notices', array( 'MHC_Pages', 'maybe_conflict_notice' ) );
+	}
+
+	public function maybe_migrate(): void {
+		if ( ! current_user_can( 'manage_options' ) ) {
+			return;
+		}
+		if ( MHC_Migrations::needs_run() ) {
+			MHC_Migrations::run();
+		}
+	}
+
+	/** Idempotent page creation if activation missed them. */
+	public function maybe_ensure_pages(): void {
+		if ( ! current_user_can( 'manage_options' ) ) {
+			return;
+		}
+		$ids = get_option( MHC_Pages::OPT_PAGE_IDS, array() );
+		$need = ! is_array( $ids ) || empty( $ids['bp-club'] ) || ! get_page_by_path( 'bp-club' );
+		if ( $need ) {
+			MHC_Pages::ensure_pages();
+		}
+	}
+}

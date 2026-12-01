@@ -1,0 +1,54 @@
+<?php
+/**
+ * Club hub: role selection (P-01) or patient/doctor panel shells.
+ *
+ * @package medyar-health-clubs
+ */
+
+if ( ! defined( 'ABSPATH' ) ) {
+	exit;
+}
+
+$panel = MHC_Pages::current_panel();
+
+if ( '' === $panel ) {
+	$decision = MHC_Access::entry_decision();
+	if ( 'login' === $decision['mode'] || 'redirect' === $decision['mode'] ) {
+		wp_safe_redirect( $decision['url'] );
+		exit;
+	}
+	$role = isset( $_GET['mhc_role'] ) ? sanitize_key( wp_unslash( (string) $_GET['mhc_role'] ) ) : ''; // phpcs:ignore WordPress.Security.NonceVerification.Recommended
+	if ( 'patient' === $role ) {
+		if ( MHC_Access::is_patient() ) {
+			wp_safe_redirect( MHC_Pages::panel_url( 'patient', 'dashboard' ) );
+			exit;
+		}
+		wp_safe_redirect( MHC_Pages::panel_url( 'patient', 'signup' ) );
+		exit;
+	}
+	if ( 'doctor' === $role ) {
+		if ( MHC_Access::is_approved_doctor() ) {
+			wp_safe_redirect( MHC_Pages::panel_url( 'doctor', 'dashboard' ) );
+			exit;
+		}
+		wp_safe_redirect( MHC_Pages::panel_url( 'doctor', 'signup' ) );
+		exit;
+	}
+	get_header();
+	require MHC_PLUGIN_DIR . 'public/views/public/page-entry.php';
+	get_footer();
+	return;
+}
+
+// Resolve page AFTER get_header — theme headers overwrite $page with the WP page number.
+get_header();
+$user  = wp_get_current_user();
+$page  = MHC_Pages::current_page( $panel );
+$panel = in_array( $panel, array( 'patient', 'doctor' ), true ) ? $panel : 'patient';
+
+if ( 'patient' === $panel ) {
+	require MHC_PLUGIN_DIR . 'public/views/patient/layout.php';
+} else {
+	require MHC_PLUGIN_DIR . 'public/views/doctor/layout.php';
+}
+get_footer();

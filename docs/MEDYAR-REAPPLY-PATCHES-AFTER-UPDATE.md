@@ -10,6 +10,7 @@
 | [MEDYAR-SMS-BOOKING-AND-OWNERSHIP.md](./MEDYAR-SMS-BOOKING-AND-OWNERSHIP.md) | رفتار مطلوب پیامک + نکات Faraz |
 | [MEDYAR-SMS-QUEUE.md](./MEDYAR-SMS-QUEUE.md) | صف پیامک واحد (`medyar-sms-queue`): API، نقشهٔ پیامک‌ها، کرون سرور |
 | [CHAT.md](./CHAT.md) | چت پزشکی (`medyar-chat-pro`): معماری، امنیت، قرارداد قالب و چک‌لیست بعد از آپدیت `dr-plus` |
+| [MHC-PATCHES-AFTER-UPDATE.md](./MHC-PATCHES-AFTER-UPDATE.md) | پچ بیرونی باشگاه فشار خون (`bp-club` در `MNS_Nav_Groups`) |
 
 ---
 
@@ -37,6 +38,7 @@
 | 12 | **صف پیامک** | `medyar-sms-queue` (v1.0.0) + اتصال در ARP / کیف پول / پیشخوان / قالب | پلاگین اختصاصی: **خیر**؛ اتصال قالب: **بله** | بخش ۱۲ + پچ ۹ قالب |
 | 13 | **چت پزشکی** | `medyar-chat-pro` (v1.0.0) — بدون پچ روی فایل‌های قالب | **خیر** (پلاگین اختصاصی)؛ به قرارداد DOM/REST قالب وابسته است | چک‌لیست بخش ۶ در [CHAT.md](./CHAT.md) |
 | 14 | **wp-content/.htaccess** | مسدودسازی `*.log` (لاگ‌های حاوی اطلاعات بیمار) | آپدیت وردپرس/قالب: **خیر**؛ ابزارهای امنیتی/کش ممکن است بازنویسی کنند | اگر نبود، از workspace دوباره آپلود کنید |
+| 15 | **پرستاری** | `medyar-nursing-services/.../class-mns-nav-groups.php` — کلید `bp-club` | اگر پلاگین پرستاری جایگزین شود: **بله** | → [MHC-PATCHES](./MHC-PATCHES-AFTER-UPDATE.md) |
 
 ---
 
