@@ -41,7 +41,8 @@ class MNS_Nurse_Avatar {
 	public static function for_user( int $user_id ): string {
 		$row = class_exists( 'MNS_Nurse_Access', true ) ? MNS_Nurse_Access::nurse_row( $user_id ) : null;
 		if ( is_array( $row ) && ! empty( $row['profile_photo_file_id'] ) && ! empty( $row['photo_approved'] ) ) {
-			return rest_url( MNS_REST::NS . '/files/' . (int) $row['profile_photo_file_id'] );
+			// With the REST nonce: an <img> sends only the cookie, which WordPress ignores without it.
+			return add_query_arg( '_wpnonce', wp_create_nonce( 'wp_rest' ), rest_url( MNS_REST::NS . '/files/' . (int) $row['profile_photo_file_id'] ) );
 		}
 		return self::default_url( is_array( $row ) && 'female' === (string) ( $row['gender'] ?? '' ) ? 'female' : 'male' );
 	}

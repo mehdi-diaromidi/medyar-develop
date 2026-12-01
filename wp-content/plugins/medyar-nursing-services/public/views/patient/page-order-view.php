@@ -273,6 +273,9 @@ $has_detail = $notes || $rx_urls || ( ! empty( $d['essentials'] ) && is_array( $
 	<?php
 	/* ---- Order details: same sheet as wizard review (mns-rv), without edit pencils ---- */
 	$ov_when  = MNS_Format::human( (string) ( $d['when'] ?? '' ) );
+	if ( ! empty( $d['urgent'] ) ) {
+		$ov_when = MNS_Format::human( (string) ( $d['when'] ?? '' ), false ) . ' · ' . (string) $d['urgent'];
+	}
 	$ov_phone = ! empty( $d['phone'] ) ? MNS_Format::mobile( (string) $d['phone'] ) : '';
 	$ov_price = '';
 	if ( ! empty( $d['price_min'] ) && ! empty( $d['price_max'] ) ) {

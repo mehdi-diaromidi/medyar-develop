@@ -68,6 +68,7 @@ class MNS_Autoloader {
 		'MNS_Admin_Reports'    => 'admin/class-mns-admin-reports.php',
 		'MNS_Invoices'         => 'includes/services/class-mns-invoices.php',
 		'MNS_Preferred_Nurse'  => 'includes/services/class-mns-preferred-nurse.php',
+		'MNS_Urgent'           => 'includes/services/class-mns-urgent.php',
 		'MNS_Invoice_Sms'      => 'includes/services/class-mns-invoice-sms.php',
 		'MNS_Invoice_Disputes' => 'includes/services/class-mns-invoice-disputes.php',
 		'MNS_Faraz_Patterns'   => 'includes/services/class-mns-faraz-patterns.php',

@@ -12,6 +12,28 @@ if ( ! defined( 'ABSPATH' ) ) {
 
 MNS_UI::boot_icons();
 
+if ( ! function_exists( 'self_mns_pf_birthday' ) ) {
+	/**
+	 * Birthday as Jalali "Y/m/d" from the theme's «birthday» meta (a midnight-UTC timestamp, or a date string).
+	 * Read directly: the theme's get_birthday() turns an empty value into "now".
+	 */
+	function self_mns_pf_birthday( int $uid ): string {
+		$raw = trim( (string) get_user_meta( $uid, 'birthday', true ) );
+		if ( '' === $raw ) {
+			return '';
+		}
+		if ( preg_match( '#^(\d{4})/(\d{1,2})/(\d{1,2})$#', MNS_Format::to_latin_digits( $raw ), $m ) && (int) $m[1] < 1500 ) {
+			return sprintf( '%04d/%02d/%02d', (int) $m[1], (int) $m[2], (int) $m[3] ); // Already Jalali (older saves).
+		}
+		$ts = ctype_digit( $raw ) ? (int) $raw : (int) strtotime( $raw . ' UTC' );
+		if ( $ts <= 0 ) {
+			return '';
+		}
+		list( $jy, $jm, $jd ) = MNS_Format::g2j( (int) gmdate( 'Y', $ts ), (int) gmdate( 'n', $ts ), (int) gmdate( 'j', $ts ) );
+		return sprintf( '%04d/%02d/%02d', $jy, $jm, $jd );
+	}
+}
+
 // The approved nurse's own data.
 $p = array();
 if ( is_user_logged_in() && MNS_Roles::user_is_nurse() && MNS_Nurse_Access::can_use_panel() && ! current_user_can( 'manage_options' ) ) {
@@ -34,6 +56,11 @@ if ( is_user_logged_in() && MNS_Roles::user_is_nurse() && MNS_Nurse_Access::can_
 			'experience'    => $row ? (string) $row['experience'] : '',
 			'qualification' => $row ? (string) $row['qualification'] : '',
 			'national_id'   => $row ? (string) $row['national_id'] : '',
+			// The form reads «nid»: the application's national ID, else the site-wide one (theme «nid» meta).
+			'nid'           => $row && '' !== (string) $row['national_id'] ? (string) $row['national_id'] : (string) get_user_meta( $uid, 'nid', true ),
+			'birthday'      => self_mns_pf_birthday( $uid ),
+			'photo_file_id' => $row ? (int) ( $row['profile_photo_file_id'] ?? 0 ) : 0,
+			'photo_ok'      => $row ? ! empty( $row['photo_approved'] ) : false,
 			'license_no'    => $row ? (string) $row['license_no'] : '',
 			'workplace'     => $row ? (string) $row['workplace'] : '',
 			'gender'        => $row ? (string) $row['gender'] : '',
@@ -66,7 +93,23 @@ if ( '' !== $exp && ! isset( $exp_opts[ $exp ] ) ) {
 }
 $qual_label = (string) ( $qual_opts[ $qual ] ?? $qual );
 $support    = (string) ( $p['support_tel'] ?? '' );
-$avatar_url = MNS_Nurse_Avatar::default_url( (string) ( ( MNS_Nurse_Access::nurse_row( get_current_user_id() ) ?: array() )['gender'] ?? '' ) );
+// Default by gender; the nurse's own photo (also while it waits for approval), else the site-wide avatar.
+$avatar_default = MNS_Nurse_Avatar::default_url( (string) ( ( MNS_Nurse_Access::nurse_row( get_current_user_id() ) ?: array() )['gender'] ?? '' ) );
+$avatar_url     = $avatar_default;
+$has_photo      = false;
+$photo_pending  = false;
+if ( ! empty( $p['photo_file_id'] ) ) {
+	$avatar_url    = MNS_Admin_Ui::file_url( (int) $p['photo_file_id'] );
+	$has_photo     = '' !== $avatar_url;
+	$photo_pending = $has_photo && empty( $p['photo_ok'] );
+	$avatar_url    = $has_photo ? $avatar_url : $avatar_default;
+} elseif ( is_user_logged_in() ) {
+	$site_avatar = (string) get_avatar_url( get_current_user_id(), array( 'size' => 256 ) );
+	if ( '' !== $site_avatar && $site_avatar !== $avatar_default ) {
+		$avatar_url = $site_avatar;
+		$has_photo  = true;
+	}
+}
 
 /** Inline icons, the same set as the affiliate panel's profile page. */
 $svg = static function ( string $name ): string {
@@ -155,11 +198,14 @@ $locked = static function ( string $label, string $icon, string $value, array $o
 		</div>
 
 		<div class="mns-pf-hero__side">
-			<div class="mns-pf-hero__avatar" data-mns-pf-avatar data-default="<?php echo esc_url( $avatar_url ); ?>">
+			<div class="mns-pf-hero__avatar" data-mns-pf-avatar data-default="<?php echo esc_url( $avatar_default ); ?>">
 				<img class="mns-pf-hero__avatar-img" src="<?php echo esc_url( $avatar_url ); ?>" alt="<?php echo esc_attr( $name ); ?>" width="128" height="128" />
 				<label class="mns-pf-hero__camera" for="mns-pf-avatar-input" aria-label="<?php echo esc_attr__( 'تغییر تصویر پروفایل', 'medyar-nursing-services' ); ?>" title="<?php echo esc_attr__( 'آپلود تصویر پروفایل', 'medyar-nursing-services' ); ?>"><?php echo $svg( 'camera' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?></label>
-				<button type="button" class="mns-pf-hero__remove" data-mns-pf-avatar-remove aria-label="<?php echo esc_attr__( 'حذف تصویر پروفایل', 'medyar-nursing-services' ); ?>" title="<?php echo esc_attr__( 'حذف تصویر پروفایل', 'medyar-nursing-services' ); ?>" hidden><?php echo $svg( 'trash' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?></button>
+				<button type="button" class="mns-pf-hero__remove" data-mns-pf-avatar-remove aria-label="<?php echo esc_attr__( 'حذف تصویر پروفایل', 'medyar-nursing-services' ); ?>" title="<?php echo esc_attr__( 'حذف تصویر پروفایل', 'medyar-nursing-services' ); ?>"<?php echo $has_photo ? '' : ' hidden'; ?>><?php echo $svg( 'trash' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?></button>
 			</div>
+			<?php if ( $photo_pending ) : ?>
+				<p class="mns-pf-hero__pending" data-mns-pf-photo-pending><?php echo esc_html__( 'تصویر شما پس از تأیید مدیر به بیماران نشان داده می‌شود.', 'medyar-nursing-services' ); ?></p>
+			<?php endif; ?>
 			<a class="mns-pf-hero__edit" href="#mns-pf-form"><span aria-hidden="true"><?php echo $svg( 'pencil' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?></span><?php echo esc_html__( 'ویرایش پروفایل', 'medyar-nursing-services' ); ?></a>
 		</div>
 	</div>

@@ -22,6 +22,10 @@ class MNS_Assignment {
 		if ( MNS_Order_Status::SUBMITTED !== $order['status'] ) {
 			throw MNS_Error::bad_state();
 		}
+		// Urgent orders are never assigned automatically, whatever the setting (owner, 2026-12-01): the admin picks.
+		if ( ! empty( $order['urgent_flag'] ) ) {
+			throw MNS_Error::conflict( 'ERR_NO_NURSE', 'سفارش فوری را مدیر تخصیص می‌دهد.' );
+		}
 		$scope = self::scope_from_order( $order );
 		$list  = MNS_Eligibility::nurses_for( $scope );
 		if ( empty( $list ) ) {
@@ -382,7 +386,7 @@ class MNS_Assignment {
 		$ot   = MNS_DB::table( 'orders' );
 		$rows = $wpdb->get_col(
 			$wpdb->prepare(
-				"SELECT id FROM {$ot} WHERE status = 'submitted' AND (nurse_user_id IS NULL OR nurse_user_id = 0) AND service_date >= %s ORDER BY service_date ASC, id ASC LIMIT %d", // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+				"SELECT id FROM {$ot} WHERE status = 'submitted' AND urgent_flag = 0 AND (nurse_user_id IS NULL OR nurse_user_id = 0) AND service_date >= %s ORDER BY service_date ASC, id ASC LIMIT %d", // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
 				class_exists( 'MNS_Time', true ) ? MNS_Time::today_tehran() : gmdate( 'Y-m-d' ),
 				max( 1, min( 100, $limit ) )
 			)
@@ -440,6 +444,16 @@ class MNS_Assignment {
 		} catch ( \Throwable $e ) {
 			if ( class_exists( 'MNS_Log', true ) ) {
 				MNS_Log::error( 'auto_assign_sweep: ' . $e->getMessage() );
+			}
+		}
+		// Urgent orders are never auto-assigned: remind the admins once when one still waits (owner, 2026-12-01).
+		try {
+			if ( class_exists( 'MNS_Sms', true ) ) {
+				MNS_Sms::urgent_reminders();
+			}
+		} catch ( \Throwable $e ) {
+			if ( class_exists( 'MNS_Log', true ) ) {
+				MNS_Log::error( 'urgent_reminders: ' . $e->getMessage() );
 			}
 		}
 	}

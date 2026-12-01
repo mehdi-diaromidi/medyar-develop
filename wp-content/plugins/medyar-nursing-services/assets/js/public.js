@@ -898,6 +898,11 @@
 		var areaSelectWrap = qs('[data-mns-area-select-wrap]', form);
 		var areaDcardWrap = qs('[data-mns-area-dcard-wrap]', form);
 		var datetimeWrap = qs('[data-mns-datetime-wrap]', form);
+		/* «فوری» (default) vs «زمان‌بندی»: urgent orders carry only «arrive by» today; the admin picks the nurse. */
+		var whenWrap = qs('[data-mns-when-wrap]', form);
+		var whenMode = qs('[data-mns-when-mode]', form);
+		var urgentWrap = qs('[data-mns-urgent-wrap]', form);
+		var arriveBy = qs('[data-mns-arrive-by]', form);
 		var shiftNote = qs('[data-mns-shift-note]', form);
 		var shiftWrap = qs('[data-mns-shift-note-wrap]', form);
 		var extraToggle = qs('[data-mns-extra-toggle]', form);
@@ -1150,6 +1155,61 @@
 				if (step1Next) step1Next.disabled = false;
 			} else {
 				scheduleAvailability();
+			}
+			syncWhenUi();
+		}
+
+		function isUrgent() {
+			return !!(whenWrap && whenMode && whenMode.value === 'urgent') && !(catalogMode && isManualSelection());
+		}
+
+		function syncWhenUi() {
+			if (!whenWrap) return;
+			var manual = catalogMode && isManualSelection();
+			var urgent = isUrgent();
+			whenWrap.hidden = manual;
+			if (urgentWrap) urgentWrap.hidden = !urgent;
+			if (datetimeWrap) datetimeWrap.hidden = manual || urgent;
+			qsa('[data-mns-date-req], [data-mns-time-req]', form).forEach(function (el) {
+				el.hidden = manual || urgent;
+			});
+			if (dateInput) dateInput.required = !manual && !urgent;
+			qsa('[data-mns-when-cards] [role="radio"]', form).forEach(function (card) {
+				var on = card.getAttribute('data-value') === (whenMode.value || 'urgent');
+				card.setAttribute('aria-checked', on ? 'true' : 'false');
+				card.classList.toggle('is-selected', on);
+			});
+			if (urgent) {
+				/* No availability gate: the admin coordinates urgent orders by hand. */
+				availState = 'manual';
+				if (availGenderBox) availGenderBox.hidden = true;
+				if (step1Next) step1Next.disabled = false;
+			}
+		}
+
+		if (whenWrap && whenMode) {
+			qsa('[data-mns-when-cards] [role="radio"]', form).forEach(function (card) {
+				card.addEventListener('click', function () {
+					if (card.disabled) return;
+					var next = card.getAttribute('data-value') === 'schedule' ? 'schedule' : 'urgent';
+					if (whenMode.value === next) return;
+					whenMode.value = next;
+					syncWhenUi();
+					if (next === 'schedule') {
+						scheduleAvailability();
+						if (dateInput && dateInput.focus) dateInput.focus({ preventScroll: true });
+					} else if (arriveBy && arriveBy.focus) {
+						arriveBy.focus({ preventScroll: true });
+					}
+					if (typeof updateSideSummary === 'function') updateSideSummary();
+				});
+			});
+			if (arriveBy) {
+				arriveBy.addEventListener('change', function () {
+					var block = arriveBy.closest('.mns-field-block');
+					if (block) block.classList.remove('is-invalid');
+					if (typeof updateSideSummary === 'function') updateSideSummary();
+				});
 			}
 		}
 
@@ -1409,6 +1469,7 @@
 		}
 
 		function whenSummary() {
+			if (isUrgent()) return 'فوری · پرستار تا ساعت ' + (arriveBy && arriveBy.value ? toFaDigits(arriveBy.value) : '—') + ' برسد';
 			if (customDateLabel) return customDateLabel + (timeValue && timeValue.value ? '، ' + timeLabelById(timeValue.value) : '');
 			if (dateLabel) return dateLabel + (timeValue && timeValue.value ? '، ' + timeLabelById(timeValue.value) : '');
 			return '—';
@@ -1424,7 +1485,7 @@
 			var factors = qs('[data-mns-sum-price-factors]');
 			renderGeo();
 			if (elPatient) elPatient.textContent = patientSummary();
-			if (elTime) elTime.textContent = dateValue && dateValue.value && timeValue && timeValue.value ? whenSummary() : 'در مرحله بعد';
+			if (elTime) elTime.textContent = (isUrgent() && arriveBy && arriveBy.value) || (dateValue && dateValue.value && timeValue && timeValue.value) ? whenSummary() : 'در مرحله بعد';
 			if (elPlace) elPlace.textContent = placeComplete() ? placeLabel() : 'در مرحله بعد';
 			if (elNurse) elNurse.textContent = (window.mnsPreferredName && window.mnsPreferredName()) || (genderInput && genderInput.value ? genderNurseLabel(genderInput.value) : 'در مرحله بعد');
 			/* Journey nodes: a stop lights up once its answer is known. */
@@ -1871,7 +1932,8 @@
 				if (!citySelect || !citySelect.value) return fail('شهر را انتخاب کنید.', citySelect);
 				if (areaNeeded() && !areaKey()) return fail('منطقه را انتخاب کنید.', areaDcardWrap && !areaDcardWrap.hidden ? areaDcardWrap : areaSelect);
 				var manual = catalogMode && isManualSelection();
-				if (!manual) {
+				if (isUrgent() && (!arriveBy || !arriveBy.value)) return fail('ساعت رسیدن پرستار را انتخاب کنید.', arriveBy);
+				if (!manual && !isUrgent()) {
 					if (dateValue && timeValue && timeValue.value && slotStarted(dateValue.value, timeValue.value)) {
 						fillTimes();
 						return fail('شروع این بازه گذشته است؛ زمان دیگری انتخاب کنید.', timeValue);
@@ -2763,7 +2825,7 @@
 				svcId: svcId,
 				svcSlug: svcSlug,
 				svcIds: svcIds,
-				manual: catalogMode && isManualSelection()
+				manual: (catalogMode && isManualSelection()) || isUrgent()
 			};
 			/* «همان پرستار» (preferred-nurse.js) asks about the same services, place and time. */
 			form.dispatchEvent(new CustomEvent('mns:scope', { detail: { services: svcIds, prov: prov, city: cityId, district: districtNo, date: date, slot: slot } }));
@@ -3100,7 +3162,7 @@
 		 * @returns {Promise<boolean>}
 		 */
 		function gateStep1Availability() {
-			if (catalogMode && isManualSelection()) {
+			if ((catalogMode && isManualSelection()) || isUrgent()) {
 				return Promise.resolve(true);
 			}
 			var p = availScopeParams();
@@ -3947,6 +4009,13 @@ function genTrackCode() {
 			}
 			if (catalogMode && isManualSelection() && shiftNote && shiftNote.value.trim()) {
 				payload.shift_note = shiftNote.value.trim();
+			}
+			if (isUrgent()) {
+				/* The server sets today and the running shift. */
+				payload.urgent = 1;
+				payload.arrive_by = arriveBy ? arriveBy.value : '';
+				payload.date = '';
+				payload.slot = '';
 			}
 			var place = geoPayload();
 			if (place !== undefined) payload.location = place;
@@ -5014,6 +5083,7 @@ function genTrackCode() {
 		var dirty = false;
 		var busy = false;
 		var blobUrl = '';
+		var photoAction = ''; /* 'upload' | 'remove' | '' — sent with the save, like every other field */
 
 		function showNotice(kind, text) {
 			if (!notice) return;
@@ -5095,6 +5165,7 @@ function genTrackCode() {
 				if (blobUrl) URL.revokeObjectURL(blobUrl);
 				blobUrl = URL.createObjectURL(file);
 				img.src = blobUrl;
+				photoAction = 'upload';
 				if (removeBtn) removeBtn.hidden = false;
 				markDirty();
 			});
@@ -5106,6 +5177,7 @@ function genTrackCode() {
 				blobUrl = '';
 				if (fileInput) fileInput.value = '';
 				img.src = avatarBox.getAttribute('data-default') || img.src;
+				photoAction = 'remove';
 				removeBtn.hidden = true;
 				markDirty();
 			});
@@ -5198,7 +5270,40 @@ function genTrackCode() {
 					window.setTimeout(finishOk, 700);
 					return;
 				}
-				fetch(restBase + '/nurse/me?_envelope=1', {
+				/* The photo goes first (its own upload); then the fields. */
+				var photoStep = Promise.resolve(true);
+				var pickedFile = fileInput && fileInput.files && fileInput.files[0];
+				if (photoAction === 'upload' && pickedFile) {
+					var fd = new FormData();
+					fd.append('photo', pickedFile);
+					photoStep = fetch(restBase + '/nurse/me/photo?_envelope=1', {
+						method: 'POST',
+						credentials: 'same-origin',
+						headers: { 'X-WP-Nonce': cfg.restNonce },
+						body: fd
+					}).then(function (r) {
+						return r.json();
+					});
+				} else if (photoAction === 'remove') {
+					photoStep = fetch(restBase + '/nurse/me/photo?_envelope=1', {
+						method: 'DELETE',
+						credentials: 'same-origin',
+						headers: { 'X-WP-Nonce': cfg.restNonce }
+					}).then(function (r) {
+						return r.json();
+					});
+				}
+				photoStep
+					.then(function (raw) {
+						if (raw !== true) {
+							var pb = unwrapMns(raw);
+							if (!pb || !pb.ok) {
+								throw { mnsMsg: (pb && pb.error && pb.error.message) || 'تصویر ذخیره نشد؛ دوباره تلاش کنید.' };
+							}
+							photoAction = '';
+							if (fileInput) fileInput.value = '';
+						}
+						return fetch(restBase + '/nurse/me?_envelope=1', {
 					method: 'PATCH',
 					credentials: 'same-origin',
 					headers: {
@@ -5206,19 +5311,22 @@ function genTrackCode() {
 						'X-WP-Nonce': cfg.restNonce
 					},
 					body: JSON.stringify(payload)
-				})
+						});
+					})
 					.then(function (r) {
 						return r.json();
 					})
-					.then(function (raw) {						var body = unwrapMns(raw);						if (body && body.ok) {
+					.then(function (raw) {
+						var body = unwrapMns(raw);
+						if (body && body.ok) {
 							finishOk();
 							return;
 						}
 						var msg = body && body.error && body.error.message ? body.error.message : '';
 						finishErr(msg);
 					})
-					.catch(function () {
-						finishErr('ثبت نشد، دوباره تلاش کنید.');
+					.catch(function (err) {
+						finishErr((err && err.mnsMsg) || 'ثبت نشد، دوباره تلاش کنید.');
 					});
 			});
 		}

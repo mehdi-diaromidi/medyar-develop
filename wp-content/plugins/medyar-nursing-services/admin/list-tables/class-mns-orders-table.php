@@ -329,7 +329,9 @@ class MNS_Orders_Table extends MNS_List_Table_Base {
 			case 'code':
 				return '<a class="mns-code" dir="ltr" href="' . esc_url( MNS_Admin_Ui::url( MNS_Admin_Menu::SLUG_MONITOR, array( 'action' => 'view', 'id' => (int) $item['id'] ) ) ) . '">' . esc_html( MNS_Admin_Ui::code( $item['code'] ) ) . '</a>';
 			case 'when':
-				return esc_html( MNS_Admin_Ui::service_day( (string) ( $item['service_date'] ?? '' ) ) . ' · ' . MNS_Admin_Ui::slot_label( (string) ( $item['slot_id'] ?? '' ) ) );
+				// Urgent: the arrive-by time matters more than the shift it was filed under.
+				$urgent = MNS_Urgent::label( (array) $item );
+				return esc_html( MNS_Admin_Ui::service_day( (string) ( $item['service_date'] ?? '' ) ) . ' · ' . ( '' !== $urgent ? $urgent : MNS_Admin_Ui::slot_label( (string) ( $item['slot_id'] ?? '' ) ) ) );
 			case 'area':
 				return esc_html(
 					MNS_Admin_Ui::area_label(

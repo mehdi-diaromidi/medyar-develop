@@ -170,7 +170,9 @@ class MNS_Eligibility {
 				WHERE nurse_user_id = %d
 				  AND service_date = %s
 				  AND slot_id = %s
-				  AND status IN ('assigned','in_progress','service_ended','needs_review')", // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+				  AND status IN ('assigned','in_progress','medication')", // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+				// Only visits not finished yet hold the shift: a nurse whose visit ended (service_ended / needs_review)
+				// is free again for the rest of the same shift (owner, 2026-12-01: 4–8 shift, done at 7 → free).
 				$nurse_user_id,
 				$service_date,
 				$slot_id

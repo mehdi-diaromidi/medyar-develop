@@ -902,7 +902,43 @@ $step_labels = $catalog_wizard
 						<p><?php echo esc_html__( 'برای این خدمت همکاران ما با شما هماهنگ می‌کنند؛ انتخاب تاریخ و ساعت اختیاری است.', 'medyar-nursing-services' ); ?></p>
 					</div>
 
-					<div class="mns-ow-datetime" data-mns-datetime-wrap>
+					<?php
+					// «فوری» is the default (owner, 2026-12-01): only «arrive by» today; «زمان‌بندی» opens date + shift.
+					$urgent_times = MNS_Urgent::options();
+					$urgent_open  = ! empty( $urgent_times );
+					?>
+					<div class="mns-ow-when" data-mns-when-wrap>
+						<p class="mns-field-block__label"><?php echo esc_html__( 'زمان مراجعه', 'medyar-nursing-services' ); ?><span class="mns-req" aria-hidden="true">*</span></p>
+						<input type="hidden" name="when_mode" value="<?php echo $urgent_open ? 'urgent' : 'schedule'; ?>" data-mns-when-mode>
+						<div class="mns-nurse-gender mns-ow-when__cards" role="radiogroup" aria-label="<?php echo esc_attr__( 'زمان مراجعه', 'medyar-nursing-services' ); ?>" data-mns-when-cards>
+							<button type="button" class="mns-nurse-gender__card<?php echo $urgent_open ? ' is-selected' : ''; ?>" role="radio" aria-checked="<?php echo $urgent_open ? 'true' : 'false'; ?>" data-value="urgent"<?php echo $urgent_open ? '' : ' disabled'; ?>>
+								<span class="mns-nurse-gender__ico" aria-hidden="true"><?php echo $ico( 'clock' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?></span>
+								<span class="mns-nurse-gender__text"><strong><?php echo esc_html__( 'سفارش فوری', 'medyar-nursing-services' ); ?></strong><em class="mns-ow-when__note"><?php echo $urgent_open ? esc_html__( 'امروز، هرچه زودتر', 'medyar-nursing-services' ) : esc_html__( 'برای امروز دیگر وقتی نمانده', 'medyar-nursing-services' ); ?></em></span>
+							</button>
+							<button type="button" class="mns-nurse-gender__card<?php echo $urgent_open ? '' : ' is-selected'; ?>" role="radio" aria-checked="<?php echo $urgent_open ? 'false' : 'true'; ?>" data-value="schedule">
+								<span class="mns-nurse-gender__ico" aria-hidden="true"><?php echo $ico( 'calendar' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?></span>
+								<span class="mns-nurse-gender__text"><strong><?php echo esc_html__( 'زمان‌بندی', 'medyar-nursing-services' ); ?></strong><em class="mns-ow-when__note"><?php echo esc_html__( 'انتخاب روز و شیفت', 'medyar-nursing-services' ); ?></em></span>
+							</button>
+						</div>
+						<div class="mns-ow-when__urgent" data-mns-urgent-wrap<?php echo $urgent_open ? '' : ' hidden'; ?>>
+							<label class="mns-field-block">
+								<span class="mns-field-block__label"><?php echo esc_html__( 'پرستار تا چه ساعتی برسد؟', 'medyar-nursing-services' ); ?><span class="mns-req" aria-hidden="true">*</span></span>
+								<span class="arp-field-block__control arp-field-block__control--select">
+									<span class="arp-field-block__icon" aria-hidden="true"><?php echo $ico( 'clock' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?></span>
+									<select class="arp-select-native" name="arrive_by" data-mns-select data-mns-arrive-by>
+										<option value=""><?php echo esc_html__( 'انتخاب کنید', 'medyar-nursing-services' ); ?></option>
+										<?php foreach ( $urgent_times as $ut ) : ?>
+											<option value="<?php echo esc_attr( $ut ); ?>"><?php echo esc_html( sprintf( /* translators: %s: time */ __( 'تا ساعت %s', 'medyar-nursing-services' ), MNS_Format::digits( $ut ) ) ); ?></option>
+										<?php endforeach; ?>
+									</select>
+									<span class="arp-field-block__chevron" aria-hidden="true"><?php echo $ico( 'chevron-down' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?></span>
+								</span>
+							</label>
+							<p class="mns-field-hint mns-field-hint--plain"><?php echo esc_html__( 'همکاران ما سفارش فوری را همان لحظه بررسی می‌کنند و پرستار را برایتان تعیین می‌کنند.', 'medyar-nursing-services' ); ?></p>
+						</div>
+					</div>
+
+					<div class="mns-ow-datetime" data-mns-datetime-wrap<?php echo $urgent_open ? ' hidden' : ''; ?>>
 					<div class="mns-form-row--2">
 						<label class="mns-field-block">
 							<span class="mns-field-block__label"><?php echo esc_html__( 'تاریخ', 'medyar-nursing-services' ); ?><span class="mns-req" data-mns-date-req aria-hidden="true">*</span></span>

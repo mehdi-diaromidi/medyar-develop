@@ -96,7 +96,20 @@ class MNS_Orders {
 			$horizon = 30;
 		}
 		$tz = new DateTimeZone( MNS_Time::TZ );
-		if ( $manual_assign ) {
+		// «فوری» (the form's default): today, in the shift running now, with «arrive by»; the admin assigns the nurse.
+		// Services coordinated by support stay as they are (their time is agreed by phone anyway).
+		$urgent    = ! $manual_assign && ! empty( $params['urgent'] );
+		$arrive_by = $urgent && isset( $params['arrive_by'] ) ? MNS_Format::to_latin_digits( sanitize_text_field( (string) $params['arrive_by'] ) ) : '';
+		if ( $urgent ) {
+			if ( ! MNS_Urgent::valid( $arrive_by ) ) {
+				throw MNS_Error::validation( 'ساعت رسیدن پرستار را از فهرست انتخاب کنید (حداقل یک ساعت بعد).', 'arrive_by' );
+			}
+			$date = $today;
+			$slot = MNS_Urgent::current_slot(); // the shift running now: the nurse may start as soon as they arrive.
+			if ( ! in_array( $gender, array( 'female', 'male' ), true ) ) {
+				throw MNS_Error::validation( 'جنسیت پرستار را انتخاب کنید.', 'gender' );
+			}
+		} elseif ( $manual_assign ) {
 			if ( '' === $date || ! preg_match( '/^\d{4}-\d{2}-\d{2}$/', $date ) ) {
 				$date = $today;
 			}
@@ -198,6 +211,10 @@ class MNS_Orders {
 			$essentials = MNS_Service_Questions::merge_other( $asked, $essentials );
 		}
 		$essentials = MNS_Preferred_Nurse::stamp( $essentials, $wish );
+		unset( $essentials[ MNS_Urgent::KEY ] );
+		if ( $urgent ) {
+			$essentials[ MNS_Urgent::KEY ] = $arrive_by;
+		}
 		$rx_later   = ! empty( $essentials['rx_later'] );
 		if ( ! empty( $pack['requires_rx'] ) && empty( $essentials['rx_file_id'] ) && ! $rx_later ) {
 			throw MNS_Error::validation( 'تصویر نسخه الزامی است.', 'rx' );
@@ -242,7 +259,7 @@ class MNS_Orders {
 				'slot_id'       => $slot,
 				'gender_pref'   => $gender,
 			);
-			if ( ! $manual_assign && ! $admin_force_avail ) {
+			if ( ! $manual_assign && ! $admin_force_avail && ! $urgent ) {
 				$check = MNS_Availability::check( $scope );
 				if ( 'green' !== $check['state'] ) {
 					// Say the real reason (area, gender, shift or capacity) whenever the check found one.
@@ -250,7 +267,7 @@ class MNS_Orders {
 					throw MNS_Availability::refusal( $why, $scope, $check, 'orders.create' );
 				}
 			}
-			if ( $wish && $wish['only'] && ! $manual_assign && ! $admin_force_avail ) {
+			if ( $wish && $wish['only'] && ! $manual_assign && ! $admin_force_avail && ! $urgent ) {
 				$free = MNS_Preferred_Nurse::status( $wish['nurse_id'], $scope );
 				if ( 'free' !== $free['state'] ) {
 					throw MNS_Error::conflict( 'ERR_PREF_BUSY', $wish['name'] . ': ' . $free['message'] . ' زمان دیگری انتخاب کنید یا اجازه دهید پرستار دیگری اعزام شود.' );
@@ -278,7 +295,8 @@ class MNS_Orders {
 					'source'          => $source,
 					// Supervisor fix: manual-assign services (hourly/shift/other) are coordinated by support, so the
 					// machine must not re-run A-13 for them (it demanded a green nurse and rejected the order).
-					'skip_a13'        => $manual_assign || $admin_force_avail,
+					'skip_a13'        => $manual_assign || $admin_force_avail || $urgent,
+					'urgent'          => $urgent,
 				)
 			);
 
@@ -289,7 +307,7 @@ class MNS_Orders {
 			);
 
 			$mode = (string) MNS_Settings::get( 'assignment_mode' );
-			if ( ! $manual_assign && 'auto' === $mode ) {
+			if ( ! $manual_assign && ! $urgent && 'auto' === $mode ) {
 				try {
 					$order = MNS_Assignment::auto_assign( (int) $order['id'], $account_user_id );
 				} catch ( MNS_Error $e ) {
@@ -300,17 +318,21 @@ class MNS_Orders {
 					}
 				}
 			}
-			if ( class_exists( 'MNS_Sms', true ) ) {
+			if ( $urgent && class_exists( 'MNS_Sms', true ) ) {
 				try {
-					MNS_Sms::order_created_admin( $order );
+					MNS_Sms::urgent_created_admin( $order ); // one «فوری» SMS instead of «سفارش جدید» + «بدون پرستار».
 				} catch ( \Throwable $e ) { // phpcs:ignore Generic.CodeAnalysis.EmptyStatement.DetectedCatch
 					// An SMS failure must not fail the order.
 				}
-			}
-			// Saved without a nurse (manual mode, a support-coordinated service, or nobody free): tell the admins.
-			if ( MNS_Order_Status::SUBMITTED === (string) ( $order['status'] ?? '' ) && class_exists( 'MNS_Sms', true ) ) {
+			} elseif ( MNS_Order_Status::SUBMITTED === (string) ( $order['status'] ?? '' ) && class_exists( 'MNS_Sms', true ) ) {
+				// Saved without a nurse: manual → full «سفارش جدید» admin SMS; auto tried and failed → waiting alert.
+				// (Auto-assigned at once → one combined «ثبت و تخصیص خودکار» SMS from the assign hook.) Same as main.
 				try {
-					MNS_Sms::order_waiting_admin( $order );
+					if ( 'auto' === $mode && ! $manual_assign ) {
+						MNS_Sms::order_waiting_admin( $order );
+					} else {
+						MNS_Sms::order_created_admin( $order );
+					}
 				} catch ( \Throwable $e ) { // phpcs:ignore Generic.CodeAnalysis.EmptyStatement.DetectedCatch
 					// An SMS failure must not fail the order.
 				}

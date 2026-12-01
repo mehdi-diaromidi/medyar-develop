@@ -286,7 +286,8 @@ class MNS_Admin_Orders {
 				echo '<a class="mns-assign-queue__link" href="' . esc_url( $url ) . '" data-mns-queue-link data-oid="' . esc_attr( (string) $oid ) . '">';
 				echo '<span class="mns-assign-queue__top"><strong class="mns-assign-queue__code">' . esc_html( MNS_Admin_Ui::code( $row['code'] ) ) . '</strong><span class="mns-assign-queue__ago">' . esc_html( MNS_Admin_Ui::ago( (string) $row['created_at'] ) ) . '</span></span>';
 				echo '<span class="mns-assign-queue__svc">' . esc_html( (string) ( $row['service_name'] ?? '—' ) ) . '</span>';
-				echo '<span class="mns-assign-queue__when">' . esc_html( MNS_Admin_Ui::jdate( (string) $row['service_date'] ) . ' · ' . MNS_Admin_Ui::slot_label( (string) $row['slot_id'] ) ) . '</span>';
+				$urgent_txt = MNS_Urgent::label( (array) $row );
+				echo '<span class="mns-assign-queue__when">' . esc_html( MNS_Admin_Ui::jdate( (string) $row['service_date'] ) . ' · ' . ( '' !== $urgent_txt ? $urgent_txt : MNS_Admin_Ui::slot_label( (string) $row['slot_id'] ) ) ) . '</span>';
 				echo '<span class="mns-assign-queue__chips">' . self::sla_chips_html( $row ) . '</span>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
 				echo '</a></li>';
 			}
@@ -329,7 +330,8 @@ class MNS_Admin_Orders {
 		echo '<dl class="mns-assign-meta">';
 		echo '<div><dt>بیمار</dt><dd>' . esc_html( (string) ( $row['patient_name'] ?? '—' ) ) . '</dd></div>';
 		echo '<div><dt>خدمت</dt><dd>' . esc_html( (string) ( $row['service_name'] ?? '—' ) ) . '</dd></div>';
-		echo '<div><dt>زمان</dt><dd>' . esc_html( MNS_Admin_Ui::jdate( (string) $row['service_date'] ) . ' · ' . MNS_Admin_Ui::slot_label( (string) $row['slot_id'] ) ) . '</dd></div>';
+		$urgent_txt = MNS_Urgent::label( (array) $row );
+		echo '<div><dt>زمان</dt><dd>' . esc_html( MNS_Admin_Ui::jdate( (string) $row['service_date'] ) . ' · ' . MNS_Admin_Ui::slot_label( (string) $row['slot_id'] ) . ( '' !== $urgent_txt ? ' · ' . $urgent_txt : '' ) ) . '</dd></div>';
 		echo '<div><dt>محل</dt><dd>' . esc_html( MNS_Admin_Ui::area_label( (string) $row['province_code'], (int) $row['city_id'], (int) $row['district_no'] ) ) . '</dd></div>';
 		echo '<div><dt>جنسیت</dt><dd>' . esc_html( MNS_Admin_Ui::label( 'gender', (string) $row['gender_pref'] ) ) . '</dd></div>';
 		echo '<div><dt>تماس</dt><dd class="mns-assign-meta__phone"><a class="mns-phone" href="tel:' . esc_attr( (string) $row['contact_phone'] ) . '" dir="ltr">' . esc_html( MNS_Admin_Ui::phone( (string) $row['contact_phone'] ) ) . '</a>';

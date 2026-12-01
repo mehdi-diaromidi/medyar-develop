@@ -270,6 +270,7 @@ class MNS_Nurse_Orders_Api {
 			'services'          => $names,
 			'checklist_groups'  => $groups,
 			'when'              => (string) $row['service_date'] . ' · ' . (string) $row['slot_id'],
+			'urgent'            => MNS_Urgent::label( $row ),
 			'notes'             => (string) ( $row['notes'] ?? '' ),
 			'essentials'        => $essentials,
 			'province'          => (string) $row['province_code'],

@@ -236,7 +236,12 @@ class MNS_REST_Nurse {
 			}
 		}
 		if ( isset( $params['birthday'] ) ) {
-			update_user_meta( $uid, 'birthday', sanitize_text_field( (string) $params['birthday'] ) );
+			// Stored like the rest of the site (theme / partner profile): a midnight-UTC timestamp, from Jalali Y/m/d.
+			$bday = self::birthday_ts( (string) $params['birthday'] );
+			if ( '' === $bday ) {
+				return MNS_REST::fail( MNS_Error::validation( 'تاریخ تولد معتبر نیست.', 'birthday' ), $request );
+			}
+			update_user_meta( $uid, 'birthday', $bday );
 		}
 
 		$nurse_fields = array();
@@ -265,9 +270,29 @@ class MNS_REST_Nurse {
 			if ( false === $wpdb->update( MNS_DB::table( 'nurses' ), $nurse_fields, array( 'user_id' => $uid ) ) ) {
 				return MNS_REST::fail( MNS_Error::server( 'ذخیره ممکن نشد.' ), $request );
 			}
+			if ( isset( $nurse_fields['national_id'] ) ) {
+				update_user_meta( $uid, 'nid', $nurse_fields['national_id'] ); // Same national ID everywhere on the site.
+			}
 		}
 
 		return self::get_me( $request );
+	}
+
+	/**
+	 * Jalali "Y/m/d" (Persian or Latin digits) to the midnight-UTC timestamp the theme stores; '' if invalid or in the future.
+	 */
+	private static function birthday_ts( string $raw ): string {
+		$raw = trim( MNS_Format::to_latin_digits( sanitize_text_field( $raw ) ) );
+		if ( ! preg_match( '#^(\d{4})[/\-](\d{1,2})[/\-](\d{1,2})$#', $raw, $m ) ) {
+			return '';
+		}
+		list( $jy, $jm, $jd ) = array( (int) $m[1], (int) $m[2], (int) $m[3] );
+		if ( $jy < 1300 || $jy > 1500 || $jm < 1 || $jm > 12 || $jd < 1 || $jd > 31 || ( $jm > 6 && $jd > 30 ) ) {
+			return '';
+		}
+		list( $gy, $gm, $gd ) = MNS_Format::j2g( $jy, $jm, $jd );
+		$ts = (int) strtotime( sprintf( '%04d-%02d-%02d 00:00:00 UTC', $gy, $gm, $gd ) );
+		return ( $ts > 0 && $ts <= time() ) ? (string) $ts : '';
 	}
 
 	/**

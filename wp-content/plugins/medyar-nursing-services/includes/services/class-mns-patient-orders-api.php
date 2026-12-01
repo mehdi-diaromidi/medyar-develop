@@ -303,6 +303,7 @@ class MNS_Patient_Orders_Api {
 			'patient'      => $patient_name,
 			'patient_name' => $patient_name,
 			'when'         => $when,
+			'urgent'       => MNS_Urgent::label( $row ),
 			'status'       => $status,
 			'status_label' => self::$labels[ $status ] ?? $status,
 			'tone'         => self::tone( $status ),
@@ -411,6 +412,7 @@ class MNS_Patient_Orders_Api {
 			'services'     => $services,
 			'patient'      => (string) $api['patient'],
 			'when'         => $when,
+			'urgent'       => MNS_Urgent::label( (array) $row ),
 			'address'      => (string) ( $api['address'] ?? '' ),
 			'map_url'      => MNS_Geo_Point::map_url(
 				MNS_Geo_Point::for_order( (array) $row ),

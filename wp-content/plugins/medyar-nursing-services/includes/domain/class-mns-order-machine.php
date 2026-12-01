@@ -75,6 +75,7 @@ class MNS_Order_Machine {
 		$essentials = isset( $args['essentials'] ) && is_array( $args['essentials'] ) ? $args['essentials'] : array();
 		$notes     = isset( $args['notes'] ) ? sanitize_textarea_field( (string) $args['notes'] ) : '';
 		$source    = isset( $args['source'] ) ? sanitize_key( (string) $args['source'] ) : 'site';
+		$urgent    = ! empty( $args['urgent'] ) ? 1 : 0; // «سفارش فوری»: saved with the flag so the create hooks see it.
 
 		if ( $account <= 0 || $patient <= 0 || $service <= 0 || '' === $date || '' === $slot || '' === $gender ) {
 			throw MNS_Error::validation( 'اطلاعات سفارش ناقص است.' );
@@ -93,7 +94,7 @@ class MNS_Order_Machine {
 		$pending_hooks = array();
 
 		$order = MNS_DB::tx(
-			static function () use ( $skip_a13, $scope, $account, $patient, $service, $prov, $city, $district, $address, $phone, $date, $slot, $gender, $essentials, $notes, $source, $actor, $role, &$pending_hooks ) {
+			static function () use ( $skip_a13, $scope, $account, $patient, $service, $prov, $city, $district, $address, $phone, $date, $slot, $gender, $essentials, $notes, $source, $actor, $role, $urgent, &$pending_hooks ) {
 				global $wpdb;
 
 				if ( ! $skip_a13 ) {
@@ -136,8 +137,9 @@ class MNS_Order_Machine {
 						'version'         => 1,
 						'created_at'      => $now,
 						'updated_at'      => $now,
+						'urgent_flag'     => $urgent,
 					),
-					array( '%s', '%d', '%d', '%d', '%s', '%s', '%s', '%d', '%d', '%s', '%s', '%s', '%s', '%s', '%s', '%s', '%s', '%d', '%s', '%s' )
+					array( '%s', '%d', '%d', '%d', '%s', '%s', '%s', '%d', '%d', '%s', '%s', '%s', '%s', '%s', '%s', '%s', '%s', '%d', '%s', '%s', '%d' )
 				);
 
 				if ( false === $ok ) {

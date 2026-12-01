@@ -119,6 +119,9 @@ $hh   = static function ( $h ): string {
 	return MNS_Format::digits( sprintf( '%02d:00', (int) $h ) );
 };
 $slot = MNS_Format::human( (string) ( $d['date'] ?? '' ), false ) . ' ' . $hh( $d['from'] ?? 0 ) . ' ' . __( 'تا', 'medyar-nursing-services' ) . ' ' . $hh( $d['to'] ?? 0 );
+if ( ! empty( $d['urgent'] ) ) {
+	$slot = MNS_Format::human( (string) ( $d['date'] ?? '' ), false ) . ' · ' . (string) $d['urgent']; // «فوری · رسیدن تا ساعت …»
+}
 
 $session_tag = '';
 if ( count( $session ) >= 2 ) {

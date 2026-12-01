@@ -55,6 +55,16 @@ class MNS_Sms {
 	public const EVT_ORDER_CREATED_ADMIN = 'order_created_admin';
 	public const EVT_SURVEY_PATIENT      = 'survey_patient';
 	public const EVT_SURVEY_NURSE        = 'survey_nurse';
+	// Added 2026-12-01 (owner): «سفارش فوری» has its own messages (with the arrive-by time).
+	public const EVT_URGENT_CREATED        = 'urgent_created';
+	public const EVT_URGENT_CREATED_ADMIN  = 'urgent_created_admin';
+	public const EVT_URGENT_ASSIGNED       = 'urgent_assigned';
+	public const EVT_URGENT_ASSIGNED_NURSE = 'urgent_assigned_nurse';
+	public const EVT_URGENT_WAITING_ADMIN  = 'urgent_waiting_admin';
+	/** Admins are reminded once when an urgent order is still without a nurse this many minutes after it was placed. */
+	public const URGENT_REMIND_MIN = 15;
+	// Auto mode: one admin SMS for «created + auto-assigned» (manual keeps created + assigned separate).
+	public const EVT_ORDER_AUTO_ASSIGNED_ADMIN = 'order_auto_assigned_admin';
 
 	/** Every message to an admin opens with these two lines. */
 	public const ADMIN_TITLE    = 'پروژه پرستاری';
@@ -104,11 +114,18 @@ class MNS_Sms {
 				'vars'     => array( 'name', 'nid' ),
 			),
 			self::EVT_ORDER_ASSIGNED_ADMIN    => array(
-				'title'    => 'تخصیص پرستار (ادمین)',
+				'title'    => 'تخصیص پرستار — حالت دستی (ادمین)',
 				'audience' => 'ادمین',
 				'group'    => 'admin',
-				'hint'     => 'پس از assign/reassign برای ادمین‌های انتخاب‌شده.',
-				'vars'     => array( 'code', 'patient_name', 'date', 'shift', 'oid' ),
+				'hint'     => 'وقتی پشتیبانی پرستار را دستی تخصیص یا تغییر می‌دهد. در حالت خودکار از پیامک «تخصیص خودکار» استفاده می‌شود.',
+				'vars'     => array( 'code', 'patient_name', 'phone', 'service', 'date', 'shift', 'province', 'city', 'area', 'address', 'nurse_name', 'nurse_phone', 'nurse_gender', 'license', 'oid' ),
+			),
+			self::EVT_ORDER_AUTO_ASSIGNED_ADMIN => array(
+				'title'    => 'ثبت و تخصیص خودکار (ادمین)',
+				'audience' => 'ادمین',
+				'group'    => 'admin',
+				'hint'     => 'فقط وقتی حالت تخصیص «خودکار» است و پرستار همان لحظه پیدا شد؛ یک پیامک ترکیبی به‌جای جدا کردن ثبت و تخصیص.',
+				'vars'     => array( 'code', 'patient_name', 'phone', 'service', 'date', 'shift', 'province', 'city', 'area', 'address', 'nurse_name', 'nurse_phone', 'nurse_gender', 'license', 'oid' ),
 			),
 			self::EVT_NURSE_APPLY             => array(
 				'title'    => 'درخواست عضویت در صف بررسی',
@@ -209,10 +226,10 @@ class MNS_Sms {
 				'vars'     => array( 'no_nurse', 'not_started', 'applications', 'unpaid', 'sms_fail', 'wallet_fail' ),
 			),
 			self::EVT_ORDER_WAITING_ADMIN     => array(
-				'title'    => 'سفارش بدون پرستار (ادمین)',
+				'title'    => 'سفارش بدون پرستار — شکست تخصیص خودکار (ادمین)',
 				'audience' => 'ادمین',
 				'group'    => 'admin',
-				'hint'     => 'وقتی سفارشی ثبت شد و پرستاری خودکار تخصیص نیافت (حالت دستی یا نبود پرستار آزاد).',
+				'hint'     => 'فقط وقتی حالت تخصیص خودکار است و برای سفارش تازه‌ثبت‌شده پرستار آزاد پیدا نشد. در حالت دستی از «ثبت سفارش» استفاده می‌شود.',
 				'vars'     => array( 'code', 'patient_name', 'date', 'shift', 'oid' ),
 			),
 			self::EVT_NURSE_RELEASE_ADMIN     => array(
@@ -275,8 +292,8 @@ class MNS_Sms {
 				'title'    => 'یادآوری نوبت فردا (بیمار)',
 				'audience' => 'بیمار',
 				'group'    => 'patient',
-				'hint'     => 'ساعت ۱۸ روز قبل از خدمت، برای سفارش‌هایی که پرستارشان تعیین شده است.',
-				'vars'     => array( 'code', 'date', 'shift', 'ref' ),
+				'hint'     => 'ساعت ۱۸ روز قبل از خدمت، برای سفارش‌هایی که پرستارشان تعیین شده است؛ نام و شمارهٔ پرستار هم در متن است.',
+				'vars'     => array( 'code', 'date', 'shift', 'nurse_name', 'nurse_phone', 'ref' ),
 			),
 			self::EVT_ORDER_REVIEW            => array(
 				'title'    => 'سفارش در حال بررسی (بیمار)',
@@ -349,11 +366,46 @@ class MNS_Sms {
 				'vars'     => array( 'amount', 'code', 'ref' ),
 			),
 			self::EVT_ORDER_CREATED_ADMIN => array(
-				'title'    => 'سفارش جدید با جزئیات (ادمین)',
+				'title'    => 'ثبت سفارش — حالت دستی (ادمین)',
 				'audience' => 'ادمین',
 				'group'    => 'admin',
-				'hint'     => 'با ثبت هر سفارش (سایت، تلفنی یا دوره‌ای). %loc% و %oid% بخش متغیر لینک‌ها هستند.',
-				'vars'     => array( 'code', 'patient_name', 'phone', 'service', 'date', 'shift', 'area', 'address', 'nurse_gender', 'source', 'oid' ),
+				'hint'     => 'وقتی حالت تخصیص دستی است (یا خدمت نیاز به هماهنگی پشتیبانی دارد) و سفارش بدون پرستار ثبت می‌شود. استان، شهر و نشانی در متن هستند.',
+				'vars'     => array( 'code', 'patient_name', 'phone', 'service', 'date', 'shift', 'province', 'city', 'area', 'address', 'nurse_gender', 'source', 'oid' ),
+			),
+			self::EVT_URGENT_CREATED => array(
+				'title'    => 'ثبت سفارش فوری (بیمار)',
+				'audience' => 'بیمار',
+				'group'    => 'patient',
+				'hint'     => 'به جای «ثبت سفارش» وقتی بیمار سفارش فوری می‌دهد؛ هنوز قول رسیدن نمی‌دهد.',
+				'vars'     => array( 'code', 'arrive_by', 'ref' ),
+			),
+			self::EVT_URGENT_CREATED_ADMIN => array(
+				'title'    => 'سفارش فوری بدون پرستار (ادمین)',
+				'audience' => 'ادمین',
+				'group'    => 'admin',
+				'hint'     => 'به جای «سفارش جدید» و «سفارش بدون پرستار» برای سفارش فوری؛ تخصیص آن همیشه دستی است.',
+				'vars'     => array( 'code', 'arrive_by', 'patient_name', 'phone', 'service', 'area', 'address', 'nurse_gender', 'oid' ),
+			),
+			self::EVT_URGENT_ASSIGNED => array(
+				'title'    => 'تعیین پرستار سفارش فوری (بیمار)',
+				'audience' => 'بیمار',
+				'group'    => 'patient',
+				'hint'     => 'به جای «تخصیص پرستار (بیمار)» برای سفارش فوری؛ با ساعت رسیدن.',
+				'vars'     => array( 'code', 'arrive_by', 'nurse_name', 'nurse_gender', 'license', 'nurse_phone', 'service', 'ref' ),
+			),
+			self::EVT_URGENT_ASSIGNED_NURSE => array(
+				'title'    => 'تخصیص سفارش فوری (پرستار)',
+				'audience' => 'پرستار',
+				'group'    => 'nurse',
+				'hint'     => 'به جای «تخصیص سفارش (پرستار)» برای سفارش فوری؛ پرستار باید تا این ساعت برسد.',
+				'vars'     => array( 'code', 'arrive_by', 'patient_name', 'phone', 'service', 'area', 'address', 'loc', 'ref' ),
+			),
+			self::EVT_URGENT_WAITING_ADMIN => array(
+				'title'    => 'یادآوری سفارش فوری بی‌پرستار (ادمین)',
+				'audience' => 'ادمین',
+				'group'    => 'admin',
+				'hint'     => 'یک بار، اگر ' . self::URGENT_REMIND_MIN . ' دقیقه بعد از ثبت هنوز پرستاری تعیین نشده باشد.',
+				'vars'     => array( 'code', 'arrive_by', 'patient_name', 'minutes', 'oid' ),
 			),
 			self::EVT_SURVEY_PATIENT => array(
 				'title'    => 'نظرسنجی پس از تکمیل (بیمار)',
@@ -414,7 +466,8 @@ class MNS_Sms {
 		$texts = array(
 			self::EVT_URGENT_ADMIN         => "هشدار فوری سفارش پرستاری\nکد سفارش: {code}\nلطفاً بررسی کنید:\n" . $admin_order,
 			self::EVT_NURSE_APPLY_ADMIN    => "درخواست عضویت پرستاری در صف بررسی است.\nنام: {name}\nبررسی و تأیید:\n" . $admin_nurse,
-			self::EVT_ORDER_ASSIGNED_ADMIN => "پرستار سفارش تخصیص داده شد.\nکد سفارش: {code}\nبیمار: {patient_name}\nتاریخ: {date}\nبازه: {shift}\n" . $admin_order,
+			self::EVT_ORDER_ASSIGNED_ADMIN => "پرستار برای سفارش تخصیص داده شد.\nکد سفارش: {code}\n\nاطلاعات بیمار\nنام: {patient_name}\nتماس: {phone}\nخدمت: {service}\nتاریخ: {date}\nبازه: {shift}\nاستان: {province}\nشهر: {city}\nمنطقه: {area}\nنشانی: {address}\n\nاطلاعات پرستار\nنام: {nurse_name}\nتماس: {nurse_phone}\nجنسیت: {nurse_gender}\nکد نظام پرستاری: {license}\n\nمشاهده:\n" . $admin_order,
+			self::EVT_ORDER_AUTO_ASSIGNED_ADMIN => "سفارش جدید با کد {code} ثبت شد و پرستار {nurse_name} برای سفارش به طور خودکار تخصیص داده شد.\n\nاطلاعات بیمار\nنام: {patient_name}\nتماس: {phone}\nخدمت: {service}\nتاریخ: {date}\nبازه: {shift}\nاستان: {province}\nشهر: {city}\nمنطقه: {area}\nنشانی: {address}\n\nاطلاعات پرستار\nنام: {nurse_name}\nتماس: {nurse_phone}\nجنسیت: {nurse_gender}\nکد نظام پرستاری: {license}\n\nمشاهده:\n" . $admin_order,
 			self::EVT_NURSE_APPLY          => "درخواست شما برای عضویت در پنل پرستاری مدیار در صف بررسی قرار گرفت. نتیجه با پیامک اطلاع داده می‌شود.\nنام: {name}\n" . $site,
 			self::EVT_NURSE_APPROVED       => "درخواست عضویت پرستاری شما تأیید شد و می‌توانید وارد پنل پرستار شوید.\nنام: {name}\n" . $nurse_dash,
 			self::EVT_NURSE_ADDED          => "حساب پرستاری شما در مدیار فعال شد. با همین شماره وارد سایت شوید.\nنام: {name}\n" . $nurse_dash,
@@ -438,7 +491,7 @@ class MNS_Sms {
 			self::EVT_NURSE_SHARE_PAID     => "پرستار گرامی، سهم شما به کیف پولتان واریز شد.\nکد سفارش: {code}\nمبلغ: {amount} تومان\n" . $nurse_finance,
 			self::EVT_NURSE_SUSPENDED      => "حساب پرستاری شما موقتاً تعلیق شد و سفارش جدید نمی‌گیرید. برای اطلاعات بیشتر با پشتیبانی تماس بگیرید.\nنام: {name}\n" . $site,
 			self::EVT_NURSE_REINSTATED     => "حساب پرستاری شما دوباره فعال شد و می‌توانید سفارش بگیرید.\nنام: {name}\n" . $nurse_dash,
-			self::EVT_VISIT_REMINDER       => "یادآوری: خدمت پرستاری شما فردا انجام می‌شود.\nکد سفارش: {code}\nتاریخ: {date}\nبازه: {shift}\n" . $patient_order,
+			self::EVT_VISIT_REMINDER       => "یادآوری: خدمت پرستاری شما فردا انجام می‌شود.\nکد سفارش: {code}\nتاریخ: {date}\nبازه: {shift}\nنام پرستار: {nurse_name}\nتماس پرستار: {nurse_phone}\n" . $patient_order,
 			self::EVT_ORDER_REVIEW         => "سفارش شما هنوز پرستار ندارد و پشتیبانی آن را بررسی می‌کند. به‌زودی با شما تماس می‌گیریم.\nکد سفارش: {code}\n" . $patient_order,
 			self::EVT_TIME_CHANGED         => "زمان سفارش پرستاری شما تغییر کرد.\nکد سفارش: {code}\nتاریخ: {date}\nبازه: {shift}\n" . $patient_order,
 			self::EVT_DISPUTE_ADMIN          => "بیمار به مبلغ فاکتور اعتراض کرد و فاکتور تا رسیدگی قفل است.\nکد سفارش: {code}\nمبلغ: {amount} تومان\n" . $admin_finance,
@@ -449,10 +502,15 @@ class MNS_Sms {
 			self::EVT_ORDER_EDITED_NURSE     => "پرستار گرامی، اطلاعات سفارش تغییر کرد. پیش از مراجعه دوباره بخوانید.\nکد سفارش: {code}\n" . $nurse_order,
 			self::EVT_DISPUTE_CLOSED         => "اعتراض شما به مبلغ فاکتور بررسی شد.\nکد سفارش: {code}\nمبلغ قابل پرداخت: {amount} تومان\nپرداخت:\n" . $pay . '{token}',
 			self::EVT_PAY_TO_WALLET          => "پرداخت شما روی فاکتور ثبت نشد و مبلغ آن به کیف پولتان برگشت.\nشمارهٔ فاکتور: {code}\nمبلغ: {amount} تومان\n" . $patient_bill,
-			self::EVT_ORDER_CREATED_ADMIN    => "سفارش جدید ثبت شد.\nکد سفارش: {code}\nبیمار: {patient_name}\nتماس: {phone}\nخدمت: {service}\nتاریخ: {date}\nبازه: {shift}\nمنطقه: {area}\nنشانی: {address}\nجنسیت پرستار: {nurse_gender}\nثبت از: {source}\n" . $admin_order,
+			self::EVT_ORDER_CREATED_ADMIN    => "سفارش جدید ثبت شد.\nکد سفارش: {code}\nثبت از: {source}\n\nاطلاعات بیمار\nنام: {patient_name}\nتماس: {phone}\nخدمت: {service}\nتاریخ: {date}\nبازه: {shift}\nاستان: {province}\nشهر: {city}\nمنطقه: {area}\nنشانی: {address}\nجنسیت پرستار درخواستی: {nurse_gender}\n\nمشاهده:\n" . $admin_order,
 			self::EVT_SURVEY_PATIENT         => "سفارش پرستاری شما تکمیل شد. لطفاً به خدمت پرستار امتیاز دهید.\nکد سفارش: {code}\n" . $patient_surveys,
 			self::EVT_SURVEY_NURSE           => "پرستار گرامی، سفارش تکمیل شد. لطفاً نظر خود را دربارهٔ این مراجعه ثبت کنید.\nکد سفارش: {code}\n" . $nurse_order,
 			self::EVT_LOYALTY_REWARD       => "کارت وفاداری شما کامل شد و تخفیف روی فاکتور بعدی خودکار اعمال می‌شود.\nتخفیف: {discount}\n" . $patient_loyalty,
+			self::EVT_URGENT_CREATED        => "سفارش فوری شما ثبت شد.\nکد سفارش: {code}\nدرخواست رسیدن پرستار: تا ساعت {arrive_by}\nهمکاران ما همین حالا پرستار را تعیین می‌کنند و نام و شمارهٔ او را برایتان پیامک می‌کنیم.\n" . $patient_order,
+			self::EVT_URGENT_CREATED_ADMIN  => "سفارش فوری بدون پرستار!\nکد سفارش: {code}\nرسیدن تا ساعت: {arrive_by}\nبیمار: {patient_name}\nتماس: {phone}\nخدمت: {service}\nمنطقه: {area}\nنشانی: {address}\nجنسیت پرستار: {nurse_gender}\nتخصیص:\n" . $admin_order,
+			self::EVT_URGENT_ASSIGNED       => "پرستار سفارش فوری شما تعیین شد و تا ساعت {arrive_by} می‌رسد.\nکد سفارش: {code}\nنام پرستار: {nurse_name}\nجنسیت: {nurse_gender}\nکد نظام پرستاری: {license}\nتماس پرستار: {nurse_phone}\nخدمت: {service}\nجزئیات:\n" . $patient_order,
+			self::EVT_URGENT_ASSIGNED_NURSE => "پرستار گرامی، سفارش فوری به شما تخصیص داده شد.\nتا ساعت {arrive_by} برسید.\nکد سفارش: {code}\nبیمار: {patient_name}\nتماس: {phone}\nخدمت: {service}\nمنطقه: {area}\nنشانی: {address}\nمسیریابی:\n" . $route . "\nجزئیات سفارش:\n" . $nurse_order,
+			self::EVT_URGENT_WAITING_ADMIN  => "سفارش فوری هنوز پرستار ندارد.\nکد سفارش: {code}\nرسیدن تا ساعت: {arrive_by}\nبیمار: {patient_name}\nثبت: {minutes} دقیقه پیش\nتخصیص:\n" . $admin_order,
 		);
 
 		foreach ( self::events_catalog() as $event => $meta ) {
@@ -607,40 +665,56 @@ class MNS_Sms {
 	 * Every admin text without a pattern opens with the current heading.
 	 */
 	public static function upgrade_templates_v3(): void {
-		if ( '5' === (string) get_option( 'mns_sms_text_rev3', '' ) ) {
+		// Rev 6: re-run after owner still saw previous_templates on the SMS tab (rev 5 had already fired,
+		// then a settings save wrote the old form values back into mns_settings).
+		if ( function_exists( 'opcache_invalidate' ) ) {
+			@opcache_invalidate( __FILE__, true ); // phpcs:ignore WordPress.PHP.NoSilencedErrors.Discouraged
+		}
+		if ( '6' === (string) get_option( 'mns_sms_text_rev3', '' ) ) {
 			return;
 		}
 		$catalog = self::events_catalog();
 		$now     = self::default_templates();
 		$earlier = array( self::previous_templates(), self::linked_templates() );
+		$norm    = static function ( string $text ): string {
+			return trim( str_replace( array( "\r\n", "\r" ), "\n", $text ) );
+		};
 		foreach ( $catalog as $event => $meta ) {
 			$key     = 'sms_template_' . $event;
-			$saved   = MNS_Settings::has_saved( $key ) ? trim( (string) MNS_Settings::get( $key ) ) : '';
+			$saved   = MNS_Settings::has_saved( $key ) ? $norm( (string) MNS_Settings::get( $key ) ) : '';
 			$pattern = trim( (string) MNS_Settings::get( 'sms_pattern_' . $event ) );
 			$admin   = 'admin' === $meta['group'];
-			if ( '' !== $pattern ) {
-				// A code typed in without a saved text: it was made from the version just before this one.
-				if ( '' === $saved && isset( $earlier[1][ $event ] ) ) {
+			if ( '' === $saved ) {
+				// Pattern without a saved body: keep the previous stock text so Faraz vars stay aligned.
+				if ( '' !== $pattern && isset( $earlier[1][ $event ] ) ) {
 					$old = (string) $earlier[1][ $event ];
 					MNS_Settings::set( $key, $admin ? self::ADMIN_GREETING . "\n" . self::without_admin_head( $old ) : $old );
 				}
 				continue;
 			}
-			if ( '' === $saved ) {
+			$bare = $norm( self::without_admin_head( $saved ) );
+			// Unedited copy of any earlier stock text → current default (even if a Faraz code is set;
+			// changed variables mean the owner should recreate that pattern).
+			$is_earlier = false;
+			foreach ( $earlier as $version ) {
+				if ( isset( $version[ $event ] ) && $bare === $norm( self::without_admin_head( (string) $version[ $event ] ) ) ) {
+					$is_earlier = true;
+					break;
+				}
+			}
+			if ( $is_earlier && isset( $now[ $event ] ) ) {
+				MNS_Settings::set( $key, (string) $now[ $event ] );
 				continue;
 			}
-			$bare = self::without_admin_head( $saved );
-			foreach ( $earlier as $version ) {
-				if ( isset( $version[ $event ] ) && self::without_admin_head( (string) $version[ $event ] ) === $bare ) {
-					MNS_Settings::forget( $key );
-					continue 2;
-				}
+			if ( isset( $now[ $event ] ) && $bare === $norm( self::without_admin_head( (string) $now[ $event ] ) ) ) {
+				MNS_Settings::forget( $key );
+				continue;
 			}
 			if ( $admin && isset( $now[ $event ] ) && $saved !== self::with_admin_head( $saved ) ) {
 				MNS_Settings::set( $key, self::with_admin_head( $saved ) );
 			}
 		}
-		update_option( 'mns_sms_text_rev3', '5', false );
+		update_option( 'mns_sms_text_rev3', '6', false );
 	}
 
 	/**
@@ -714,6 +788,10 @@ class MNS_Sms {
 				$vars[ $k ] = self::resolve_url( $event, array( 'code' => 'MNS-1404-0001', 'number' => 'INV-1001', 'role' => 'patient' ) );
 			} elseif ( 'count' === $k ) {
 				$vars[ $k ] = '3';
+			} elseif ( 'arrive_by' === $k ) {
+				$vars[ $k ] = '۱۴:۳۰';
+			} elseif ( 'minutes' === $k ) {
+				$vars[ $k ] = '15';
 			} elseif ( 'discount' === $k ) {
 				$vars[ $k ] = '۱۵٪ تخفیف';
 			} elseif ( 'reason' === $k ) {
@@ -726,8 +804,18 @@ class MNS_Sms {
 				$vars[ $k ] = '35.75580,51.30390';
 			} elseif ( in_array( $k, array( 'phone', 'nurse_phone' ), true ) ) {
 				$vars[ $k ] = '09120000000';
-			} elseif ( in_array( $k, array( 'service', 'area', 'address', 'source', 'nurse_name', 'nurse_gender', 'license' ), true ) ) {
-				$vars[ $k ] = array( 'service' => 'تزریق و سرم', 'area' => 'منطقهٔ ۷', 'address' => 'جنت‌آباد، پلاک ۱۲', 'source' => 'سایت', 'nurse_name' => 'مریم نمونه', 'nurse_gender' => 'خانم', 'license' => '123456' )[ $k ];
+			} elseif ( in_array( $k, array( 'service', 'area', 'address', 'source', 'nurse_name', 'nurse_gender', 'license', 'province', 'city' ), true ) ) {
+				$vars[ $k ] = array(
+					'service'      => 'تزریق و سرم',
+					'area'         => 'منطقهٔ ۷',
+					'address'      => 'جنت‌آباد، پلاک ۱۲',
+					'source'       => 'سایت',
+					'nurse_name'   => 'مریم نمونه',
+					'nurse_gender' => 'خانم',
+					'license'      => '123456',
+					'province'     => 'تهران',
+					'city'         => 'تهران',
+				)[ $k ];
 			} elseif ( 'token' === $k ) {
 				$vars[ $k ] = '1-0123456789abcdef0123';
 			} elseif ( in_array( $k, array( 'no_nurse', 'not_started', 'applications', 'unpaid', 'sms_fail', 'wallet_fail' ), true ) ) {
@@ -797,23 +885,28 @@ class MNS_Sms {
 			$phone = (string) $order['contact_phone'];
 		}
 
+		// «سفارش فوری»: its own messages, with the time the nurse should arrive by.
+		$urgent = ! empty( $order['urgent_flag'] );
+		$arrive = $urgent && class_exists( 'MNS_Urgent', true ) ? MNS_Format::digits( MNS_Urgent::arrive_by( $order ) ) : '';
+
 		if ( 'create' === $action && $phone ) {
 			self::send(
-				self::EVT_ORDER_CREATED,
+				$urgent ? self::EVT_URGENT_CREATED : self::EVT_ORDER_CREATED,
 				$phone,
 				array(
-					'code' => $code,
-					'role' => 'patient',
-					'url'  => self::patient_order_url( $code ),
+					'code'      => $code,
+					'arrive_by' => $arrive,
+					'role'      => 'patient',
+					'url'       => self::patient_order_url( $code ),
 				),
-				'mns:order_created:' . $oid . ':' . $phone
+				( $urgent ? 'mns:urgent_created:' : 'mns:order_created:' ) . $oid . ':' . $phone
 			);
 		}
 		if ( 'assign' === $action || 'reassign' === $action ) {
-			$ctx = self::order_context_vars( $order ) + self::order_detail_vars( $order );
+			$ctx = self::order_context_vars( $order ) + self::order_detail_vars( $order ) + array( 'arrive_by' => $arrive );
 			if ( $phone ) {
 				self::send(
-					self::EVT_ORDER_ASSIGNED,
+					$urgent ? self::EVT_URGENT_ASSIGNED : self::EVT_ORDER_ASSIGNED,
 					$phone,
 					$ctx + array(
 						'code' => $code,
@@ -827,7 +920,7 @@ class MNS_Sms {
 				$nphone = self::user_phone( (int) $order['nurse_user_id'] );
 				if ( $nphone ) {
 					self::send(
-						self::EVT_ORDER_ASSIGNED_NURSE,
+						$urgent ? self::EVT_URGENT_ASSIGNED_NURSE : self::EVT_ORDER_ASSIGNED_NURSE,
 						$nphone,
 						$ctx + array(
 							'role' => 'nurse',
@@ -840,15 +933,20 @@ class MNS_Sms {
 			$admin_url = $oid > 0
 				? admin_url( 'admin.php?page=mns-monitor&action=view&id=' . $oid )
 				: admin_url( 'admin.php?page=mns-monitor' );
+			// Auto first-assign → one combined admin SMS; manual / reassign → dedicated assign SMS.
+			$asg_mode = (string) ( $order['assignment_mode'] ?? '' );
+			$admin_evt = ( 'assign' === $action && 'auto' === $asg_mode )
+				? self::EVT_ORDER_AUTO_ASSIGNED_ADMIN
+				: self::EVT_ORDER_ASSIGNED_ADMIN;
 			foreach ( self::admin_phones() as $admin_phone ) {
 				self::send(
-					self::EVT_ORDER_ASSIGNED_ADMIN,
+					$admin_evt,
 					$admin_phone,
 					$ctx + array(
 						'role' => 'admin',
 						'url'  => $admin_url,
 					),
-					'mns:order_assigned_admin:' . $oid . ':' . $action . ':' . $admin_phone,
+					'mns:' . $admin_evt . ':' . $oid . ':' . $action . ':' . $admin_phone,
 					10
 				);
 			}
@@ -1044,11 +1142,26 @@ class MNS_Sms {
 		}
 		$address = trim( preg_replace( '/\s+/u', ' ', (string) ( $order['address'] ?? '' ) ) );
 		$point   = class_exists( 'MNS_Geo_Point', true ) ? MNS_Geo_Point::for_order( $order ) : null;
+		$prov    = strtoupper( (string) ( $order['province_code'] ?? '' ) );
+		$city_id = (int) ( $order['city_id'] ?? 0 );
+		$district = (int) ( $order['district_no'] ?? 0 );
+		$province_name = '';
+		$city_name     = '';
+		if ( class_exists( 'MNS_Locations', true ) ) {
+			$prow          = '' !== $prov ? MNS_Locations::province( $prov ) : null;
+			$province_name = is_array( $prow ) ? (string) ( $prow['name'] ?? '' ) : '';
+			$city_name     = $city_id > 0 ? MNS_Locations::city_name( $prov, $city_id ) : '';
+			if ( '*' === $city_name ) {
+				$city_name = '';
+			}
+		}
 		$sources = array( 'site' => 'سایت', 'phone' => 'سفارش تلفنی', 'admin' => 'مدیریت', 'recurring' => 'برنامهٔ دوره‌ای' );
 		$vars    = array(
 			'service'      => $name,
 			'phone'        => (string) ( $order['contact_phone'] ?? '' ),
-			'area'         => class_exists( 'MNS_Locations', true ) ? MNS_Locations::place_label( (string) ( $order['province_code'] ?? '' ), (int) ( $order['city_id'] ?? 0 ), (int) ( $order['district_no'] ?? 0 ) ) : '',
+			'province'     => $province_name,
+			'city'         => $city_name,
+			'area'         => class_exists( 'MNS_Locations', true ) ? MNS_Locations::place_label( $prov, $city_id, $district ) : '',
 			'address'      => $address,
 			// The chosen place on the map, otherwise a search for the written address.
 			'loc'          => $point ? MNS_Geo_Point::pair( $point ) : rawurlencode( $address ),
@@ -1067,6 +1180,51 @@ class MNS_Sms {
 			$vars['nurse_gender'] = is_array( $row ) && 'male' === (string) ( $row['gender'] ?? '' ) ? 'آقا' : 'خانم';
 		}
 		return $vars;
+	}
+
+	/** A new urgent order (never assigned automatically): one alert with the arrive-by time and how to assign it. */
+	public static function urgent_created_admin( array $order ): void {
+		$oid = (int) ( $order['id'] ?? 0 );
+		if ( $oid <= 0 ) {
+			return;
+		}
+		$vars = array(
+			'arrive_by'    => MNS_Format::digits( MNS_Urgent::arrive_by( $order ) ),
+			'nurse_gender' => 'male' === (string) ( $order['gender_pref'] ?? '' ) ? 'آقا' : 'خانم',
+		);
+		self::send_admins( self::EVT_URGENT_CREATED_ADMIN, $vars + self::order_context_vars( $order ) + self::order_detail_vars( $order ), 'mns:urgent_created_admin:' . $oid, 5 );
+	}
+
+	/**
+	 * Cron (every 10 minutes): urgent orders still without a nurse URGENT_REMIND_MIN minutes after they were placed
+	 * remind the admins once each.
+	 *
+	 * @return int Orders reminded in this run.
+	 */
+	public static function urgent_reminders(): int {
+		global $wpdb;
+		$ot   = MNS_DB::table( 'orders' );
+		$now  = MNS_Time::now();
+		$rows = $wpdb->get_results(
+			$wpdb->prepare(
+				"SELECT * FROM {$ot} WHERE urgent_flag = 1 AND status = 'submitted' AND (nurse_user_id IS NULL OR nurse_user_id = 0) AND created_at <= %s AND service_date >= %s ORDER BY id ASC LIMIT 20", // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+				gmdate( 'Y-m-d H:i:s', $now - self::URGENT_REMIND_MIN * MINUTE_IN_SECONDS ),
+				MNS_Time::today_tehran()
+			),
+			ARRAY_A
+		);
+		$done = 0;
+		foreach ( (array) $rows as $order ) {
+			$created = strtotime( (string) $order['created_at'] . ' UTC' );
+			$vars    = array(
+				'arrive_by' => MNS_Format::digits( MNS_Urgent::arrive_by( $order ) ),
+				'minutes'   => (string) max( self::URGENT_REMIND_MIN, (int) floor( ( $now - (int) $created ) / 60 ) ),
+			);
+			if ( self::send_admins( self::EVT_URGENT_WAITING_ADMIN, $vars + self::order_context_vars( $order ), 'mns:urgent_waiting:' . (int) $order['id'], 5 ) ) {
+				++$done;
+			}
+		}
+		return $done;
 	}
 
 	/** Every saved order, with all its details, to the admins. */
@@ -1333,7 +1491,7 @@ class MNS_Sms {
 					$phone = (string) $o['contact_phone'];
 				}
 				if ( $phone ) {
-					$ctx = self::order_context_vars( $o );
+					$ctx = self::order_context_vars( $o ) + self::order_detail_vars( $o );
 					self::send( self::EVT_VISIT_REMINDER, $phone, $ctx + array( 'role' => 'patient', 'url' => self::patient_order_url( $code ) ), 'mns:visit_reminder:' . (int) $o['id'] . ':' . $tomorrow, 30 );
 				}
 				$nid = (int) ( $o['nurse_user_id'] ?? 0 );
@@ -1576,6 +1734,12 @@ class MNS_Sms {
 				return self::nurse_order_url( $code );
 
 			case self::EVT_ORDER_ASSIGNED_ADMIN:
+			case self::EVT_ORDER_AUTO_ASSIGNED_ADMIN:
+			case self::EVT_ORDER_CREATED_ADMIN:
+				$oid = isset( $vars['oid'] ) ? absint( $vars['oid'] ) : 0;
+				if ( $oid > 0 ) {
+					return admin_url( 'admin.php?page=mns-monitor&action=view&id=' . $oid );
+				}
 				return class_exists( 'MNS_Admin_Menu' ) ? admin_url( 'admin.php?page=' . MNS_Admin_Menu::SLUG_MONITOR ) : admin_url();
 
 			case self::EVT_ORDER_UNASSIGNED:
@@ -1649,6 +1813,7 @@ class MNS_Sms {
 			'patient_name' => $name,
 			'date'         => $date,
 			'shift'        => $shift,
+			'oid'          => isset( $order['id'] ) ? (string) (int) $order['id'] : '',
 		);
 	}
 

@@ -25947,3 +25947,59 @@ a.mns-nvl__link {
 .mns-order-menu { width: max-content; min-width: 188px; max-width: min(280px, calc(100vw - 24px)); }
 .mns-order-menu .mns-order-menu__icon { flex: 0 0 16px; }
 .mns-order-menu .mns-order-menu__icon .mns-icon { flex: 0 0 16px; }
+
+/* Nurse profile: the photo waits for the admin's approval before patients see it. */
+.mns-pf .mns-pf-hero__pending {
+	margin: 8px 0 0;
+	max-width: 180px;
+	font-size: 0.75rem;
+	line-height: 1.6;
+	color: #6b7280;
+	text-align: center;
+}
+
+/* New order: «سفارش فوری» (default) or «زمان‌بندی» — same cards as the nurse-gender choice. */
+.mns-owizard .mns-ow-when {
+	display: grid;
+	gap: 10px;
+	margin-bottom: 14px;
+}
+.mns-owizard .mns-ow-when > .mns-field-block__label {
+	margin: 0;
+}
+.mns-owizard .mns-ow-when__cards .mns-nurse-gender__ico .mns-icon,
+.mns-owizard .mns-ow-when__cards .mns-nurse-gender__ico svg {
+	width: 20px;
+	height: 20px;
+}
+.mns-owizard .mns-nurse-gender__card[data-value="urgent"] .mns-nurse-gender__ico {
+	background: #fdecec;
+	color: #b42318;
+}
+.mns-owizard .mns-nurse-gender__card[data-value="schedule"] .mns-nurse-gender__ico {
+	background: #e3effb;
+	color: #0b5ea8;
+}
+.mns-owizard .mns-ow-when__cards .mns-nurse-gender__text {
+	display: flex;
+	flex-direction: column;
+	gap: 2px;
+}
+.mns-owizard .mns-ow-when__note {
+	font-size: 0.75rem;
+	font-style: normal;
+	color: #6b7280;
+}
+.mns-owizard .mns-ow-when__cards .mns-nurse-gender__card:disabled {
+	cursor: not-allowed;
+	opacity: 0.6;
+}
+.mns-owizard .mns-ow-when__urgent {
+	display: grid;
+	gap: 6px;
+}
+.mns-owizard .mns-ow-when__urgent[hidden],
+.mns-owizard .mns-ow-when[hidden],
+.mns-owizard .mns-ow-datetime[hidden] {
+	display: none;
+}
