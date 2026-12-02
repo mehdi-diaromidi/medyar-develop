@@ -425,26 +425,6 @@ class MHC_Doctor_Applications {
 		return $row;
 	}
 
-	/**
-	 * Develop / log_only helper: reopen signup by forcing rejected from approved|suspended|pending.
-	 * Not a product action — gated in admin handler.
-	 *
-	 * @return array<string,mixed>
-	 */
-	public static function force_rejected_retest( int $doctor_id, int $admin_id, string $note ): array {
-		$note = trim( sanitize_textarea_field( $note ) );
-		if ( '' === $note ) {
-			$note = 'بازنشانی آزمایشی برای تست اعتبارسنجی';
-		}
-		$row  = self::set_status( $doctor_id, 'rejected', $admin_id, $note, array( 'pending', 'approved', 'suspended' ) );
-		$user = new WP_User( (int) $row['user_id'] );
-		if ( $user->exists() ) {
-			$user->remove_role( MHC_Roles::ROLE_DOCTOR );
-		}
-		MHC_Audit::log( 'doctor_force_rejected_retest', 'doctor', (int) $row['id'], null, array( 'status' => 'rejected' ) );
-		return $row;
-	}
-
 	public static function random_invite_code(): string {
 		$alphabet = self::ALPHABET;
 		$len      = strlen( $alphabet );

@@ -1,29 +1,15 @@
-START_STATE other h1='داشبورد'
-BOOT_PENDING Upstream Error - Internal Server Error
+START_STATE suspended h1='حساب پزشک موقتاً تعلیق شده است'
+DEV_RESET view=suspended {'ok': False, 'view': '?page=mhc-doctors&view=suspended'}
+DEV_RESET view=approved {'ok': False, 'view': '?page=mhc-doctors&view=approved'}
+DEV_RESET view= {'ok': False, 'view': '?page=mhc-doctors'}
+AFTER_ENSURE suspended form=False
+FAIL
+Traceback (most recent call last):
+  File "C:\Users\M.Mehdi\AppData\Local\Temp\mhc-phase02-v4-val.py", line 680, in <module>
+    main()
+  File "C:\Users\M.Mehdi\AppData\Local\Temp\mhc-phase02-v4-val.py", line 490, in main
+    ensure_form(c)
+  File "C:\Users\M.Mehdi\AppData\Local\Temp\mhc-phase02-v4-val.py", line 402, in ensure_form
+    raise RuntimeError("could not reach signup form")
+RuntimeError: could not reach signup form
 
-there seems to be an error in the target server! Please reach out to the administrator responsible for the target host.
-
-500
-Ray ID
-W10382347T1796171026F93474
-U
-AFTER_ENSURE rejected form=True
-FILE national_card
-FILE mc_card
-FILE office_license
-FILE stamp
-PRE_NID_SUBMIT val='1234567890' pending=0
-NID_ERR 'کد ملی واردشده معتبر نیست؛ رقم\u200cها را دوباره بررسی کنید.' h1='عضویت پزشک در باشگاه فشار خون' errs=[{'k': 'national_id', 't': 'کد ملی واردشده معتبر نیست؛ رقم\u200cها را دوباره بررسی کنید.'}]
-SHOT v4-validation-nid-1440.png | 'عضویت پزشک در باشگاه فشار خون' | err='کد ملی واردشده معتبر نیست؛ رقم\u200cها را دوباره بررسی کنید.'
-FILE national_card
-FILE mc_card
-FILE office_license
-FILE stamp
-NID_ERR_375 'کد ملی واردشده معتبر نیست؛ رقم\u200cها را دوباره بررسی کنید.'
-SHOT v4-validation-nid-375.png | 'عضویت پزشک در باشگاه فشار خون' | err='کد ملی واردشده معتبر نیست؛ رقم\u200cها را دوباره بررسی کنید.'
-FILE national_card
-BAD_EXT_STATE {'err': 'نوع فایل مجاز نیست. فقط JPG، PNG، WEBP یا PDF.', 'invalid': True}
-SHOT v4-validation-bad-ext-1440.png | 'عضویت پزشک در باشگاه فشار خون' | err='نوع فایل مجاز نیست. فقط JPG، PNG، WEBP یا PDF.'
-FILE national_card
-BAD_EXT_375 'نوع فایل مجاز نیست. فقط JPG، PNG، WEBP یا PDF.'
-SHOT v4-validation-bad-ext-375.png | 'عضویت پزشک در باشگاه فشار خون' | err='نوع فایل مجاز نیست. فقط JPG، PNG، WEBP یا PDF.'

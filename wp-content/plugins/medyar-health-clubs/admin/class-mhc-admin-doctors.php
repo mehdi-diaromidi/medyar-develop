@@ -14,18 +14,6 @@ class MHC_Admin_Doctors {
 		add_action( 'admin_post_mhc_doctor_reject', array( __CLASS__, 'handle_reject' ) );
 		add_action( 'admin_post_mhc_doctor_suspend', array( __CLASS__, 'handle_suspend' ) );
 		add_action( 'admin_post_mhc_doctor_reinstate', array( __CLASS__, 'handle_reinstate' ) );
-		add_action( 'admin_post_mhc_doctor_dev_reset_rejected', array( __CLASS__, 'handle_dev_reset_rejected' ) );
-	}
-
-	/**
-	 * True only on develop while SMS stays log_only (retest harness).
-	 */
-	public static function allow_dev_reset(): bool {
-		if ( 'log_only' !== (string) MHC_Settings::get( 'sms_mode' ) ) {
-			return false;
-		}
-		$host = wp_parse_url( home_url(), PHP_URL_HOST );
-		return is_string( $host ) && false !== strpos( $host, 'develop.' );
 	}
 
 	public static function status_label( string $status ): string {
@@ -179,10 +167,6 @@ class MHC_Admin_Doctors {
 			} else {
 				echo '<a class="button" href="' . esc_url( $link ) . '">' . esc_html__( 'بررسی', 'medyar-health-clubs' ) . '</a>';
 			}
-			if ( $manage && self::allow_dev_reset() && in_array( (string) $row['status'], array( 'approved', 'suspended', 'pending' ), true ) ) {
-				echo ' ';
-				self::action_form( 'mhc_doctor_dev_reset_rejected', $id, 'بازنشانی آزمایشی→رد', 'فقط تست: وضعیت رد شود؟' );
-			}
 			echo '</td></tr>';
 		}
 		echo '</tbody></table>';
@@ -266,20 +250,6 @@ class MHC_Admin_Doctors {
 		try {
 			MHC_Doctor_Applications::reinstate( $id, get_current_user_id() );
 			self::redirect_doctors( 'reinstated' );
-		} catch ( MNS_Error $e ) {
-			self::redirect_doctors( 'error', $e->getMessage() );
-		}
-	}
-
-	public static function handle_dev_reset_rejected(): void {
-		self::guard();
-		if ( ! self::allow_dev_reset() ) {
-			wp_die( esc_html__( 'بازنشانی آزمایشی فقط روی develop با sms_mode=log_only مجاز است.', 'medyar-health-clubs' ) );
-		}
-		$id = isset( $_POST['doctor_id'] ) ? absint( wp_unslash( $_POST['doctor_id'] ) ) : 0;
-		try {
-			MHC_Doctor_Applications::force_rejected_retest( $id, get_current_user_id(), 'بازنشانی آزمایشی برای تست اعتبارسنجی' );
-			self::redirect_doctors( 'rejected' );
 		} catch ( MNS_Error $e ) {
 			self::redirect_doctors( 'error', $e->getMessage() );
 		}

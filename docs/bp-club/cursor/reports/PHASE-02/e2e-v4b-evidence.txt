@@ -78,3 +78,12 @@ WAIT_ERR {'text': 'آپلود این مدرک الزامی است.', 'h1': 'عض
 SHOT v4-validation-docs-missing-375.png | err='آپلود این مدرک الزامی است.' | {'text': 'آپلود این مدرک الزامی است.', 'w': 375, 'h': 812, 'hasEl': True, 'h1': 'عضویت پزشک در باشگاه فشار خون'}
 MISS_375_TEXT 'آپلود این مدرک الزامی است.'
 FILL {'nid': '0013542419', 'mc': '778811'}
+WAIT_ERR {'text': '', 'h1': 'درخواست شما ثبت شد'}
+FULL_APPLY h1='درخواست شما ثبت شد'
+INVITE DR-LYNPD
+NAME {"f": "M.Mehdi", "l": "Diaromidi", "d": "M.Mehdi Diaromidi"}
+SHOT v4-profile-name-final-1440.png | err='' | {'text': '', 'w': 1440, 'h': 900, 'hasEl': False, 'h1': 'شناسنامه'}
+SHOT v4-final-suspended-1440.png | err='' | {'text': '', 'w': 1440, 'h': 900, 'hasEl': False, 'h1': 'حساب پزشک موقتاً تعلیق شده است'}
+FINAL 'حساب پزشک موقتاً تعلیق شده است'
+INVITE_CODE_FINAL DR-LYNPD
+DONE
