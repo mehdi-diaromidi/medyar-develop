@@ -1,25 +1,35 @@
 ﻿# PHASE-02 commit evidence
 
 ## Commits
-1. `a27702f` — `BP club: phase 02 — doctor signup, admin review, doctor profile`
-2. `c920425` — `BP club: phase 02 commit evidence + phase 03 plan`
+1. `a27702f` — `BP club: phase 02 — doctor signup, admin review, doctor profile` (main product)
+2. `c920425` / later evidence notes on main
+3. `e251a1f` — `BP club: phase 02 — doctor signup, admin review, doctor profile` (REVIEW-v4: clear-file persistence evidence + remove develop reset harness)
 
-## Scope (`a27702f`)
-- Staged only `wp-content/plugins/medyar-health-clubs/` (product) and `docs/bp-club/` (reports/reviews/questions).
-- Excluded: MNS changes, `_mhc_dev_boot_pending.php`, `__pycache__`, secrets.
-- 304 files / +6790 / −34.
-
-## `git log -1 --format="%an <%ae>"` (phase commit)
-
+## Scope (`e251a1f`) — `git diff --cached --stat` before commit
 ```
+ docs/bp-club/cursor/reports/PHASE-02-REPORT-v4.md  |  50
+ docs/bp-club/.../e2e-v4-evidence.txt               |  42
+ docs/bp-club/.../e2e-v4b-evidence.txt              |   9
+ docs/bp-club/.../v4-final-suspended-1440.png       | Bin
+ docs/bp-club/.../v4-profile-name-final-1440.png    | Bin
+ docs/bp-club/.../v4-validation-docs-missing-375.png| Bin
+ .../admin/class-mhc-admin-doctors.php              |  30 (remove dev reset)
+ .../services/class-mhc-doctor-applications.php     |  20 (remove force_rejected)
+ 11 files changed, 50 insertions(+), 109 deletions(-)
+```
+
+Staged only MHC + `docs/bp-club/`. Excluded: MNS, phase-03 invite WIP, `__pycache__`, secrets.
+
+## Author check
+```
+git log -1 --format="%an <%ae>"
 M.Mehdi <mehdidiaromidi@gmail.com>
 ```
 
-## `git push origin main`
+Hash: `e251a1f249fb48ed5be38cb496a46cc9991b0f59`
 
+## Push
 ```
 To https://github.com/mehdi-diaromidi/medyar-develop.git
-   32a4d76..a27702f  main -> main
+   ff49731..e251a1f  main -> main
 ```
-
-Follow-up evidence/plan commit `c920425` is on `origin/main` (HEAD = origin/main).
