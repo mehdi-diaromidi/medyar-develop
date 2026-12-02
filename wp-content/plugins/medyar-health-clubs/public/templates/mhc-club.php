@@ -40,6 +40,24 @@ if ( '' === $panel ) {
 	return;
 }
 
+if ( 'doctor' === $panel ) {
+	$mhc_user = wp_get_current_user();
+	$mhc_doc  = MHC_Access::doctor_row( (int) $mhc_user->ID );
+	$mhc_ok   = is_array( $mhc_doc ) && 'approved' === (string) ( $mhc_doc['status'] ?? '' );
+	$mhc_pg   = MHC_Pages::current_page( 'doctor' );
+	if ( $mhc_ok && 'signup' === $mhc_pg ) {
+		wp_safe_redirect( MHC_Pages::panel_url( 'doctor', 'dashboard' ) );
+		exit;
+	}
+	if ( ! $mhc_ok ) {
+		get_header();
+		$user = $mhc_user;
+		require MHC_PLUGIN_DIR . 'public/views/doctor/page-signup.php';
+		get_footer();
+		return;
+	}
+}
+
 // Resolve page AFTER get_header — theme headers overwrite $page with the WP page number.
 get_header();
 $user  = wp_get_current_user();

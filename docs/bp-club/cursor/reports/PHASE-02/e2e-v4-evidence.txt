@@ -1,0 +1,23 @@
+START_STATE other h1='داشبورد'
+BOOT_PENDING Upstream Error - Internal Server Error
+
+there seems to be an error in the target server! Please reach out to the administrator responsible for the target host.
+
+500
+Ray ID
+W10382347T1796171026F93474
+U
+AFTER_ENSURE rejected form=True
+FILE national_card
+FILE mc_card
+FILE office_license
+FILE stamp
+PRE_NID_SUBMIT val='1234567890' pending=0
+NID_ERR 'کد ملی واردشده معتبر نیست؛ رقم\u200cها را دوباره بررسی کنید.' h1='عضویت پزشک در باشگاه فشار خون' errs=[{'k': 'national_id', 't': 'کد ملی واردشده معتبر نیست؛ رقم\u200cها را دوباره بررسی کنید.'}]
+SHOT v4-validation-nid-1440.png | 'عضویت پزشک در باشگاه فشار خون' | err='کد ملی واردشده معتبر نیست؛ رقم\u200cها را دوباره بررسی کنید.'
+FILE national_card
+FILE mc_card
+FILE office_license
+FILE stamp
+NID_ERR_375 'کد ملی واردشده معتبر نیست؛ رقم\u200cها را دوباره بررسی کنید.'
+SHOT v4-validation-nid-375.png | 'عضویت پزشک در باشگاه فشار خون' | err='کد ملی واردشده معتبر نیست؛ رقم\u200cها را دوباره بررسی کنید.'

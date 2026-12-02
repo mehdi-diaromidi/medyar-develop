@@ -1,0 +1,95 @@
+Launching Chrome…
+SHOT wp-admin-1440.png (224447b) | 'پیشخوان'
+WPADMIN https://develop.medyarco.com/wp-admin/
+SHOT doctor-state-start-1440.png (150484b) | 'حساب پزشک موقتاً تعلیق شده است'
+START h1='حساب پزشک موقتاً تعلیق شده است' form=False
+SHOT admin-review-force-1440.png (226075b) | 'درخواست\u200cهای پزشک'
+REVIEW_ACTIONS ['mns_backend_clear_errors', 'mns_test_clock']
+SHOT admin-doctors-pre-force-reject-1440.png (224971b) | 'پزشکان'
+ADMIN_HREF https://develop.medyarco.com/wp-admin/admin.php?page=mhc-doctors&view=all
+FORCE_REJECT {'ok': True}
+SHOT D-02-rejected-1440.png (134917b) | 'عضویت پزشک در باشگاه فشار خون'
+SHOT D-02-rejected-375.png (47278b) | 'عضویت پزشک در باشگاه فشار خون'
+FORM_AFTER_REJECT True
+FILE national_card
+FILE mc_card
+FILE office_license
+FILE stamp
+SHOT validation-nid-1440.png (134898b) | 'عضویت پزشک در باشگاه فشار خون'
+NID_ERR 'صفحه اصلی\nمجله سلامت\nمتخصصان\nمعرفی آزمایشگاه\nمدیــار\nمهدی تست\u200cپزشک\nدرخواست نوبت\nعضویت پزشک در باشگاه فشار خون\n\nاطلاعات و مدارک خود را وارد کنید. بعد از تأیید، لینک اختصاصی معرفی بیمار برایتان فعال می\u200cشود.\n\nدرخواست قبلی شما تأیید نشد.\nدلیل: مدارک ناخوانا — تست فاز ۲\nاطلاعات را اصلاح کنید و دوباره بفرستید.\nاطلاعات و مدارک\nنام\n*\nنام خانوادگی\n*\nشماره موبایل\nکد ملی\n*\nشمارهٔ نظام پزشکی\n*\nتخصص\n*\nقلب و عروق\nاستان\n*\nجستجو کنید\nتهران\nشهر\n*\nجستجو کنید\nتهران'
+FILE national_card
+FILE mc_card
+FILE office_license
+FILE stamp
+SHOT validation-mc3-1440.png (136555b) | 'عضویت پزشک در باشگاه فشار خون'
+MC3 'صفحه اصلی\nمجله سلامت\nمتخصصان\nمعرفی آزمایشگاه\nمدیــار\nمهدی تست\u200cپزشک\nدرخواست نوبت\nعضویت پزشک در باشگاه فشار خون\n\nاطلاعات و مدارک خود را وارد کنید. بعد از تأیید، لینک اختصاصی معرفی بیمار برایتان فعال می\u200cشود.\n\nدرخواست قبلی شما تأیید نشد.\nدلیل: مدارک ناخوانا — تست فاز ۲\nاطلاعات را اصلاح کنید و دوباره بفرستید.\nاطلاعات و مدارک\nنام\n*\nنام خانوادگی\n*\nشماره موبایل\nکد ملی\n*\nشمارهٔ نظام پزشکی\n*\nشمارهٔ نظام پزشکی باید ۴ تا ۱۰ رقم باشد.\nتخصص\n*\nقلب و عروق\nاستان\n'
+FILE national_card
+FILE mc_card
+FILE office_license
+FILE stamp
+SHOT validation-mc11-1440.png (134735b) | 'عضویت پزشک در باشگاه فشار خون'
+MC11 'صفحه اصلی\nمجله سلامت\nمتخصصان\nمعرفی آزمایشگاه\nمدیــار\nمهدی تست\u200cپزشک\nدرخواست نوبت\nعضویت پزشک در باشگاه فشار خون\n\nاطلاعات و مدارک خود را وارد کنید. بعد از تأیید، لینک اختصاصی معرفی بیمار برایتان فعال می\u200cشود.\n\nدرخواست قبلی شما تأیید نشد.\nدلیل: مدارک ناخوانا — تست فاز ۲\nاطلاعات را اصلاح کنید و دوباره بفرستید.\nاطلاعات و مدارک\nنام\n*\nنام خانوادگی\n*\nشماره موبایل\nکد ملی\n*\nشمارهٔ نظام پزشکی\n*\nتخصص\n*\nقلب و عروق\nاستان\n*\nجستجو کنید\nتهران\nشهر\n*\nجستجو کنید\nتهران'
+FILE national_card
+SHOT validation-docs-missing-1440.png (151839b) | 'درخواست شما ثبت شد'
+DOCS_MISS 'صفحه اصلی\nمجله سلامت\nمتخصصان\nمعرفی آزمایشگاه\nمدیــار\nمهدی تست\u200cپزشک\nدرخواست نوبت\nدرخواست شما ثبت شد\n\nاطلاعات و مدارک شما برای احراز هویت و تأیید صلاحیت حرفه\u200cای بررسی خواهد شد. پس از تأیید، لینک اختصاصی معرفی بیماران برای شما فعال می\u200cشود و می\u200cتوانید بیماران خود را به باشگاه فشار خون مدیار معرفی کنید.\n\nنتیجه با پیامک اطلاع داده می\u200cشود. نیازی به ارسال دوبارهٔ درخواست نیست.\nدرباره ما\n\nبا پرونده پزشکی دیجیتال مدیار، همه اطلاعات سلامت شما یک\u200cجا، ایمن و '
+FILE_MISSING national_card
+FILE_MISSING mc_card
+FILE_MISSING office_license
+FILE_MISSING stamp
+SHOT validation-bad-ext-1440.png (151859b) | 'درخواست شما ثبت شد'
+BAD_EXT 'صفحه اصلی\nمجله سلامت\nمتخصصان\nمعرفی آزمایشگاه\nمدیــار\nمهدی تست\u200cپزشک\nدرخواست نوبت\nدرخواست شما ثبت شد\n\nاطلاعات و مدارک شما برای احراز هویت و تأیید صلاحیت حرفه\u200cای بررسی خواهد شد. پس از تأیید، لینک اختصاصی معرفی بیماران برای شما فعال می\u200cشود و می\u200cتوانید بیماران خود را به باشگاه فشار خون مدیار معرفی کنید.\n\nنتیجه با پیامک اطلاع داده می\u200cشود. نیازی به ارسال دوبارهٔ درخواست نیست.\nدرباره ما\n\nبا پرونده پزشکی دیجیتال مدیار، همه اطلاعات سلامت شما یک\u200cجا، ایمن و '
+FILE_MISSING national_card
+FILE_MISSING mc_card
+FILE_MISSING office_license
+FILE_MISSING stamp
+SHOT D-02-1440.png (151974b) | 'درخواست شما ثبت شد'
+SHOT D-02-375.png (43877b) | 'درخواست شما ثبت شد'
+D02 'درخواست شما ثبت شد\n\nاطلاعات و مدارک شما برای احراز هویت و تأیید صلاحیت حرفه\u200cای بررسی خواهد شد. پس از تأیید، لینک اختصاصی معرفی بیماران برای شما فعال می\u200cشود و می\u200cتوانید بیماران خود را به باشگاه فشار خون مدیار معرفی کنید.\n\nنتیجه با پیامک اطلاع داده می\u200cشود. نیازی به ارسال دوبارهٔ درخواست نیست.\nدرباره ما\n\nبا پرونده پزشکی دیجیتال مدیار، همه اطلاعات سلامت شما یک\u200cجا، ایمن و همیشه در دسترس است. در مدیار، '
+SHOT admin-apps-1440.png (226002b) | 'درخواست\u200cهای پزشک'
+APPS 'پرش به محتوای اصلی\nرفتن به نوار ابزار\n\n\nپیشخوان\nخانه\nبه\u200cروزرسانی\u200cها 17\n\n\nWP Activity Log\nنمایشگر گزارش\nویژگی\u200cهای پریمیوم \nاعلان\u200cها\nتنظیمات\nفعال/غیرفعال کردن رویدادها\nراهنما و تماس با ما\nUpgrade to Premium\n\n\nالمنتور\nHome\nویرایشگر\nسازننده قالب\nارسال ها\nElementor MCP\n\n\nنوشته\u200cها\nهمهٔ نوشته\u200cها\nافزودن نوشته\nدسته\u200cها\nبرچسب\u200cها\n\n\nآزمایشگاه\nتنظیمات\nافزودن آزمایش\nسفارشات\n\n\nداروخانه\nداروخانه\nتنظیمات\n\n\nرسانه\nکتابخانه\nافزودن پروندهٔ رسانه\u200cای\n\n\nفرم\u200cها\nفرم\u200cها\nفرم جدید\nصندوق ورودی\nزرین پال\nاطلاع رسانی پیامک فراز\n'
+SHOT admin-sms-1440.png (226934b) | 'تنظیمات باشگاه\u200cهای سلامت'
+SHOT admin-review-1440.png (226026b) | 'درخواست\u200cهای پزشک'
+FILE_LINKS [{'href': 'https://develop.medyarco.com/wp-admin/admin-post.php?action=mhc_doctor_file&doctor=1&kind=national_card&_wpnonce=97982bc017', 'text': ''}, {'href': 'https://develop.medyarco.com/wp-admin/admin-post.php?action=mhc_doctor_file&doctor=1&kind=national_card&_wpnonce=97982bc017', 'text': 'مشاهده'}, {'href': 'https://develop.medyarco.com/wp-admin/admin-post.php?action=mhc_doctor_file&doctor=1&kind=mc_card&_wpnonce=5f4ab0ddf7', 'text': ''}, {'href': 'https://develop.medyarco.com/wp-admin/admin-post.php?action=mhc_doctor_file&doctor=1&kind=mc_card&_wpnonce=5f4ab0ddf7', 'text': 'مشاهده'}, {'href': 'https://develop.medyarco.com/wp-admin/admin-post.php?action=mhc_doctor_file&doctor=1&kind=office_license&_wpnonce=c6abdf17b5', 'text': ''}, {'href': 'https://develop.medyarco.com/wp-admin/admin-post.php?action=mhc_doctor_file&doctor=1&kind=office_license&_wpnonce=c6abdf17b5', 'text': 'مشاهده'}, {'href': 'https://develop.medyarco.com/wp-admin/admin-post.php?action=mhc_doctor_file&doctor=1&kind=stamp&_wpnonce=edc392053b', 'text': ''}, {'href': 'https://develop.medyarco.com/wp-admin/admin-post.php?action=mhc_doctor_file&doctor=1&kind=stamp&_wpnonce=edc392053b', 'text': 'مشاهده'}]
+SHOT admin-file-preview-1440.png (5984b) | 'admin-post.php (1×1)'
+FILE_PREVIEW https://develop.medyarco.com/wp-admin/admin-post.php?action=mhc_doctor_file&doctor=1&kind=national_card&_wpnonce=97982bc017
+BARE_FILE_URL https://develop.medyarco.com/wp-admin/admin-post.php?action=mhc_doctor_file&doctor=1&kind=national_card
+GUEST_FILE https://develop.medyarco.com/wp-admin/admin-post.php?action=mhc_doctor_file&doctor=1&kind=national_card | 'Upstream Error - Bad Request\n\nthere seems to be an error in the target server! Please reach out to the administrator responsible for the target host.\n\n400\nRay ID\nW10382347T1796167236H82940\nUser IP\n78.232.32.71\nUser Country\nFR\nTime\n2026-12-02 02:50:38 UTC+3:30'
+HTTP_BARE 400 https://develop.medyarco.com/wp-admin/admin-post.php?action=mhc_doctor_file&doctor=1&kind=national_card
+SHOT admin-review-pre-reject-1440.png (225987b) | 'درخواست\u200cهای پزشک'
+REJECT {'ok': True}
+SHOT D-02-rejected-after-review-1440.png (136241b) | 'عضویت پزشک در باشگاه فشار خون'
+REJECTED_VIEW 'صفحه اصلی\nمجله سلامت\nمتخصصان\nمعرفی آزمایشگاه\nمدیــار\nمهدی تست\u200cپزشک\nدرخواست نوبت\nعضویت پزشک در باشگاه فشار خون\n\nاطلاعات و مدارک خود را وارد کنید. بعد از تأیید، لینک اختصاصی معرفی بیمار برایتان فعال می\u200cشود.\n\nدرخواست قبلی شما تأیید نشد.\nدلیل: مدارک ناخوانا — لطفاً دوباره بارگذاری کنید\nاطلاعات را اصلاح کنید و دوباره بفرستید.\nاطلاعات و مدارک\nنام\n*\nنام خانوادگی\n*\nشماره موبایل\nکد ملی\n*\nشمارهٔ نظام پزشکی\n*\nتخصص\n*\nقلب و عروق\nاستان\n*\nجستجو کنید\nتهران\nشهر\n*\nجستجو کنید\nتهران\nآدرس مطب\n\nمدارک\nJPG، PNG، WEBP ی'
+FILE national_card
+FILE mc_card
+FILE office_license
+FILE stamp
+SHOT D-02-resubmit-1440.png (136031b) | 'عضویت پزشک در باشگاه فشار خون'
+RESUBMIT 'صفحه اصلی\nمجله سلامت\nمتخصصان\nمعرفی آزمایشگاه\nمدیــار\nمهدی تست\u200cپزشک\nدرخواست نوبت\nعضویت پزشک در باشگاه فشار خون\n\nاطلاعات و مدارک خود را وارد کنید. بعد از تأیید، لینک اختصاصی معرفی بیمار برایتان فعال می\u200cشود.\n\nدرخواست قبلی شما تأیید نشد.\nدلیل: مدارک ناخوانا — لطفاً دوباره بارگذاری کنید\nاطلاعات را اصلاح کنید و دوباره بفرستید.\nاطلاعات و مدارک\nنام\n*\nنام خ'
+SHOT admin-review-pre-approve-1440.png (225822b) | 'درخواست\u200cهای پزشک'
+APPROVE {'ok': True}
+INVITE_CODE DR-JP63P
+SHOT admin-review-approved-1440.png (225928b) | 'درخواست\u200cهای پزشک'
+SHOT doctor-shell-approved-1440.png (100448b) | 'داشبورد'
+SHOT doctor-shell-375.png (51734b) | 'داشبورد'
+SHOT P-01-after-approve-1440.png (100469b) | 'داشبورد'
+SHOT doctor-profile-1440.png (208056b) | 'پروفایل من'
+SHOT doctor-profile-375.png (90364b) | 'پروفایل من'
+CITY_CHANGE {'ok': True, 'from': '3322', 'to': '3863'}
+SHOT doctor-profile-after-city-1440.png (135590b) | 'عضویت پزشک در باشگاه فشار خون'
+AFTER_CITY 'صفحه اصلی\nمجله سلامت\nمتخصصان\nمعرفی آزمایشگاه\nمدیــار\nمهدی تست\u200cپزشک\nدرخواست نوبت\nعضویت پزشک در باشگاه فشار خون\n\nاطلاعات و مدارک خود را وارد کنید. بعد از تأیید، لینک اختصاصی معرفی بیمار برایتان فعال می\u200cشود.\n\nدرخواست قبلی شما تأیید نشد.\nدلیل: مدارک خوانا نیست — تست فاز ۰۲ v2\nاطلاعات را اصلاح کنید و دوب'
+SHOT doctor-profile-after-mc-1440.png (135614b) | 'عضویت پزشک در باشگاه فشار خون'
+AFTER_MC 'صفحه اصلی\nمجله سلامت\nمتخصصان\nمعرفی آزمایشگاه\nمدیــار\nمهدی تست\u200cپزشک\nدرخواست نوبت\nعضویت پزشک در باشگاه فشار خون\n\nاطلاعات و مدارک خود را وارد کنید. بعد از تأیید، لینک اختصاصی معرفی بیمار برایتان فعال می\u200cشود.\n\nدرخواست قبلی شما تأیید نشد.\nدلیل: مدارک خوانا نیست — تست فاز ۰۲ v2\nاطلاعات را اصلاح کنید و دوب'
+SHOT admin-doctors-filters-1440.png (224143b) | 'پزشکان'
+SUSPEND {'ok': False, 'actions': ['mns_backend_clear_errors', None, 'mns_test_clock']}
+SHOT doctor-suspended-1440.png (152528b) | 'درخواست شما ثبت شد'
+SHOT doctor-suspended-state-1440.png (152600b) | 'درخواست شما ثبت شد'
+SHOT doctor-suspended-375.png (43963b) | 'درخواست شما ثبت شد'
+SHOT admin-doctors-suspended-1440.png (224786b) | 'پزشکان'
+SUSP_FILTER 'پرش به محتوای اصلی\nرفتن به نوار ابزار\n\n\nپیشخوان\nخانه\nبه\u200cروزرسانی\u200cها 17\n\n\nWP Activity Log\nنمایشگر گزارش\nویژگی\u200cهای پریمیوم \nاعلان\u200cها\nتنظیمات\nفعال/غیرفعال کردن رویدادها\nراهنما و تماس با ما\nUpgrade to Premium\n\n\nالمنتور\nHome\nویرایشگر\nسازننده قالب\nارسال ها\nElementor MCP\n\n\nنوشته\u200cها\nهمهٔ نوشته\u200cها\nافزودن نوشته\nدسته\u200cها\nبرچسب\u200cها\n\n\nآزمایشگاه\nتنظیمات\nافزودن آزمایش\nسفارشات\n\n\nداروخانه\nداروخانه\nتنظیمات\n\n\nرسانه\nکت'
+REINSTATE {'ok': False}
+SHOT doctor-shell-after-reinstate-1440.png (152462b) | 'درخواست شما ثبت شد'
+SHOT doctor-final-suspended-1440.png (152482b) | 'درخواست شما ثبت شد'
+FINAL_STATUS=suspended
+INVITE_FINAL DR-JP63P
+SHOT patient-shell-375.png (48934b) | 'داشبورد'
+SHOT doctor-rules-375.png (59179b) | 'قوانین همکاری پزشکان'

@@ -44,6 +44,10 @@ class MHC_Plugin {
 		MHC_Account_Entry::boot();
 		MHC_Shortcodes::boot();
 		MHC_Access::boot();
+		MHC_Files::boot();
+		MHC_Sms::boot();
+		MHC_Doctor_Signup::boot();
+		MHC_Admin_Doctors::boot();
 		MHC_Admin_Menu::boot();
 		MHC_Admin_Settings::boot();
 
@@ -66,8 +70,12 @@ class MHC_Plugin {
 		if ( ! current_user_can( 'manage_options' ) ) {
 			return;
 		}
-		$ids = get_option( MHC_Pages::OPT_PAGE_IDS, array() );
-		$need = ! is_array( $ids ) || empty( $ids['bp-club'] ) || ! get_page_by_path( 'bp-club' );
+		$ids  = get_option( MHC_Pages::OPT_PAGE_IDS, array() );
+		$need = ! is_array( $ids )
+			|| empty( $ids['bp-club'] )
+			|| empty( $ids['bp-club-doctor-rules'] )
+			|| ! get_page_by_path( 'bp-club' )
+			|| ! get_page_by_path( 'bp-club-doctor-rules' );
 		if ( $need ) {
 			MHC_Pages::ensure_pages();
 		}

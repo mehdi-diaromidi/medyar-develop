@@ -11,6 +11,8 @@ class MHC_Admin_Menu {
 
 	public const SLUG          = 'mhc-clubs';
 	public const SLUG_SETTINGS = 'mhc-settings';
+	public const SLUG_DOCTOR_APPS = 'mhc-doctor-apps';
+	public const SLUG_DOCTORS     = 'mhc-doctors';
 
 	public static function boot(): void {
 		add_action( 'admin_menu', array( __CLASS__, 'register' ) );
@@ -35,6 +37,27 @@ class MHC_Admin_Menu {
 			self::SLUG,
 			array( __CLASS__, 'render_dashboard' )
 		);
+		$pending = class_exists( 'MHC_Doctor_Applications' ) ? MHC_Doctor_Applications::count_status( 'pending' ) : 0;
+		$apps_label = 'درخواست‌های پزشک';
+		if ( $pending > 0 ) {
+			$apps_label .= ' <span class="awaiting-mod count-' . esc_attr( (string) $pending ) . '"><span class="pending-count">' . esc_html( number_format_i18n( $pending ) ) . '</span></span>';
+		}
+		add_submenu_page(
+			self::SLUG,
+			'درخواست‌های پزشک',
+			$apps_label,
+			MHC_Roles::CAP_MANAGE,
+			self::SLUG_DOCTOR_APPS,
+			array( 'MHC_Admin_Doctors', 'render_apps' )
+		);
+		add_submenu_page(
+			self::SLUG,
+			'پزشکان',
+			'پزشکان',
+			MHC_Roles::CAP_MANAGE,
+			self::SLUG_DOCTORS,
+			array( 'MHC_Admin_Doctors', 'render_doctors' )
+		);
 		add_submenu_page(
 			self::SLUG,
 			'تنظیمات',
@@ -50,6 +73,14 @@ class MHC_Admin_Menu {
 			return;
 		}
 		MHC_Admin_UI::enqueue_hint_css();
+		$rel = 'assets/js/admin-settings.js';
+		wp_enqueue_script(
+			'mhc-admin-settings',
+			MHC_PLUGIN_URL . $rel,
+			array(),
+			MHC_VERSION . '.' . (string) ( is_file( MHC_PLUGIN_DIR . $rel ) ? filemtime( MHC_PLUGIN_DIR . $rel ) : '0' ),
+			true
+		);
 	}
 
 	public static function render_dashboard(): void {

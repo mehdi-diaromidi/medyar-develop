@@ -1,0 +1,2 @@
+https://develop.medyarco.com/wp-admin/admin-post.php?action=mhc_doctor_file&doctor=1&kind=national_card&_wpnonce=97982bc017
+admin-post.php (1×1)

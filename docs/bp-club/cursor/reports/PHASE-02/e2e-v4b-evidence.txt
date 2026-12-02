@@ -1,0 +1,74 @@
+BOOT h1='' form=False href=about:blank
+NID_1440_FATAL
+Traceback (most recent call last):
+  File "C:\Users\M.Mehdi\AppData\Local\Temp\club-val-v4b.py", line 497, in main
+    e = fn()
+        ^^^^
+  File "C:\Users\M.Mehdi\AppData\Local\Temp\club-val-v4b.py", line 489, in <lambda>
+    ("NID_1440", lambda: scenario_nid(c, False, "v4-validation-nid-1440.png")),
+                         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\M.Mehdi\AppData\Local\Temp\club-val-v4b.py", line 365, in scenario_nid
+    ensure_form(c, mobile)
+  File "C:\Users\M.Mehdi\AppData\Local\Temp\club-val-v4b.py", line 254, in ensure_form
+    c.go(f"{BASE}/bp-club/?mhc_panel=doctor&mhc_page=signup", mobile=mobile)
+  File "C:\Users\M.Mehdi\AppData\Local\Temp\club-val-v4b.py", line 138, in go
+    return str(self.eval("location.href") or "")
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\M.Mehdi\AppData\Local\Temp\club-val-v4b.py", line 104, in eval
+    r = self.call(
+        ^^^^^^^^^^
+  File "C:\Users\M.Mehdi\AppData\Local\Temp\club-val-v4b.py", line 90, in call
+    self.ws.send(json.dumps({"id": mid, "method": method, "params": params or {}}))
+  File "C:\Users\M.Mehdi\AppData\Local\Programs\Python\Python312\Lib\site-packages\websocket\_core.py", line 338, in send
+    return self.send_frame(frame)
+           ^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\M.Mehdi\AppData\Local\Programs\Python\Python312\Lib\site-packages\websocket\_core.py", line 378, in send_frame
+    bytes_sent = self._send(data)
+                 ^^^^^^^^^^^^^^^^
+  File "C:\Users\M.Mehdi\AppData\Local\Programs\Python\Python312\Lib\site-packages\websocket\_core.py", line 639, in _send
+    return send(self.sock, data)
+           ^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\M.Mehdi\AppData\Local\Programs\Python\Python312\Lib\site-packages\websocket\_socket.py", line 193, in send
+    return _send()
+           ^^^^^^^
+  File "C:\Users\M.Mehdi\AppData\Local\Programs\Python\Python312\Lib\site-packages\websocket\_socket.py", line 167, in _send
+    return sock.send(data)
+           ^^^^^^^^^^^^^^^
+ConnectionResetError: [WinError 10054] An existing connection was forcibly closed by the remote host
+
+RECONNECTED
+NID_375_FATAL
+Traceback (most recent call last):
+  File "C:\Users\M.Mehdi\AppData\Local\Temp\club-val-v4b.py", line 497, in main
+    e = fn()
+        ^^^^
+  File "C:\Users\M.Mehdi\AppData\Local\Temp\club-val-v4b.py", line 490, in <lambda>
+    ("NID_375", lambda: scenario_nid(c, True, "v4-validation-nid-375.png")),
+                        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\M.Mehdi\AppData\Local\Temp\club-val-v4b.py", line 365, in scenario_nid
+    ensure_form(c, mobile)
+  File "C:\Users\M.Mehdi\AppData\Local\Temp\club-val-v4b.py", line 254, in ensure_form
+    c.go(f"{BASE}/bp-club/?mhc_panel=doctor&mhc_page=signup", mobile=mobile)
+  File "C:\Users\M.Mehdi\AppData\Local\Temp\club-val-v4b.py", line 128, in go
+    self.call("Page.navigate", {"url": url}, timeout=60)
+  File "C:\Users\M.Mehdi\AppData\Local\Temp\club-val-v4b.py", line 101, in call
+    raise TimeoutError(method)
+TimeoutError: Page.navigate
+
+RECONNECTED
+NEED_REJECT h1='درخواست شما ثبت شد'
+ACTIONS ['mns_backend_clear_errors', 'mns_test_clock']
+DEV_RESET True
+FILL {'nid': '0013542419', 'mc': '554433'}
+WAIT_ERR {'text': 'نوع فایل مجاز نیست. فقط JPG، PNG، WEBP یا PDF.', 'h1': 'عضویت پزشک در باشگاه فشار خون'}
+SHOT v4-validation-bad-ext-1440.png | err='نوع فایل مجاز نیست. فقط JPG، PNG، WEBP یا PDF.' | {'text': 'نوع فایل مجاز نیست. فقط JPG، PNG، WEBP یا PDF.', 'w': 1440, 'h': 900, 'hasEl': True, 'h1': 'عضویت پزشک در باشگاه فشار خون'}
+BAD_1440_TEXT 'نوع فایل مجاز نیست. فقط JPG، PNG، WEBP یا PDF.'
+FILL {'nid': '0013542419', 'mc': '554433'}
+WAIT_ERR {'text': 'نوع فایل مجاز نیست. فقط JPG، PNG، WEBP یا PDF.', 'h1': 'عضویت پزشک در باشگاه فشار خون'}
+SHOT v4-validation-bad-ext-375.png | err='نوع فایل مجاز نیست. فقط JPG، PNG، WEBP یا PDF.' | {'text': 'نوع فایل مجاز نیست. فقط JPG، PNG، WEBP یا PDF.', 'w': 375, 'h': 812, 'hasEl': True, 'h1': 'عضویت پزشک در باشگاه فشار خون'}
+BAD_375_TEXT 'نوع فایل مجاز نیست. فقط JPG، PNG، WEBP یا PDF.'
+FILL {'nid': '0013542419', 'mc': '667700'}
+REMOVE {'ok': True, 'flagDisabled': False}
+WAIT_ERR {'text': 'آپلود این مدرک الزامی است.', 'h1': 'عضویت پزشک در باشگاه فشار خون'}
+SHOT v4-validation-docs-missing-1440.png | err='آپلود این مدرک الزامی است.' | {'text': 'آپلود این مدرک الزامی است.', 'w': 1440, 'h': 900, 'hasEl': True, 'h1': 'عضویت پزشک در باشگاه فشار خون'}
+MISS_1440_TEXT 'آپلود این مدرک الزامی است.'

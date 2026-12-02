@@ -28,6 +28,10 @@ class MHC_Autoloader {
 		'MHC_Audit'             => 'includes/services/class-mhc-audit.php',
 		'MHC_Access'            => 'includes/services/class-mhc-access.php',
 		'MHC_Icons'             => 'includes/services/class-mhc-icons.php',
+		'MHC_Files'             => 'includes/services/class-mhc-files.php',
+		'MHC_Sms'               => 'includes/services/class-mhc-sms.php',
+		'MHC_Doctor_Fields'     => 'includes/domain/class-mhc-doctor-fields.php',
+		'MHC_Doctor_Applications' => 'includes/services/class-mhc-doctor-applications.php',
 		'MHC_UI'                => 'public/class-mhc-ui.php',
 		'MHC_Pages'             => 'public/class-mhc-pages.php',
 		'MHC_Page_Templates'    => 'public/class-mhc-page-templates.php',
@@ -38,6 +42,8 @@ class MHC_Autoloader {
 		'MHC_Admin_Menu'        => 'admin/class-mhc-admin-menu.php',
 		'MHC_Admin_Settings'    => 'admin/class-mhc-admin-settings.php',
 		'MHC_Admin_UI'          => 'admin/class-mhc-admin-ui.php',
+		'MHC_Admin_Doctors'     => 'admin/class-mhc-admin-doctors.php',
+		'MHC_Doctor_Signup'     => 'public/class-mhc-doctor-signup.php',
 	);
 
 	/**

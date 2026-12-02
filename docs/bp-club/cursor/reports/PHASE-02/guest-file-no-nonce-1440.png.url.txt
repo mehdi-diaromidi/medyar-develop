@@ -1,0 +1,14 @@
+https://develop.medyarco.com/wp-admin/admin-post.php?action=mhc_doctor_file&doctor=1&kind=national_card
+Upstream Error - Bad Request
+
+there seems to be an error in the target server! Please reach out to the administrator responsible for the target host.
+
+400
+Ray ID
+W10382347T1796167236H82940
+User IP
+78.232.32.71
+User Country
+FR
+Time
+2026-12-02 02:50:38 UTC+3:30

@@ -375,7 +375,58 @@
 .bp-choice__art .mns-icon{width:36px;height:36px}
 .bp-choice__art img{width:100%;height:100%;object-fit:cover}
 .bp-banner .mns-submit-btn{width:auto;display:inline-flex;min-width:180px}
+.mhc-doctor-form .mns-na__row:first-child{grid-template-columns:repeat(2,minmax(0,1fr))}
+.mhc-doctor-form .mhc-row-full{grid-template-columns:minmax(0,1fr)}
+@media (max-width:900px){
+  .bp-grid--side{grid-template-columns:minmax(0,1fr)}
+}
+@media (max-width:640px){
+  .mhc-doctor-form .mns-na__row:first-child{grid-template-columns:minmax(0,1fr)}
+}
 @media (max-width:560px){
   .bp-choice--role{grid-template-columns:64px minmax(0,1fr) 20px;padding:14px}
   .bp-choice__art{width:64px;height:64px}
+}
+
+/* Doctor signup/profile: remove uploaded document (×), like nursing upload remove */
+.mns-na__file-wrap{position:relative}
+.mns-na__file-remove{
+  position:absolute;
+  inset-block-start:8px;
+  inset-inline-end:8px;
+  z-index:3;
+  width:28px;
+  height:28px;
+  border:1px solid var(--mns-border, #e6e6e6);
+  border-radius:8px;
+  background:#fff;
+  color:var(--mns-heading, #1a1a1a);
+  font-size:1.125rem;
+  line-height:1;
+  cursor:pointer;
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+  padding:0;
+}
+.mns-na__file-remove:hover,
+.mns-na__file-remove:focus-visible{
+  border-color:var(--mns-primary, #0272b1);
+  color:var(--mns-primary, #0272b1);
+}
+.mns-na__file-remove[hidden]{display:none !important}
+
+/* Field/file errors must stay readable under the control (national_id + docs). */
+.mhc-doctor-form .mns-field-block.is-invalid .mns-na__err,
+.mhc-doctor-form .mns-na__file-wrap.is-invalid .mns-na__err,
+.mhc-doctor-form .mns-na__err:not(:empty){
+  display:block;
+  margin-block-start:6px;
+  color:var(--mns-danger, #d60043);
+  font-size:0.8125rem;
+  font-weight:600;
+  line-height:1.5;
+}
+.mhc-doctor-form .mns-field-block.is-invalid .mns-field-block__label{
+  color:var(--mns-danger, #d60043);
 }

@@ -1,0 +1,2 @@
+chrome-error://chromewebdata/
+This site can’t be reached

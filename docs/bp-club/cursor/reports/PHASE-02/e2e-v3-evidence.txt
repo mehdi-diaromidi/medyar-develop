@@ -1,0 +1,21 @@
+NAME_BEFORE {'first': 'M.Mehdi', 'last': 'Diaromidi', 'display': 'M.Mehdi Diaromidi'}
+SHOT v3-profile-before-restore-1440.png | 'شناسنامه'
+START_STATE rejected h1='عضویت پزشک در باشگاه فشار خون'
+FILE national_card
+FILE mc_card
+FILE office_license
+FILE stamp
+AFTER_APPLY pending 'درخواست شما ثبت شد'
+SHOT v3-D-02-pending-before-reject-1440.png | 'درخواست شما ثبت شد'
+START_STATE pending h1='درخواست شما ثبت شد'
+SHOT v3-D-02-rejected-1440.png | 'عضویت پزشک در باشگاه فشار خون'
+SHOT v3-D-02-rejected-375.png | 'This site can’t be reached'
+FAIL
+Traceback (most recent call last):
+  File "C:\Users\M.Mehdi\AppData\Local\Temp\mhc-phase02-v3-clean.py", line 647, in <module>
+    main()
+  File "C:\Users\M.Mehdi\AppData\Local\Temp\mhc-phase02-v3-clean.py", line 512, in main
+    assert has_form(c), "expected rejected form"
+           ^^^^^^^^^^^
+AssertionError: expected rejected form
+

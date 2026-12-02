@@ -1,0 +1,29 @@
+{
+  "invite_code": "DR-CVJPF",
+  "doctor_id": 0,
+  "sms": {
+    "doctor_applied": "2026-12-10 10:22:58\tadmin_doctor_applied\t\tدرخواست پزشک جدید در باشگاه فشار خون ثبت شد.\\nنام: مهدی تست‌پزشک\\nنظام پزشکی: 998877\\nمشاهده:\\n-----\\n2026-12-10 10:22:58\tdoctor_applied\t09336315689\tمهدی تست‌پزشک عزیز، درخواست عضویت شما در باشگاه فشار خون مدیار ثبت شد و در صف بررسی است. نتیجه با پیامک اطلاع داده می‌شود.\tlog_only\\n\\nسپاسگزاریم از اینکه سایت خود را با وردپرس ساخته‌اید.\\n",
+    "admin_doctor_applied": "2026-12-10 10:22:58\tadmin_doctor_applied\t\tدرخواست پزشک جدید در باشگاه فشار خون ثبت شد.\\nنام: مهدی تست‌پزشک\\nنظام پزشکی: 998877\\nمشاهده:",
+    "doctor_rejected": "",
+    "doctor_approved": "2026-12-10 10:26:05\tdoctor_approved\t09336315689\tمهدی تست‌پزشک عزیز، عضویت شما در باشگاه فشار خون مدیار تأیید شد. لینک اختصاصی معرفی بیمار در پنل پزشکان فعال است.\\nhttps://develop.medyarco.com/bp-club/?mhc_panel=doctor&mhc_page=dashboard\tlog_only\\n2026-12-10 10:22:58\tadmin_doctor_applied\t\tدرخواست پزشک جدید در باشگاه فشار خون ثبت شد.\\nنام: مهدی تست‌پزشک",
+    "admin_doctor_profile_changed": ""
+  },
+  "guest_file": {
+    "url": "https://develop.medyarco.com/wp-admin/admin-post.php?action=mhc_doctor_file&doctor=1&kind=national_card",
+    "status": 400,
+    "note": "without _wpnonce as guest/unauthenticated → HTTP 400 (not file bytes)"
+  },
+  "final_status": "suspended",
+  "notes": [
+    "initial_signup_state=approved_shell"
+  ],
+  "field_errors": {
+    "national_id": "کد ملی واردشده معتبر نیست؛ رقم‌ها را دوباره بررسی کنید.",
+    "docs": {
+      "national_card": "آپلود این مدرک الزامی است."
+    },
+    "bad_ext": "نوع فایل مجاز نیست. فقط JPG، PNG، WEBP یا PDF.",
+    "mc3": "شمارهٔ نظام پزشکی باید ۴ تا ۱۰ رقم باشد.",
+    "mc11": "شمارهٔ نظام پزشکی باید ۴ تا ۱۰ رقم باشد. (same message; maxlength bypassed)"
+  }
+}

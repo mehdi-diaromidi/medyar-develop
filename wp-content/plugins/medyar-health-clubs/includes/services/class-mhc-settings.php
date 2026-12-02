@@ -42,6 +42,13 @@ class MHC_Settings {
 			'rules_text'              => '',
 			'rules_version'           => '1',
 			'doctor_rules_text'       => '',
+			'doctor_rules_version'    => '1',
+			'doctor_reject_reasons'   => array(
+				'مدارک ناخوانا یا ناقص است.',
+				'شمارهٔ نظام پزشکی با مدارک هم‌خوان نیست.',
+				'کد ملی با کارت ملی هم‌خوان نیست.',
+				'تصویر مهر و امضا قابل استفاده نیست.',
+			),
 			'admin_phones'            => array(),
 			'sms'                     => array(),
 			'sms_mode'                => 'log_only',
@@ -88,6 +95,44 @@ class MHC_Settings {
 			$all[ (string) $key ] = $value;
 		}
 		return update_option( self::OPTION, $all, false );
+	}
+
+	/**
+	 * Preset rejection reasons (one non-empty line each).
+	 *
+	 * @return array<int,string>
+	 */
+	public static function reject_reasons(): array {
+		$list = self::get( 'doctor_reject_reasons' );
+		if ( ! is_array( $list ) ) {
+			return array();
+		}
+		$out = array();
+		foreach ( $list as $item ) {
+			$item = trim( (string) $item );
+			if ( '' !== $item ) {
+				$out[] = $item;
+			}
+		}
+		return $out;
+	}
+
+	/**
+	 * @return array<int,string>
+	 */
+	public static function specialties(): array {
+		$list = self::get( 'specialties' );
+		if ( ! is_array( $list ) ) {
+			return array();
+		}
+		$out = array();
+		foreach ( $list as $item ) {
+			$item = trim( (string) $item );
+			if ( '' !== $item ) {
+				$out[] = $item;
+			}
+		}
+		return $out;
 	}
 
 	/** Whether payment test mode may be offered (develop + admin). */
