@@ -1,1 +1,3 @@
-{"text": "نوع فایل مجاز نیست. فقط JPG، PNG، WEBP یا PDF.", "w": 375, "h": 812, "hasEl": true, "h1": "عضویت پزشک در باشگاه فشار خون"}
+https://develop.medyarco.com/bp-club/?mhc_panel=doctor&mhc_page=signup
+عضویت پزشک در باشگاه فشار خون
+نوع فایل مجاز نیست. فقط JPG، PNG، WEBP یا PDF.

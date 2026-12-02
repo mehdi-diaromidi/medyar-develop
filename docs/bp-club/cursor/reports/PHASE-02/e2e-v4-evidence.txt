@@ -21,3 +21,9 @@ FILE office_license
 FILE stamp
 NID_ERR_375 'کد ملی واردشده معتبر نیست؛ رقم\u200cها را دوباره بررسی کنید.'
 SHOT v4-validation-nid-375.png | 'عضویت پزشک در باشگاه فشار خون' | err='کد ملی واردشده معتبر نیست؛ رقم\u200cها را دوباره بررسی کنید.'
+FILE national_card
+BAD_EXT_STATE {'err': 'نوع فایل مجاز نیست. فقط JPG، PNG، WEBP یا PDF.', 'invalid': True}
+SHOT v4-validation-bad-ext-1440.png | 'عضویت پزشک در باشگاه فشار خون' | err='نوع فایل مجاز نیست. فقط JPG، PNG، WEBP یا PDF.'
+FILE national_card
+BAD_EXT_375 'نوع فایل مجاز نیست. فقط JPG، PNG، WEBP یا PDF.'
+SHOT v4-validation-bad-ext-375.png | 'عضویت پزشک در باشگاه فشار خون' | err='نوع فایل مجاز نیست. فقط JPG، PNG، WEBP یا PDF.'
