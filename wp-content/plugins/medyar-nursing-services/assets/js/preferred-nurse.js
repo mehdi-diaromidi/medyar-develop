@@ -38,6 +38,7 @@
 		var timesBox = box.querySelector('[data-mns-pn-times]');
 		var timesList = box.querySelector('[data-mns-pn-list]');
 		var sw = box.querySelector('[data-mns-pn-switch]');
+		var swRow = box.querySelector('[data-mns-pn-switch-row]');
 		var swNote = box.querySelector('[data-mns-pn-switch-note]');
 
 		var scope = null;
@@ -54,6 +55,16 @@
 
 		function fallbackOn() {
 			return sw.getAttribute('aria-pressed') === 'true';
+		}
+
+		/* Urgent order, «دستی» assignment or a support-coordinated service: the admin picks the nurse, so the chosen
+		   one is only a preference — no «only this nurse» switch and no free/busy check. */
+		function prefOnly() {
+			var mode = form.querySelector('[data-mns-when-mode]');
+			return box.getAttribute('data-pref-only') === '1' || (mode && mode.value === 'urgent') || !!(scope && scope.manual);
+		}
+		function applyPrefOnly() {
+			if (swRow) swRow.hidden = prefOnly();
 		}
 
 		function show(state, title, sub, extra) {
@@ -145,6 +156,13 @@
 			if (!nurse) {
 				wanted = '';
 				cancelRunning();
+				return;
+			}
+			applyPrefOnly();
+			if (prefOnly()) {
+				wanted = '';
+				cancelRunning();
+				show('idle', nurse.getAttribute('data-name') + ' را ترجیح داده‌اید', 'درخواست شما به همکاران ما گفته می‌شود؛ اگر آزاد نباشد، پرستار دیگری برایتان تعیین می‌شود.');
 				return;
 			}
 			var missing = missingOf(scope);
@@ -241,6 +259,14 @@
 		}
 
 		radios.forEach(function (r) { r.addEventListener('change', choose); });
+		/* «سفارش فوری» / «زمان‌بندی» changes what the choice means */
+		form.addEventListener('click', function (e) {
+			if (!e.target.closest || !e.target.closest('[data-mns-when-cards]')) return;
+			window.setTimeout(function () {
+				applyPrefOnly();
+				if (chosen()) plan(0);
+			}, 0);
+		});
 		sw.addEventListener('click', function () {
 			var on = !fallbackOn();
 			sw.setAttribute('aria-pressed', on ? 'true' : 'false');
@@ -264,6 +290,7 @@
 			var next = e.detail || null;
 			if (JSON.stringify(next) === JSON.stringify(scope)) return;
 			scope = next;
+			applyPrefOnly();
 			if (chosen()) plan();
 		});
 
@@ -271,7 +298,7 @@
 			var nurse = chosen();
 			if (!nurse) return;
 			payload.preferred_nurse = parseInt(nurse.value, 10);
-			payload.preferred_only = fallbackOn() ? 0 : 1;
+			payload.preferred_only = prefOnly() || fallbackOn() ? 0 : 1;
 			payload.gender = nurse.getAttribute('data-gender');
 		};
 		window.mnsPreferredName = function () {
@@ -280,6 +307,7 @@
 		};
 
 		updateSwitchNote();
+		applyPrefOnly();
 		/* A restored draft may press a gender card after us: the chosen nurse wins. */
 		window.setTimeout(choose, 600);
 	}

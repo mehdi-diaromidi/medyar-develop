@@ -99,6 +99,7 @@ $config = array(
 	'monthNames'   => array_values( MNS_Format::month_names() ),
 	'regions'      => $regions,
 	'urgentOff'    => array_values( $urgent_off ),
+	'nowMin'       => MNS_Urgent::now_minutes(),
 	'districts'    => $arr( $data['districts'] ?? array() ),
 	'regionOrders' => $arr( $data['region_orders'] ?? array() ),
 	'locationsUrl' => MNS_PLUGIN_URL . 'assets/data/iran-locations.json?v=' . (int) @filemtime( $loc_file ), // phpcs:ignore WordPress.PHP.NoSilencedErrors.Discouraged
@@ -125,8 +126,8 @@ $tabs = array(
 		'hint'  => __( 'فقط سفارش‌های همین شهرها و مناطق به شما می‌رسد', 'medyar-nursing-services' ),
 	),
 	'urgent'   => array(
-		'label' => __( 'سفارش فوری', 'medyar-nursing-services' ),
-		'hint'  => __( 'بازه‌هایی که سفارش فوری نمی‌گیرید را خاموش کنید؛ هر روز اعمال می‌شود', 'medyar-nursing-services' ),
+		'label' => __( 'برای سفارش فوری', 'medyar-nursing-services' ),
+		'hint'  => __( 'ساعت‌هایی از شبانه‌روز که سفارش فوری نمی‌گیرید؛ هر روز اعمال می‌شود. سفارشی که ساعت رسیدنش در این بازه‌ها باشد به شما داده نمی‌شود.', 'medyar-nursing-services' ),
 	),
 );
 $active_tab = 'schedule';
@@ -351,7 +352,7 @@ if ( isset( $_GET['mns_tab'] ) ) {
 		</div>
 	</section>
 
-	<?php /* 4) Urgent orders: shifts (every day) in which the nurse takes no urgent order. */ ?>
+	<?php /* 4) Urgent orders: hour ranges (every day) in which the nurse takes no urgent order. */ ?>
 	<section
 		class="mns-nvl__panel-wrap"
 		role="tabpanel"
@@ -363,17 +364,51 @@ if ( isset( $_GET['mns_tab'] ) ) {
 	>
 		<p class="mns-nvl__tab-hint"><?php echo esc_html( $tabs['urgent']['hint'] ); ?></p>
 		<div class="mns-ncl__body" data-mns-ug>
-			<div class="mns-nvl__ug">
-				<p class="mns-nvl__ug-lead"><?php echo esc_html__( 'سفارش فوری همان روز ثبت می‌شود و بیمار ساعت رسیدن پرستار را تعیین می‌کند. در بازه‌هایی که خاموش کنید، سفارش فوری به شما داده نمی‌شود؛ سفارش‌های زمان‌بندی‌شده مثل قبل از برنامهٔ ماهانه پیروی می‌کنند.', 'medyar-nursing-services' ); ?></p>
-				<div class="mns-nvl__slots mns-nvl__slots--ug" data-mns-ug-slots></div>
-				<div class="mns-nvl__quick">
-					<button type="button" class="mns-nvl__btn" data-mns-ug-all><?php echo esc_html__( 'در همهٔ بازه‌ها سفارش فوری می‌گیرم', 'medyar-nursing-services' ); ?></button>
-					<button type="button" class="mns-nvl__btn" data-mns-ug-none><?php echo esc_html__( 'سفارش فوری نمی‌گیرم', 'medyar-nursing-services' ); ?></button>
+			<?php /* A template row: the panel copies it for each range (same dropdowns as the rest of the panel). */ ?>
+			<template data-mns-ug-tpl>
+				<div class="mns-nvl__ugrow">
+					<?php foreach ( array( 'from' => __( 'از ساعت', 'medyar-nursing-services' ), 'to' => __( 'تا ساعت', 'medyar-nursing-services' ) ) as $ug_key => $ug_label ) : ?>
+						<?php if ( 'to' === $ug_key ) : ?>
+							<span class="mns-nvl__ugto" aria-hidden="true"><?php echo esc_html__( 'تا', 'medyar-nursing-services' ); ?></span>
+						<?php endif; ?>
+						<span class="arp-field-block__control arp-field-block__control--select mns-nvl__ugsel">
+							<select class="arp-select-native" data-mns-select data-mns-select-nosearch data-mns-ug-<?php echo esc_attr( $ug_key ); ?> aria-label="<?php echo esc_attr( $ug_label ); ?>">
+								<?php for ( $m = 0; $m < 24 * 60; $m += 30 ) : ?>
+									<?php $ug_t = sprintf( '%02d:%02d', intdiv( $m, 60 ), $m % 60 ); ?>
+									<option value="<?php echo esc_attr( $ug_t ); ?>"><?php echo esc_html( MNS_Format::digits( $ug_t ) ); ?></option>
+								<?php endfor; ?>
+							</select>
+							<span class="arp-field-block__chevron" aria-hidden="true"><?php echo mns_icon( 'chevron-down' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?></span>
+						</span>
+					<?php endforeach; ?>
+					<button type="button" class="mns-nvl__ugrm" data-mns-ug-rm aria-label="<?php echo esc_attr__( 'حذف این بازه', 'medyar-nursing-services' ); ?>"><?php echo mns_icon( 'trash' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?></button>
 				</div>
+			</template>
+
+			<div class="mns-nvl__ug">
+				<div class="mns-nvl__ugbar-h">
+					<b><?php echo esc_html__( 'شبانه‌روز شما', 'medyar-nursing-services' ); ?></b>
+					<span class="mns-nvl__ugnow" data-mns-ug-now hidden></span>
+				</div>
+				<div class="mns-nvl__ugbar" data-mns-ug-bar role="img"></div>
+				<div class="mns-nvl__ugticks" aria-hidden="true">
+					<?php foreach ( array( 0, 3, 6, 9, 12, 15, 18, 21, 24 ) as $ug_h ) : ?>
+						<span<?php echo ( 0 !== $ug_h % 6 ) ? ' class="is-minor"' : ''; ?>><?php echo esc_html( MNS_Format::digits( (string) $ug_h ) ); ?></span>
+					<?php endforeach; ?>
+				</div>
+
+				<p class="mns-nvl__ugsum-h"><?php echo esc_html__( 'بازه‌هایی که سفارش فوری نمی‌گیرم', 'medyar-nursing-services' ); ?></p>
+				<div class="mns-nvl__ugrows" data-mns-ug-rows></div>
+				<p class="mns-nvl__ug-empty" data-mns-ug-empty><?php echo esc_html__( 'بازه‌ای ندارید؛ در همهٔ ساعت‌ها سفارش فوری به شما داده می‌شود.', 'medyar-nursing-services' ); ?></p>
+				<button type="button" class="mns-nvl__ugadd" data-mns-ug-add>
+					<span aria-hidden="true"><?php echo mns_icon( 'plus' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?></span>
+					<span><?php echo esc_html__( 'افزودن بازه', 'medyar-nursing-services' ); ?></span>
+				</button>
 			</div>
+
 			<p class="mns-ncl__reason" data-mns-ug-reason role="alert"></p>
 			<div class="mns-nvl__savebar mns-nvl__savebar--plain">
-				<button type="button" class="mns-submit-btn" data-mns-ug-save hidden><span><?php echo esc_html__( 'ذخیرهٔ بازه‌های فوری', 'medyar-nursing-services' ); ?></span></button>
+				<button type="button" class="mns-submit-btn" data-mns-ug-save hidden><span><?php echo esc_html__( 'ذخیرهٔ ساعت‌ها', 'medyar-nursing-services' ); ?></span></button>
 				<p class="mns-nvl__done" data-mns-ug-done hidden><?php echo esc_html__( 'ذخیره شد. از همین حالا برای سفارش‌های فوری جدید اعمال می‌شود.', 'medyar-nursing-services' ); ?></p>
 			</div>
 		</div>

@@ -94,61 +94,146 @@ class MNS_Urgent {
 		return preg_match( '/^\d{2}:\d{2}$/', $v ) ? $v : '';
 	}
 
-	/** User meta: shifts in which the nurse takes no urgent orders (owner, 2026-12-02; every day). */
-	public const OFF_META = 'mns_urgent_off_slots';
+	/** User meta: hour ranges in which the nurse takes no urgent orders, every day ("HH:MM-HH:MM", owner 2026-12-02). */
+	public const OFF_META = 'mns_urgent_off_ranges';
 
-	/** Open shift ids in settings order. */
-	public static function slot_ids(): array {
-		$slots = MNS_Settings::get( 'slots' );
-		if ( ! is_array( $slots ) ) {
-			$slots = MNS_Settings::default_slots();
+	/** Earlier meta (whole shifts); read once and turned into ranges. */
+	private const OFF_SLOTS_META = 'mns_urgent_off_slots';
+
+	/** At most this many ranges per nurse. */
+	public const MAX_RANGES = 12;
+
+	/** "HH:MM" (24:00 allowed as an end) to minutes, or -1. */
+	private static function minutes( string $hhmm ): int {
+		if ( ! preg_match( '/^(\d{1,2}):([0-5]\d)$/', trim( $hhmm ), $m ) ) {
+			return -1;
+		}
+		$v = (int) $m[1] * 60 + (int) $m[2];
+		return $v <= 24 * 60 ? $v : -1;
+	}
+
+	private static function hhmm( int $min ): string {
+		return sprintf( '%02d:%02d', intdiv( $min, 60 ), $min % 60 );
+	}
+
+	/**
+	 * Clean list: ranges past midnight split in two, overlapping or touching ranges merged, sorted.
+	 *
+	 * @param array<int,mixed> $list "HH:MM-HH:MM" strings or {from,to} arrays.
+	 * @return array<int,array{from:string,to:string}>
+	 */
+	public static function normalize_ranges( array $list ): array {
+		$pairs = array();
+		foreach ( $list as $r ) {
+			if ( is_array( $r ) ) {
+				$f = self::minutes( (string) ( $r['from'] ?? '' ) );
+				$t = self::minutes( (string) ( $r['to'] ?? '' ) );
+			} else {
+				$parts = explode( '-', (string) $r );
+				$f     = self::minutes( (string) ( $parts[0] ?? '' ) );
+				$t     = self::minutes( (string) ( $parts[1] ?? '' ) );
+			}
+			if ( $f < 0 || $t < 0 || $f === $t || $f >= 24 * 60 ) {
+				continue;
+			}
+			if ( $t < $f ) {
+				/* Past midnight (e.g. 22:00 → 06:00): two pieces, joined again by the panel. */
+				$pairs[] = array( $f, 24 * 60 );
+				if ( $t > 0 ) {
+					$pairs[] = array( 0, $t );
+				}
+				continue;
+			}
+			$pairs[] = array( $f, $t );
+		}
+		usort(
+			$pairs,
+			static function ( $x, $y ) {
+				return $x[0] <=> $y[0];
+			}
+		);
+		$merged = array();
+		foreach ( $pairs as $p ) {
+			$n = count( $merged );
+			if ( $n && $p[0] <= $merged[ $n - 1 ][1] ) {
+				$merged[ $n - 1 ][1] = max( $merged[ $n - 1 ][1], $p[1] );
+			} else {
+				$merged[] = $p;
+			}
 		}
 		$out = array();
-		foreach ( $slots as $s ) {
-			if ( is_array( $s ) && ! empty( $s['id'] ) && empty( $s['closed'] ) ) {
-				$out[] = (string) $s['id'];
-			}
+		foreach ( array_slice( $merged, 0, self::MAX_RANGES ) as $p ) {
+			$out[] = array( 'from' => self::hhmm( $p[0] ), 'to' => self::hhmm( $p[1] ) );
 		}
 		return $out;
 	}
 
-	/** Shifts in which this nurse takes no urgent orders. */
-	public static function off_slots( int $nurse_user_id ): array {
+	/**
+	 * The nurse's «no urgent orders» hour ranges.
+	 *
+	 * @return array<int,array{from:string,to:string}>
+	 */
+	public static function off_ranges( int $nurse_user_id ): array {
 		$v = get_user_meta( $nurse_user_id, self::OFF_META, true );
-		if ( ! is_array( $v ) ) {
+		if ( is_array( $v ) ) {
+			return self::normalize_ranges( $v );
+		}
+		/* Shifts saved by the first version of this tab become their hour ranges. */
+		$old = get_user_meta( $nurse_user_id, self::OFF_SLOTS_META, true );
+		if ( ! is_array( $old ) || ! $old ) {
 			return array();
 		}
-		return array_values( array_intersect( self::slot_ids(), array_map( 'strval', $v ) ) );
+		$slots = MNS_Settings::get( 'slots' );
+		if ( ! is_array( $slots ) ) {
+			$slots = MNS_Settings::default_slots();
+		}
+		$old  = array_map( 'strval', $old );
+		$list = array();
+		foreach ( $slots as $s ) {
+			if ( is_array( $s ) && in_array( (string) ( $s['id'] ?? '' ), $old, true ) ) {
+				$list[] = array(
+					'from' => self::hhmm( (int) ( $s['start_hour'] ?? 0 ) * 60 ),
+					'to'   => self::hhmm( (int) ( $s['end_hour'] ?? 0 ) * 60 ),
+				);
+			}
+		}
+		return self::normalize_ranges( $list );
 	}
 
 	/**
-	 * Saves the nurse's «no urgent orders» shifts; unknown ids are dropped.
+	 * Saves the ranges (cleaned and merged).
 	 *
-	 * @param string[] $ids Slot ids.
-	 * @return string[] Saved ids in settings order.
+	 * @param array<int,mixed> $ranges Ranges.
+	 * @return array<int,array{from:string,to:string}>
 	 */
-	public static function save_off_slots( int $nurse_user_id, array $ids ): array {
-		$ids = array_values( array_intersect( self::slot_ids(), array_map( 'strval', $ids ) ) );
-		if ( $ids ) {
-			update_user_meta( $nurse_user_id, self::OFF_META, $ids );
-		} else {
-			delete_user_meta( $nurse_user_id, self::OFF_META );
+	public static function save_off_ranges( int $nurse_user_id, array $ranges ): array {
+		$clean = self::normalize_ranges( $ranges );
+		$store = array();
+		foreach ( $clean as $r ) {
+			$store[] = $r['from'] . '-' . $r['to'];
 		}
-		return $ids;
+		update_user_meta( $nurse_user_id, self::OFF_META, $store );
+		delete_user_meta( $nurse_user_id, self::OFF_SLOTS_META );
+		return $clean;
 	}
 
-	/** Whether the nurse takes urgent orders whose arrive-by time falls in this shift. */
-	public static function nurse_takes( int $nurse_user_id, string $slot_id ): bool {
-		return '' === $slot_id || ! in_array( $slot_id, self::off_slots( $nurse_user_id ), true );
+	/** Whether the nurse takes an urgent order whose arrive-by time is this "HH:MM". */
+	public static function nurse_takes( int $nurse_user_id, string $hhmm ): bool {
+		$at = self::minutes( $hhmm );
+		if ( $at < 0 ) {
+			return true;
+		}
+		foreach ( self::off_ranges( $nurse_user_id ) as $r ) {
+			if ( $at >= self::minutes( $r['from'] ) && $at < self::minutes( $r['to'] ) ) {
+				return false;
+			}
+		}
+		return true;
 	}
 
-	/** Eligibility scope key for an urgent order: the shift of its arrive-by time ('' when not urgent). */
-	public static function scope_slot( array $order ): string {
-		$t = self::arrive_by( $order );
-		if ( '' !== $t ) {
-			return self::slot_for( $t );
-		}
-		return empty( $order['urgent_flag'] ) ? '' : self::current_slot();
+	/** Eligibility scope key for an urgent order: its arrive-by time ('' when not urgent). */
+	public static function scope_time( array $order ): string {
+		return self::arrive_by( $order );
 	}
 
 	/** «فوری · رسیدن تا ساعت ۱۴:۳۰» for an urgent order, '' otherwise. */

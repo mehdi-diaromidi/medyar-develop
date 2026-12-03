@@ -18,7 +18,6 @@ class MNS_Admin_Nurses {
 		add_action( 'admin_post_mns_nurse_suspend', array( __CLASS__, 'handle_suspend' ) );
 		add_action( 'admin_post_mns_nurse_reinstate', array( __CLASS__, 'handle_reinstate' ) );
 		add_action( 'admin_post_mns_nurse_services', array( __CLASS__, 'handle_services' ) );
-		add_action( 'admin_post_mns_nurse_photo_approve', array( __CLASS__, 'handle_photo' ) );
 		add_action( 'admin_post_mns_nurse_bulk_suspend', array( __CLASS__, 'handle_bulk_suspend' ) );
 		add_action( 'admin_post_mns_nurse_accepting_off', array( __CLASS__, 'handle_accepting_off' ) );
 		add_action( 'admin_post_mns_nurse_note', array( __CLASS__, 'handle_note' ) );
@@ -280,25 +279,6 @@ class MNS_Admin_Nurses {
 			MNS_Audit::log( 'services', 'nurse', $uid, null, array( 'service_ids' => array_values( array_filter( $ids ) ) ) );
 		}
 		MNS_Admin_Ui::redirect( MNS_Admin_Menu::SLUG_NURSES, 'saved', array( 'mns_nurse' => $uid, 'tab' => 'coverage' ) );
-	}
-
-	public static function handle_photo(): void {
-		self::guard();
-		check_admin_referer( 'mns_nurse_mod' );
-		$uid = isset( $_POST['user_id'] ) ? absint( $_POST['user_id'] ) : 0;
-		$approve = ! isset( $_POST['photo_reject'] );
-		global $wpdb;
-		$wpdb->update(
-			MNS_DB::table( 'nurses' ),
-			array( 'photo_approved' => $approve ? 1 : 0 ),
-			array( 'user_id' => $uid ),
-			array( '%d' ),
-			array( '%d' )
-		);
-		if ( class_exists( 'MNS_Audit', true ) ) {
-			MNS_Audit::log( $approve ? 'photo_approve' : 'photo_reject', 'nurse', $uid, null, array( 'photo_approved' => $approve ? 1 : 0 ) );
-		}
-		MNS_Admin_Ui::redirect( MNS_Admin_Menu::SLUG_NURSES, 'saved', array( 'mns_nurse' => $uid ) );
 	}
 
 	public static function render(): void {

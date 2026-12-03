@@ -338,7 +338,7 @@ class MNS_REST_Nurse {
 				MNS_DB::table( 'nurses' ),
 				array(
 					'profile_photo_file_id' => $fid,
-					'photo_approved'        => 0,
+					'photo_approved'        => 1, // no approval step: the new photo shows at once
 				),
 				array( 'user_id' => $uid ),
 				array( '%d', '%d' ),
@@ -468,11 +468,22 @@ class MNS_REST_Nurse {
 		if ( ! is_array( $params ) ) {
 			$params = $request->get_params();
 		}
-		if ( ! isset( $params['slots'] ) || ! is_array( $params['slots'] ) ) {
-			return MNS_REST::fail( MNS_Error::validation( 'بازه‌ها معتبر نیست.', 'slots' ), $request );
+		if ( ! isset( $params['ranges'] ) || ! is_array( $params['ranges'] ) ) {
+			return MNS_REST::fail( MNS_Error::validation( 'بازه‌ها معتبر نیست.', 'ranges' ), $request );
 		}
-		$ids = array_map( 'sanitize_text_field', array_map( 'strval', $params['slots'] ) );
-		return MNS_REST::success( array( 'urgent_off' => MNS_Urgent::save_off_slots( get_current_user_id(), $ids ) ), $request );
+		if ( count( $params['ranges'] ) > MNS_Urgent::MAX_RANGES ) {
+			return MNS_REST::fail( MNS_Error::validation( 'حداکثر ' . MNS_Format::digits( (string) MNS_Urgent::MAX_RANGES ) . ' بازه می‌توانید ثبت کنید.', 'ranges' ), $request );
+		}
+		$ranges = array();
+		foreach ( $params['ranges'] as $r ) {
+			if ( is_array( $r ) ) {
+				$ranges[] = array(
+					'from' => sanitize_text_field( (string) ( $r['from'] ?? '' ) ),
+					'to'   => sanitize_text_field( (string) ( $r['to'] ?? '' ) ),
+				);
+			}
+		}
+		return MNS_REST::success( array( 'urgent_off' => MNS_Urgent::save_off_ranges( get_current_user_id(), $ranges ) ), $request );
 	}
 
 	/**

@@ -41,7 +41,7 @@ foreach ( array( 'css', 'js' ) as $pn_type ) {
 	}
 }
 ?>
-<fieldset class="mns-pn" data-mns-pn data-url="<?php echo esc_url( rest_url( 'mns/v1/patient/preferred-nurse' ) ); ?>" data-nonce="<?php echo esc_attr( wp_create_nonce( 'wp_rest' ) ); ?>">
+<fieldset class="mns-pn" data-mns-pn data-pref-only="<?php echo 'auto' === (string) MNS_Settings::get( 'assignment_mode' ) ? '0' : '1'; ?>" data-url="<?php echo esc_url( rest_url( 'mns/v1/patient/preferred-nurse' ) ); ?>" data-nonce="<?php echo esc_attr( wp_create_nonce( 'wp_rest' ) ); ?>">
 	<legend class="mns-field-block__label"><?php echo esc_html__( 'پرستار', 'medyar-nursing-services' ); ?></legend>
 	<div class="mns-pn__list">
 		<label class="mns-pn__item">
@@ -100,7 +100,7 @@ foreach ( array( 'css', 'js' ) as $pn_type ) {
 			<span class="mns-pn__times-title"><?php echo esc_html__( 'زمان‌های آزاد او', 'medyar-nursing-services' ); ?></span>
 			<div class="mns-pn__list-times" data-mns-pn-list></div>
 		</div>
-		<div class="mns-switch-row mns-pn__switch">
+		<div class="mns-switch-row mns-pn__switch" data-mns-pn-switch-row>
 			<span class="mns-switch-row__ico" aria-hidden="true"><?php echo mns_icon( 'transfer' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?></span>
 			<span class="mns-switch-row__text">
 				<strong id="mns-pn-fallback-label"><?php echo esc_html__( 'اگر در دسترس نبود، پرستار دیگری بیاید', 'medyar-nursing-services' ); ?></strong>

@@ -913,7 +913,7 @@ $step_labels = $catalog_wizard
 						<div class="mns-nurse-gender mns-ow-when__cards" role="radiogroup" aria-label="<?php echo esc_attr__( 'زمان مراجعه', 'medyar-nursing-services' ); ?>" data-mns-when-cards>
 							<button type="button" class="mns-nurse-gender__card<?php echo $urgent_open ? ' is-selected' : ''; ?>" role="radio" aria-checked="<?php echo $urgent_open ? 'true' : 'false'; ?>" data-value="urgent"<?php echo $urgent_open ? '' : ' disabled'; ?>>
 								<span class="mns-nurse-gender__ico" aria-hidden="true"><?php echo $ico( 'clock' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?></span>
-								<span class="mns-nurse-gender__text"><strong><?php echo esc_html__( 'سفارش فوری', 'medyar-nursing-services' ); ?></strong><em class="mns-ow-when__note"><?php echo $urgent_open ? esc_html__( 'امروز، هرچه زودتر', 'medyar-nursing-services' ) : esc_html__( 'برای امروز دیگر وقتی نمانده', 'medyar-nursing-services' ); ?></em></span>
+								<span class="mns-nurse-gender__text"><strong><?php echo esc_html__( 'سفارش فوری', 'medyar-nursing-services' ); ?></strong><em class="mns-ow-when__note"><?php echo $urgent_open ? esc_html__( 'در سریع‌ترین زمان ممکن', 'medyar-nursing-services' ) : esc_html__( 'برای امروز دیگر وقتی نمانده', 'medyar-nursing-services' ); ?></em></span>
 							</button>
 							<button type="button" class="mns-nurse-gender__card<?php echo $urgent_open ? '' : ' is-selected'; ?>" role="radio" aria-checked="<?php echo $urgent_open ? 'false' : 'true'; ?>" data-value="schedule">
 								<span class="mns-nurse-gender__ico" aria-hidden="true"><?php echo $ico( 'calendar' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?></span>
@@ -921,19 +921,26 @@ $step_labels = $catalog_wizard
 							</button>
 						</div>
 						<div class="mns-ow-when__urgent" data-mns-urgent-wrap<?php echo $urgent_open ? '' : ' hidden'; ?>>
-							<label class="mns-field-block">
-								<span class="mns-field-block__label"><?php echo esc_html__( 'پرستار تا چه ساعتی برسد؟', 'medyar-nursing-services' ); ?><span class="mns-req" aria-hidden="true">*</span></span>
-								<span class="arp-field-block__control arp-field-block__control--select">
-									<span class="arp-field-block__icon" aria-hidden="true"><?php echo $ico( 'clock' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?></span>
-									<select class="arp-select-native" name="arrive_by" data-mns-select data-mns-arrive-by>
-										<option value=""><?php echo esc_html__( 'انتخاب کنید', 'medyar-nursing-services' ); ?></option>
-										<?php foreach ( $urgent_times as $ut ) : ?>
-											<option value="<?php echo esc_attr( $ut ); ?>"><?php echo esc_html( sprintf( /* translators: %s: time */ __( 'تا ساعت %s', 'medyar-nursing-services' ), MNS_Format::digits( $ut ) ) ); ?></option>
-										<?php endforeach; ?>
-									</select>
-									<span class="arp-field-block__chevron" aria-hidden="true"><?php echo $ico( 'chevron-down' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?></span>
-								</span>
-							</label>
+							<?php /* Arrive-by: one button per time (earliest first and chosen by default); the select below keeps the form value. */ ?>
+							<div class="mns-field-block mns-ow-times-field">
+								<span class="mns-field-block__label" id="mns-ow-times-label"><?php echo esc_html__( 'پرستار تا چه ساعتی برسد؟', 'medyar-nursing-services' ); ?><span class="mns-req" aria-hidden="true">*</span></span>
+								<select class="mns-ow-times__native" name="arrive_by" data-mns-arrive-by tabindex="-1" aria-labelledby="mns-ow-times-label">
+									<option value=""><?php echo esc_html__( 'انتخاب کنید', 'medyar-nursing-services' ); ?></option>
+									<?php foreach ( $urgent_times as $ut_i => $ut ) : ?>
+										<option value="<?php echo esc_attr( $ut ); ?>"<?php selected( 0, $ut_i ); ?>><?php echo esc_html( MNS_Format::digits( $ut ) ); ?></option>
+									<?php endforeach; ?>
+								</select>
+								<div class="mns-ow-times" role="radiogroup" aria-labelledby="mns-ow-times-label" data-mns-arrive-times>
+									<?php foreach ( $urgent_times as $ut_i => $ut ) : ?>
+										<button type="button" class="mns-ow-times__btn<?php echo 0 === $ut_i ? ' is-selected' : ''; ?>" role="radio" aria-checked="<?php echo 0 === $ut_i ? 'true' : 'false'; ?>" tabindex="<?php echo 0 === $ut_i ? '0' : '-1'; ?>" data-value="<?php echo esc_attr( $ut ); ?>">
+											<b><?php echo esc_html( MNS_Format::digits( $ut ) ); ?></b>
+											<?php if ( 0 === $ut_i ) : ?>
+												<small><?php echo esc_html__( 'زودترین', 'medyar-nursing-services' ); ?></small>
+											<?php endif; ?>
+										</button>
+									<?php endforeach; ?>
+								</div>
+							</div>
 							<p class="mns-field-hint mns-field-hint--plain"><?php echo esc_html__( 'همکاران ما سفارش فوری را همان لحظه بررسی می‌کنند و پرستار را برایتان تعیین می‌کنند.', 'medyar-nursing-services' ); ?></p>
 						</div>
 					</div>

@@ -4485,6 +4485,21 @@ html.mns-drawer-open .mns-bottom-nav {
 	color: var(--mns-muted-strong);
 	line-height: 1.6;
 }
+/* the nurse on an order row: small round photo + name */
+.mns-list-item__meta.mns-list-item__person {
+	display: flex;
+	align-items: center;
+	gap: 6px;
+	margin-top: 2px;
+}
+.mns-list-item__person img {
+	flex: none;
+	width: 22px;
+	height: 22px;
+	border-radius: 50%;
+	object-fit: cover;
+	background: var(--mns-surface-2, #f1f5f9);
+}
 .mns-list-item__foot {
 	display: flex;
 	align-items: center;
@@ -11078,10 +11093,6 @@ Components that rely on a transparent / base background say so explicitly. -----
 	transform: translateX(-20px);
 }
 /* saving: the knob stays put and spins until the server answers */
-.mns-ndash .mns-ndash__accept.is-busy,
-.mns-ndash .mns-ndash__accept.is-busy:hover {
-	cursor: progress;
-}
 .mns-ndash .mns-ndash__accept.is-busy .mns-ndash__switch {
 	opacity: 0.85;
 }
@@ -26028,8 +26039,272 @@ a.mns-nvl__link {
 	display: grid;
 	gap: 6px;
 }
+/* the card's name and note sit right after the icon (start side), not centred */
+.mns-owizard .mns-nurse-gender__card .mns-nurse-gender__text {
+	justify-self: stretch;
+	justify-content: flex-start;
+	text-align: start;
+}
+.mns-owizard .mns-ow-when__cards .mns-nurse-gender__text {
+	align-items: flex-start;
+}
+/* arrive-by: a grid of time buttons, earliest first (theme buttons repaint, so colours are forced like .mns-ow-geo__btn) */
+.mns-owizard .mns-ow-times-field {
+	position: relative;
+	display: grid;
+	gap: 8px;
+	margin: 0;
+}
+.mns-owizard .mns-ow-times__native {
+	position: absolute;
+	width: 1px;
+	height: 1px;
+	margin: -1px;
+	padding: 0;
+	overflow: hidden;
+	clip: rect(0 0 0 0);
+	border: 0;
+	opacity: 0;
+}
+.mns-owizard .mns-ow-times {
+	display: grid;
+	grid-template-columns: repeat(auto-fill, minmax(84px, 1fr));
+	gap: 8px;
+	max-height: 232px;
+	overflow-y: auto;
+	padding: 2px;
+}
+.mns-owizard button.mns-ow-times__btn,
+.mns-owizard button.mns-ow-times__btn:hover,
+.mns-owizard button.mns-ow-times__btn:focus {
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	justify-content: center;
+	gap: 0;
+	min-height: 52px;
+	margin: 0;
+	padding: 6px 4px;
+	border: 1px solid var(--ow-line) !important;
+	border-radius: 12px !important;
+	background: #fff !important;
+	color: var(--ow-ink) !important;
+	box-shadow: none !important;
+	font: inherit;
+	line-height: 1.4;
+	cursor: pointer;
+	transition: border-color 150ms ease, background-color 150ms ease;
+}
+.mns-owizard button.mns-ow-times__btn:hover {
+	border-color: rgba(2, 114, 177, 0.45) !important;
+}
+.mns-owizard button.mns-ow-times__btn:focus-visible {
+	box-shadow: var(--mns-focus-ring) !important;
+}
+.mns-owizard .mns-ow-times__btn b {
+	font-size: 0.9375rem;
+	font-weight: 700;
+}
+.mns-owizard .mns-ow-times__btn small {
+	font-size: 0.6875rem;
+	color: var(--ow-sub);
+}
+.mns-owizard button.mns-ow-times__btn.is-selected,
+.mns-owizard button.mns-ow-times__btn.is-selected:hover {
+	border-color: var(--mns-primary) !important;
+	background: var(--ow-soft-2) !important;
+	color: var(--mns-primary) !important;
+	box-shadow: inset 0 0 0 1px var(--mns-primary) !important;
+}
+.mns-owizard .mns-ow-times__btn.is-selected small {
+	color: var(--mns-primary);
+}
+@media (prefers-reduced-motion: reduce) {
+	.mns-owizard .mns-ow-times__btn {
+		transition: none;
+	}
+}
 .mns-owizard .mns-ow-when__urgent[hidden],
 .mns-owizard .mns-ow-when[hidden],
 .mns-owizard .mns-ow-datetime[hidden] {
 	display: none;
+}
+
+/* availability → «برای سفارش فوری»: a 24-hour bar (0 on the right) and editable rows «از … تا …» */
+.mns-nvl [data-mns-ug] .mns-nvl__ug {
+	display: flex;
+	flex-direction: column;
+}
+.mns-nvl [data-mns-ug] .mns-nvl__ug.is-busy {
+	opacity: 0.7;
+	pointer-events: none;
+}
+.mns-nvl [data-mns-ug] .mns-nvl__ugbar-h {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 10px;
+	flex-wrap: wrap;
+	margin-bottom: 10px;
+}
+.mns-nvl [data-mns-ug] .mns-nvl__ugbar-h b {
+	font-size: 0.9375rem;
+	color: var(--mns-navy);
+}
+.mns-nvl [data-mns-ug] .mns-nvl__ugnow {
+	padding: 3px 10px;
+	border-radius: 8px;
+	background: #eef6f1;
+	font-size: 0.75rem;
+	font-weight: 600;
+	color: #1f5e43;
+}
+.mns-nvl [data-mns-ug] .mns-nvl__ugnow.is-off {
+	background: #fdecea;
+	color: #b3261e;
+}
+.mns-nvl [data-mns-ug] .mns-nvl__ugnow[hidden] {
+	display: none;
+}
+.mns-nvl [data-mns-ug] .mns-nvl__ugbar {
+	position: relative;
+	height: 14px;
+	border-radius: 7px;
+	background: #dcefe4;
+}
+.mns-nvl [data-mns-ug] .mns-nvl__ugseg {
+	position: absolute;
+	top: 0;
+	bottom: 0;
+	background: #d9534f;
+}
+.mns-nvl [data-mns-ug] .mns-nvl__ugbar {
+	overflow: visible;
+	clip-path: inset(-6px 0 -6px 0 round 7px);
+}
+.mns-nvl [data-mns-ug] .mns-nvl__ugmark {
+	position: absolute;
+	top: -4px;
+	bottom: -4px;
+	width: 2px;
+	margin-inline-start: -1px;
+	border-radius: 1px;
+	background: var(--mns-heading);
+}
+.mns-nvl [data-mns-ug] .mns-nvl__ugticks {
+	display: flex;
+	justify-content: space-between;
+	margin-top: 6px;
+	font-size: 0.6875rem;
+	color: var(--mns-muted-strong);
+}
+.mns-nvl [data-mns-ug] .mns-nvl__ugticks span {
+	width: 0;
+	display: flex;
+	justify-content: center;
+	white-space: nowrap;
+}
+.mns-nvl [data-mns-ug] .mns-nvl__ugsum-h {
+	margin: 20px 0 10px;
+	padding-top: 18px;
+	border-top: 1px solid #eef1f4;
+	font-size: 0.9375rem;
+	font-weight: 700;
+	color: var(--mns-navy);
+}
+.mns-nvl [data-mns-ug] .mns-nvl__ugrows {
+	display: flex;
+	flex-direction: column;
+	gap: 8px;
+}
+.mns-nvl [data-mns-ug] .mns-nvl__ugrows:empty {
+	display: none;
+}
+.mns-nvl [data-mns-ug] .mns-nvl__ugrow {
+	display: flex;
+	align-items: center;
+	gap: 10px;
+}
+.mns-nvl [data-mns-ug] .mns-nvl__ugsel {
+	flex: 1 1 0;
+	min-width: 0;
+}
+.mns-nvl [data-mns-ug] .mns-nvl__ugto {
+	flex: 0 0 auto;
+	font-size: 0.8125rem;
+	color: var(--mns-muted-strong);
+}
+.mns-nvl [data-mns-ug] .mns-nvl__ugrm,
+.mns-nvl [data-mns-ug] .mns-nvl__ugrm:hover,
+.mns-nvl [data-mns-ug] .mns-nvl__ugrm:focus {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	flex: 0 0 40px;
+	width: 40px;
+	height: 40px;
+	padding: 0;
+	border: 0;
+	border-radius: 10px;
+	--bg: transparent;
+	--fg: #b3261e;
+	cursor: pointer;
+}
+.mns-nvl [data-mns-ug] .mns-nvl__ugrm:hover {
+	--bg: #fdecea;
+}
+.mns-nvl [data-mns-ug] .mns-nvl__ugrm .mns-icon,
+.mns-nvl [data-mns-ug] .mns-nvl__ugrm svg {
+	display: block;
+	width: 18px;
+	height: 18px;
+}
+.mns-nvl [data-mns-ug] .mns-nvl__ug-empty {
+	margin: 0;
+	padding: 12px 14px;
+	border-radius: 10px;
+	background: #f1f8f4;
+	font-size: 0.8125rem;
+	line-height: 1.8;
+	color: #1f5e43;
+}
+.mns-nvl [data-mns-ug] .mns-nvl__ug-empty[hidden] {
+	display: none;
+}
+.mns-nvl [data-mns-ug] .mns-nvl__ugadd,
+.mns-nvl [data-mns-ug] .mns-nvl__ugadd:hover,
+.mns-nvl [data-mns-ug] .mns-nvl__ugadd:focus {
+	display: inline-flex;
+	align-items: center;
+	align-self: flex-start;
+	gap: 6px;
+	min-height: 42px;
+	margin-top: 12px;
+	padding: 0 14px;
+	border: 1px dashed;
+	border-radius: 12px;
+	--bd: #9fb0bf;
+	--bg: #fff;
+	--fg: var(--mns-navy);
+	font: inherit;
+	font-size: 0.8125rem;
+	font-weight: 600;
+	cursor: pointer;
+}
+.mns-nvl [data-mns-ug] .mns-nvl__ugadd:hover {
+	--bd: var(--mns-navy);
+	--bg: #f4f8fa;
+}
+.mns-nvl [data-mns-ug] .mns-nvl__ugadd .mns-icon {
+	display: block;
+	width: 16px;
+	height: 16px;
+}
+@media (max-width: 560px) {
+	.mns-nvl [data-mns-ug] .mns-nvl__ugrow {
+		gap: 6px;
+	}
+	.mns-nvl [data-mns-ug] .mns-nvl__ugticks .is-minor {
+		visibility: hidden;
+	}
 }

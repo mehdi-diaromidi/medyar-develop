@@ -243,21 +243,6 @@ if ( 'overview' === $tab ) {
 	echo '</div><div class="mns-two__side">';
 
 	$box_open( 'عکس و مدارک' );
-	$pfid = (int) ( $row['profile_photo_file_id'] ?? 0 );
-	if ( $pfid > 0 && empty( $row['photo_approved'] ) ) {
-		echo '<div class="mns-n360-photo">' . MNS_Admin_Ui::flag_chip( 'عکس تأیید نشده', 'warn' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
-		foreach ( array( array( 'تأیید عکس', 'secondary small', false ), array( 'رد عکس', 'delete small', true ) ) as $btn ) {
-			echo '<form method="post" action="' . esc_url( admin_url( 'admin-post.php' ) ) . '">';
-			wp_nonce_field( 'mns_nurse_mod' );
-			echo '<input type="hidden" name="action" value="mns_nurse_photo_approve" /><input type="hidden" name="user_id" value="' . esc_attr( (string) $user_id ) . '" />';
-			if ( $btn[2] ) {
-				echo '<input type="hidden" name="photo_reject" value="1" />';
-			}
-			submit_button( $btn[0], $btn[1], 'submit', false );
-			echo '</form>';
-		}
-		echo '</div>';
-	}
 	if ( ! $files ) {
 		MNS_Admin_Ui::empty_state( 'مدرکی پیوست نشده است.', 'dashicons-media-document' );
 	} else {

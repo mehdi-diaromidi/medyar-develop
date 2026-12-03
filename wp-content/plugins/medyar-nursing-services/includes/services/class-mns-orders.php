@@ -99,6 +99,11 @@ class MNS_Orders {
 		// «فوری» (the form's default): today, in the shift running now, with «arrive by»; the admin assigns the nurse.
 		// Services coordinated by support stay as they are (their time is agreed by phone anyway).
 		$urgent    = ! $manual_assign && ! empty( $params['urgent'] );
+		// The admin picks the nurse for urgent orders, in «دستی» assignment mode and for support-coordinated services:
+		// a requested nurse is then only a preference, never «only this nurse» (owner, 2026-12-02).
+		if ( $wish && ( $urgent || $manual_assign || 'auto' !== (string) MNS_Settings::get( 'assignment_mode' ) ) ) {
+			$wish['only'] = false;
+		}
 		$arrive_by = $urgent && isset( $params['arrive_by'] ) ? MNS_Format::to_latin_digits( sanitize_text_field( (string) $params['arrive_by'] ) ) : '';
 		if ( $urgent ) {
 			if ( ! MNS_Urgent::valid( $arrive_by ) ) {

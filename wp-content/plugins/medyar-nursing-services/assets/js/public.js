@@ -341,7 +341,7 @@
 				searchInput = null;
 				emptyItem = null;
 				/* a long list (cities, provinces) gets a search box on top */
-				if (native.hasAttribute('data-mns-select-search') || native.options.length > 14) buildSearch();
+				if (!native.hasAttribute('data-mns-select-nosearch') && (native.hasAttribute('data-mns-select-search') || native.options.length > 14)) buildSearch();
 				Array.prototype.forEach.call(native.options, function (opt, index) {
 					var li = document.createElement('li');
 					li.className = 'arp-select__option';
@@ -1204,6 +1204,49 @@
 					if (typeof updateSideSummary === 'function') updateSideSummary();
 				});
 			});
+			/* arrive-by time buttons (a radiogroup) write into the hidden select */
+			var arriveTimes = qs('[data-mns-arrive-times]', form);
+			if (arriveBy && arriveTimes) {
+				var timeBtns = qsa('.mns-ow-times__btn', arriveTimes);
+				var pickTime = function (btn, focus) {
+					timeBtns.forEach(function (b) {
+						var on = b === btn;
+						b.classList.toggle('is-selected', on);
+						b.setAttribute('aria-checked', on ? 'true' : 'false');
+						b.tabIndex = on ? 0 : -1;
+					});
+					if (focus) btn.focus({ preventScroll: true });
+					if (arriveBy.value !== btn.getAttribute('data-value')) {
+						arriveBy.value = btn.getAttribute('data-value');
+						arriveBy.dispatchEvent(new Event('change', { bubbles: true }));
+					}
+				};
+				timeBtns.forEach(function (btn, i) {
+					btn.addEventListener('click', function () {
+						pickTime(btn, false);
+					});
+					btn.addEventListener('keydown', function (e) {
+						var step = { ArrowLeft: 1, ArrowDown: 1, ArrowRight: -1, ArrowUp: -1 }[e.key];
+						if (!step) return;
+						e.preventDefault();
+						var next = timeBtns[(i + step + timeBtns.length) % timeBtns.length];
+						pickTime(next, true);
+					});
+				});
+				/* a value set from elsewhere (a restored draft) shows on the buttons too */
+				arriveBy.addEventListener('change', function () {
+					timeBtns.forEach(function (b) {
+						var on = b.getAttribute('data-value') === arriveBy.value;
+						b.classList.toggle('is-selected', on);
+						b.setAttribute('aria-checked', on ? 'true' : 'false');
+					});
+				});
+				/* an error focuses the select; send it to the chosen (or first) time instead */
+				arriveBy.addEventListener('focus', function () {
+					var cur = qs('.mns-ow-times__btn.is-selected', arriveTimes) || timeBtns[0];
+					if (cur) cur.focus({ preventScroll: true });
+				});
+			}
 			if (arriveBy) {
 				arriveBy.addEventListener('change', function () {
 					var block = arriveBy.closest('.mns-field-block');
@@ -2828,7 +2871,7 @@
 				manual: (catalogMode && isManualSelection()) || isUrgent()
 			};
 			/* «همان پرستار» (preferred-nurse.js) asks about the same services, place and time. */
-			form.dispatchEvent(new CustomEvent('mns:scope', { detail: { services: svcIds, prov: prov, city: cityId, district: districtNo, date: date, slot: slot } }));
+			form.dispatchEvent(new CustomEvent('mns:scope', { detail: { services: svcIds, prov: prov, city: cityId, district: districtNo, date: date, slot: slot, urgent: isUrgent(), manual: !!(catalogMode && isManualSelection()) } }));
 			return scope;
 		}
 
@@ -10838,90 +10881,158 @@ function genTrackCode() {
 		});
 		renderAll();
 
-		/* ---------------------------------------------------------------- urgent orders: shifts with no urgent order (every day) */
+		/* ---------------------------------------------------------------- urgent orders: hours with no urgent order (every day)
+		   Editable rows «از … تا …» (+ add, trash) and a 24-hour bar. A range past midnight (22:00 → 06:00) is one row;
+		   the server splits it and merges overlaps (MNS_Urgent::normalize_ranges), the rows are rebuilt from its answer. */
 		(function () {
 			var ug = qs('[data-mns-ug]', root);
 			if (!ug) return;
-			var ugSlotsEl = qs('[data-mns-ug-slots]', ug);
+			var tpl = qs('[data-mns-ug-tpl]', ug);
+			var rowsEl = qs('[data-mns-ug-rows]', ug);
+			var emptyEl = qs('[data-mns-ug-empty]', ug);
+			var bar = qs('[data-mns-ug-bar]', ug);
+			var nowEl = qs('[data-mns-ug-now]', ug);
+			var addBtn = qs('[data-mns-ug-add]', ug);
 			var ugSave = qs('[data-mns-ug-save]', ug);
 			var ugDone = qs('[data-mns-ug-done]', ug);
 			var ugReason = qs('[data-mns-ug-reason]', ug);
-			var ugOff = (cfg.urgentOff || []).slice();
-			var ugSaved = ugOff.slice();
+			var DAY = 1440;
+			function toMin(t) {
+				var m = /^(\d{1,2}):(\d{2})$/.exec(t || '');
+				return m ? parseInt(m[1], 10) * 60 + parseInt(m[2], 10) : -1;
+			}
+			function hhmm(n) {
+				n = ((n % DAY) + DAY) % DAY;
+				var h = Math.floor(n / 60);
+				var mm = n % 60;
+				return (h < 10 ? '0' : '') + h + ':' + (mm < 10 ? '0' : '') + mm;
+			}
+			/* server ranges → rows; "… → 24:00" + "00:00 → …" is shown as one overnight row */
+			function toRows(list) {
+				var r = (list || []).map(function (x) {
+					return { from: toMin(x.from), to: toMin(x.to) };
+				}).filter(function (x) {
+					return x.from >= 0 && x.to > x.from;
+				});
+				var last = r.length ? r[r.length - 1] : null;
+				if (r.length > 1 && r[0].from === 0 && last.to === DAY) {
+					last.to = r[0].to;
+					r.shift();
+				}
+				return r.map(function (x) {
+					return { from: hhmm(x.from), to: hhmm(x.to) };
+				});
+			}
+			var rows = toRows(cfg.urgentOff || []);
+			var saved = JSON.stringify(rows);
 			var ugBusy = false;
-			function ugSame() {
-				return ugOff.length === ugSaved.length && ugOff.every(function (x) {
-					return ugSaved.indexOf(x) > -1;
+
+			/* minutes of the day that are off, for the bar (rows may overlap or pass midnight) */
+			function offPieces() {
+				var out = [];
+				rows.forEach(function (r) {
+					var f = toMin(r.from);
+					var t = toMin(r.to);
+					if (f < 0 || t < 0 || f === t) return;
+					if (t === 0) t = DAY;
+					if (t > f) out.push([f, t]);
+					else {
+						out.push([f, DAY]);
+						out.push([0, t]);
+					}
 				});
+				return out;
 			}
-			function ugRender() {
-				ugSlotsEl.innerHTML = '';
-				slots.forEach(function (s) {
-					var on = ugOff.indexOf(s.id) === -1;
-					var chip = mk('button', 'mns-nvl__sl is-' + (on ? 'on' : 'off'));
-					chip.type = 'button';
-					chip.setAttribute('aria-pressed', on ? 'true' : 'false');
-					var stText = on ? 'فوری می‌گیرم' : 'فوری نمی‌گیرم';
-					chip.setAttribute('aria-label', s.name + '، ' + s.label + '، ' + stText);
-					chip.title = s.name;
-					var top = mk('span', 'mns-nvl__sltop');
-					var ic = mk('span', 'mns-nvl__slic');
-					ic.setAttribute('aria-hidden', 'true');
-					ic.innerHTML = slotIcon(s.id);
-					var hrs = mk('small', '', s.label);
-					hrs.setAttribute('dir', 'ltr');
-					top.appendChild(ic);
-					top.appendChild(hrs);
-					var st = mk('span', 'mns-nvl__slst');
-					var sti = mk('span', 'mns-nvl__slsti');
-					sti.setAttribute('aria-hidden', 'true');
-					sti.innerHTML = on ? iconCheck : iconZzz;
-					st.appendChild(sti);
-					st.appendChild(document.createTextNode(stText));
-					chip.appendChild(top);
-					chip.appendChild(st);
-					chip.addEventListener('click', function () {
-						if (ugBusy) return;
-						var p = ugOff.indexOf(s.id);
-						if (p > -1) ugOff.splice(p, 1);
-						else ugOff.push(s.id);
-						ugChanged();
+			var nowAt = typeof cfg.nowMin === 'number' ? cfg.nowMin : -1;
+			var loadedAt = Date.now();
+			function drawBar() {
+				bar.innerHTML = '';
+				var pieces = offPieces();
+				pieces.forEach(function (p) {
+					var seg = mk('span', 'mns-nvl__ugseg');
+					seg.style.insetInlineStart = (p[0] / DAY) * 100 + '%';
+					seg.style.width = ((p[1] - p[0]) / DAY) * 100 + '%';
+					bar.appendChild(seg);
+				});
+				var offMin = 0;
+				for (var m = 0; m < DAY; m += 30) {
+					if (pieces.some(function (p) { return m >= p[0] && m < p[1]; })) offMin += 30;
+				}
+				bar.setAttribute('aria-label', offMin === 0 ? 'در همهٔ ساعت‌ها سفارش فوری می‌گیرید' : toFaDigits(Math.round(offMin / 6) / 10) + ' ساعت از شبانه‌روز سفارش فوری نمی‌گیرید');
+				if (nowAt >= 0) {
+					var now = (nowAt + Math.floor((Date.now() - loadedAt) / 60000)) % DAY;
+					var mark = mk('i', 'mns-nvl__ugmark');
+					mark.style.insetInlineStart = (now / DAY) * 100 + '%';
+					bar.appendChild(mark);
+					var isOff = pieces.some(function (p) { return now >= p[0] && now < p[1]; });
+					nowEl.hidden = false;
+					nowEl.className = 'mns-nvl__ugnow' + (isOff ? ' is-off' : '');
+					nowEl.textContent = 'الان ' + toFaDigits(hhmm(now)) + ' · ' + (isOff ? 'سفارش فوری نمی‌گیرید' : 'سفارش فوری می‌گیرید');
+				}
+			}
+			window.setInterval(drawBar, 60000);
+
+			function renderRows() {
+				rowsEl.innerHTML = '';
+				rows.forEach(function (r, i) {
+					var frag = tpl.content.cloneNode(true);
+					var row = frag.firstElementChild;
+					var fromSel = qs('[data-mns-ug-from]', row);
+					var toSel = qs('[data-mns-ug-to]', row);
+					fromSel.value = r.from;
+					toSel.value = r.to;
+					fromSel.addEventListener('change', function () {
+						rows[i].from = fromSel.value;
+						changed(false);
 					});
-					ugSlotsEl.appendChild(chip);
+					toSel.addEventListener('change', function () {
+						rows[i].to = toSel.value;
+						changed(false);
+					});
+					qs('[data-mns-ug-rm]', row).addEventListener('click', function () {
+						if (ugBusy) return;
+						rows.splice(i, 1);
+						changed(true);
+					});
+					rowsEl.appendChild(row);
 				});
+				emptyEl.hidden = rows.length > 0;
+				if (typeof initCustomSelects === 'function') initCustomSelects();
 			}
-			function ugChanged() {
-				ugDirty = !ugSame();
+			function changed(rebuild) {
+				ugDirty = JSON.stringify(rows) !== saved;
 				ugSave.hidden = !ugDirty;
 				ugDone.hidden = true;
 				ugReason.textContent = '';
-				ugRender();
+				if (rebuild) renderRows();
+				drawBar();
 			}
-			qs('[data-mns-ug-all]', ug).addEventListener('click', function () {
+			addBtn.addEventListener('click', function () {
 				if (ugBusy) return;
-				ugOff = [];
-				ugChanged();
+				/* a sensible start: right after the last range, two hours long */
+				var last = rows.length ? toMin(rows[rows.length - 1].to) : -1;
+				var f = last >= 0 ? last : 22 * 60;
+				rows.push({ from: hhmm(f), to: hhmm(f + 120) });
+				changed(true);
+				var sel = rowsEl.lastElementChild && qs('.arp-select__trigger', rowsEl.lastElementChild);
+				if (sel) sel.focus({ preventScroll: true });
 			});
-			qs('[data-mns-ug-none]', ug).addEventListener('click', function () {
-				if (ugBusy) return;
-				ugOff = slots.map(function (s) {
-					return s.id;
-				});
-				ugChanged();
-			});
+
 			function ugUnlock() {
 				ugBusy = false;
+				ug.classList.remove('is-busy');
 				ugSave.classList.remove('is-loading');
 				ugSave.disabled = false;
 			}
 			function ugOk(list) {
 				ugUnlock();
-				if (list) ugOff = list.slice();
-				ugSaved = ugOff.slice();
+				if (list) rows = toRows(list);
+				saved = JSON.stringify(rows);
 				ugDirty = false;
 				ugSave.hidden = true;
 				ugDone.hidden = false;
-				ugRender();
+				renderRows();
+				drawBar();
 			}
 			ugSave.addEventListener('click', function () {
 				if (ugBusy) return;
@@ -10931,6 +11042,7 @@ function genTrackCode() {
 					return;
 				}
 				ugBusy = true;
+				ug.classList.add('is-busy');
 				ugSave.classList.add('is-loading');
 				ugSave.disabled = true;
 				var restBase = cfg.restUrl || (window.mnsPublic && window.mnsPublic.restUrl) || '';
@@ -10948,7 +11060,7 @@ function genTrackCode() {
 						'Content-Type': 'application/json',
 						'X-WP-Nonce': restNonce
 					},
-					body: JSON.stringify({ slots: ugOff })
+					body: JSON.stringify({ ranges: rows })
 				})
 					.then(function (r) {
 						return r.json();
@@ -10967,7 +11079,8 @@ function genTrackCode() {
 						ugReason.textContent = 'ثبت نشد، دوباره تلاش کنید.';
 					});
 			});
-			ugRender();
+			renderRows();
+			drawBar();
 		})();
 
 		/* ---------------------------------------------------------------- regions: two searchable dropdowns */

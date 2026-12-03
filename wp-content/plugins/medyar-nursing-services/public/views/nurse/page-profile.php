@@ -38,7 +38,6 @@ if ( is_user_logged_in() && MNS_Roles::user_is_nurse() && MNS_Nurse_Access::can_
 			'nid'           => $row && '' !== (string) $row['national_id'] ? (string) $row['national_id'] : (string) get_user_meta( $uid, 'nid', true ),
 			'birthday'      => MNS_Format::birthday_jalali( $uid ),
 			'photo_file_id' => $row ? (int) ( $row['profile_photo_file_id'] ?? 0 ) : 0,
-			'photo_ok'      => $row ? ! empty( $row['photo_approved'] ) : false,
 			'license_no'    => $row ? (string) $row['license_no'] : '',
 			'workplace'     => $row ? (string) $row['workplace'] : '',
 			'gender'        => $row ? (string) $row['gender'] : '',
@@ -71,15 +70,13 @@ if ( '' !== $exp && ! isset( $exp_opts[ $exp ] ) ) {
 }
 $qual_label = (string) ( $qual_opts[ $qual ] ?? $qual );
 $support    = (string) ( $p['support_tel'] ?? '' );
-// Default by gender; the nurse's own photo (also while it waits for approval), else the site-wide avatar.
+// Default by gender; the nurse's own photo, else the site-wide avatar.
 $avatar_default = MNS_Nurse_Avatar::default_url( (string) ( ( MNS_Nurse_Access::nurse_row( get_current_user_id() ) ?: array() )['gender'] ?? '' ) );
 $avatar_url     = $avatar_default;
 $has_photo      = false;
-$photo_pending  = false;
 if ( ! empty( $p['photo_file_id'] ) ) {
 	$avatar_url    = MNS_Admin_Ui::file_url( (int) $p['photo_file_id'] );
 	$has_photo     = '' !== $avatar_url;
-	$photo_pending = $has_photo && empty( $p['photo_ok'] );
 	$avatar_url    = $has_photo ? $avatar_url : $avatar_default;
 } elseif ( is_user_logged_in() ) {
 	$site_avatar = (string) get_avatar_url( get_current_user_id(), array( 'size' => 256 ) );
@@ -181,9 +178,6 @@ $locked = static function ( string $label, string $icon, string $value, array $o
 				<label class="mns-pf-hero__camera" for="mns-pf-avatar-input" aria-label="<?php echo esc_attr__( 'تغییر تصویر پروفایل', 'medyar-nursing-services' ); ?>" title="<?php echo esc_attr__( 'آپلود تصویر پروفایل', 'medyar-nursing-services' ); ?>"><?php echo $svg( 'camera' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?></label>
 				<button type="button" class="mns-pf-hero__remove" data-mns-pf-avatar-remove aria-label="<?php echo esc_attr__( 'حذف تصویر پروفایل', 'medyar-nursing-services' ); ?>" title="<?php echo esc_attr__( 'حذف تصویر پروفایل', 'medyar-nursing-services' ); ?>"<?php echo $has_photo ? '' : ' hidden'; ?>><?php echo $svg( 'trash' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?></button>
 			</div>
-			<?php if ( $photo_pending ) : ?>
-				<p class="mns-pf-hero__pending" data-mns-pf-photo-pending><?php echo esc_html__( 'تصویر شما پس از تأیید مدیر به بیماران نشان داده می‌شود.', 'medyar-nursing-services' ); ?></p>
-			<?php endif; ?>
 			<a class="mns-pf-hero__edit" href="#mns-pf-form"><span aria-hidden="true"><?php echo $svg( 'pencil' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?></span><?php echo esc_html__( 'ویرایش پروفایل', 'medyar-nursing-services' ); ?></a>
 		</div>
 	</div>
