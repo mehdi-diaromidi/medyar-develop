@@ -1,6 +1,6 @@
 <?php
 /**
- * Rewrite for /bp/<CODE> invite links.
+ * Rewrite for /bp/<CODE> invite links (P-02).
  */
 
 if ( ! defined( 'ABSPATH' ) ) {
@@ -34,16 +34,47 @@ class MHC_Rewrite {
 		if ( ! is_string( $code ) || '' === $code ) {
 			return;
 		}
-		// Phase 1 placeholder: polite message until doctor invites land in phase 2+.
+
+		$code   = strtoupper( sanitize_text_field( $code ) );
+		$doctor = MHC_Invites::doctor_by_code( $code );
+		$ok     = MHC_Invites::code_is_active( $doctor );
+
+		if ( $ok && is_array( $doctor ) ) {
+			$invite_id = isset( $_GET[ MHC_Invites::QV_INVITE ] ) ? absint( wp_unslash( (string) $_GET[ MHC_Invites::QV_INVITE ] ) ) : 0; // phpcs:ignore WordPress.Security.NonceVerification.Recommended
+			$ch_hint   = isset( $_GET[ MHC_Invites::QV_CHANNEL ] ) ? sanitize_key( wp_unslash( (string) $_GET[ MHC_Invites::QV_CHANNEL ] ) ) : ''; // phpcs:ignore WordPress.Security.NonceVerification.Recommended
+			if ( $invite_id > 0 ) {
+				$ch_hint = 'sms';
+			}
+			MHC_Invites::record_click( $doctor, $invite_id, $ch_hint );
+		}
+
+		if ( ! defined( 'DONOTCACHEPAGE' ) ) {
+			define( 'DONOTCACHEPAGE', true );
+		}
 		status_header( 200 );
 		nocache_headers();
+		header( 'CDN-Cache-Control: no-store' );
+
+		$mhc_invite_doctor = $doctor;
+		$mhc_invite_ok     = $ok;
+		$mhc_invite_code   = $code;
+
+		add_action(
+			'wp_enqueue_scripts',
+			static function () {
+				MHC_Assets::enqueue_public();
+			},
+			5
+		);
+		// Enqueue immediately if scripts already fired.
+		if ( did_action( 'wp_enqueue_scripts' ) ) {
+			MHC_Assets::enqueue_public();
+		} else {
+			MHC_Assets::enqueue_public();
+		}
+
 		get_header();
-		echo '<div class="bp-public"><div class="bp-card">';
-		echo '<span class="bp-badge">' . esc_html__( 'باشگاه فشار خون مدیار', 'medyar-health-clubs' ) . '</span>';
-		echo '<h1 class="bp-hero__title" style="font-size:1.5rem">' . esc_html__( 'لینک دعوت پزشک', 'medyar-health-clubs' ) . '</h1>';
-		echo '<p class="bp-muted">' . esc_html__( 'این بخش به‌زودی فعال می‌شود.', 'medyar-health-clubs' ) . '</p>';
-		echo '<p><a class="mns-submit-btn" href="' . esc_url( MHC_Pages::landing_url() ) . '">' . esc_html__( 'مشاهدهٔ لندینگ باشگاه', 'medyar-health-clubs' ) . '</a></p>';
-		echo '</div></div>';
+		require MHC_PLUGIN_DIR . 'public/views/public/page-invite-landing.php';
 		get_footer();
 		exit;
 	}

@@ -11,12 +11,42 @@ class MHC_Sms {
 
 	public const LOG_OPTION = 'mhc_sms_log';
 	public const LOG_MAX    = 200;
+	private const INVITE_COPY_FLAG = 'mhc_sms_migrated_invite_v1';
 
 	public static function boot(): void {
 		add_action( 'mhc_doctor_applied', array( __CLASS__, 'on_applied' ), 10, 1 );
 		add_action( 'mhc_doctor_approved', array( __CLASS__, 'on_approved' ), 10, 2 );
 		add_action( 'mhc_doctor_rejected', array( __CLASS__, 'on_rejected' ), 10, 2 );
 		add_action( 'mhc_doctor_profile_changed', array( __CLASS__, 'on_profile_changed' ), 10, 2 );
+		self::migrate_patient_invited_copy();
+	}
+
+	/**
+	 * One-shot: replace legacy patient_invited copy that used the doctor's name as {name}.
+	 */
+	private static function migrate_patient_invited_copy(): void {
+		if ( get_option( self::INVITE_COPY_FLAG ) ) {
+			return;
+		}
+		$sms = MHC_Settings::get( 'sms' );
+		if ( ! is_array( $sms ) ) {
+			$sms = array();
+		}
+		$row  = ( isset( $sms['patient_invited'] ) && is_array( $sms['patient_invited'] ) ) ? $sms['patient_invited'] : array();
+		$text = isset( $row['text'] ) ? (string) $row['text'] : '';
+		$legacy = ( '' === trim( $text ) )
+			|| false !== strpos( $text, '{name}' )
+			|| false !== strpos( $text, 'پزشک شما را به باشگاه' );
+		if ( $legacy ) {
+			$defaults    = self::events()['patient_invited'];
+			$row['text'] = (string) $defaults['text'];
+			if ( ! array_key_exists( 'enabled', $row ) ) {
+				$row['enabled'] = 1;
+			}
+			$sms['patient_invited'] = $row;
+			MHC_Settings::set( 'sms', $sms );
+		}
+		update_option( self::INVITE_COPY_FLAG, 1, false );
 	}
 
 	/**
@@ -181,9 +211,9 @@ class MHC_Sms {
 			'patient_invited'               => array(
 				'title'   => 'دعوت پزشک',
 				'group'   => 'patient',
-				'hint'    => 'پیامک دعوت که پزشک برای بیمار می‌فرستد و لینک اختصاصی را دارد.',
-				'vars'    => array( 'name', 'url' ),
-				'text'    => "{name} عزیز، پزشک شما را به باشگاه فشار خون مدیار دعوت کرده است.\n{url}",
+				'hint'    => 'پیامک دعوت که پزشک برای بیمار می‌فرستد. نام بیمار را نداریم؛ از نام پزشک و لینک استفاده کنید.',
+				'vars'    => array( 'doctor', 'url' ),
+				'text'    => "دکتر {doctor} شما را به باشگاه فشار خون مدیار دعوت کرده است. ثبت‌نام: {url}",
 				'enabled' => 1,
 			),
 		);
@@ -468,6 +498,8 @@ class MHC_Sms {
 			$key = (string) $key;
 			if ( 'name' === $key ) {
 				$vars[ $key ] = 'مهدی سعادت';
+			} elseif ( 'doctor' === $key ) {
+				$vars[ $key ] = 'مهدی تست‌پزشک';
 			} elseif ( 'reason' === $key ) {
 				$vars[ $key ] = 'مدارک ناخوانا یا ناقص است.';
 			} elseif ( 'mc_number' === $key ) {

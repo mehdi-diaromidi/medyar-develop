@@ -1,0 +1,51 @@
+<?php
+/**
+ * REST namespace mhc/v1.
+ */
+
+if ( ! defined( 'ABSPATH' ) ) {
+	exit;
+}
+
+class MHC_REST {
+
+	public const NS = 'mhc/v1';
+
+	public static function boot(): void {
+		add_action( 'rest_api_init', array( __CLASS__, 'register' ) );
+	}
+
+	public static function register(): void {
+		MHC_REST_Doctor::register();
+	}
+
+	/**
+	 * @param mixed $data Payload.
+	 * @return WP_REST_Response
+	 */
+	public static function success( $data, int $status = 200 ) {
+		return new WP_REST_Response(
+			array(
+				'ok'   => true,
+				'data' => $data,
+			),
+			$status
+		);
+	}
+
+	/**
+	 * @return WP_REST_Response
+	 */
+	public static function fail( string $message, int $status = 400, string $code = 'ERR_MHC' ) {
+		return new WP_REST_Response(
+			array(
+				'ok'    => false,
+				'error' => array(
+					'code'    => $code,
+					'message' => $message,
+				),
+			),
+			$status
+		);
+	}
+}

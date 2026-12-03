@@ -1,0 +1,116 @@
+{
+  "sms_cfg": {
+    "mode": "",
+    "notice": "افزونه درگاه پرداخت هوشمند گیت لند: ۴۱ درگاه مستقیم و غیرمستقیم + درگاه‌های اعتباری، فقط در یک افزونه. \n\nرد کردن این اخطار | خطا در بارگذاری ماژول‌های بک‌اند MNS\n\nماژول orders — ParseError — Unclosed '(' — class-mns-admin-stats.php:1061 — 1405-09-02 03:55:42\nماژول nurses — ParseError — Unclosed '{' on line 78 — class-mns-care-landing.php:266 — 1405-09-03 01:19:01\nماژول files — ParseError — Unclose",
+    "text": "دکتر {doctor} شما را به باشگاه فشار خون مدیار دعوت کرده است. ثبت‌نام: {url}",
+    "inviteVars": [
+      "{name}",
+      "{url}",
+      "{url}",
+      "{name}",
+      "{url}",
+      "{name}",
+      "{url}",
+      "{name}",
+      "{url}",
+      "{name}",
+      "{url}",
+      "{url}",
+      "{url}",
+      "{name}",
+      "{url}",
+      "{name}",
+      "{url}",
+      "{name}",
+      "{url}",
+      "{name}",
+      "{url}",
+      "{name}",
+      "{url}",
+      "{name}",
+      "{url}",
+      "{name}",
+      "{url}",
+      "{name}",
+      "{url}",
+      "{doctor}",
+      "{url}"
+    ],
+    "hasDoctor": true,
+    "hasName": false
+  },
+  "before_limit": {
+    "quota": "۱۰ از ۱۰",
+    "disabled": true
+  },
+  "err429": {
+    "ok": true,
+    "errText": "",
+    "errVisible": false,
+    "bodyHasHtml": false,
+    "quota": "۱۰ از ۱۰",
+    "btnDisabled": true
+  },
+  "clock_before": {
+    "summary": "⏱ ساعت آزمایشی: ۱۴۰۵/۰۹/۲۱ ساعت ۱۳:۵۹",
+    "now": "",
+    "shifted": true
+  },
+  "clock_plus_one_day": {
+    "summary": "⏱ ساعت آزمایشی: ۱۴۰۵/۰۹/۲۲ ساعت ۱۳:۵۹",
+    "now": "",
+    "shifted": true
+  },
+  "after_day_ui": {
+    "quota": "۰ از ۱۰",
+    "disabled": false,
+    "hint": "هر روز تا ۱۰ پیامک دعوت می‌توانید بفرستید. بعد از رسیدن به سقف، دکمه تا فردا غیرفعال می‌شود و فقط کپی لینک کار می‌کند.",
+    "text": "صفحه اصلی\nمجله سلامت\nمتخصصان\nمعرفی آزمایشگاه\nمدیــار\nM.Mehdi Diaromidi\nدرخواست نوبت\nپنل پزشک باشگاه\nمهدی تست‌پزشک\n۰۹۳۳ ۶۳۱ ۵۶۸۹\nداشبورد\nبیماران من\nمعرفی بیمار\nامتیازهای من\nمالی\nپروفایل\nپنل مدیار\nخروج از حساب\nمعرفی بیمار\n\nلینک را برای بیمار بفرستید؛ بیمار با همین لینک به شما وصل می‌شود.\n\nلینک اختصاصی شما\ndevelop.medyarco.com/bp/DR-W998B\nکپی لینک\n\nهر"
+  },
+  "new_sms": {
+    "phone": "09123331005",
+    "status": 200,
+    "ct": "application/json; charset=UTF-8",
+    "body": {
+      "ok": true,
+      "data": {
+        "ok": true,
+        "message": "پیامک دعوت ثبت شد.",
+        "invite_id": 32,
+        "sent": 1,
+        "limit": 10
+      }
+    },
+    "raw": ""
+  },
+  "sms_log_v2": {
+    "modeSelect": "",
+    "noticeHasLogOnly": true,
+    "hasNewCopy": true,
+    "hasOldCopy": true,
+    "snip": "یداد\tشماره\tمتن\tحالت\n2026-12-13 10:29:34\tpatient_invited\t09123331005\tدکتر مهدی تست‌پزشک شما را به باشگاه فشار خون مدیار دعوت کرده است. ثبت‌نام: https://develop.medyarco.com/bp/DR-W998B/?mhc_i=32\tlog_only\n2026-12-12 10:16:19\tpatient_invited\t09127771009\tمهدی تست‌پزشک عزیز، پزشک شما را به باشگاه فشار خون مدیار دعوت کرده است.\nhttps://develop.medyarco.com/bp/DR-W998B/?mhc_i=22\tlog_only\n2026-12-12 10:16:17\tpatient_invited\t09127771008\tمهدی تست‌پزشک عزیز، پزشک شما را به باشگاه فشار خون مدیار دعوت کرده است.\nhttps://develop.medyarco.com/bp/DR-W9"
+  },
+  "clock_after_reset": {
+    "summary": "⏱ ساعت آزمایشی",
+    "now": "",
+    "shifted": false
+  },
+  "after_reset_ui": {
+    "quota": "۰ از ۱۰",
+    "disabled": false
+  },
+  "clock_restored": {
+    "quota": "۱۰ از ۱۰",
+    "disabled": true,
+    "clock": "⏱ ساعت آزمایشی: ۱۴۰۵/۰۹/۲۱ ساعت ۰۲:۳۸",
+    "script": "https://develop.medyarco.com/wp-content/plugins/medyar-health-clubs/assets/js/club.js?ver=0.1.2.1796339116"
+  },
+  "err429_retry": {
+    "errText": "سقف پیامک امروز پر شده است.",
+    "errVisible": true,
+    "loading": false,
+    "disabled": true,
+    "quota": "۱۰ از ۱۰"
+  },
+  "sms_mode_confirmed": "log_only"
+}

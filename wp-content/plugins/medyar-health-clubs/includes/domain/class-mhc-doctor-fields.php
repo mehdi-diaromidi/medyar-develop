@@ -208,6 +208,36 @@ class MHC_Doctor_Fields {
 	}
 
 	/**
+	 * Resolve city display name from nursing locations catalog.
+	 */
+	public static function city_name( string $province, string $city_id ): string {
+		if ( '' === $city_id ) {
+			return '';
+		}
+		if ( ! class_exists( 'MNS_Locations', false ) ) {
+			return $city_id;
+		}
+		$province = strtoupper( $province );
+		foreach ( MNS_Locations::all_provinces() as $p ) {
+			if ( ! is_array( $p ) ) {
+				continue;
+			}
+			if ( '' !== $province && strtoupper( (string) ( $p['code'] ?? '' ) ) !== $province ) {
+				continue;
+			}
+			foreach ( (array) ( $p['cities'] ?? array() ) as $c ) {
+				if ( ! is_array( $c ) ) {
+					continue;
+				}
+				if ( (string) ( $c['id'] ?? '' ) === (string) $city_id || (string) ( $c['name'] ?? '' ) === (string) $city_id ) {
+					return (string) ( $c['name'] ?? $city_id );
+				}
+			}
+		}
+		return $city_id;
+	}
+
+	/**
 	 * Public URL of the nursing locations JSON (city dropdown).
 	 */
 	public static function locations_url(): string {

@@ -1,0 +1,172 @@
+{
+  "status0": {
+    "rows": [
+      "مهدی تست‌پزشک 09336315689 قلب و عروق آتش بیگ تأییدشده — — DR-W998B"
+    ],
+    "forms": [
+      "mns_backend_clear_errors",
+      null,
+      "mhc_doctor_suspend",
+      "mns_test_clock"
+    ],
+    "codes": [
+      "DR-W998B"
+    ],
+    "suspended": true
+  },
+  "status": {
+    "rows": [
+      "مهدی تست‌پزشک 09336315689 قلب و عروق آتش بیگ تأییدشده — — DR-W998B"
+    ],
+    "forms": [
+      "mns_backend_clear_errors",
+      null,
+      "mhc_doctor_suspend",
+      "mns_test_clock"
+    ],
+    "codes": [
+      "DR-W998B"
+    ],
+    "suspended": true
+  },
+  "D-03-1440": {
+    "suspended": false,
+    "welcome": "سلام دکتر تست‌پزشک، گزارشی منتظر شما نیست",
+    "hasAccept": true,
+    "acceptOn": true,
+    "mhcPublic": true,
+    "copy": "https://develop.medyarco.com/bp/DR-W998B/",
+    "quota": "",
+    "text": "صفحه اصلی\nمجله سلامت\nمتخصصان\nمعرفی آزمایشگاه\nمدیــار\nM.Mehdi Diaromidi\nدرخواست نوبت\nپنل پزشک باشگاه\nمهدی تست‌پزشک\n۰۹۳۳ ۶۳۱ ۵۶۸۹\nداشبورد\nبیماران من\nمعرفی بیمار\nامتیازهای من\nمالی\nپروفایل\nپنل مدیار\nخروج از حساب\nداشبورد\n\nبیمارانی که منتظر بررسی شما هستند و وضعیت بقیهٔ بیماران.\n\nسلام "
+  },
+  "D-03-375": {
+    "suspended": false,
+    "welcome": "سلام دکتر تست‌پزشک، گزارشی منتظر شما نیست",
+    "hasAccept": true,
+    "acceptOn": true,
+    "mhcPublic": true,
+    "copy": "https://develop.medyarco.com/bp/DR-W998B/",
+    "quota": "",
+    "text": "پنل پزشک باشگاه\nمهدی تست‌پزشک\n۰۹۳۳ ۶۳۱ ۵۶۸۹\nداشبورد\n\nبیمارانی که منتظر بررسی شما هستند و وضعیت بقیهٔ بیماران.\n\nسلام دکتر تست‌پزشک، گزارشی منتظر شما نیست\n\nوقتی پایش بیمار تمام شود، گزارش اینجا برای بررسی و نسخه آماده می‌شود.\n\nمعرفی بیمار\nآماده بررسی شما\n۰\nبیمار\nدر حال پایش\n۰\nبیمار"
+  },
+  "D-07-1440": {
+    "suspended": false,
+    "welcome": "",
+    "hasAccept": false,
+    "acceptOn": false,
+    "mhcPublic": true,
+    "copy": "https://develop.medyarco.com/bp/DR-W998B/",
+    "quota": "۱۰ از ۱۰",
+    "text": "صفحه اصلی\nمجله سلامت\nمتخصصان\nمعرفی آزمایشگاه\nمدیــار\nM.Mehdi Diaromidi\nدرخواست نوبت\nپنل پزشک باشگاه\nمهدی تست‌پزشک\n۰۹۳۳ ۶۳۱ ۵۶۸۹\nداشبورد\nبیماران من\nمعرفی بیمار\nامتیازهای من\nمالی\nپروفایل\nپنل مدیار\nخروج از حساب\nمعرفی بیمار\n\nلینک را برای بیمار بفرستید؛ بیمار با همین لینک به شما وصل م"
+  },
+  "D-07-375": {
+    "suspended": false,
+    "welcome": "",
+    "hasAccept": false,
+    "acceptOn": false,
+    "mhcPublic": true,
+    "copy": "https://develop.medyarco.com/bp/DR-W998B/",
+    "quota": "۱۰ از ۱۰",
+    "text": "پنل پزشک باشگاه\nمهدی تست‌پزشک\n۰۹۳۳ ۶۳۱ ۵۶۸۹\nمعرفی بیمار\n\nلینک را برای بیمار بفرستید؛ بیمار با همین لینک به شما وصل می‌شود.\n\nلینک اختصاصی شما\ndevelop.medyarco.com/bp/DR-W998B\nکپی لینک\n\nهر بیماری که با این لینک ثبت‌نام کند، دوره‌اش با شما خواهد بود. لینک برای هر بیمار ۷ روز معتبر ا"
+  },
+  "toggle": {
+    "ok": true,
+    "before": false,
+    "after": false,
+    "busy": true,
+    "sync": "{\"on\":\"1\",\"at\":1796338277098}"
+  },
+  "toggle_persist": {
+    "on": true,
+    "state": "در دسترس هستم"
+  },
+  "toggle_offline": {
+    "before": true,
+    "after": true,
+    "reverted": true,
+    "hint": "ثبت نشد، دوباره تلاش کنید.",
+    "err": true
+  },
+  "sec": {
+    "status": 401,
+    "body": "TypeError: Failed to fetch"
+  },
+  "sms": {
+    "url": "https://develop.medyarco.com/wp-json/mhc/v1/doctor/me/invite-sms",
+    "phone": "09129995454",
+    "status": 429,
+    "ct": "text/html; charset=utf-8",
+    "body": {
+      "parseError": "SyntaxError: Unexpected token '<', \"<!DOCTYPE \"... is not valid JSON",
+      "raw": "<!DOCTYPE html>\n<html lang=\"en\" dir=\"ltr\">\n\n<head>\n    <meta charset=\"UTF-8\">\n    <meta name=\"viewport\" content=\"width=device-width, initial-scale=1.0\">\n    <link rel=\"apple-touch-icon\" sizes=\"180x180\" href=\"https://develop.medyarco.com/favicon.png\">\n    <link rel=\"icon\" href=\"https://develop.medyar"
+    }
+  },
+  "D-07-at-limit": {
+    "quota": "۱۰ از ۱۰",
+    "disabled": true,
+    "text": "پنل پزشک باشگاه\nمهدی تست‌پزشک\n۰۹۳۳ ۶۳۱ ۵۶۸۹\nمعرفی بیمار\n\nلینک را برای بیمار بفرستید؛ بیمار با همین لینک به شما وصل می‌شود.\n\nلینک اختصاصی شما\ndevelop.medyarco.com/bp/DR-W998B\nکپی لینک\n\nهر بیماری که با این لینک ثبت‌نام کند، دوره‌اش با شما خواهد بود. لینک برای هر بیمار ۷ روز معتبر است.\n\nارسال لینک با پیامک\nموبایل بیمار\n*\nپیامک‌های امروز\n۱۰ از ۱۰\nارسال پیامک دعوت\n\nامروز به سقف پیامک دعوت رسیده‌اید. دک"
+  },
+  "p02": {
+    "text": "صفحه اصلی\nمجله سلامت\nمتخصصان\nمعرفی آزمایشگاه\nمدیــار\nM.Mehdi Diaromidi\nدرخواست نوبت\nمعرفی از طرف پزشک شما\nشما از طرف پزشک خود به سامانهٔ پایش فشار خون مدیار معرفی شده‌اید.\n\nفشار خون خود را دو روز در خانه ثبت می‌کنید، پزشکتان گزارش را می‌بیند و برایتان دستور دارویی می‌نویسد.\n\nت\nدکتر مهدی تست‌پزشک\nقلب و عروق · آتش بیگ\nتأییدشده\nشروع ثبت‌نام\n\nقبلاً در مدیار حساب دارید؟ وارد شوید تا به همین پزشک وصل شوید.\n\nروند کار\n۱\nثبت‌نام و پرداخت\nمشخصات، بیمه و پذ",
+    "ok": true,
+    "mhc_ref_count": 1,
+    "mhc_ref_httponly": true
+  },
+  "p02_bad": {
+    "text": "صفحه اصلی\nمجله سلامت\nمتخصصان\nمعرفی آزمایشگاه\nمدیــار\nM.Mehdi Diaromidi\nدرخواست نوبت\nباشگاه فشار خون مدیار\nاین لینک دعوت معتبر نیست\n\nلینک منقضی شده، اشتباه است یا پزشک مربوطه فعلاً فعال نیست. می‌توانید از لندینگ باشگاه شروع کنید.\n\nمشاهدهٔ لندینگ باشگاه\n\nدرباره ما\n\nبا پرونده پزشکی دیجیتال مدیار، همه اطلاعات سلامت شما یک‌جا، ایمن و همیشه در دسترس است.",
+    "invalid": true
+  },
+  "p02_guest": {
+    "page": {
+      "text": "صفحه اصلی\nمجله سلامت\nمتخصصان\nمعرفی آزمایشگاه\nمدیــار\nدرخواست نوبت\nمعرفی از طرف پزشک شما\nشما از طرف پزشک خود به سامانهٔ پایش فشار خون مدیار معرفی شده‌اید.\n\nفشار خون خود را دو روز در خانه ثبت می‌کنید، پزشکتان گزارش را می‌بیند و برایتان دستور دارویی می‌نویسد.\n\nت\nدکتر مهدی تست‌پزشک\nقلب و عروق · آتش بیگ\nتأییدشده\nشروع ثبت‌نام\n\nقبلاً در مدیار حساب دارید؟ وارد شوید تا به همین پزشک وصل شوید.\n\nروند کار\n۱\nثبت‌نام و پرداخت\nمشخصات، بیمه و پذیرش قوانین؛ هزینهٔ",
+      "ok": true,
+      "loggedIn": true
+    },
+    "mhc_ref_count": 1,
+    "mhc_ref_httponly": true,
+    "mhc_ref_sample": "DR-W998B%257C30%257C1%257C1797675659%257…"
+  },
+  "p02_suspended": {
+    "title": "مجله سلامت - محیط توسعه مدیار",
+    "text": "صفحه اصلی\nمجله سلامت\nمتخصصان\nمعرفی آزمایشگاه\nمدیــار\nM.Mehdi Diaromidi\nدرخواست نوبت\nباشگاه فشار خون مدیار\nاین لینک دعوت معتبر نیست\n\nلینک منقضی شده، اشتباه است یا پزشک مربوطه فعلاً فعال نیست. می‌توانید از لندینگ باشگاه شروع کنید.\n\nمشاهدهٔ لندینگ باشگاه\n\nدرباره ما\n\nبا پرونده پزشکی دیجیتال مدیار، همه اطلاعات سلامت شما یک‌جا، ایمن و همیشه در دسترس است. در مدیار، پزشک و پرستار خصوصی همراه شما هستند، چکاپ‌های منظم انجام می‌شود و وضعیت سلامتتان به‌صورت دقیق و هوشمند رصد می‌گردد. از نوبت‌دهی آنلاین، مشا",
+    "polite": true
+  },
+  "status_final": {
+    "rows": [
+      "مهدی تست‌پزشک 09336315689 قلب و عروق آتش بیگ تأییدشده — — DR-W998B"
+    ],
+    "forms": [
+      "mns_backend_clear_errors",
+      null,
+      "mhc_doctor_suspend",
+      "mns_test_clock"
+    ],
+    "codes": [
+      "DR-W998B"
+    ],
+    "suspended": true
+  },
+  "sms_log": {
+    "url": "https://develop.medyarco.com/wp-admin/admin.php?page=mhc-settings&tab=sms",
+    "hasPatientInvited": true,
+    "hasDoctorReg": false,
+    "hasInviteWord": true,
+    "snip": "تیاز\nدعوت پزشک\n\nلاگ پیامک باشگاه\nزمان\tرویداد\tشماره\tمتن\tحالت\n2026-12-12 10:16:19\tpatient_invited\t09127771009\tمهدی تست‌پزشک عزیز، پزشک شما را به باشگاه فشار خون مدیار دعوت کرده است.\nhttps://develop.medyarco.com/bp/DR-W998B/?mhc_i=22\tlog_only\n2026-12-12 10:16:17\tpatient_invited\t09127771008\tمهدی تست‌پزشک عزیز، پزشک شما را به باشگاه فشار خون مدیار دعوت کرده است.\nhttps://develop.medyarco.com/bp/DR-W998B/?mhc_i=21\tlog_only\n2026-12-12 10:16:15\tpatient_invited\t09127771007\tمهدی تست‌پزشک عزیز، پزشک شما را به باشگاه فشار خون مدیار دعوت کرده است.\nhttps://develop.medyarco.com/bp/DR-W998B/?mhc_i=20\tlog_only\n2026-12-12 10:16:13\tpatient_invited\t09127771006\tمهدی تست‌پزشک عزیز، پزشک شما را به باشگاه فشار خون مدیار دعوت کرده است.\nhttps://develop.medyarco.com/bp/DR-W998B/?mhc_i=19\tlog_only\n"
+  },
+  "invite_code": "DR-W998B",
+  "toggle_tab_sync": {
+    "before": true,
+    "after": false,
+    "expectedOn": false,
+    "synced": true
+  },
+  "avail_sanity": {
+    "status": 200,
+    "body": {
+      "ok": true,
+      "data": {
+        "available": true
+      }
+    }
+  }
+}

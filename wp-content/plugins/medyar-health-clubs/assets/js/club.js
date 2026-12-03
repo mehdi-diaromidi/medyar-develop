@@ -232,4 +232,331 @@
 		bindUploads(form);
 		focusFirstError(form);
 	});
+
+	/* ---------- D-03 availability switch (mirrors MNS initNurseDash accept) ---------- */
+	function initDoctorAccept() {
+		var root = qs('[data-mhc-ddash]') || qs('[data-mns-ndash]');
+		var accept = qs('[data-mhc-accept]', root) || qs('[data-mns-accept][data-live="1"]');
+		if (!accept || accept.getAttribute('data-mhc-accept-bound')) return;
+		accept.setAttribute('data-mhc-accept-bound', '1');
+
+		var stateEl = qs('[data-mhc-accept-state]', accept) || qs('[data-mns-accept-state]', accept);
+		var hint = qs('[data-mhc-accept-hint]', root) || qs('[data-mns-accept-hint]', root);
+		var hintText = qs('[data-mhc-accept-hint-text]', root) || qs('[data-mns-accept-hint-text]', root);
+
+		function setCollapse(el, open) {
+			if (!el) return;
+			el.classList.toggle('is-open', open);
+			if ('inert' in el) el.inert = !open;
+		}
+		function swapText(el, text) {
+			if (!el || el.textContent.trim() === text) return;
+			el.textContent = text;
+		}
+		function paint(on, failed) {
+			accept.classList.toggle('is-on', on);
+			accept.setAttribute('aria-checked', on ? 'true' : 'false');
+			swapText(stateEl, accept.getAttribute(on ? 'data-on-text' : 'data-off-text') || '');
+			if (hintText) {
+				hintText.classList.toggle('is-error', !!failed);
+				hintText.textContent = failed
+					? accept.getAttribute('data-fail-text') || ''
+					: hintText.getAttribute('data-default') || '';
+			}
+			setCollapse(hint, !on || !!failed);
+		}
+
+		var SYNC_KEY = 'mhcDoctorAvailable';
+		function applySynced(raw) {
+			var on = raw === '1' ? true : raw === '0' ? false : null;
+			if (on === null || accept.classList.contains('is-busy') || accept.classList.contains('is-on') === on) return;
+			paint(on, false);
+		}
+		window.addEventListener('storage', function (e) {
+			if (e.key !== SYNC_KEY || !e.newValue) return;
+			try {
+				applySynced(JSON.parse(e.newValue).on);
+			} catch (err) {}
+		});
+
+		accept.addEventListener('click', function () {
+			if (accept.classList.contains('is-busy')) return;
+			var before = accept.classList.contains('is-on');
+			var next = !before;
+			accept.classList.add('is-busy');
+			accept.setAttribute('aria-busy', 'true');
+			function finishFail() {
+				accept.classList.remove('is-busy');
+				accept.removeAttribute('aria-busy');
+				paint(before, true);
+			}
+			function finishOk() {
+				accept.classList.remove('is-busy');
+				accept.removeAttribute('aria-busy');
+				paint(next, false);
+				try {
+					window.localStorage.setItem(SYNC_KEY, JSON.stringify({ on: next ? '1' : '0', at: Date.now() }));
+				} catch (e) {}
+			}
+			if (navigator.onLine === false) {
+				finishFail();
+				return;
+			}
+			var restBase = (window.mhcPublic && window.mhcPublic.restUrl) || '';
+			var restNonce = (window.mhcPublic && window.mhcPublic.restNonce) || '';
+			if (!restBase || !restNonce) {
+				finishFail();
+				return;
+			}
+			fetch(restBase.replace(/\/$/, '') + '/doctor/me/available', {
+				method: 'POST',
+				credentials: 'same-origin',
+				headers: {
+					'Content-Type': 'application/json',
+					'X-WP-Nonce': restNonce
+				},
+				body: JSON.stringify({ on: next })
+			})
+				.then(function (r) {
+					return r.json().then(function (body) {
+						return { status: r.status, body: body };
+					});
+				})
+				.then(function (res) {
+					if (res.body && res.body.ok) {
+						finishOk();
+						return;
+					}
+					finishFail();
+				})
+				.catch(finishFail);
+		});
+	}
+
+	/* ---------- Copy link with «کپی شد» ---------- */
+	function initCopy() {
+		qsa('[data-mhc-copy]').forEach(function (btn) {
+			if (btn.getAttribute('data-mhc-bound')) return;
+			btn.setAttribute('data-mhc-bound', '1');
+			btn.addEventListener('click', function () {
+				var text = btn.getAttribute('data-mhc-copy') || '';
+				var done = btn.getAttribute('data-mhc-copy-done') || 'کپی شد';
+				var label = qs('[data-mhc-copy-label]', btn);
+				var original = label ? label.textContent : '';
+				function flash() {
+					if (label) label.textContent = done;
+					btn.classList.add('is-copied');
+					window.setTimeout(function () {
+						if (label) label.textContent = original;
+						btn.classList.remove('is-copied');
+					}, 1600);
+				}
+				if (navigator.clipboard && navigator.clipboard.writeText) {
+					navigator.clipboard.writeText(text).then(flash).catch(function () {
+						fallbackCopy(text);
+						flash();
+					});
+				} else {
+					fallbackCopy(text);
+					flash();
+				}
+			});
+		});
+	}
+	function fallbackCopy(text) {
+		var ta = document.createElement('textarea');
+		ta.value = text;
+		ta.setAttribute('readonly', '');
+		ta.style.position = 'fixed';
+		ta.style.insetInlineStart = '-9999px';
+		document.body.appendChild(ta);
+		ta.select();
+		try {
+			document.execCommand('copy');
+		} catch (e) {}
+		document.body.removeChild(ta);
+	}
+
+	function toLatinDigits(s) {
+		return String(s || '').replace(/[۰-۹]/g, function (d) {
+			return String('۰۱۲۳۴۵۶۷۸۹'.indexOf(d));
+		}).replace(/[٠-٩]/g, function (d) {
+			return String('٠١٢٣٤٥٦٧٨٩'.indexOf(d));
+		});
+	}
+	function toFaDigits(s) {
+		return String(s || '').replace(/\d/g, function (d) {
+			return '۰۱۲۳۴۵۶۷۸۹'[d];
+		});
+	}
+	function normalizeMobile(raw) {
+		var digits = toLatinDigits(raw).replace(/\D+/g, '');
+		if (digits.indexOf('0098') === 0) digits = '0' + digits.slice(4);
+		else if (digits.indexOf('98') === 0 && digits.length >= 12) digits = '0' + digits.slice(2);
+		else if (digits.length === 10 && digits.charAt(0) === '9') digits = '0' + digits;
+		return /^09\d{9}$/.test(digits) ? digits : '';
+	}
+	function formatMobileUi(phone) {
+		if (!phone || phone.length !== 11) return toFaDigits(phone || '');
+		return toFaDigits(phone.slice(0, 4) + ' ' + phone.slice(4, 7) + ' ' + phone.slice(7));
+	}
+
+	/* ---------- D-07 invite SMS ---------- */
+	function initInviteSms() {
+		var root = qs('[data-mhc-invite-sms]');
+		if (!root || root.getAttribute('data-mhc-bound')) return;
+		root.setAttribute('data-mhc-bound', '1');
+		var phoneEl = qs('[data-mhc-invite-phone]', root);
+		var errEl = qs('[data-mhc-invite-err]', root);
+		var okEl = qs('[data-mhc-invite-ok]', root);
+		var sendBtn = qs('[data-mhc-invite-send]', root);
+		var quota = qs('[data-mhc-quota]');
+		var hint = qs('[data-mhc-invite-hint]', root);
+		if (!sendBtn) return;
+
+		function setErr(msg) {
+			if (!errEl) return;
+			if (msg) {
+				errEl.hidden = false;
+				errEl.textContent = msg;
+				var block = phoneEl && phoneEl.closest('.mns-field-block');
+				if (block) block.classList.add('is-invalid');
+			} else {
+				errEl.hidden = true;
+				errEl.textContent = '';
+				var block2 = phoneEl && phoneEl.closest('.mns-field-block');
+				if (block2) block2.classList.remove('is-invalid');
+			}
+		}
+		function updateQuota(sent, limit) {
+			if (!quota) return;
+			quota.setAttribute('data-sent', String(sent));
+			quota.setAttribute('data-limit', String(limit));
+			var bar = qs('[data-mhc-quota-bar]', quota);
+			var text = qs('[data-mhc-quota-text]', quota);
+			var pct = limit > 0 ? Math.min(100, Math.round((sent / limit) * 100)) : 0;
+			if (bar) bar.style.width = pct + '%';
+			if (text) text.textContent = toFaDigits(sent) + ' از ' + toFaDigits(limit);
+			if (sent >= limit) {
+				sendBtn.disabled = true;
+				if (phoneEl) phoneEl.disabled = true;
+				if (hint) {
+					hint.textContent =
+						'امروز به سقف پیامک دعوت رسیده‌اید. دکمه تا فردا غیرفعال است و فقط کپی لینک کار می‌کند.';
+				}
+			}
+		}
+		function prependRow(phone, statusLabel) {
+			var tbody = qs('[data-mhc-invite-tbody]');
+			var empty = qs('[data-mhc-invite-empty]');
+			var table = tbody ? tbody.closest('table') : null;
+			if (empty) empty.hidden = true;
+			if (table) table.hidden = false;
+			if (!tbody) return;
+			var tr = document.createElement('tr');
+			tr.innerHTML =
+				'<td><b style="color:var(--mns-heading)" dir="ltr">' +
+				formatMobileUi(phone) +
+				'</b></td><td class="bp-small">امروز</td><td><span class="bp-badge">' +
+				(statusLabel || 'ارسال شد') +
+				'</span></td>';
+			tbody.insertBefore(tr, tbody.firstChild);
+		}
+
+		sendBtn.addEventListener('click', function () {
+			if (sendBtn.disabled || sendBtn.classList.contains('is-loading')) return;
+			setErr('');
+			if (okEl) {
+				okEl.hidden = true;
+				okEl.textContent = '';
+			}
+			var phone = normalizeMobile(phoneEl ? phoneEl.value : '');
+			if (!phone) {
+				setErr('شماره موبایل معتبر نیست.');
+				return;
+			}
+			if (navigator.onLine === false) {
+				setErr('اتصال اینترنت برقرار نیست.');
+				return;
+			}
+			var restBase = (window.mhcPublic && window.mhcPublic.restUrl) || '';
+			var restNonce = (window.mhcPublic && window.mhcPublic.restNonce) || '';
+			if (!restBase || !restNonce) {
+				setErr('ارسال ممکن نشد.');
+				return;
+			}
+			sendBtn.classList.add('is-loading');
+			sendBtn.disabled = true;
+			fetch(restBase.replace(/\/$/, '') + '/doctor/me/invite-sms', {
+				method: 'POST',
+				credentials: 'same-origin',
+				headers: {
+					'Content-Type': 'application/json',
+					'X-WP-Nonce': restNonce,
+					Accept: 'application/json'
+				},
+				body: JSON.stringify({ phone: phone })
+			})
+				.then(function (r) {
+					var ct = (r.headers.get('content-type') || '').toLowerCase();
+					if (ct.indexOf('application/json') === -1) {
+						return r.text().then(function () {
+							return { status: r.status, body: null, nonJson: true };
+						});
+					}
+					return r.json().then(
+						function (body) {
+							return { status: r.status, body: body, nonJson: false };
+						},
+						function () {
+							return { status: r.status, body: null, nonJson: true };
+						}
+					);
+				})
+				.then(function (res) {
+					sendBtn.classList.remove('is-loading');
+					var body = res.body || {};
+					if (!res.nonJson && body.ok && body.data) {
+						var sent = body.data.sent || 0;
+						var limit = body.data.limit || 10;
+						updateQuota(sent, limit);
+						if (sent < limit) sendBtn.disabled = false;
+						if (phoneEl) phoneEl.value = '';
+						prependRow(phone, 'ارسال شد');
+						if (okEl) {
+							okEl.hidden = false;
+							okEl.textContent = body.data.message || 'پیامک دعوت ثبت شد.';
+						}
+						return;
+					}
+					var atLimit =
+						res.status === 429 ||
+						(body.data && typeof body.data.sent !== 'undefined' && body.data.sent >= (body.data.limit || 10));
+					var msg = atLimit
+						? 'سقف پیامک امروز پر شده است.'
+						: res.nonJson
+							? 'ارسال نشد، دوباره تلاش کنید.'
+							: (body.error && body.error.message) ||
+								(body.data && body.data.message) ||
+								'ارسال نشد، دوباره تلاش کنید.';
+					if (atLimit && quota) {
+						var lim = (body.data && body.data.limit) || parseInt(quota.getAttribute('data-limit') || '10', 10) || 10;
+						var snt = (body.data && typeof body.data.sent !== 'undefined') ? body.data.sent : lim;
+						updateQuota(snt, lim);
+					} else {
+						sendBtn.disabled = false;
+					}
+					setErr(msg);
+				})
+				.catch(function () {
+					sendBtn.classList.remove('is-loading');
+					sendBtn.disabled = false;
+					setErr('ارسال نشد، دوباره تلاش کنید.');
+				});
+		});
+	}
+
+	initDoctorAccept();
+	initCopy();
+	initInviteSms();
 })();

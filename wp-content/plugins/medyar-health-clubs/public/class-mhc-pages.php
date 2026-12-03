@@ -189,7 +189,7 @@ class MHC_Pages {
 	}
 
 	public static function invite_url( string $code ): string {
-		$code = sanitize_title( $code );
+		$code = strtoupper( preg_replace( '/[^A-Za-z0-9\-]/', '', $code ) ?? '' );
 		return home_url( '/bp/' . rawurlencode( $code ) . '/' );
 	}
 }

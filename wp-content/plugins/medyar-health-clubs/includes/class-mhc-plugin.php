@@ -46,6 +46,8 @@ class MHC_Plugin {
 		MHC_Access::boot();
 		MHC_Files::boot();
 		MHC_Sms::boot();
+		MHC_Invites::boot();
+		MHC_REST::boot();
 		MHC_Doctor_Signup::boot();
 		MHC_Admin_Doctors::boot();
 		MHC_Admin_Menu::boot();
