@@ -1,0 +1,21 @@
+{
+  "clock": {
+    "p": [
+      1405,
+      9,
+      15,
+      4,
+      23
+    ],
+    "s": "⏱ ساعت آزمایشی: ۱۴۰۵/۰۹/۱۵ ساعت ۰۴:۲۳"
+  },
+  "open": {
+    "record": false,
+    "title": "",
+    "summary": "⏱ ساعت آزمایشی: ۱۴۰۵/۰۹/۱۵ ساعت ۰۴:۲۳"
+  },
+  "settings": {
+    "url": "https://develop.medyarco.com/wp-admin/admin.php?page=mhc-settings",
+    "text": "تنظیمات باشگاه‌های سلامت\n\nافزونه درگاه پرداخت هوشمند گیت لند: ۴۱ درگاه مستقیم و غیرمستقیم + درگاه‌های اعتباری، فقط در یک افزونه. \n\nرد کردن این اخطار\n\nخطا در بارگذاری ماژول‌های بک‌اند MNS\n\nماژول orders — ParseError — Unclosed '(' — class-mns-admin-stats.php:1061 — 1405-09-02 03:55:42\nماژول nurses — ParseError — Unclosed '{' on line 78 — class-mns-care-landing.php:266 — 1405-09-03 01:19:01\nماژول fil"
+  }
+}

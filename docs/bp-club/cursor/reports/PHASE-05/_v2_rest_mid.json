@@ -1,0 +1,69 @@
+{
+  "rest_probe": {
+    "probe_course": 15,
+    "fields_range": {
+      "status": 400,
+      "body": {
+        "ok": false,
+        "error": {
+          "code": "mhc_slot_fields",
+          "message": "فشار بالای دست راست باید بین 60 و 260 باشد.",
+          "fields": {
+            "r_sys": "فشار بالای دست راست باید بین 60 و 260 باشد."
+          }
+        }
+      }
+    },
+    "fields_order": {
+      "status": 400,
+      "body": {
+        "ok": false,
+        "error": {
+          "code": "mhc_slot_fields",
+          "message": "فشار بالای دست راست باید از پایین بیشتر باشد.",
+          "fields": {
+            "r_sys": "فشار بالای دست راست باید از پایین بیشتر باشد."
+          }
+        }
+      }
+    },
+    "duplicate": {
+      "status": 400,
+      "body": {
+        "ok": false,
+        "error": {
+          "code": "mhc_slot",
+          "message": "این نوبت قبلاً ثبت شده است."
+        }
+      }
+    },
+    "out_of_window": {
+      "status": 400,
+      "body": {
+        "ok": false,
+        "error": {
+          "code": "mhc_slot_window",
+          "message": "الان پنجرهٔ این نوبت باز نیست."
+        }
+      }
+    }
+  },
+  "mid_seed": "clock_jumped_to=2026-12-06 08:05\nmid_seed course=12 slots=8\nurl_monitor=/bp-club/?mhc_panel=patient&mhc_page=course&course=12\n",
+  "mid_state": {
+    "record": true,
+    "title": "نوبت 1 روز 2 · ساعت 8:00",
+    "missed": 1,
+    "recorded": 3,
+    "chart": true,
+    "nowLabel": "پایش اولیه",
+    "errOutside": true,
+    "fieldIco": 5,
+    "openTxt": true
+  },
+  "p05_readonly": {
+    "present": true,
+    "readonly": "1",
+    "sticky": "پرونده ثبت شده و فقط‌خواندنی است.",
+    "disabled": 17
+  }
+}

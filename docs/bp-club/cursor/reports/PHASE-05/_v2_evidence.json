@@ -1,0 +1,559 @@
+{
+  "rest": {
+    "fields_range": {
+      "status": 400,
+      "ok": false,
+      "body": {
+        "raw": "<!DOCTYPE html>\n<html lang=\"en\" dir=\"ltr\">\n\n<head>\n    <meta charset=\"UTF-8\">\n    <meta name=\"viewport\" content=\"width=device-width, initial-scale=1.0\">\n    <link rel=\"apple-touch-icon\" sizes=\"180x180\" href=\"https://develop.medyarco.com/favicon.png\">\n    <link rel=\"icon\" href=\"https://develop.medyarco.com/favicon.png\">\n    <title>Upstream Error - Bad Request</title>\n    <script>\n        function c"
+      },
+      "slotId": "73"
+    },
+    "fields_order": {
+      "status": 400,
+      "ok": false,
+      "body": {
+        "raw": "<!DOCTYPE html>\n<html lang=\"en\" dir=\"ltr\">\n\n<head>\n    <meta charset=\"UTF-8\">\n    <meta name=\"viewport\" content=\"width=device-width, initial-scale=1.0\">\n    <link rel=\"apple-touch-icon\" sizes=\"180x180\" href=\"https://develop.medyarco.com/favicon.png\">\n    <link rel=\"icon\" href=\"https://develop.medyarco.com/favicon.png\">\n    <title>Upstream Error - Bad Request</title>\n    <script>\n        function c"
+      },
+      "slotId": "73"
+    },
+    "duplicate": {
+      "status": 400,
+      "body": {
+        "raw": "<!DOCTYPE html>\n<html lang=\"en\" dir=\"ltr\">\n\n<head>\n    <meta charset=\"UTF-8\">\n    <meta name=\"viewport\" content=\"width=device-width, initial-scale=1.0\">\n    <link rel=\"apple-touch-icon\" sizes=\"180x180\" href=\"https://develop.medyarco.com/favicon.png\">\n    <link rel=\"icon\" href=\"https://develop.medyarco.com/favicon.png\">\n    <title>Upstream Error - Bad Request</title>\n    <script>\n        function c"
+      }
+    },
+    "out_of_window": {
+      "status": 400,
+      "body": {
+        "raw": "<!DOCTYPE html>\n<html lang=\"en\" dir=\"ltr\">\n\n<head>\n    <meta charset=\"UTF-8\">\n    <meta name=\"viewport\" content=\"width=device-width, initial-scale=1.0\">\n    <link rel=\"apple-touch-icon\" sizes=\"180x180\" href=\"https://develop.medyarco.com/favicon.png\">\n    <link rel=\"icon\" href=\"https://develop.medyarco.com/favicon.png\">\n    <title>Upstream Error - Bad Request</title>\n    <script>\n        function c"
+      }
+    }
+  },
+  "sms": {
+    "reminders12": "8",
+    "closed12": "1",
+    "doctorReady": "4",
+    "sms_mode": "log_only"
+  },
+  "seed": "clock_reset=1\nclock_jumped_to=2026-12-05 08:05\nreslot course 12 slots=8\nsms_purged=9\nscheduling course 13\nintake course 14\ntoken=1796352005\nurl_monitor=/bp-club/?mhc_panel=patient&mhc_page=course&course=12\nurl_sched=/bp-club/?mhc_panel=patient&mhc_page=course&course=13\nurl_intake=/bp-club/?mhc_panel=patient&mhc_page=course&course=14\nsms_mode=log_only\n",
+  "ids": {
+    "cid": "12",
+    "sched": "13",
+    "intake": "14"
+  },
+  "boot": {
+    "summary": "⏱ ساعت آزمایشی: ۱۴۰۵/۰۹/۱۴ ساعت ۰۸:۰۵",
+    "record": true,
+    "title": "نوبت 1 روز 1 · ساعت 8:00",
+    "slotId": "73",
+    "review": false,
+    "missed": 0,
+    "recorded": 0,
+    "chart": true,
+    "count": "0 نوبت از 8 ثبت شد",
+    "nowLabel": "پایش اولیه",
+    "errOutside": true,
+    "fieldIco": 5
+  },
+  "validate_dom": {
+    "summary": "⏱ ساعت آزمایشی: ۱۴۰۵/۰۹/۱۴ ساعت ۰۸:۰۵",
+    "record": true,
+    "title": "نوبت 1 روز 1 · ساعت 8:00",
+    "slotId": "73",
+    "review": false,
+    "missed": 0,
+    "recorded": 0,
+    "chart": true,
+    "count": "0 نوبت از 8 ثبت شد",
+    "nowLabel": "پایش اولیه",
+    "errOutside": true,
+    "fieldIco": 5
+  },
+  "chest": {
+    "noteHidden": false,
+    "noteText": "اگر این علامت شدید است، با ۱۱۵ تماس بگیرید.",
+    "noneOn": false,
+    "chestOn": true
+  },
+  "rest_fields": {
+    "fields_range": {
+      "status": 400,
+      "ok": false,
+      "body": {
+        "raw": "<!DOCTYPE html>\n<html lang=\"en\" dir=\"ltr\">\n\n<head>\n    <meta charset=\"UTF-8\">\n    <meta name=\"viewport\" content=\"width=device-width, initial-scale=1.0\">\n    <link rel=\"apple-touch-icon\" sizes=\"180x180\" href=\"https://develop.medyarco.com/favicon.png\">\n    <link rel=\"icon\" href=\"https://develop.medyarco.com/favicon.png\">\n    <title>Upstream Error - Bad Request</title>\n    <script>\n        function c"
+      },
+      "slotId": "73"
+    },
+    "fields_order": {
+      "status": 400,
+      "ok": false,
+      "body": {
+        "raw": "<!DOCTYPE html>\n<html lang=\"en\" dir=\"ltr\">\n\n<head>\n    <meta charset=\"UTF-8\">\n    <meta name=\"viewport\" content=\"width=device-width, initial-scale=1.0\">\n    <link rel=\"apple-touch-icon\" sizes=\"180x180\" href=\"https://develop.medyarco.com/favicon.png\">\n    <link rel=\"icon\" href=\"https://develop.medyarco.com/favicon.png\">\n    <title>Upstream Error - Bad Request</title>\n    <script>\n        function c"
+      },
+      "slotId": "73"
+    },
+    "duplicate": {
+      "status": 400,
+      "body": {
+        "raw": "<!DOCTYPE html>\n<html lang=\"en\" dir=\"ltr\">\n\n<head>\n    <meta charset=\"UTF-8\">\n    <meta name=\"viewport\" content=\"width=device-width, initial-scale=1.0\">\n    <link rel=\"apple-touch-icon\" sizes=\"180x180\" href=\"https://develop.medyarco.com/favicon.png\">\n    <link rel=\"icon\" href=\"https://develop.medyarco.com/favicon.png\">\n    <title>Upstream Error - Bad Request</title>\n    <script>\n        function c"
+      }
+    },
+    "out_of_window": {
+      "status": 400,
+      "body": {
+        "raw": "<!DOCTYPE html>\n<html lang=\"en\" dir=\"ltr\">\n\n<head>\n    <meta charset=\"UTF-8\">\n    <meta name=\"viewport\" content=\"width=device-width, initial-scale=1.0\">\n    <link rel=\"apple-touch-icon\" sizes=\"180x180\" href=\"https://develop.medyarco.com/favicon.png\">\n    <link rel=\"icon\" href=\"https://develop.medyarco.com/favicon.png\">\n    <title>Upstream Error - Bad Request</title>\n    <script>\n        function c"
+      }
+    }
+  },
+  "rec0": {
+    "status": 200,
+    "ok": true,
+    "body": {
+      "ok": true,
+      "data": {
+        "slot": {
+          "id": 73,
+          "day": 1,
+          "idx": 0,
+          "status": "recorded",
+          "due_hm": "8:00",
+          "closes_hm": "8:30",
+          "recorded_hm": "8:05",
+          "r_sys": 140,
+          "r_dia": 88,
+          "l_sys": 136,
+          "l_dia": 86,
+          "pulse": 74,
+          "states": [
+            "استراحت"
+          ],
+          "symptoms": [
+            "بدون علامت"
+          ],
+          "symptom_other": "",
+          "note": ""
+        },
+        "chart": {
+          "reads": [
+            {
+              "day": 1,
+              "idx": 0,
+              "time": "8:00",
+              "status": "recorded",
+              "missed": false,
+              "r": [
+                140,
+                88
+              ],
+              "l": [
+                136,
+                86
+              ],
+              "pulse": 74
+            },
+            {
+              "day": 1,
+              "idx": 1,
+              "time": "12:00",
+              "status": "waiting",
+              "missed": false,
+              "r": null,
+              "l": null,
+              "pulse": null
+            },
+            {
+              "day": 1,
+              "idx": 2,
+              "time": "16:00",
+              "status": "waiting",
+              "missed": false,
+              "r": null,
+              "l": null,
+              "pulse": null
+            },
+            {
+              "day": 1,
+              "idx": 3,
+              "time": "22:00",
+              "status": "waiting",
+              "missed": false,
+              "r": null,
+              "l": null,
+              "pulse": null
+            },
+            {
+              "day": 2,
+              "idx": 0,
+              "time": "8:00",
+              "status": "waiting",
+              "missed": false,
+              "r": null,
+              "l": null,
+              "pulse": null
+            },
+            {
+              "day": 2,
+              "idx": 1,
+              "time": "12:00",
+              "status": "waiting",
+              "missed": false,
+              "r": null,
+              "l": null,
+              "pulse": null
+            },
+            {
+              "day": 2,
+              "idx": 2,
+              "time": "16:00",
+              "status": "waiting",
+              "missed": false,
+              "r": null,
+              "l": null,
+              "pulse": null
+            },
+            {
+              "day": 2,
+              "idx": 3,
+              "time": "22:00",
+              "status": "waiting",
+              "missed": false,
+              "r": null,
+              "l": null,
+              "pulse": null
+            }
+          ],
+          "future_from": 1
+        },
+        "slots": [
+          {
+            "id": 73,
+            "day": 1,
+            "idx": 0,
+            "status": "recorded",
+            "due_hm": "8:00",
+            "closes_hm": "8:30",
+            "recorded_hm": "8:05",
+            "r_sys": 140,
+            "r_dia": 88,
+            "l_sys": 136,
+            "l_dia": 86,
+            "pulse": 74,
+            "states": [
+              "استراحت"
+            ],
+            "symptoms": [
+              "بدون علامت"
+            ],
+            "symptom_other": "",
+            "note": ""
+          },
+          {
+            "id": 74,
+            "day": 1,
+            "idx": 1,
+            "status": "waiting",
+            "due_hm": "12:00",
+            "closes_hm": "12:30",
+            "recorded_hm": "",
+            "r_sys": null,
+            "r_dia": null,
+            "l_sys": null,
+            "l_dia": null,
+            "pulse": null,
+            "states": [],
+            "symptoms": [],
+            "symptom_other": "",
+            "note": ""
+          },
+          {
+            "id": 75,
+            "day": 1,
+            "idx": 2,
+            "status": "waiting",
+            "due_hm": "16:00",
+            "closes_hm": "16:30",
+            "recorded_hm": "",
+            "r_sys": null,
+            "r_dia": null,
+            "l_sys": null,
+            "l_dia": null,
+            "pulse": null,
+            "states": [],
+            "symptoms": [],
+            "symptom_other": "",
+            "note": ""
+          },
+          {
+            "id": 76,
+            "day": 1,
+            "idx": 3,
+            "status": "waiting",
+            "due_hm": "22:00",
+            "closes_hm": "22:30",
+            "recorded_hm": "",
+            "r_sys": null,
+            "r_dia": null,
+            "l_sys": null,
+            "l_dia": null,
+            "pulse": null,
+            "states": [],
+            "symptoms": [],
+            "symptom_other": "",
+            "note": ""
+          },
+          {
+            "id": 77,
+            "day": 2,
+            "idx": 0,
+            "status": "waiting",
+            "due_hm": "8:00",
+            "closes_hm": "8:30",
+            "recorded_hm": "",
+            "r_sys": null,
+            "r_dia": null,
+            "l_sys": null,
+            "l_dia": null,
+            "pulse": null,
+            "states": [],
+            "symptoms": [],
+            "symptom_other": "",
+            "note": ""
+          },
+          {
+            "id": 78,
+            "day": 2,
+            "idx": 1,
+            "status": "waiting",
+            "due_hm": "12:00",
+            "closes_hm": "12:30",
+            "recorded_hm": "",
+            "r_sys": null,
+            "r_dia": null,
+            "l_sys": null,
+            "l_dia": null,
+            "pulse": null,
+            "states": [],
+            "symptoms": [],
+            "symptom_other": "",
+            "note": ""
+          },
+          {
+            "id": 79,
+            "day": 2,
+            "idx": 2,
+            "status": "waiting",
+            "due_hm": "16:00",
+            "closes_hm": "16:30",
+            "recorded_hm": "",
+            "r_sys": null,
+            "r_dia": null,
+            "l_sys": null,
+            "l_dia": null,
+            "pulse": null,
+            "states": [],
+            "symptoms": [],
+            "symptom_other": "",
+            "note": ""
+          },
+          {
+            "id": 80,
+            "day": 2,
+            "idx": 3,
+            "status": "waiting",
+            "due_hm": "22:00",
+            "closes_hm": "22:30",
+            "recorded_hm": "",
+            "r_sys": null,
+            "r_dia": null,
+            "l_sys": null,
+            "l_dia": null,
+            "pulse": null,
+            "states": [],
+            "symptoms": [],
+            "symptom_other": "",
+            "note": ""
+          }
+        ]
+      }
+    },
+    "slotId": "73"
+  },
+  "rest_dup": {
+    "status": 400,
+    "body": {
+      "raw": "<!DOCTYPE html>\n<html lang=\"en\" dir=\"ltr\">\n\n<head>\n    <meta charset=\"UTF-8\">\n    <meta name=\"viewport\" content=\"width=device-width, initial-scale=1.0\">\n    <link rel=\"apple-touch-icon\" sizes=\"180x180\" href=\"https://develop.medyarco.com/favicon.png\">\n    <link rel=\"icon\" href=\"https://develop.medyarco.com/favicon.png\">\n    <title>Upstream Error - Bad Request</title>\n    <script>\n        function c"
+    }
+  },
+  "rest_window": {
+    "status": 400,
+    "body": {
+      "raw": "<!DOCTYPE html>\n<html lang=\"en\" dir=\"ltr\">\n\n<head>\n    <meta charset=\"UTF-8\">\n    <meta name=\"viewport\" content=\"width=device-width, initial-scale=1.0\">\n    <link rel=\"apple-touch-icon\" sizes=\"180x180\" href=\"https://develop.medyarco.com/favicon.png\">\n    <link rel=\"icon\" href=\"https://develop.medyarco.com/favicon.png\">\n    <title>Upstream Error - Bad Request</title>\n    <script>\n        function c"
+    }
+  },
+  "st_0": {
+    "summary": "⏱ ساعت آزمایشی: ۱۴۰۵/۰۹/۱۴ ساعت ۱۲:۰۶",
+    "record": true,
+    "title": "نوبت 2 روز 1 · ساعت 12:00",
+    "missed": 0,
+    "recorded": 1,
+    "review": false
+  },
+  "rec_0": {
+    "ok": true,
+    "status": 200
+  },
+  "st_1": {
+    "summary": "⏱ ساعت آزمایشی: ۱۴۰۵/۰۹/۱۴ ساعت ۱۶:۰۷",
+    "record": true,
+    "title": "نوبت 3 روز 1 · ساعت 16:00",
+    "missed": 0,
+    "recorded": 2,
+    "review": false
+  },
+  "missed_1": {
+    "summary": "⏱ ساعت آزمایشی: ۱۴۰۵/۰۹/۱۴ ساعت ۱۷:۰۷",
+    "record": false,
+    "title": "",
+    "slotId": "",
+    "review": false,
+    "missed": 1,
+    "recorded": 2,
+    "chart": true,
+    "count": "2 نوبت از 8 ثبت شد",
+    "nowLabel": "پایش اولیه",
+    "errOutside": false,
+    "fieldIco": 0
+  },
+  "st_2": {
+    "summary": "⏱ ساعت آزمایشی: ۱۴۰۵/۰۹/۱۴ ساعت ۲۲:۰۸",
+    "record": true,
+    "title": "نوبت 4 روز 1 · ساعت 22:00",
+    "missed": 1,
+    "recorded": 2,
+    "review": false
+  },
+  "rec_2": {
+    "ok": true,
+    "status": 200
+  },
+  "st_3": {
+    "summary": "⏱ ساعت آزمایشی: ۱۴۰۵/۰۹/۱۵ ساعت ۰۸:۱۰",
+    "record": true,
+    "title": "نوبت 1 روز 2 · ساعت 8:00",
+    "missed": 1,
+    "recorded": 3,
+    "review": false
+  },
+  "rec_3": {
+    "ok": true,
+    "status": 200
+  },
+  "st_4": {
+    "summary": "",
+    "record": true,
+    "title": "نوبت 2 روز 2 · ساعت 12:00",
+    "missed": 1,
+    "recorded": 4,
+    "review": false
+  },
+  "rec_4": {
+    "ok": true,
+    "status": 200
+  },
+  "st_5": {
+    "summary": "",
+    "record": true,
+    "title": "نوبت 3 روز 2 · ساعت 16:00",
+    "missed": 1,
+    "recorded": 5,
+    "review": false
+  },
+  "missed_5": {
+    "summary": "⏱ ساعت آزمایشی: ۱۴۰۵/۰۹/۱۵ ساعت ۱۷:۱۲",
+    "record": false,
+    "title": "",
+    "slotId": "",
+    "review": false,
+    "missed": 2,
+    "recorded": 5,
+    "chart": true,
+    "count": "5 نوبت از 8 ثبت شد",
+    "nowLabel": "پایش اولیه",
+    "errOutside": false,
+    "fieldIco": 0
+  },
+  "st_6": {
+    "summary": "⏱ ساعت آزمایشی: ۱۴۰۵/۰۹/۱۵ ساعت ۲۲:۱۳",
+    "record": true,
+    "title": "نوبت 4 روز 2 · ساعت 22:00",
+    "missed": 2,
+    "recorded": 5,
+    "review": false
+  },
+  "rec_6": {
+    "ok": true,
+    "status": 200
+  },
+  "before_full_p07": {
+    "summary": "⏱ ساعت آزمایشی: ۱۴۰۵/۰۹/۱۵ ساعت ۲۲:۱۳",
+    "record": false,
+    "title": "",
+    "slotId": "",
+    "review": false,
+    "missed": 2,
+    "recorded": 6,
+    "chart": true,
+    "count": "6 نوبت از 8 ثبت شد",
+    "nowLabel": "پایش اولیه",
+    "errOutside": false,
+    "fieldIco": 0
+  },
+  "final": {
+    "summary": "⏱ ساعت آزمایشی: ۱۴۰۵/۰۹/۱۵ ساعت ۲۳:۱۴",
+    "record": false,
+    "title": "",
+    "slotId": "",
+    "review": true,
+    "missed": 2,
+    "recorded": 6,
+    "chart": true,
+    "count": "6 نوبت از 8 ثبت شد",
+    "nowLabel": "بررسی پزشک",
+    "errOutside": false,
+    "fieldIco": 0
+  },
+  "double_tick": {
+    "t1": {
+      "ok": true,
+      "status": 200
+    },
+    "t2": {
+      "ok": true,
+      "status": 200
+    }
+  },
+  "sms_count_raw": "reminders12=8\nclosed12=1\ndoctorReady=4\nsms_mode=log_only\nsamples=[[\"patient_slot_reminder\",\"2026-12-05 04:35:12\",\"https:\\/\\/develop.medyarco.com\\/bp-club\\/?mhc_panel=patient&mhc_page=course&course=12\"],[\"patient_slot_reminder\",\"2026-12-05 08:36:28\",\"https:\\/\\/develop.medyarco.com\\/bp-club\\/?mhc_panel=patient&mhc_page=course&course=12\"],[\"patient_slot_reminder\",\"2026-12-05 12:37:18\",\"https:\\/\\/develop.medyarco.com\\/bp-club\\/?mhc_panel=patient&mhc_page=course&course=12\"]]\n",
+  "p06": {
+    "today": [
+      {
+        "t": "امروز · دوشنبه · ۱۴۰۵/۰۹/۱۶",
+        "disabled": true
+      },
+      {
+        "t": "فردا · سه‌شنبه · ۱۴۰۵/۰۹/۱۷",
+        "disabled": false
+      },
+      {
+        "t": "پس‌فردا · چهارشنبه · ۱۴۰۵/۰۹/۱۸",
+        "disabled": false
+      },
+      {
+        "t": "سه روز بعد · پنجشنبه · ۱۴۰۵/۰۹/۱۹",
+        "disabled": false
+      }
+    ],
+    "preview": "",
+    "schedule": true
+  },
+  "p05_readonly": null
+}

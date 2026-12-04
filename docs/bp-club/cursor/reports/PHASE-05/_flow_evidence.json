@@ -1,0 +1,199 @@
+{
+  "settings_pay": {
+    "ok": false
+  },
+  "reopen": {
+    "ok": false,
+    "redirected": true,
+    "url": "https://develop.medyarco.com/bp-club/?mhc_panel=patient&mhc_page=course&course=11",
+    "text": "صفحه اصلی\nمجله سلامت\nمتخصصان\nمعرفی آزمایشگاه\nمدیــار\nM.Mehdi Diaromidi\nدرخواست نوبت\nباشگاه فشار خون\nعلی آزمایشی\n۰۹۳۳ ۶۳۱ ۵۶۸۹\nداشبورد\nدورهٔ فعلی\nدوره‌های من\nپنل مدیار\nخروج از حساب\nپایش اولیه · روز 1 از 2\nدورهٔ پایش فشار خون\n\nدورهٔ شمارهٔ 11 · پزشک: دکتر مهدی تست‌پزشک\n\nثبت‌نام\nپرداخت\nپرونده\n4\nپایش او"
+  },
+  "after_reopen": {
+    "url": "https://develop.medyarco.com/bp-club/?mhc_panel=patient&mhc_page=course&course=11",
+    "title": "دورهٔ پایش فشار خون",
+    "badge": "پایش اولیه · روز 1 از 2",
+    "trackNow": "پایش اولیه",
+    "intake": false,
+    "schedule": false,
+    "monitor": true,
+    "record": false,
+    "pay": false,
+    "testPay": false,
+    "waitTitle": "نوبت بعدی: شنبه ساعت 8:00",
+    "cid": "11",
+    "fatal": false,
+    "text": "صفحه اصلی\nمجله سلامت\nمتخصصان\nمعرفی آزمایشگاه\nمدیــار\nM.Mehdi Diaromidi\nدرخواست نوبت\nباشگاه فشار خون\nعلی آزمایشی\n۰۹۳۳ ۶۳۱ ۵۶۸۹\nداشبورد\nدورهٔ فعلی\nدوره‌های من\nپنل مدیار\nخروج از حساب\nپایش اولیه · روز 1 از 2\nدورهٔ پایش فشار خون\n\nدورهٔ شمارهٔ 11 · پزشک: دکتر مهدی تست‌پزشک\n\nثبت‌نام\nپرداخت\nپرونده\n4\nپایش اولیه\n5\nبررسی پزشک\n6\nپایش بعد از دارو\n7\nپایان دوره\nنوبت بعدی: شنبه ساعت 8:00\n\nسر همان ساعت پیامک یادآوری می‌گیرید و فرم ثبت باز می‌شود.\n\nدر انتظار\nنمودا"
+  },
+  "clock": {
+    "summary": "",
+    "shifted": false
+  },
+  "tick1": {
+    "ok": true,
+    "status": 200,
+    "url": "https://develop.medyarco.com/wp-admin/admin.php?page=mhc-courses&mhc_ticked=1"
+  },
+  "monitor_open": {
+    "url": "https://develop.medyarco.com/bp-club/?mhc_panel=patient&mhc_page=course&course=11",
+    "title": "دورهٔ پایش فشار خون",
+    "badge": "پایش اولیه · روز 1 از 2",
+    "trackNow": "پایش اولیه",
+    "intake": false,
+    "schedule": false,
+    "monitor": true,
+    "record": false,
+    "pay": false,
+    "testPay": false,
+    "waitTitle": "نوبت بعدی: شنبه ساعت 8:00",
+    "cid": "11",
+    "fatal": false,
+    "text": "صفحه اصلی\nمجله سلامت\nمتخصصان\nمعرفی آزمایشگاه\nمدیــار\nM.Mehdi Diaromidi\nدرخواست نوبت\nباشگاه فشار خون\nعلی آزمایشی\n۰۹۳۳ ۶۳۱ ۵۶۸۹\nداشبورد\nدورهٔ فعلی\nدوره‌های من\nپنل مدیار\nخروج از حساب\nپایش اولیه · روز 1 از 2\nدورهٔ پایش فشار خون\n\nدورهٔ شمارهٔ 11 · پزشک: دکتر مهدی تست‌پزشک\n\nثبت‌نام\nپرداخت\nپرونده\n4\nپایش اولیه\n5\nبررسی پزشک\n6\nپایش بعد از دارو\n7\nپایان دوره\nنوبت بعدی: شنبه ساعت 8:00\n\nسر همان ساعت پیامک یادآوری می‌گیرید و فرم ثبت باز می‌شود.\n\nدر انتظار\nنمودا"
+  },
+  "tick_1": {
+    "ok": true,
+    "status": 200,
+    "url": "https://develop.medyarco.com/wp-admin/admin.php?page=mhc-courses&mhc_ticked=1"
+  },
+  "no_card_1": {
+    "url": "https://develop.medyarco.com/bp-club/?mhc_panel=patient&mhc_page=course&course=11",
+    "title": "دورهٔ پایش فشار خون",
+    "badge": "پایش اولیه · روز 1 از 2",
+    "trackNow": "پایش اولیه",
+    "intake": false,
+    "schedule": false,
+    "monitor": true,
+    "record": false,
+    "pay": false,
+    "testPay": false,
+    "waitTitle": "نوبت بعدی: شنبه ساعت 8:00",
+    "cid": "11",
+    "fatal": false,
+    "text": "صفحه اصلی\nمجله سلامت\nمتخصصان\nمعرفی آزمایشگاه\nمدیــار\nM.Mehdi Diaromidi\nدرخواست نوبت\nباشگاه فشار خون\nعلی آزمایشی\n۰۹۳۳ ۶۳۱ ۵۶۸۹\nداشبورد\nدورهٔ فعلی\nدوره‌های من\nپنل مدیار\nخروج از حساب\nپایش اولیه · روز 1 از 2\nدورهٔ پایش فشار خون\n\nدورهٔ شمارهٔ 11 · پزشک: دکتر مهدی تست‌پزشک\n\nثبت‌نام\nپرداخت\nپرونده\n4\nپایش اولیه\n5\nبررسی پزشک\n6\nپایش بعد از دارو\n7\nپایان دوره\nنوبت بعدی: شنبه ساعت 8:00\n\nسر همان ساعت پیامک یادآوری می‌گیرید و فرم ثبت باز می‌شود.\n\nدر انتظار\nنمودا"
+  },
+  "tick_2": {
+    "ok": true,
+    "status": 200,
+    "url": "https://develop.medyarco.com/wp-admin/admin.php?page=mhc-courses&mhc_ticked=1"
+  },
+  "no_card_2": {
+    "url": "https://develop.medyarco.com/bp-club/?mhc_panel=patient&mhc_page=course&course=11",
+    "title": "دورهٔ پایش فشار خون",
+    "badge": "پایش اولیه · روز 1 از 2",
+    "trackNow": "پایش اولیه",
+    "intake": false,
+    "schedule": false,
+    "monitor": true,
+    "record": false,
+    "pay": false,
+    "testPay": false,
+    "waitTitle": "نوبت بعدی: شنبه ساعت 8:00",
+    "cid": "11",
+    "fatal": false,
+    "text": "صفحه اصلی\nمجله سلامت\nمتخصصان\nمعرفی آزمایشگاه\nمدیــار\nM.Mehdi Diaromidi\nدرخواست نوبت\nباشگاه فشار خون\nعلی آزمایشی\n۰۹۳۳ ۶۳۱ ۵۶۸۹\nداشبورد\nدورهٔ فعلی\nدوره‌های من\nپنل مدیار\nخروج از حساب\nپایش اولیه · روز 1 از 2\nدورهٔ پایش فشار خون\n\nدورهٔ شمارهٔ 11 · پزشک: دکتر مهدی تست‌پزشک\n\nثبت‌نام\nپرداخت\nپرونده\n4\nپایش اولیه\n5\nبررسی پزشک\n6\nپایش بعد از دارو\n7\nپایان دوره\nنوبت بعدی: شنبه ساعت 8:00\n\nسر همان ساعت پیامک یادآوری می‌گیرید و فرم ثبت باز می‌شود.\n\nدر انتظار\nنمودا"
+  },
+  "tick_3": {
+    "ok": true,
+    "status": 200,
+    "url": "https://develop.medyarco.com/wp-admin/admin.php?page=mhc-courses&mhc_ticked=1"
+  },
+  "miss_tick_3": {
+    "ok": true,
+    "status": 200,
+    "url": "https://develop.medyarco.com/wp-admin/admin.php?page=mhc-courses&mhc_ticked=1"
+  },
+  "tick_4": {
+    "ok": true,
+    "status": 200,
+    "url": "https://develop.medyarco.com/wp-admin/admin.php?page=mhc-courses&mhc_ticked=1"
+  },
+  "no_card_4": {
+    "url": "https://develop.medyarco.com/bp-club/?mhc_panel=patient&mhc_page=course&course=11",
+    "title": "دورهٔ پایش فشار خون",
+    "badge": "پایش اولیه · روز 1 از 2",
+    "trackNow": "پایش اولیه",
+    "intake": false,
+    "schedule": false,
+    "monitor": true,
+    "record": false,
+    "pay": false,
+    "testPay": false,
+    "waitTitle": "نوبت بعدی: شنبه ساعت 8:00",
+    "cid": "11",
+    "fatal": false,
+    "text": "صفحه اصلی\nمجله سلامت\nمتخصصان\nمعرفی آزمایشگاه\nمدیــار\nM.Mehdi Diaromidi\nدرخواست نوبت\nباشگاه فشار خون\nعلی آزمایشی\n۰۹۳۳ ۶۳۱ ۵۶۸۹\nداشبورد\nدورهٔ فعلی\nدوره‌های من\nپنل مدیار\nخروج از حساب\nپایش اولیه · روز 1 از 2\nدورهٔ پایش فشار خون\n\nدورهٔ شمارهٔ 11 · پزشک: دکتر مهدی تست‌پزشک\n\nثبت‌نام\nپرداخت\nپرونده\n4\nپایش اولیه\n5\nبررسی پزشک\n6\nپایش بعد از دارو\n7\nپایان دوره\nنوبت بعدی: شنبه ساعت 8:00\n\nسر همان ساعت پیامک یادآوری می‌گیرید و فرم ثبت باز می‌شود.\n\nدر انتظار\nنمودا"
+  },
+  "tick_5": {
+    "ok": true,
+    "status": 200,
+    "url": "https://develop.medyarco.com/wp-admin/admin.php?page=mhc-courses&mhc_ticked=1"
+  },
+  "no_card_5": {
+    "url": "https://develop.medyarco.com/bp-club/?mhc_panel=patient&mhc_page=course&course=11",
+    "title": "دورهٔ پایش فشار خون",
+    "badge": "پایش اولیه · روز 1 از 2",
+    "trackNow": "پایش اولیه",
+    "intake": false,
+    "schedule": false,
+    "monitor": true,
+    "record": false,
+    "pay": false,
+    "testPay": false,
+    "waitTitle": "نوبت بعدی: شنبه ساعت 8:00",
+    "cid": "11",
+    "fatal": false,
+    "text": "صفحه اصلی\nمجله سلامت\nمتخصصان\nمعرفی آزمایشگاه\nمدیــار\nM.Mehdi Diaromidi\nدرخواست نوبت\nباشگاه فشار خون\nعلی آزمایشی\n۰۹۳۳ ۶۳۱ ۵۶۸۹\nداشبورد\nدورهٔ فعلی\nدوره‌های من\nپنل مدیار\nخروج از حساب\nپایش اولیه · روز 1 از 2\nدورهٔ پایش فشار خون\n\nدورهٔ شمارهٔ 11 · پزشک: دکتر مهدی تست‌پزشک\n\nثبت‌نام\nپرداخت\nپرونده\n4\nپایش اولیه\n5\nبررسی پزشک\n6\nپایش بعد از دارو\n7\nپایان دوره\nنوبت بعدی: شنبه ساعت 8:00\n\nسر همان ساعت پیامک یادآوری می‌گیرید و فرم ثبت باز می‌شود.\n\nدر انتظار\nنمودا"
+  },
+  "tick_6": {
+    "ok": true,
+    "status": 200,
+    "url": "https://develop.medyarco.com/wp-admin/admin.php?page=mhc-courses&mhc_ticked=1"
+  },
+  "no_card_6": {
+    "url": "https://develop.medyarco.com/bp-club/?mhc_panel=patient&mhc_page=course&course=11",
+    "title": "دورهٔ پایش فشار خون",
+    "badge": "پایش اولیه · روز 1 از 2",
+    "trackNow": "پایش اولیه",
+    "intake": false,
+    "schedule": false,
+    "monitor": true,
+    "record": false,
+    "pay": false,
+    "testPay": false,
+    "waitTitle": "نوبت بعدی: شنبه ساعت 8:00",
+    "cid": "11",
+    "fatal": false,
+    "text": "صفحه اصلی\nمجله سلامت\nمتخصصان\nمعرفی آزمایشگاه\nمدیــار\nM.Mehdi Diaromidi\nدرخواست نوبت\nباشگاه فشار خون\nعلی آزمایشی\n۰۹۳۳ ۶۳۱ ۵۶۸۹\nداشبورد\nدورهٔ فعلی\nدوره‌های من\nپنل مدیار\nخروج از حساب\nپایش اولیه · روز 1 از 2\nدورهٔ پایش فشار خون\n\nدورهٔ شمارهٔ 11 · پزشک: دکتر مهدی تست‌پزشک\n\nثبت‌نام\nپرداخت\nپرونده\n4\nپایش اولیه\n5\nبررسی پزشک\n6\nپایش بعد از دارو\n7\nپایان دوره\nنوبت بعدی: شنبه ساعت 8:00\n\nسر همان ساعت پیامک یادآوری می‌گیرید و فرم ثبت باز می‌شود.\n\nدر انتظار\nنمودا"
+  },
+  "tick_7": {
+    "ok": true,
+    "status": 200,
+    "url": "https://develop.medyarco.com/wp-admin/admin.php?page=mhc-courses&mhc_ticked=1"
+  },
+  "miss_tick_7": {
+    "ok": true,
+    "status": 200,
+    "url": "https://develop.medyarco.com/wp-admin/admin.php?page=mhc-courses&mhc_ticked=1"
+  },
+  "tick_close": {
+    "ok": false
+  },
+  "final": {
+    "url": "https://develop.medyarco.com/bp-club/?mhc_panel=patient&mhc_page=course&course=11",
+    "title": "دورهٔ پایش فشار خون",
+    "badge": "پایش اولیه · روز 1 از 2",
+    "trackNow": "پایش اولیه",
+    "intake": false,
+    "schedule": false,
+    "monitor": true,
+    "record": false,
+    "pay": false,
+    "testPay": false,
+    "waitTitle": "نوبت بعدی: شنبه ساعت 8:00",
+    "cid": "11",
+    "fatal": false,
+    "text": "صفحه اصلی\nمجله سلامت\nمتخصصان\nمعرفی آزمایشگاه\nمدیــار\nM.Mehdi Diaromidi\nدرخواست نوبت\nباشگاه فشار خون\nعلی آزمایشی\n۰۹۳۳ ۶۳۱ ۵۶۸۹\nداشبورد\nدورهٔ فعلی\nدوره‌های من\nپنل مدیار\nخروج از حساب\nپایش اولیه · روز 1 از 2\nدورهٔ پایش فشار خون\n\nدورهٔ شمارهٔ 11 · پزشک: دکتر مهدی تست‌پزشک\n\nثبت‌نام\nپرداخت\nپرونده\n4\nپایش اولیه\n5\nبررسی پزشک\n6\nپایش بعد از دارو\n7\nپایان دوره\nنوبت بعدی: شنبه ساعت 8:00\n\nسر همان ساعت پیامک یادآوری می‌گیرید و فرم ثبت باز می‌شود.\n\nدر انتظار\nنمودا"
+  },
+  "sms_tab": {
+    "text": "تنظیمات باشگاه‌های سلامت\n\nافزونه درگاه پرداخت هوشمند گیت لند: ۴۱ درگاه مستقیم و غیرمستقیم + درگاه‌های اعتباری، فقط در یک افزونه. \n\nرد کردن این اخطار\n\nخطا در بارگذاری ماژول‌های بک‌اند MNS\n\nماژول orders — ParseError — Unclosed '(' — class-mns-admin-stats.php:1061 — 1405-09-02 03:55:42\nماژول nurses — ParseError — Unclosed '{' on line 78 — class-mns-care-landing.php:266 — 1405-09-03 01:19:01\nماژول files — ParseError — Unclosed '(' — class-mns-files.php:48 — 1405-09-04 21:00:00\nماژول orders — ParseError — Unclosed '(' — class-mns-execution.php:360 — 1405-09-05 19:43:35\nماژول domain — ParseError — Unclosed '{' on line 29 — class-mns-availability.php:44 — 1405-09-05 20:00:26\nماژول orders — ParseError — Unclosed '(' — class-mns-patient-orders-api.php:226 — 1405-09-05 21:06:32\nماژول orders — Error "
+  }
+}

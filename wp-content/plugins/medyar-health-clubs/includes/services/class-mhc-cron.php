@@ -64,6 +64,7 @@ class MHC_Cron {
 			self::expire_pending_payments();
 			self::expire_invites();
 			self::sweep_auto_assign();
+			MHC_Slots::tick();
 		} finally {
 			delete_transient( $lock );
 		}

@@ -1,0 +1,98 @@
+{
+  "summary": "",
+  "badge": "پایش اولیه · روز 2 از 2",
+  "wait": "پنجرهٔ پایش در حال بسته شدن است",
+  "review": false,
+  "missedBadge": 0,
+  "countBadge": "1 نوبت از 8 ثبت شد",
+  "table": "نوبت\nزمان ثبت\nدست راست\nدست چپ\nضربان\nحالت\nروز 1\n۱۴۰۵/۰۹/۱۴\n8:00\n8:28\n148/94\n144/92\n78\nاستراحت\nروز 2\n۱۴۰۵/۰۹/۱۵",
+  "reads": [
+    {
+      "day": 1,
+      "idx": 0,
+      "time": "8:00",
+      "status": "recorded",
+      "missed": false,
+      "r": [
+        148,
+        94
+      ],
+      "l": [
+        144,
+        92
+      ],
+      "pulse": 78
+    },
+    {
+      "day": 1,
+      "idx": 1,
+      "time": "12:00",
+      "status": "waiting",
+      "missed": false,
+      "r": null,
+      "l": null,
+      "pulse": null
+    },
+    {
+      "day": 1,
+      "idx": 2,
+      "time": "16:00",
+      "status": "waiting",
+      "missed": false,
+      "r": null,
+      "l": null,
+      "pulse": null
+    },
+    {
+      "day": 1,
+      "idx": 3,
+      "time": "22:00",
+      "status": "waiting",
+      "missed": false,
+      "r": null,
+      "l": null,
+      "pulse": null
+    },
+    {
+      "day": 2,
+      "idx": 0,
+      "time": "8:00",
+      "status": "waiting",
+      "missed": false,
+      "r": null,
+      "l": null,
+      "pulse": null
+    },
+    {
+      "day": 2,
+      "idx": 1,
+      "time": "12:00",
+      "status": "waiting",
+      "missed": false,
+      "r": null,
+      "l": null,
+      "pulse": null
+    },
+    {
+      "day": 2,
+      "idx": 2,
+      "time": "16:00",
+      "status": "waiting",
+      "missed": false,
+      "r": null,
+      "l": null,
+      "pulse": null
+    },
+    {
+      "day": 2,
+      "idx": 3,
+      "time": "22:00",
+      "status": "waiting",
+      "missed": false,
+      "r": null,
+      "l": null,
+      "pulse": null
+    }
+  ],
+  "clubJs": "https://develop.medyarco.com/wp-content/plugins/medyar-health-clubs/assets/js/club.js?ver=0.1.8.1796346201"
+}

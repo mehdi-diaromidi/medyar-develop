@@ -105,6 +105,16 @@
 .bp-arm{border:1px solid var(--mns-border);border-radius:12px;padding:16px;display:flex;flex-direction:column;gap:12px}
 .bp-arm__head{display:flex;align-items:center;gap:8px;font-size:.875rem;font-weight:700;color:var(--mns-heading)}
 .bp-arm__head i{width:12px;height:12px;border-radius:3px}
+.bp-arm__head .mns-icon,
+.bp-card__title .mns-icon{width:18px;height:18px;flex:0 0 18px}
+/* Physical right: LTR inputs + RTL page otherwise misalign icon vs padding-inline-start */
+.mhc-field-ico{position:absolute;right:12px;left:auto;top:50%;transform:translateY(-50%);display:flex;pointer-events:none;color:var(--mns-muted-strong,#64748b)}
+.mhc-field-ico .mns-icon{width:16px;height:16px}
+.mns-na .arp-field-block__control{position:relative}
+.mns-na .arp-field-block__control:has(.mhc-field-ico) input{padding-right:38px;padding-left:14px}
+.mns-na .mns-field-block > .mns-na__err{display:block;margin:6px 0 0;font-size:.75rem;line-height:1.6;color:var(--mns-danger,#d60043)}
+.mns-na .mns-field-block > .mns-na__err:empty{display:none}
+.bp-track__now-label{display:none}
 .bp-pair{display:grid;grid-template-columns:1fr 24px 1fr;align-items:center;gap:6px}
 .bp-pair em{font-style:normal;text-align:center;color:var(--mns-muted);font-size:1.25rem}
 .bp-num{display:flex;flex-direction:column;gap:4px}
@@ -135,8 +145,9 @@
 .bp-legend span{display:inline-flex;align-items:center;gap:6px}
 .bp-legend i{display:inline-block;width:18px;height:0;border-top:2.5px solid currentColor}
 .bp-legend i.dash{border-top-style:dashed}
-.bp-legend .r{color:var(--bp-right)}.bp-legend .l{color:var(--bp-left)}.bp-legend .ref{color:var(--bp-ref)}
-.bp-legend .r b,.bp-legend .l b,.bp-legend .ref b{color:var(--mns-muted-strong);font-weight:400}
+.bp-legend i.miss-dot{width:10px;height:10px;flex:none;border-radius:50%;border:2px solid #c4c4c4;background:#fff;box-sizing:border-box;border-top:2px solid #c4c4c4}
+.bp-legend .r{color:var(--bp-right)}.bp-legend .l{color:var(--bp-left)}.bp-legend .ref{color:var(--bp-ref)}.bp-legend .miss{color:#747474}
+.bp-legend .r b,.bp-legend .l b,.bp-legend .ref b,.bp-legend .miss b{color:var(--mns-muted-strong);font-weight:400}
 
 /* stat tiles */
 .bp-stats{display:grid;grid-template-columns:repeat(var(--n,4),1fr);gap:12px}
@@ -393,24 +404,16 @@
   .bp-track{padding:0 0 28px;gap:0}
   .bp-track__step{gap:0}
   .bp-track__dot{width:28px;height:28px;border-radius:9px;font-size:.75rem}
-  .bp-track__label{
-    position:absolute;
-    inset-block-start:36px;
-    inset-inline:0;
-    width:100%;
-    opacity:0;
-    pointer-events:none;
-    font-size:.75rem;
-    line-height:1.4;
-    white-space:nowrap;
-    overflow:hidden;
-    text-overflow:ellipsis;
-  }
-  .bp-track__step.is-now .bp-track__label{
-    opacity:1;
-    pointer-events:auto;
+  .bp-track__label{display:none}
+  .bp-track__now-label{
+    display:block;
+    text-align:center;
+    margin-top:10px;
+    font-size:.8125rem;
+    line-height:1.5;
     color:var(--mns-navy);
     font-weight:700;
+    white-space:normal;
   }
   /* Sticky paybar like nursing invoice (ensure visible under MHC shell) */
   .mns-dash .mns-invd__paybar{

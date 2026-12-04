@@ -1,0 +1,134 @@
+﻿ docs/bp-club/cursor/reports/PHASE-05-DONE          |    0
+ docs/bp-club/cursor/reports/PHASE-05-DONE-v2       |    0
+ docs/bp-club/cursor/reports/PHASE-05-PLAN.md       |   10 +
+ docs/bp-club/cursor/reports/PHASE-05-REPORT-v2.md  |   79 +
+ docs/bp-club/cursor/reports/PHASE-05-REPORT.md     |   84 +
+ docs/bp-club/cursor/reports/PHASE-05/P-05-1440.png |  Bin 0 -> 129367 bytes
+ docs/bp-club/cursor/reports/PHASE-05/P-05-375.png  |  Bin 0 -> 57837 bytes
+ docs/bp-club/cursor/reports/PHASE-05/P-06-1440.png |  Bin 0 -> 147552 bytes
+ docs/bp-club/cursor/reports/PHASE-05/P-06-375.png  |  Bin 0 -> 59946 bytes
+ docs/bp-club/cursor/reports/PHASE-05/P-07-1440.png |  Bin 0 -> 122396 bytes
+ docs/bp-club/cursor/reports/PHASE-05/P-07-375.png  |  Bin 0 -> 56983 bytes
+ docs/bp-club/cursor/reports/PHASE-05/P-12-1440.png |  Bin 0 -> 118525 bytes
+ docs/bp-club/cursor/reports/PHASE-05/P-12-375.png  |  Bin 0 -> 52897 bytes
+ .../bp-club/cursor/reports/PHASE-05/_acceptance.py |  146 ++
+ .../cursor/reports/PHASE-05/_acceptance_log.json   |   53 +
+ .../cursor/reports/PHASE-05/_clock_click.py        |  112 +
+ .../cursor/reports/PHASE-05/_final_accept.py       |  297 +++
+ .../cursor/reports/PHASE-05/_final_accept2.py      |  297 +++
+ docs/bp-club/cursor/reports/PHASE-05/_finish2.py   |  226 ++
+ .../cursor/reports/PHASE-05/_finish_monitor.py     |  224 ++
+ docs/bp-club/cursor/reports/PHASE-05/_flow.py      |  465 +++++
+ .../cursor/reports/PHASE-05/_flow_evidence.json    |  199 ++
+ .../cursor/reports/PHASE-05/_flow_monitor.py       |  242 +++
+ .../cursor/reports/PHASE-05/_intake_sched.json     |   37 +
+ .../cursor/reports/PHASE-05/_intake_sched.py       |  154 ++
+ .../cursor/reports/PHASE-05/_open_slot.json        |   16 +
+ docs/bp-club/cursor/reports/PHASE-05/_open_slot.py |  205 ++
+ .../cursor/reports/PHASE-05/_p5_finish.json        |   87 +
+ docs/bp-club/cursor/reports/PHASE-05/_p5_finish.py |  323 +++
+ .../cursor/reports/PHASE-05/_p5_quick6.json        | 2197 ++++++++++++++++++++
+ docs/bp-club/cursor/reports/PHASE-05/_p5_quick6.py |  273 +++
+ docs/bp-club/cursor/reports/PHASE-05/_p5_run.json  |  277 +++
+ docs/bp-club/cursor/reports/PHASE-05/_p5_run.py    |  265 +++
+ docs/bp-club/cursor/reports/PHASE-05/_probe2.py    |   98 +
+ .../cursor/reports/PHASE-05/_probe_clock.py        |   88 +
+ .../cursor/reports/PHASE-05/_probe_slots.json      |   98 +
+ .../cursor/reports/PHASE-05/_probe_slots.py        |   58 +
+ .../cursor/reports/PHASE-05/_probe_state.py        |   33 +
+ docs/bp-club/cursor/reports/PHASE-05/_quick_val.py |  123 ++
+ .../cursor/reports/PHASE-05/_v2_evidence.json      |  559 +++++
+ .../cursor/reports/PHASE-05/_v2_evidence.py        |  316 +++
+ .../cursor/reports/PHASE-05/_v2_rest_mid.json      |   69 +
+ .../cursor/reports/PHASE-05/_v2_rest_mid.py        |  131 ++
+ .../cursor/reports/PHASE-05/_v2_rest_probe.json    |   49 +
+ docs/bp-club/cursor/reports/PHASE-05/_v3_crop.py   |  103 +
+ docs/bp-club/cursor/reports/PHASE-05/_val2.json    |   12 +
+ docs/bp-club/cursor/reports/PHASE-05/_val2.py      |  138 ++
+ docs/bp-club/cursor/reports/PHASE-05/_val3.json    |    1 +
+ docs/bp-club/cursor/reports/PHASE-05/_val3.py      |   90 +
+ .../cursor/reports/PHASE-05/_validate_record.json  |   21 +
+ .../cursor/reports/PHASE-05/_validate_record.py    |  174 ++
+ docs/bp-club/cursor/reports/PHASE-05/_wrap.json    |   75 +
+ docs/bp-club/cursor/reports/PHASE-05/_wrap.py      |  185 ++
+ .../cursor/reports/PHASE-05/mhc-p5-v2-seed.php     |  433 ++++
+ .../cursor/reports/PHASE-05/p05-after-pay-1440.png |  Bin 0 -> 120386 bytes
+ .../cursor/reports/PHASE-05/p05-course-1440.png    |  Bin 0 -> 94596 bytes
+ .../cursor/reports/PHASE-05/p05-course-375.png     |  Bin 0 -> 39951 bytes
+ .../cursor/reports/PHASE-05/p05-intake-1440.png    |  Bin 0 -> 129367 bytes
+ .../cursor/reports/PHASE-05/p05-intake-375.png     |  Bin 0 -> 57837 bytes
+ .../cursor/reports/PHASE-05/p05-pending-1440.png   |  Bin 0 -> 144520 bytes
+ .../cursor/reports/PHASE-05/p05-review-1440.png    |  Bin 0 -> 124822 bytes
+ .../cursor/reports/PHASE-05/p05-review-375.png     |  Bin 0 -> 56850 bytes
+ .../cursor/reports/PHASE-05/p06-schedule-1440.png  |  Bin 0 -> 147552 bytes
+ .../cursor/reports/PHASE-05/p06-schedule-375.png   |  Bin 0 -> 59946 bytes
+ .../reports/PHASE-05/p07-after-record-1440.png     |  Bin 0 -> 166973 bytes
+ .../cursor/reports/PHASE-05/p07-at16-1440.png      |  Bin 0 -> 121807 bytes
+ .../cursor/reports/PHASE-05/p07-c12-open-1440.png  |  Bin 0 -> 124940 bytes
+ .../cursor/reports/PHASE-05/p07-c12-open2-1440.png |  Bin 0 -> 148205 bytes
+ .../cursor/reports/PHASE-05/p07-c12-rec-1440.png   |  Bin 0 -> 149586 bytes
+ .../reports/PHASE-05/p07-c12-validate2-1440.png    |  Bin 0 -> 149261 bytes
+ .../reports/PHASE-05/p07-chart-bridge-1440.png     |  Bin 0 -> 94044 bytes
+ .../reports/PHASE-05/p07-final-open8-1440.png      |  Bin 0 -> 89684 bytes
+ .../reports/PHASE-05/p07-fresh-open-1440.png       |  Bin 0 -> 113093 bytes
+ .../reports/PHASE-05/p07-fresh-waiting-1440.png    |  Bin 0 -> 122396 bytes
+ .../reports/PHASE-05/p07-fresh-waiting-375.png     |  Bin 0 -> 56983 bytes
+ .../reports/PHASE-05/p07-monitor-open-1440.png     |  Bin 0 -> 124396 bytes
+ .../reports/PHASE-05/p07-monitor-open-375.png      |  Bin 0 -> 56713 bytes
+ .../reports/PHASE-05/p07-monitor-waiting-1440.png  |  Bin 0 -> 122480 bytes
+ .../cursor/reports/PHASE-05/p07-no-card-1440.png   |  Bin 0 -> 122875 bytes
+ .../PHASE-05/p07-open-before-miss-2-1440.png       |  Bin 0 -> 157993 bytes
+ .../PHASE-05/p07-open-before-miss-6-1440.png       |  Bin 0 -> 148668 bytes
+ .../cursor/reports/PHASE-05/p07-open1-1440.png     |  Bin 0 -> 122450 bytes
+ .../cursor/reports/PHASE-05/p07-open1-375.png      |  Bin 0 -> 57146 bytes
+ .../PHASE-05/p07-open16-before-miss-1440.png       |  Bin 0 -> 124710 bytes
+ .../cursor/reports/PHASE-05/p07-rec-final-1440.png |  Bin 0 -> 124818 bytes
+ .../reports/PHASE-05/p07-review-done-1440.png      |  Bin 0 -> 121670 bytes
+ .../reports/PHASE-05/p07-review-done-375.png       |  Bin 0 -> 56393 bytes
+ .../reports/PHASE-05/p07-review-final-1440.png     |  Bin 0 -> 121291 bytes
+ .../reports/PHASE-05/p07-review-final-375.png      |  Bin 0 -> 56537 bytes
+ .../cursor/reports/PHASE-05/p07-slot-open-1440.png |  Bin 0 -> 162866 bytes
+ .../cursor/reports/PHASE-05/p07-slot2-1440.png     |  Bin 0 -> 166718 bytes
+ .../cursor/reports/PHASE-05/p07-validate-1440.png  |  Bin 0 -> 162898 bytes
+ .../reports/PHASE-05/p07-validate-final-1440.png   |  Bin 0 -> 149305 bytes
+ .../reports/PHASE-05/p07-validate-rest-1440.png    |  Bin 0 -> 146408 bytes
+ .../cursor/reports/PHASE-05/p07-waiting-1440.png   |  Bin 0 -> 122477 bytes
+ .../cursor/reports/PHASE-05/p12-after-1440.png     |  Bin 0 -> 118182 bytes
+ .../cursor/reports/PHASE-05/p12-dashboard-1440.png |  Bin 0 -> 110598 bytes
+ .../cursor/reports/PHASE-05/p12-dashboard-375.png  |  Bin 0 -> 49728 bytes
+ .../cursor/reports/PHASE-05/p12-final-1440.png     |  Bin 0 -> 118525 bytes
+ .../cursor/reports/PHASE-05/p12-final-375.png      |  Bin 0 -> 52897 bytes
+ .../cursor/reports/PHASE-05/sms-log-final-1440.png |  Bin 0 -> 27871 bytes
+ .../reports/PHASE-05/v2-P-05-readonly-1440.png     |  Bin 0 -> 305478 bytes
+ .../reports/PHASE-05/v2-P-05-readonly-375.png      |  Bin 0 -> 204484 bytes
+ .../PHASE-05/v2-P-06-today-disabled-1440.png       |  Bin 0 -> 255042 bytes
+ .../PHASE-05/v2-P-06-today-disabled-375.png        |  Bin 0 -> 186881 bytes
+ .../cursor/reports/PHASE-05/v2-P-07-full-1440.png  |  Bin 0 -> 373445 bytes
+ .../cursor/reports/PHASE-05/v2-P-07-full-375.png   |  Bin 0 -> 256300 bytes
+ .../reports/PHASE-05/v2-P-07-review-chart-1440.png |  Bin 0 -> 314845 bytes
+ .../reports/PHASE-05/v2-P-07-review-chart-375.png  |  Bin 0 -> 184385 bytes
+ .../cursor/reports/PHASE-05/v2-P-12-full-1440.png  |  Bin 0 -> 239544 bytes
+ .../cursor/reports/PHASE-05/v2-P-12-full-375.png   |  Bin 0 -> 149917 bytes
+ .../cursor/reports/PHASE-05/v2-chest-115-1440.png  |  Bin 0 -> 348865 bytes
+ .../cursor/reports/PHASE-05/v2-sms-log-1440.png    |  Bin 0 -> 1374447 bytes
+ .../reports/PHASE-05/v2-validate-err-1440.png      |  Bin 0 -> 343869 bytes
+ .../reports/PHASE-05/v3-fields-legend-1440.png     |  Bin 0 -> 62288 bytes
+ docs/bp-club/cursor/reviews/PHASE-05-REVIEW-v2.md  |   22 +
+ docs/bp-club/cursor/reviews/PHASE-05-REVIEW.md     |   31 +
+ .../medyar-health-clubs/assets/css/club.css        |   39 +-
+ .../medyar-health-clubs/assets/icons/activity.svg  |    1 +
+ .../plugins/medyar-health-clubs/assets/js/club.js  |  507 +++++
+ .../includes/class-mhc-autoloader.php              |    3 +
+ .../includes/rest/class-mhc-rest-course.php        |  245 +++
+ .../includes/rest/class-mhc-rest.php               |    1 +
+ .../includes/services/class-mhc-cron.php           |    1 +
+ .../includes/services/class-mhc-intakes.php        |  199 ++
+ .../includes/services/class-mhc-slots.php          |  839 ++++++++
+ .../medyar-health-clubs/medyar-health-clubs.php    |    4 +-
+ .../public/views/patient/page-course.php           |   52 +-
+ .../public/views/patient/page-dashboard.php        |  178 +-
+ .../public/views/patient/partial-intake.php        |  203 ++
+ .../public/views/patient/partial-monitor.php       |  282 +++
+ .../public/views/patient/partial-schedule.php      |  116 ++
+ .../public/views/patient/partial-track.php         |   43 +
+ 133 files changed, 11837 insertions(+), 51 deletions(-)

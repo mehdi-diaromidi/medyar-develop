@@ -1,0 +1,2197 @@
+{
+  "reslot": "clock_reset=1\nclock_jumped_to=2026-12-05 08:05 +0330\nmhc_now_utc=2026-12-05 04:35:00\nreslot2 course 12\nstart_tehran=2026-12-05 08:00\nslots=8\ntoken=1796350241\nurl=/bp-club/?mhc_panel=patient&mhc_page=course&course=12\n",
+  "boot": {
+    "summary": "⏱ ساعت آزمایشی: ۱۴۰۵/۰۹/۱۴ ساعت ۰۸:۰۵",
+    "wait": "",
+    "badge": "پایش اولیه · روز 1 از 2",
+    "record": true,
+    "title": "نوبت 1 روز 1 · ساعت 8:00",
+    "slotId": "57",
+    "review": false,
+    "missed": 0,
+    "recorded": 0,
+    "chart": true,
+    "count": "0 نوبت از 8 ثبت شد"
+  },
+  "validate": {
+    "err": "فشار بالای دست چپ باید بین ۶۰ و ۲۶۰ باشد.",
+    "fields": [
+      {
+        "k": "r_sys",
+        "t": "فشار بالای دست راست باید از پایین بیشتر باشد."
+      },
+      {
+        "k": "l_sys",
+        "t": "فشار بالای دست چپ باید بین ۶۰ و ۲۶۰ باشد."
+      }
+    ]
+  },
+  "st_0": {
+    "summary": "⏱ ساعت آزمایشی: ۱۴۰۵/۰۹/۱۴ ساعت ۰۸:۰۵",
+    "wait": "",
+    "badge": "پایش اولیه · روز 1 از 2",
+    "record": true,
+    "title": "نوبت 1 روز 1 · ساعت 8:00",
+    "slotId": "57",
+    "review": false,
+    "missed": 0,
+    "recorded": 0,
+    "chart": true,
+    "count": "0 نوبت از 8 ثبت شد"
+  },
+  "rec_0": {
+    "status": 200,
+    "ok": true,
+    "body": {
+      "ok": true,
+      "data": {
+        "slot": {
+          "id": 57,
+          "day": 1,
+          "idx": 0,
+          "status": "recorded",
+          "due_hm": "8:00",
+          "closes_hm": "8:30",
+          "recorded_hm": "8:05",
+          "r_sys": 138,
+          "r_dia": 88,
+          "l_sys": 134,
+          "l_dia": 86,
+          "pulse": 74,
+          "states": [
+            "استراحت"
+          ],
+          "symptoms": [
+            "بدون علامت"
+          ],
+          "symptom_other": "",
+          "note": ""
+        },
+        "chart": {
+          "reads": [
+            {
+              "day": 1,
+              "idx": 0,
+              "time": "8:00",
+              "status": "recorded",
+              "missed": false,
+              "r": [
+                138,
+                88
+              ],
+              "l": [
+                134,
+                86
+              ],
+              "pulse": 74
+            },
+            {
+              "day": 1,
+              "idx": 1,
+              "time": "12:00",
+              "status": "waiting",
+              "missed": false,
+              "r": null,
+              "l": null,
+              "pulse": null
+            },
+            {
+              "day": 1,
+              "idx": 2,
+              "time": "16:00",
+              "status": "waiting",
+              "missed": false,
+              "r": null,
+              "l": null,
+              "pulse": null
+            },
+            {
+              "day": 1,
+              "idx": 3,
+              "time": "22:00",
+              "status": "waiting",
+              "missed": false,
+              "r": null,
+              "l": null,
+              "pulse": null
+            },
+            {
+              "day": 2,
+              "idx": 0,
+              "time": "8:00",
+              "status": "waiting",
+              "missed": false,
+              "r": null,
+              "l": null,
+              "pulse": null
+            },
+            {
+              "day": 2,
+              "idx": 1,
+              "time": "12:00",
+              "status": "waiting",
+              "missed": false,
+              "r": null,
+              "l": null,
+              "pulse": null
+            },
+            {
+              "day": 2,
+              "idx": 2,
+              "time": "16:00",
+              "status": "waiting",
+              "missed": false,
+              "r": null,
+              "l": null,
+              "pulse": null
+            },
+            {
+              "day": 2,
+              "idx": 3,
+              "time": "22:00",
+              "status": "waiting",
+              "missed": false,
+              "r": null,
+              "l": null,
+              "pulse": null
+            }
+          ],
+          "future_from": 1
+        },
+        "slots": [
+          {
+            "id": 57,
+            "day": 1,
+            "idx": 0,
+            "status": "recorded",
+            "due_hm": "8:00",
+            "closes_hm": "8:30",
+            "recorded_hm": "8:05",
+            "r_sys": 138,
+            "r_dia": 88,
+            "l_sys": 134,
+            "l_dia": 86,
+            "pulse": 74,
+            "states": [
+              "استراحت"
+            ],
+            "symptoms": [
+              "بدون علامت"
+            ],
+            "symptom_other": "",
+            "note": ""
+          },
+          {
+            "id": 58,
+            "day": 1,
+            "idx": 1,
+            "status": "waiting",
+            "due_hm": "12:00",
+            "closes_hm": "12:30",
+            "recorded_hm": "",
+            "r_sys": null,
+            "r_dia": null,
+            "l_sys": null,
+            "l_dia": null,
+            "pulse": null,
+            "states": [],
+            "symptoms": [],
+            "symptom_other": "",
+            "note": ""
+          },
+          {
+            "id": 59,
+            "day": 1,
+            "idx": 2,
+            "status": "waiting",
+            "due_hm": "16:00",
+            "closes_hm": "16:30",
+            "recorded_hm": "",
+            "r_sys": null,
+            "r_dia": null,
+            "l_sys": null,
+            "l_dia": null,
+            "pulse": null,
+            "states": [],
+            "symptoms": [],
+            "symptom_other": "",
+            "note": ""
+          },
+          {
+            "id": 60,
+            "day": 1,
+            "idx": 3,
+            "status": "waiting",
+            "due_hm": "22:00",
+            "closes_hm": "22:30",
+            "recorded_hm": "",
+            "r_sys": null,
+            "r_dia": null,
+            "l_sys": null,
+            "l_dia": null,
+            "pulse": null,
+            "states": [],
+            "symptoms": [],
+            "symptom_other": "",
+            "note": ""
+          },
+          {
+            "id": 61,
+            "day": 2,
+            "idx": 0,
+            "status": "waiting",
+            "due_hm": "8:00",
+            "closes_hm": "8:30",
+            "recorded_hm": "",
+            "r_sys": null,
+            "r_dia": null,
+            "l_sys": null,
+            "l_dia": null,
+            "pulse": null,
+            "states": [],
+            "symptoms": [],
+            "symptom_other": "",
+            "note": ""
+          },
+          {
+            "id": 62,
+            "day": 2,
+            "idx": 1,
+            "status": "waiting",
+            "due_hm": "12:00",
+            "closes_hm": "12:30",
+            "recorded_hm": "",
+            "r_sys": null,
+            "r_dia": null,
+            "l_sys": null,
+            "l_dia": null,
+            "pulse": null,
+            "states": [],
+            "symptoms": [],
+            "symptom_other": "",
+            "note": ""
+          },
+          {
+            "id": 63,
+            "day": 2,
+            "idx": 2,
+            "status": "waiting",
+            "due_hm": "16:00",
+            "closes_hm": "16:30",
+            "recorded_hm": "",
+            "r_sys": null,
+            "r_dia": null,
+            "l_sys": null,
+            "l_dia": null,
+            "pulse": null,
+            "states": [],
+            "symptoms": [],
+            "symptom_other": "",
+            "note": ""
+          },
+          {
+            "id": 64,
+            "day": 2,
+            "idx": 3,
+            "status": "waiting",
+            "due_hm": "22:00",
+            "closes_hm": "22:30",
+            "recorded_hm": "",
+            "r_sys": null,
+            "r_dia": null,
+            "l_sys": null,
+            "l_dia": null,
+            "pulse": null,
+            "states": [],
+            "symptoms": [],
+            "symptom_other": "",
+            "note": ""
+          }
+        ]
+      }
+    },
+    "slotId": "57"
+  },
+  "st_1": {
+    "summary": "⏱ ساعت آزمایشی: ۱۴۰۵/۰۹/۱۴ ساعت ۱۲:۰۶",
+    "wait": "",
+    "badge": "پایش اولیه · روز 1 از 2",
+    "record": true,
+    "title": "نوبت 2 روز 1 · ساعت 12:00",
+    "slotId": "58",
+    "review": false,
+    "missed": 0,
+    "recorded": 1,
+    "chart": true,
+    "count": "1 نوبت از 8 ثبت شد"
+  },
+  "rec_1": {
+    "status": 200,
+    "ok": true,
+    "body": {
+      "ok": true,
+      "data": {
+        "slot": {
+          "id": 58,
+          "day": 1,
+          "idx": 1,
+          "status": "recorded",
+          "due_hm": "12:00",
+          "closes_hm": "12:30",
+          "recorded_hm": "12:06",
+          "r_sys": 139,
+          "r_dia": 88,
+          "l_sys": 135,
+          "l_dia": 86,
+          "pulse": 75,
+          "states": [
+            "استراحت"
+          ],
+          "symptoms": [
+            "بدون علامت"
+          ],
+          "symptom_other": "",
+          "note": ""
+        },
+        "chart": {
+          "reads": [
+            {
+              "day": 1,
+              "idx": 0,
+              "time": "8:00",
+              "status": "recorded",
+              "missed": false,
+              "r": [
+                138,
+                88
+              ],
+              "l": [
+                134,
+                86
+              ],
+              "pulse": 74
+            },
+            {
+              "day": 1,
+              "idx": 1,
+              "time": "12:00",
+              "status": "recorded",
+              "missed": false,
+              "r": [
+                139,
+                88
+              ],
+              "l": [
+                135,
+                86
+              ],
+              "pulse": 75
+            },
+            {
+              "day": 1,
+              "idx": 2,
+              "time": "16:00",
+              "status": "waiting",
+              "missed": false,
+              "r": null,
+              "l": null,
+              "pulse": null
+            },
+            {
+              "day": 1,
+              "idx": 3,
+              "time": "22:00",
+              "status": "waiting",
+              "missed": false,
+              "r": null,
+              "l": null,
+              "pulse": null
+            },
+            {
+              "day": 2,
+              "idx": 0,
+              "time": "8:00",
+              "status": "waiting",
+              "missed": false,
+              "r": null,
+              "l": null,
+              "pulse": null
+            },
+            {
+              "day": 2,
+              "idx": 1,
+              "time": "12:00",
+              "status": "waiting",
+              "missed": false,
+              "r": null,
+              "l": null,
+              "pulse": null
+            },
+            {
+              "day": 2,
+              "idx": 2,
+              "time": "16:00",
+              "status": "waiting",
+              "missed": false,
+              "r": null,
+              "l": null,
+              "pulse": null
+            },
+            {
+              "day": 2,
+              "idx": 3,
+              "time": "22:00",
+              "status": "waiting",
+              "missed": false,
+              "r": null,
+              "l": null,
+              "pulse": null
+            }
+          ],
+          "future_from": 2
+        },
+        "slots": [
+          {
+            "id": 57,
+            "day": 1,
+            "idx": 0,
+            "status": "recorded",
+            "due_hm": "8:00",
+            "closes_hm": "8:30",
+            "recorded_hm": "8:05",
+            "r_sys": 138,
+            "r_dia": 88,
+            "l_sys": 134,
+            "l_dia": 86,
+            "pulse": 74,
+            "states": [
+              "استراحت"
+            ],
+            "symptoms": [
+              "بدون علامت"
+            ],
+            "symptom_other": "",
+            "note": ""
+          },
+          {
+            "id": 58,
+            "day": 1,
+            "idx": 1,
+            "status": "recorded",
+            "due_hm": "12:00",
+            "closes_hm": "12:30",
+            "recorded_hm": "12:06",
+            "r_sys": 139,
+            "r_dia": 88,
+            "l_sys": 135,
+            "l_dia": 86,
+            "pulse": 75,
+            "states": [
+              "استراحت"
+            ],
+            "symptoms": [
+              "بدون علامت"
+            ],
+            "symptom_other": "",
+            "note": ""
+          },
+          {
+            "id": 59,
+            "day": 1,
+            "idx": 2,
+            "status": "waiting",
+            "due_hm": "16:00",
+            "closes_hm": "16:30",
+            "recorded_hm": "",
+            "r_sys": null,
+            "r_dia": null,
+            "l_sys": null,
+            "l_dia": null,
+            "pulse": null,
+            "states": [],
+            "symptoms": [],
+            "symptom_other": "",
+            "note": ""
+          },
+          {
+            "id": 60,
+            "day": 1,
+            "idx": 3,
+            "status": "waiting",
+            "due_hm": "22:00",
+            "closes_hm": "22:30",
+            "recorded_hm": "",
+            "r_sys": null,
+            "r_dia": null,
+            "l_sys": null,
+            "l_dia": null,
+            "pulse": null,
+            "states": [],
+            "symptoms": [],
+            "symptom_other": "",
+            "note": ""
+          },
+          {
+            "id": 61,
+            "day": 2,
+            "idx": 0,
+            "status": "waiting",
+            "due_hm": "8:00",
+            "closes_hm": "8:30",
+            "recorded_hm": "",
+            "r_sys": null,
+            "r_dia": null,
+            "l_sys": null,
+            "l_dia": null,
+            "pulse": null,
+            "states": [],
+            "symptoms": [],
+            "symptom_other": "",
+            "note": ""
+          },
+          {
+            "id": 62,
+            "day": 2,
+            "idx": 1,
+            "status": "waiting",
+            "due_hm": "12:00",
+            "closes_hm": "12:30",
+            "recorded_hm": "",
+            "r_sys": null,
+            "r_dia": null,
+            "l_sys": null,
+            "l_dia": null,
+            "pulse": null,
+            "states": [],
+            "symptoms": [],
+            "symptom_other": "",
+            "note": ""
+          },
+          {
+            "id": 63,
+            "day": 2,
+            "idx": 2,
+            "status": "waiting",
+            "due_hm": "16:00",
+            "closes_hm": "16:30",
+            "recorded_hm": "",
+            "r_sys": null,
+            "r_dia": null,
+            "l_sys": null,
+            "l_dia": null,
+            "pulse": null,
+            "states": [],
+            "symptoms": [],
+            "symptom_other": "",
+            "note": ""
+          },
+          {
+            "id": 64,
+            "day": 2,
+            "idx": 3,
+            "status": "waiting",
+            "due_hm": "22:00",
+            "closes_hm": "22:30",
+            "recorded_hm": "",
+            "r_sys": null,
+            "r_dia": null,
+            "l_sys": null,
+            "l_dia": null,
+            "pulse": null,
+            "states": [],
+            "symptoms": [],
+            "symptom_other": "",
+            "note": ""
+          }
+        ]
+      }
+    },
+    "slotId": "58"
+  },
+  "st_2": {
+    "summary": "⏱ ساعت آزمایشی: ۱۴۰۵/۰۹/۱۴ ساعت ۱۶:۰۷",
+    "wait": "",
+    "badge": "پایش اولیه · روز 1 از 2",
+    "record": true,
+    "title": "نوبت 3 روز 1 · ساعت 16:00",
+    "slotId": "59",
+    "review": false,
+    "missed": 0,
+    "recorded": 2,
+    "chart": true,
+    "count": "2 نوبت از 8 ثبت شد"
+  },
+  "miss_2": {
+    "ok": true,
+    "status": 200
+  },
+  "missed_2": {
+    "summary": "",
+    "wait": "نوبت بعدی: شنبه ساعت 22:00",
+    "badge": "پایش اولیه · روز 1 از 2",
+    "record": false,
+    "title": "",
+    "slotId": "",
+    "review": false,
+    "missed": 1,
+    "recorded": 2,
+    "chart": true,
+    "count": "2 نوبت از 8 ثبت شد"
+  },
+  "st_3": {
+    "summary": "⏱ ساعت آزمایشی: ۱۴۰۵/۰۹/۱۴ ساعت ۲۲:۰۸",
+    "wait": "",
+    "badge": "پایش اولیه · روز 1 از 2",
+    "record": true,
+    "title": "نوبت 4 روز 1 · ساعت 22:00",
+    "slotId": "60",
+    "review": false,
+    "missed": 1,
+    "recorded": 2,
+    "chart": true,
+    "count": "2 نوبت از 8 ثبت شد"
+  },
+  "rec_3": {
+    "status": 200,
+    "ok": true,
+    "body": {
+      "ok": true,
+      "data": {
+        "slot": {
+          "id": 60,
+          "day": 1,
+          "idx": 3,
+          "status": "recorded",
+          "due_hm": "22:00",
+          "closes_hm": "22:30",
+          "recorded_hm": "22:08",
+          "r_sys": 140,
+          "r_dia": 88,
+          "l_sys": 136,
+          "l_dia": 86,
+          "pulse": 76,
+          "states": [
+            "استراحت"
+          ],
+          "symptoms": [
+            "بدون علامت"
+          ],
+          "symptom_other": "",
+          "note": ""
+        },
+        "chart": {
+          "reads": [
+            {
+              "day": 1,
+              "idx": 0,
+              "time": "8:00",
+              "status": "recorded",
+              "missed": false,
+              "r": [
+                138,
+                88
+              ],
+              "l": [
+                134,
+                86
+              ],
+              "pulse": 74
+            },
+            {
+              "day": 1,
+              "idx": 1,
+              "time": "12:00",
+              "status": "recorded",
+              "missed": false,
+              "r": [
+                139,
+                88
+              ],
+              "l": [
+                135,
+                86
+              ],
+              "pulse": 75
+            },
+            {
+              "day": 1,
+              "idx": 2,
+              "time": "16:00",
+              "status": "missed",
+              "missed": true,
+              "r": null,
+              "l": null,
+              "pulse": null
+            },
+            {
+              "day": 1,
+              "idx": 3,
+              "time": "22:00",
+              "status": "recorded",
+              "missed": false,
+              "r": [
+                140,
+                88
+              ],
+              "l": [
+                136,
+                86
+              ],
+              "pulse": 76
+            },
+            {
+              "day": 2,
+              "idx": 0,
+              "time": "8:00",
+              "status": "waiting",
+              "missed": false,
+              "r": null,
+              "l": null,
+              "pulse": null
+            },
+            {
+              "day": 2,
+              "idx": 1,
+              "time": "12:00",
+              "status": "waiting",
+              "missed": false,
+              "r": null,
+              "l": null,
+              "pulse": null
+            },
+            {
+              "day": 2,
+              "idx": 2,
+              "time": "16:00",
+              "status": "waiting",
+              "missed": false,
+              "r": null,
+              "l": null,
+              "pulse": null
+            },
+            {
+              "day": 2,
+              "idx": 3,
+              "time": "22:00",
+              "status": "waiting",
+              "missed": false,
+              "r": null,
+              "l": null,
+              "pulse": null
+            }
+          ],
+          "future_from": 4
+        },
+        "slots": [
+          {
+            "id": 57,
+            "day": 1,
+            "idx": 0,
+            "status": "recorded",
+            "due_hm": "8:00",
+            "closes_hm": "8:30",
+            "recorded_hm": "8:05",
+            "r_sys": 138,
+            "r_dia": 88,
+            "l_sys": 134,
+            "l_dia": 86,
+            "pulse": 74,
+            "states": [
+              "استراحت"
+            ],
+            "symptoms": [
+              "بدون علامت"
+            ],
+            "symptom_other": "",
+            "note": ""
+          },
+          {
+            "id": 58,
+            "day": 1,
+            "idx": 1,
+            "status": "recorded",
+            "due_hm": "12:00",
+            "closes_hm": "12:30",
+            "recorded_hm": "12:06",
+            "r_sys": 139,
+            "r_dia": 88,
+            "l_sys": 135,
+            "l_dia": 86,
+            "pulse": 75,
+            "states": [
+              "استراحت"
+            ],
+            "symptoms": [
+              "بدون علامت"
+            ],
+            "symptom_other": "",
+            "note": ""
+          },
+          {
+            "id": 59,
+            "day": 1,
+            "idx": 2,
+            "status": "missed",
+            "due_hm": "16:00",
+            "closes_hm": "16:30",
+            "recorded_hm": "",
+            "r_sys": null,
+            "r_dia": null,
+            "l_sys": null,
+            "l_dia": null,
+            "pulse": null,
+            "states": [],
+            "symptoms": [],
+            "symptom_other": "",
+            "note": ""
+          },
+          {
+            "id": 60,
+            "day": 1,
+            "idx": 3,
+            "status": "recorded",
+            "due_hm": "22:00",
+            "closes_hm": "22:30",
+            "recorded_hm": "22:08",
+            "r_sys": 140,
+            "r_dia": 88,
+            "l_sys": 136,
+            "l_dia": 86,
+            "pulse": 76,
+            "states": [
+              "استراحت"
+            ],
+            "symptoms": [
+              "بدون علامت"
+            ],
+            "symptom_other": "",
+            "note": ""
+          },
+          {
+            "id": 61,
+            "day": 2,
+            "idx": 0,
+            "status": "waiting",
+            "due_hm": "8:00",
+            "closes_hm": "8:30",
+            "recorded_hm": "",
+            "r_sys": null,
+            "r_dia": null,
+            "l_sys": null,
+            "l_dia": null,
+            "pulse": null,
+            "states": [],
+            "symptoms": [],
+            "symptom_other": "",
+            "note": ""
+          },
+          {
+            "id": 62,
+            "day": 2,
+            "idx": 1,
+            "status": "waiting",
+            "due_hm": "12:00",
+            "closes_hm": "12:30",
+            "recorded_hm": "",
+            "r_sys": null,
+            "r_dia": null,
+            "l_sys": null,
+            "l_dia": null,
+            "pulse": null,
+            "states": [],
+            "symptoms": [],
+            "symptom_other": "",
+            "note": ""
+          },
+          {
+            "id": 63,
+            "day": 2,
+            "idx": 2,
+            "status": "waiting",
+            "due_hm": "16:00",
+            "closes_hm": "16:30",
+            "recorded_hm": "",
+            "r_sys": null,
+            "r_dia": null,
+            "l_sys": null,
+            "l_dia": null,
+            "pulse": null,
+            "states": [],
+            "symptoms": [],
+            "symptom_other": "",
+            "note": ""
+          },
+          {
+            "id": 64,
+            "day": 2,
+            "idx": 3,
+            "status": "waiting",
+            "due_hm": "22:00",
+            "closes_hm": "22:30",
+            "recorded_hm": "",
+            "r_sys": null,
+            "r_dia": null,
+            "l_sys": null,
+            "l_dia": null,
+            "pulse": null,
+            "states": [],
+            "symptoms": [],
+            "symptom_other": "",
+            "note": ""
+          }
+        ]
+      }
+    },
+    "slotId": "60"
+  },
+  "st_4": {
+    "summary": "",
+    "wait": "",
+    "badge": "پایش اولیه · روز 2 از 2",
+    "record": true,
+    "title": "نوبت 1 روز 2 · ساعت 8:00",
+    "slotId": "61",
+    "review": false,
+    "missed": 1,
+    "recorded": 3,
+    "chart": true,
+    "count": "3 نوبت از 8 ثبت شد"
+  },
+  "rec_4": {
+    "status": 200,
+    "ok": true,
+    "body": {
+      "ok": true,
+      "data": {
+        "slot": {
+          "id": 61,
+          "day": 2,
+          "idx": 0,
+          "status": "recorded",
+          "due_hm": "8:00",
+          "closes_hm": "8:30",
+          "recorded_hm": "8:10",
+          "r_sys": 141,
+          "r_dia": 88,
+          "l_sys": 137,
+          "l_dia": 86,
+          "pulse": 77,
+          "states": [
+            "استراحت"
+          ],
+          "symptoms": [
+            "بدون علامت"
+          ],
+          "symptom_other": "",
+          "note": ""
+        },
+        "chart": {
+          "reads": [
+            {
+              "day": 1,
+              "idx": 0,
+              "time": "8:00",
+              "status": "recorded",
+              "missed": false,
+              "r": [
+                138,
+                88
+              ],
+              "l": [
+                134,
+                86
+              ],
+              "pulse": 74
+            },
+            {
+              "day": 1,
+              "idx": 1,
+              "time": "12:00",
+              "status": "recorded",
+              "missed": false,
+              "r": [
+                139,
+                88
+              ],
+              "l": [
+                135,
+                86
+              ],
+              "pulse": 75
+            },
+            {
+              "day": 1,
+              "idx": 2,
+              "time": "16:00",
+              "status": "missed",
+              "missed": true,
+              "r": null,
+              "l": null,
+              "pulse": null
+            },
+            {
+              "day": 1,
+              "idx": 3,
+              "time": "22:00",
+              "status": "recorded",
+              "missed": false,
+              "r": [
+                140,
+                88
+              ],
+              "l": [
+                136,
+                86
+              ],
+              "pulse": 76
+            },
+            {
+              "day": 2,
+              "idx": 0,
+              "time": "8:00",
+              "status": "recorded",
+              "missed": false,
+              "r": [
+                141,
+                88
+              ],
+              "l": [
+                137,
+                86
+              ],
+              "pulse": 77
+            },
+            {
+              "day": 2,
+              "idx": 1,
+              "time": "12:00",
+              "status": "waiting",
+              "missed": false,
+              "r": null,
+              "l": null,
+              "pulse": null
+            },
+            {
+              "day": 2,
+              "idx": 2,
+              "time": "16:00",
+              "status": "waiting",
+              "missed": false,
+              "r": null,
+              "l": null,
+              "pulse": null
+            },
+            {
+              "day": 2,
+              "idx": 3,
+              "time": "22:00",
+              "status": "waiting",
+              "missed": false,
+              "r": null,
+              "l": null,
+              "pulse": null
+            }
+          ],
+          "future_from": 5
+        },
+        "slots": [
+          {
+            "id": 57,
+            "day": 1,
+            "idx": 0,
+            "status": "recorded",
+            "due_hm": "8:00",
+            "closes_hm": "8:30",
+            "recorded_hm": "8:05",
+            "r_sys": 138,
+            "r_dia": 88,
+            "l_sys": 134,
+            "l_dia": 86,
+            "pulse": 74,
+            "states": [
+              "استراحت"
+            ],
+            "symptoms": [
+              "بدون علامت"
+            ],
+            "symptom_other": "",
+            "note": ""
+          },
+          {
+            "id": 58,
+            "day": 1,
+            "idx": 1,
+            "status": "recorded",
+            "due_hm": "12:00",
+            "closes_hm": "12:30",
+            "recorded_hm": "12:06",
+            "r_sys": 139,
+            "r_dia": 88,
+            "l_sys": 135,
+            "l_dia": 86,
+            "pulse": 75,
+            "states": [
+              "استراحت"
+            ],
+            "symptoms": [
+              "بدون علامت"
+            ],
+            "symptom_other": "",
+            "note": ""
+          },
+          {
+            "id": 59,
+            "day": 1,
+            "idx": 2,
+            "status": "missed",
+            "due_hm": "16:00",
+            "closes_hm": "16:30",
+            "recorded_hm": "",
+            "r_sys": null,
+            "r_dia": null,
+            "l_sys": null,
+            "l_dia": null,
+            "pulse": null,
+            "states": [],
+            "symptoms": [],
+            "symptom_other": "",
+            "note": ""
+          },
+          {
+            "id": 60,
+            "day": 1,
+            "idx": 3,
+            "status": "recorded",
+            "due_hm": "22:00",
+            "closes_hm": "22:30",
+            "recorded_hm": "22:08",
+            "r_sys": 140,
+            "r_dia": 88,
+            "l_sys": 136,
+            "l_dia": 86,
+            "pulse": 76,
+            "states": [
+              "استراحت"
+            ],
+            "symptoms": [
+              "بدون علامت"
+            ],
+            "symptom_other": "",
+            "note": ""
+          },
+          {
+            "id": 61,
+            "day": 2,
+            "idx": 0,
+            "status": "recorded",
+            "due_hm": "8:00",
+            "closes_hm": "8:30",
+            "recorded_hm": "8:10",
+            "r_sys": 141,
+            "r_dia": 88,
+            "l_sys": 137,
+            "l_dia": 86,
+            "pulse": 77,
+            "states": [
+              "استراحت"
+            ],
+            "symptoms": [
+              "بدون علامت"
+            ],
+            "symptom_other": "",
+            "note": ""
+          },
+          {
+            "id": 62,
+            "day": 2,
+            "idx": 1,
+            "status": "waiting",
+            "due_hm": "12:00",
+            "closes_hm": "12:30",
+            "recorded_hm": "",
+            "r_sys": null,
+            "r_dia": null,
+            "l_sys": null,
+            "l_dia": null,
+            "pulse": null,
+            "states": [],
+            "symptoms": [],
+            "symptom_other": "",
+            "note": ""
+          },
+          {
+            "id": 63,
+            "day": 2,
+            "idx": 2,
+            "status": "waiting",
+            "due_hm": "16:00",
+            "closes_hm": "16:30",
+            "recorded_hm": "",
+            "r_sys": null,
+            "r_dia": null,
+            "l_sys": null,
+            "l_dia": null,
+            "pulse": null,
+            "states": [],
+            "symptoms": [],
+            "symptom_other": "",
+            "note": ""
+          },
+          {
+            "id": 64,
+            "day": 2,
+            "idx": 3,
+            "status": "waiting",
+            "due_hm": "22:00",
+            "closes_hm": "22:30",
+            "recorded_hm": "",
+            "r_sys": null,
+            "r_dia": null,
+            "l_sys": null,
+            "l_dia": null,
+            "pulse": null,
+            "states": [],
+            "symptoms": [],
+            "symptom_other": "",
+            "note": ""
+          }
+        ]
+      }
+    },
+    "slotId": "61"
+  },
+  "st_5": {
+    "summary": "⏱ ساعت آزمایشی: ۱۴۰۵/۰۹/۱۵ ساعت ۱۲:۱۰",
+    "wait": "",
+    "badge": "پایش اولیه · روز 2 از 2",
+    "record": true,
+    "title": "نوبت 2 روز 2 · ساعت 12:00",
+    "slotId": "62",
+    "review": false,
+    "missed": 1,
+    "recorded": 4,
+    "chart": true,
+    "count": "4 نوبت از 8 ثبت شد"
+  },
+  "rec_5": {
+    "status": 200,
+    "ok": true,
+    "body": {
+      "ok": true,
+      "data": {
+        "slot": {
+          "id": 62,
+          "day": 2,
+          "idx": 1,
+          "status": "recorded",
+          "due_hm": "12:00",
+          "closes_hm": "12:30",
+          "recorded_hm": "12:11",
+          "r_sys": 142,
+          "r_dia": 88,
+          "l_sys": 138,
+          "l_dia": 86,
+          "pulse": 78,
+          "states": [
+            "استراحت"
+          ],
+          "symptoms": [
+            "بدون علامت"
+          ],
+          "symptom_other": "",
+          "note": ""
+        },
+        "chart": {
+          "reads": [
+            {
+              "day": 1,
+              "idx": 0,
+              "time": "8:00",
+              "status": "recorded",
+              "missed": false,
+              "r": [
+                138,
+                88
+              ],
+              "l": [
+                134,
+                86
+              ],
+              "pulse": 74
+            },
+            {
+              "day": 1,
+              "idx": 1,
+              "time": "12:00",
+              "status": "recorded",
+              "missed": false,
+              "r": [
+                139,
+                88
+              ],
+              "l": [
+                135,
+                86
+              ],
+              "pulse": 75
+            },
+            {
+              "day": 1,
+              "idx": 2,
+              "time": "16:00",
+              "status": "missed",
+              "missed": true,
+              "r": null,
+              "l": null,
+              "pulse": null
+            },
+            {
+              "day": 1,
+              "idx": 3,
+              "time": "22:00",
+              "status": "recorded",
+              "missed": false,
+              "r": [
+                140,
+                88
+              ],
+              "l": [
+                136,
+                86
+              ],
+              "pulse": 76
+            },
+            {
+              "day": 2,
+              "idx": 0,
+              "time": "8:00",
+              "status": "recorded",
+              "missed": false,
+              "r": [
+                141,
+                88
+              ],
+              "l": [
+                137,
+                86
+              ],
+              "pulse": 77
+            },
+            {
+              "day": 2,
+              "idx": 1,
+              "time": "12:00",
+              "status": "recorded",
+              "missed": false,
+              "r": [
+                142,
+                88
+              ],
+              "l": [
+                138,
+                86
+              ],
+              "pulse": 78
+            },
+            {
+              "day": 2,
+              "idx": 2,
+              "time": "16:00",
+              "status": "waiting",
+              "missed": false,
+              "r": null,
+              "l": null,
+              "pulse": null
+            },
+            {
+              "day": 2,
+              "idx": 3,
+              "time": "22:00",
+              "status": "waiting",
+              "missed": false,
+              "r": null,
+              "l": null,
+              "pulse": null
+            }
+          ],
+          "future_from": 6
+        },
+        "slots": [
+          {
+            "id": 57,
+            "day": 1,
+            "idx": 0,
+            "status": "recorded",
+            "due_hm": "8:00",
+            "closes_hm": "8:30",
+            "recorded_hm": "8:05",
+            "r_sys": 138,
+            "r_dia": 88,
+            "l_sys": 134,
+            "l_dia": 86,
+            "pulse": 74,
+            "states": [
+              "استراحت"
+            ],
+            "symptoms": [
+              "بدون علامت"
+            ],
+            "symptom_other": "",
+            "note": ""
+          },
+          {
+            "id": 58,
+            "day": 1,
+            "idx": 1,
+            "status": "recorded",
+            "due_hm": "12:00",
+            "closes_hm": "12:30",
+            "recorded_hm": "12:06",
+            "r_sys": 139,
+            "r_dia": 88,
+            "l_sys": 135,
+            "l_dia": 86,
+            "pulse": 75,
+            "states": [
+              "استراحت"
+            ],
+            "symptoms": [
+              "بدون علامت"
+            ],
+            "symptom_other": "",
+            "note": ""
+          },
+          {
+            "id": 59,
+            "day": 1,
+            "idx": 2,
+            "status": "missed",
+            "due_hm": "16:00",
+            "closes_hm": "16:30",
+            "recorded_hm": "",
+            "r_sys": null,
+            "r_dia": null,
+            "l_sys": null,
+            "l_dia": null,
+            "pulse": null,
+            "states": [],
+            "symptoms": [],
+            "symptom_other": "",
+            "note": ""
+          },
+          {
+            "id": 60,
+            "day": 1,
+            "idx": 3,
+            "status": "recorded",
+            "due_hm": "22:00",
+            "closes_hm": "22:30",
+            "recorded_hm": "22:08",
+            "r_sys": 140,
+            "r_dia": 88,
+            "l_sys": 136,
+            "l_dia": 86,
+            "pulse": 76,
+            "states": [
+              "استراحت"
+            ],
+            "symptoms": [
+              "بدون علامت"
+            ],
+            "symptom_other": "",
+            "note": ""
+          },
+          {
+            "id": 61,
+            "day": 2,
+            "idx": 0,
+            "status": "recorded",
+            "due_hm": "8:00",
+            "closes_hm": "8:30",
+            "recorded_hm": "8:10",
+            "r_sys": 141,
+            "r_dia": 88,
+            "l_sys": 137,
+            "l_dia": 86,
+            "pulse": 77,
+            "states": [
+              "استراحت"
+            ],
+            "symptoms": [
+              "بدون علامت"
+            ],
+            "symptom_other": "",
+            "note": ""
+          },
+          {
+            "id": 62,
+            "day": 2,
+            "idx": 1,
+            "status": "recorded",
+            "due_hm": "12:00",
+            "closes_hm": "12:30",
+            "recorded_hm": "12:11",
+            "r_sys": 142,
+            "r_dia": 88,
+            "l_sys": 138,
+            "l_dia": 86,
+            "pulse": 78,
+            "states": [
+              "استراحت"
+            ],
+            "symptoms": [
+              "بدون علامت"
+            ],
+            "symptom_other": "",
+            "note": ""
+          },
+          {
+            "id": 63,
+            "day": 2,
+            "idx": 2,
+            "status": "waiting",
+            "due_hm": "16:00",
+            "closes_hm": "16:30",
+            "recorded_hm": "",
+            "r_sys": null,
+            "r_dia": null,
+            "l_sys": null,
+            "l_dia": null,
+            "pulse": null,
+            "states": [],
+            "symptoms": [],
+            "symptom_other": "",
+            "note": ""
+          },
+          {
+            "id": 64,
+            "day": 2,
+            "idx": 3,
+            "status": "waiting",
+            "due_hm": "22:00",
+            "closes_hm": "22:30",
+            "recorded_hm": "",
+            "r_sys": null,
+            "r_dia": null,
+            "l_sys": null,
+            "l_dia": null,
+            "pulse": null,
+            "states": [],
+            "symptoms": [],
+            "symptom_other": "",
+            "note": ""
+          }
+        ]
+      }
+    },
+    "slotId": "62"
+  },
+  "st_6": {
+    "summary": "⏱ ساعت آزمایشی: ۱۴۰۵/۰۹/۱۵ ساعت ۱۶:۱۱",
+    "wait": "",
+    "badge": "پایش اولیه · روز 2 از 2",
+    "record": true,
+    "title": "نوبت 3 روز 2 · ساعت 16:00",
+    "slotId": "63",
+    "review": false,
+    "missed": 1,
+    "recorded": 5,
+    "chart": true,
+    "count": "5 نوبت از 8 ثبت شد"
+  },
+  "miss_6": {
+    "ok": true,
+    "status": 200
+  },
+  "missed_6": {
+    "summary": "",
+    "wait": "نوبت بعدی: یکشنبه ساعت 22:00",
+    "badge": "پایش اولیه · روز 2 از 2",
+    "record": false,
+    "title": "",
+    "slotId": "",
+    "review": false,
+    "missed": 2,
+    "recorded": 5,
+    "chart": true,
+    "count": "5 نوبت از 8 ثبت شد"
+  },
+  "st_7": {
+    "summary": "⏱ ساعت آزمایشی: ۱۴۰۵/۰۹/۱۵ ساعت ۲۲:۱۳",
+    "wait": "",
+    "badge": "پایش اولیه · روز 2 از 2",
+    "record": true,
+    "title": "نوبت 4 روز 2 · ساعت 22:00",
+    "slotId": "64",
+    "review": false,
+    "missed": 2,
+    "recorded": 5,
+    "chart": true,
+    "count": "5 نوبت از 8 ثبت شد"
+  },
+  "rec_7": {
+    "status": 200,
+    "ok": true,
+    "body": {
+      "ok": true,
+      "data": {
+        "slot": {
+          "id": 64,
+          "day": 2,
+          "idx": 3,
+          "status": "recorded",
+          "due_hm": "22:00",
+          "closes_hm": "22:30",
+          "recorded_hm": "22:13",
+          "r_sys": 143,
+          "r_dia": 88,
+          "l_sys": 139,
+          "l_dia": 86,
+          "pulse": 79,
+          "states": [
+            "استراحت"
+          ],
+          "symptoms": [
+            "بدون علامت"
+          ],
+          "symptom_other": "",
+          "note": ""
+        },
+        "chart": {
+          "reads": [
+            {
+              "day": 1,
+              "idx": 0,
+              "time": "8:00",
+              "status": "recorded",
+              "missed": false,
+              "r": [
+                138,
+                88
+              ],
+              "l": [
+                134,
+                86
+              ],
+              "pulse": 74
+            },
+            {
+              "day": 1,
+              "idx": 1,
+              "time": "12:00",
+              "status": "recorded",
+              "missed": false,
+              "r": [
+                139,
+                88
+              ],
+              "l": [
+                135,
+                86
+              ],
+              "pulse": 75
+            },
+            {
+              "day": 1,
+              "idx": 2,
+              "time": "16:00",
+              "status": "missed",
+              "missed": true,
+              "r": null,
+              "l": null,
+              "pulse": null
+            },
+            {
+              "day": 1,
+              "idx": 3,
+              "time": "22:00",
+              "status": "recorded",
+              "missed": false,
+              "r": [
+                140,
+                88
+              ],
+              "l": [
+                136,
+                86
+              ],
+              "pulse": 76
+            },
+            {
+              "day": 2,
+              "idx": 0,
+              "time": "8:00",
+              "status": "recorded",
+              "missed": false,
+              "r": [
+                141,
+                88
+              ],
+              "l": [
+                137,
+                86
+              ],
+              "pulse": 77
+            },
+            {
+              "day": 2,
+              "idx": 1,
+              "time": "12:00",
+              "status": "recorded",
+              "missed": false,
+              "r": [
+                142,
+                88
+              ],
+              "l": [
+                138,
+                86
+              ],
+              "pulse": 78
+            },
+            {
+              "day": 2,
+              "idx": 2,
+              "time": "16:00",
+              "status": "missed",
+              "missed": true,
+              "r": null,
+              "l": null,
+              "pulse": null
+            },
+            {
+              "day": 2,
+              "idx": 3,
+              "time": "22:00",
+              "status": "recorded",
+              "missed": false,
+              "r": [
+                143,
+                88
+              ],
+              "l": [
+                139,
+                86
+              ],
+              "pulse": 79
+            }
+          ],
+          "future_from": 8
+        },
+        "slots": [
+          {
+            "id": 57,
+            "day": 1,
+            "idx": 0,
+            "status": "recorded",
+            "due_hm": "8:00",
+            "closes_hm": "8:30",
+            "recorded_hm": "8:05",
+            "r_sys": 138,
+            "r_dia": 88,
+            "l_sys": 134,
+            "l_dia": 86,
+            "pulse": 74,
+            "states": [
+              "استراحت"
+            ],
+            "symptoms": [
+              "بدون علامت"
+            ],
+            "symptom_other": "",
+            "note": ""
+          },
+          {
+            "id": 58,
+            "day": 1,
+            "idx": 1,
+            "status": "recorded",
+            "due_hm": "12:00",
+            "closes_hm": "12:30",
+            "recorded_hm": "12:06",
+            "r_sys": 139,
+            "r_dia": 88,
+            "l_sys": 135,
+            "l_dia": 86,
+            "pulse": 75,
+            "states": [
+              "استراحت"
+            ],
+            "symptoms": [
+              "بدون علامت"
+            ],
+            "symptom_other": "",
+            "note": ""
+          },
+          {
+            "id": 59,
+            "day": 1,
+            "idx": 2,
+            "status": "missed",
+            "due_hm": "16:00",
+            "closes_hm": "16:30",
+            "recorded_hm": "",
+            "r_sys": null,
+            "r_dia": null,
+            "l_sys": null,
+            "l_dia": null,
+            "pulse": null,
+            "states": [],
+            "symptoms": [],
+            "symptom_other": "",
+            "note": ""
+          },
+          {
+            "id": 60,
+            "day": 1,
+            "idx": 3,
+            "status": "recorded",
+            "due_hm": "22:00",
+            "closes_hm": "22:30",
+            "recorded_hm": "22:08",
+            "r_sys": 140,
+            "r_dia": 88,
+            "l_sys": 136,
+            "l_dia": 86,
+            "pulse": 76,
+            "states": [
+              "استراحت"
+            ],
+            "symptoms": [
+              "بدون علامت"
+            ],
+            "symptom_other": "",
+            "note": ""
+          },
+          {
+            "id": 61,
+            "day": 2,
+            "idx": 0,
+            "status": "recorded",
+            "due_hm": "8:00",
+            "closes_hm": "8:30",
+            "recorded_hm": "8:10",
+            "r_sys": 141,
+            "r_dia": 88,
+            "l_sys": 137,
+            "l_dia": 86,
+            "pulse": 77,
+            "states": [
+              "استراحت"
+            ],
+            "symptoms": [
+              "بدون علامت"
+            ],
+            "symptom_other": "",
+            "note": ""
+          },
+          {
+            "id": 62,
+            "day": 2,
+            "idx": 1,
+            "status": "recorded",
+            "due_hm": "12:00",
+            "closes_hm": "12:30",
+            "recorded_hm": "12:11",
+            "r_sys": 142,
+            "r_dia": 88,
+            "l_sys": 138,
+            "l_dia": 86,
+            "pulse": 78,
+            "states": [
+              "استراحت"
+            ],
+            "symptoms": [
+              "بدون علامت"
+            ],
+            "symptom_other": "",
+            "note": ""
+          },
+          {
+            "id": 63,
+            "day": 2,
+            "idx": 2,
+            "status": "missed",
+            "due_hm": "16:00",
+            "closes_hm": "16:30",
+            "recorded_hm": "",
+            "r_sys": null,
+            "r_dia": null,
+            "l_sys": null,
+            "l_dia": null,
+            "pulse": null,
+            "states": [],
+            "symptoms": [],
+            "symptom_other": "",
+            "note": ""
+          },
+          {
+            "id": 64,
+            "day": 2,
+            "idx": 3,
+            "status": "recorded",
+            "due_hm": "22:00",
+            "closes_hm": "22:30",
+            "recorded_hm": "22:13",
+            "r_sys": 143,
+            "r_dia": 88,
+            "l_sys": 139,
+            "l_dia": 86,
+            "pulse": 79,
+            "states": [
+              "استراحت"
+            ],
+            "symptoms": [
+              "بدون علامت"
+            ],
+            "symptom_other": "",
+            "note": ""
+          }
+        ]
+      }
+    },
+    "slotId": "64"
+  },
+  "final": {
+    "summary": "⏱ ساعت آزمایشی: ۱۴۰۵/۰۹/۱۵ ساعت ۲۳:۱۳",
+    "wait": "پایش تمام شد و برای پزشک رفت",
+    "badge": "آماده بررسی پزشک",
+    "record": false,
+    "title": "",
+    "slotId": "",
+    "review": true,
+    "missed": 0,
+    "recorded": 0,
+    "chart": false,
+    "count": ""
+  },
+  "dash": {
+    "text": "صفحه اصلی\nمجله سلامت\nمتخصصان\nمعرفی آزمایشگاه\nمدیــار\nM.Mehdi Diaromidi\nدرخواست نوبت\nباشگاه فشار خون\nعلی آزمایشی\n۰۹۳۳ ۶۳۱ ۵۶۸۹\nداشبورد\nدورهٔ فعلی\nدوره‌های من\nپنل مدیار\nخروج از حساب\nداشبورد\n\nسلام علی\n\nباشگاه فشار خون\n\nآماده بررسی پزشک\n\nادامهٔ دوره\nثبت‌نام\nپرداخت\nپرونده\nپایش اولیه\n5\nبررسی پزشک\n6\nپایش بعد از دارو\n7\nپایان دوره\nپزشک شما\n\nدکتر مهدی تست‌پزشک\n\nپرستار هماهنگ‌کننده\n\nاختصاص داده نشده\n\nدوره‌های قبلی\nدوره 11\nپایان دوره\nمشاهده\nدوره 10\nپایان دوره\nمشاهده\nدوره 9\nپایان دوره\nمشاهده\nدوره 8\nمنقضی‌شده\nمشاهده\nدوره 7\nمنقضی‌شده\nمشاهده\nدرباره ما\n\nبا پرونده پزشکی دیجیتال مدیار، همه اطلاعات سلامت شما یک‌جا، ایمن و همیشه در دسترس است. در مدیار، پزشک و پرستار خصوصی همراه شما هستند، چکاپ‌های منظم انجام می‌شود و وضعیت سلامتتان به‌صورت دقیق و هوشمند رصد می‌گردد. از نوبت‌دهی آنلاین، مشاوره تلفنی و خدمات کلی"
+  },
+  "sms_log": {
+    "total": 30,
+    "interesting": [
+      [
+        "2026-12-06 19:43:29",
+        "doctor_report_ready",
+        "09336315689",
+        "پزشک گرامی، گزارش پایش اولیه فشار خون یکی از بیماران معرفی‌شده توسط شما آماده بررسی است. برای مشاهده گزارش وارد پنل پزشکان مدیار شوید.",
+        "log_only"
+      ],
+      [
+        "2026-12-06 19:43:29",
+        "patient_monitoring_closed",
+        "09336315689",
+        "علی عزیز، پنجرهٔ پایش بسته شد و گزارش برای پزشک ارسال شد.\nhttps://develop.medyarco.com/bp-club/?mhc_panel=patient&mhc_page=course&course=12",
+        "log_only"
+      ],
+      [
+        "2026-12-06 18:43:02",
+        "patient_slot_reminder",
+        "09336315689",
+        "علی عزیز، زمان ثبت فشار خون این نوبت رسیده است.\nhttps://develop.medyarco.com/bp-club/?mhc_panel=patient&mhc_page=course&course=12",
+        "log_only"
+      ],
+      [
+        "2026-12-06 12:41:45",
+        "patient_slot_reminder",
+        "09336315689",
+        "علی عزیز، زمان ثبت فشار خون این نوبت رسیده است.\nhttps://develop.medyarco.com/bp-club/?mhc_panel=patient&mhc_page=course&course=12",
+        "log_only"
+      ],
+      [
+        "2026-12-06 08:40:54",
+        "patient_slot_reminder",
+        "09336315689",
+        "علی عزیز، زمان ثبت فشار خون این نوبت رسیده است.\nhttps://develop.medyarco.com/bp-club/?mhc_panel=patient&mhc_page=course&course=12",
+        "log_only"
+      ],
+      [
+        "2026-12-06 04:40:01",
+        "patient_slot_reminder",
+        "09336315689",
+        "علی عزیز، زمان ثبت فشار خون این نوبت رسیده است.\nhttps://develop.medyarco.com/bp-club/?mhc_panel=patient&mhc_page=course&course=12",
+        "log_only"
+      ],
+      [
+        "2026-12-05 18:38:17",
+        "patient_slot_reminder",
+        "09336315689",
+        "علی عزیز، زمان ثبت فشار خون این نوبت رسیده است.\nhttps://develop.medyarco.com/bp-club/?mhc_panel=patient&mhc_page=course&course=12",
+        "log_only"
+      ],
+      [
+        "2026-12-05 12:36:58",
+        "patient_slot_reminder",
+        "09336315689",
+        "علی عزیز، زمان ثبت فشار خون این نوبت رسیده است.\nhttps://develop.medyarco.com/bp-club/?mhc_panel=patient&mhc_page=course&course=12",
+        "log_only"
+      ],
+      [
+        "2026-12-05 08:36:06",
+        "patient_slot_reminder",
+        "09336315689",
+        "علی عزیز، زمان ثبت فشار خون این نوبت رسیده است.\nhttps://develop.medyarco.com/bp-club/?mhc_panel=patient&mhc_page=course&course=12",
+        "log_only"
+      ],
+      [
+        "2026-12-05 04:35:12",
+        "patient_slot_reminder",
+        "09336315689",
+        "علی عزیز، زمان ثبت فشار خون این نوبت رسیده است.\nhttps://develop.medyarco.com/bp-club/?mhc_panel=patient&mhc_page=course&course=12",
+        "log_only"
+      ],
+      [
+        "2026-12-05 04:35:12",
+        "patient_slot_reminder",
+        "09336315689",
+        "علی عزیز، زمان ثبت فشار خون این نوبت رسیده است.\nhttps://develop.medyarco.com/bp-club/?mhc_panel=patient&mhc_page=course&course=12",
+        "log_only"
+      ],
+      [
+        "2026-12-05 04:35:12",
+        "patient_slot_reminder",
+        "09336315689",
+        "علی عزیز، زمان ثبت فشار خون این نوبت رسیده است.\nhttps://develop.medyarco.com/bp-club/?mhc_panel=patient&mhc_page=course&course=12",
+        "log_only"
+      ],
+      [
+        "2026-12-06 19:48:10",
+        "doctor_report_ready",
+        "09336315689",
+        "پزشک گرامی، گزارش پایش اولیه فشار خون یکی از بیماران معرفی‌شده توسط شما آماده بررسی است. برای مشاهده گزارش وارد پنل پزشکان مدیار شوید.",
+        "log_only"
+      ],
+      [
+        "2026-12-06 19:48:10",
+        "patient_monitoring_closed",
+        "09336315689",
+        "علی عزیز، پنجرهٔ پایش بسته شد و گزارش برای پزشک ارسال شد.\nhttps://develop.medyarco.com/bp-club/?mhc_panel=patient&mhc_page=course&course=11",
+        "log_only"
+      ],
+      [
+        "2026-12-05 04:36:28",
+        "patient_slot_reminder",
+        "09336315689",
+        "علی عزیز، زمان ثبت فشار خون این نوبت رسیده است.\nhttps://develop.medyarco.com/bp-club/?mhc_panel=patient&mhc_page=course&course=11",
+        "log_only"
+      ],
+      [
+        "2026-12-04 00:19:04",
+        "doctor_assigned",
+        "09336315689",
+        "پزشک گرامی، یک دورهٔ پایش فشار خون به شما سپرده شد.\nhttps://develop.medyarco.com/bp-club/?mhc_panel=doctor&mhc_page=patients",
+        "log_only"
+      ],
+      [
+        "2026-12-04 00:04:33",
+        "doctor_assigned",
+        "",
+        "پزشک گرامی، یک دورهٔ پایش فشار خون به شما سپرده شد.\nhttps://develop.medyarco.com/bp-club/?mhc_panel=doctor&mhc_page=patients",
+        "log_only"
+      ],
+      [
+        "2026-12-04 00:03:43",
+        "doctor_assigned",
+        "",
+        "پزشک گرامی، یک دورهٔ پایش فشار خون به شما سپرده شد.\nhttps://develop.medyarco.com/bp-club/?mhc_panel=doctor&mhc_page=patients",
+        "log_only"
+      ],
+      [
+        "2026-12-03 23:55:56",
+        "doctor_assigned",
+        "",
+        "پزشک گرامی، یک دورهٔ پایش فشار خون به شما سپرده شد.\nhttps://develop.medyarco.com/bp-club/?mhc_panel=doctor&mhc_page=patients",
+        "log_only"
+      ]
+    ],
+    "sample": [
+      [
+        "2026-12-06 19:43:29",
+        "doctor_report_ready",
+        "09336315689",
+        "پزشک گرامی، گزارش پایش اولیه فشار خون یکی از بیماران معرفی‌شده توسط شما آماده بررسی است. برای مشاهده گزارش وارد پنل پزشکان مدیار شوید.",
+        "log_only"
+      ],
+      [
+        "2026-12-06 19:43:29",
+        "patient_monitoring_closed",
+        "09336315689",
+        "علی عزیز، پنجرهٔ پایش بسته شد و گزارش برای پزشک ارسال شد.\nhttps://develop.medyarco.com/bp-club/?mhc_panel=patient&mhc_page=course&course=12",
+        "log_only"
+      ],
+      [
+        "2026-12-06 18:43:02",
+        "patient_slot_reminder",
+        "09336315689",
+        "علی عزیز، زمان ثبت فشار خون این نوبت رسیده است.\nhttps://develop.medyarco.com/bp-club/?mhc_panel=patient&mhc_page=course&course=12",
+        "log_only"
+      ],
+      [
+        "2026-12-06 12:41:45",
+        "patient_slot_reminder",
+        "09336315689",
+        "علی عزیز، زمان ثبت فشار خون این نوبت رسیده است.\nhttps://develop.medyarco.com/bp-club/?mhc_panel=patient&mhc_page=course&course=12",
+        "log_only"
+      ],
+      [
+        "2026-12-06 08:40:54",
+        "patient_slot_reminder",
+        "09336315689",
+        "علی عزیز، زمان ثبت فشار خون این نوبت رسیده است.\nhttps://develop.medyarco.com/bp-club/?mhc_panel=patient&mhc_page=course&course=12",
+        "log_only"
+      ],
+      [
+        "2026-12-06 04:40:01",
+        "patient_slot_reminder",
+        "09336315689",
+        "علی عزیز، زمان ثبت فشار خون این نوبت رسیده است.\nhttps://develop.medyarco.com/bp-club/?mhc_panel=patient&mhc_page=course&course=12",
+        "log_only"
+      ],
+      [
+        "2026-12-05 18:38:17",
+        "patient_slot_reminder",
+        "09336315689",
+        "علی عزیز، زمان ثبت فشار خون این نوبت رسیده است.\nhttps://develop.medyarco.com/bp-club/?mhc_panel=patient&mhc_page=course&course=12",
+        "log_only"
+      ],
+      [
+        "2026-12-05 12:36:58",
+        "patient_slot_reminder",
+        "09336315689",
+        "علی عزیز، زمان ثبت فشار خون این نوبت رسیده است.\nhttps://develop.medyarco.com/bp-club/?mhc_panel=patient&mhc_page=course&course=12",
+        "log_only"
+      ],
+      [
+        "2026-12-05 08:36:06",
+        "patient_slot_reminder",
+        "09336315689",
+        "علی عزیز، زمان ثبت فشار خون این نوبت رسیده است.\nhttps://develop.medyarco.com/bp-club/?mhc_panel=patient&mhc_page=course&course=12",
+        "log_only"
+      ],
+      [
+        "2026-12-05 04:35:12",
+        "patient_slot_reminder",
+        "09336315689",
+        "علی عزیز، زمان ثبت فشار خون این نوبت رسیده است.\nhttps://develop.medyarco.com/bp-club/?mhc_panel=patient&mhc_page=course&course=12",
+        "log_only"
+      ],
+      [
+        "2026-12-05 04:35:12",
+        "patient_slot_reminder",
+        "09336315689",
+        "علی عزیز، زمان ثبت فشار خون این نوبت رسیده است.\nhttps://develop.medyarco.com/bp-club/?mhc_panel=patient&mhc_page=course&course=12",
+        "log_only"
+      ],
+      [
+        "2026-12-05 04:35:12",
+        "patient_slot_reminder",
+        "09336315689",
+        "علی عزیز، زمان ثبت فشار خون این نوبت رسیده است.\nhttps://develop.medyarco.com/bp-club/?mhc_panel=patient&mhc_page=course&course=12",
+        "log_only"
+      ]
+    ],
+    "hasLog": true
+  },
+  "recorded_count": 6
+}

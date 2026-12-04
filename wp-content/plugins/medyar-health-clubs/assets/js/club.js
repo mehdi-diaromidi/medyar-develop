@@ -750,8 +750,515 @@
 		}
 	}
 
+	/* ——— BP chart (reusable) ——— */
+	function faDigits(s) {
+		return String(s).replace(/\d/g, function (d) {
+			return '۰۱۲۳۴۵۶۷۸۹'[d];
+		});
+	}
+
+	window.MhcChart = {
+		bp: function (el, payload) {
+			if (!el) return;
+			var reads = (payload && payload.reads) || [];
+			var futureFrom = (payload && payload.future_from != null) ? payload.future_from : reads.length;
+			el.innerHTML = buildBpSvg(reads, futureFrom, 836, 300);
+		},
+		hr: function (el, payload) {
+			if (!el) return;
+			var reads = (payload && payload.reads) || [];
+			var futureFrom = (payload && payload.future_from != null) ? payload.future_from : reads.length;
+			el.innerHTML = buildHrSvg(reads, futureFrom, 836, 190);
+		}
+	};
+
+	function buildBpSvg(reads, futureFrom, w, h) {
+		var pl = 46, pr = 16, pt = 14, pb = 40;
+		var n = Math.max(reads.length, 1);
+		var lo = 60, hi = 180;
+		function X(i) { return pl + (w - pl - pr) * (i + 0.5) / n; }
+		function Y(v) { return pt + (h - pt - pb) * (hi - v) / (hi - lo); }
+		var s = '<svg class="bp-chart" viewBox="0 0 ' + w + ' ' + h + '" xmlns="http://www.w3.org/2000/svg" font-family="IRANYekanXFANum" font-size="11">';
+		var v;
+		for (v = 60; v <= 180; v += 20) {
+			s += '<line x1="' + pl + '" x2="' + (w - pr) + '" y1="' + Y(v).toFixed(1) + '" y2="' + Y(v).toFixed(1) + '" stroke="#eeeeee"/>';
+			s += '<text x="' + (pl - 8) + '" y="' + Y(v).toFixed(1) + '" fill="#a6a6a6" text-anchor="end" dominant-baseline="middle">' + faDigits(v) + '</text>';
+		}
+		[140, 90].forEach(function (ref) {
+			s += '<line x1="' + pl + '" x2="' + (w - pr) + '" y1="' + Y(ref).toFixed(1) + '" y2="' + Y(ref).toFixed(1) + '" stroke="#b7791f" stroke-dasharray="2 4" stroke-width="1.5"/>';
+		});
+		reads.forEach(function (r, i) {
+			var missed = !!r.missed && i < futureFrom;
+			var tfill = missed ? '#c4c4c4' : '#747474';
+			s += '<text x="' + X(i).toFixed(1) + '" y="' + (h - 22) + '" fill="' + tfill + '" text-anchor="middle">' + faDigits(r.time || '') + '</text>';
+			if (missed) {
+				s += '<circle cx="' + X(i).toFixed(1) + '" cy="' + (h - pb) + '" r="4.5" fill="#fff" stroke="#c4c4c4" stroke-width="2"><title>این نوبت ثبت نشد</title></circle>';
+			}
+			if ((r.idx || 0) === 0) {
+				s += '<text x="' + X(i).toFixed(1) + '" y="' + (h - 4) + '" fill="#383838" font-weight="700" text-anchor="middle">روز ' + faDigits(r.day || 1) + '</text>';
+				if (i) {
+					s += '<line x1="' + (X(i) - (w - pl - pr) / n / 2).toFixed(1) + '" x2="' + (X(i) - (w - pl - pr) / n / 2).toFixed(1) + '" y1="' + pt + '" y2="' + (h - pb) + '" stroke="#e6e6e6"/>';
+				}
+			}
+		});
+		s += bridgeLines(reads, X, Y, [
+			{ get: function (r) { return r.r ? r.r[0] : null; }, color: '#d60043', dash: false },
+			{ get: function (r) { return r.r ? r.r[1] : null; }, color: '#d60043', dash: true },
+			{ get: function (r) { return r.l ? r.l[0] : null; }, color: '#16a34a', dash: false },
+			{ get: function (r) { return r.l ? r.l[1] : null; }, color: '#16a34a', dash: true }
+		]);
+		return s + '</svg>';
+	}
+
+	function buildHrSvg(reads, futureFrom, w, h) {
+		var pl = 46, pr = 16, pt = 14, pb = 40;
+		var n = Math.max(reads.length, 1);
+		var lo = 50, hi = 110;
+		function X(i) { return pl + (w - pl - pr) * (i + 0.5) / n; }
+		function Y(v) { return pt + (h - pt - pb) * (hi - v) / (hi - lo); }
+		var s = '<svg class="bp-chart" viewBox="0 0 ' + w + ' ' + h + '" xmlns="http://www.w3.org/2000/svg" font-family="IRANYekanXFANum" font-size="11">';
+		var v;
+		for (v = 50; v <= 110; v += 20) {
+			s += '<line x1="' + pl + '" x2="' + (w - pr) + '" y1="' + Y(v).toFixed(1) + '" y2="' + Y(v).toFixed(1) + '" stroke="#eeeeee"/>';
+			s += '<text x="' + (pl - 8) + '" y="' + Y(v).toFixed(1) + '" fill="#a6a6a6" text-anchor="end" dominant-baseline="middle">' + faDigits(v) + '</text>';
+		}
+		reads.forEach(function (r, i) {
+			var missed = !!r.missed && i < futureFrom;
+			s += '<text x="' + X(i).toFixed(1) + '" y="' + (h - 22) + '" fill="' + (missed ? '#c4c4c4' : '#747474') + '" text-anchor="middle">' + faDigits(r.time || '') + '</text>';
+			if (missed) {
+				s += '<circle cx="' + X(i).toFixed(1) + '" cy="' + (h - pb) + '" r="4.5" fill="#fff" stroke="#c4c4c4" stroke-width="2"/>';
+			}
+			if ((r.idx || 0) === 0) {
+				s += '<text x="' + X(i).toFixed(1) + '" y="' + (h - 4) + '" fill="#383838" font-weight="700" text-anchor="middle">روز ' + faDigits(r.day || 1) + '</text>';
+			}
+		});
+		s += bridgeLines(reads, X, Y, [
+			{ get: function (r) { return r.pulse != null ? r.pulse : null; }, color: '#114b5f', dash: false }
+		]);
+		return s + '</svg>';
+	}
+
+	function bridgeLines(reads, X, Y, series) {
+		var out = '';
+		series.forEach(function (ser) {
+			var pts = [];
+			reads.forEach(function (r, i) {
+				var val = ser.get(r);
+				if (val != null) pts.push({ i: i, x: X(i), y: Y(val) });
+			});
+			var a, b, j;
+			for (j = 0; j < pts.length - 1; j++) {
+				a = pts[j];
+				b = pts[j + 1];
+				if (b.i - a.i > 1) {
+					out += '<line x1="' + a.x.toFixed(1) + '" y1="' + a.y.toFixed(1) + '" x2="' + b.x.toFixed(1) + '" y2="' + b.y.toFixed(1) + '" stroke="' + ser.color + '" stroke-opacity=".45" stroke-width="1.6" stroke-dasharray="1.5 4" stroke-linecap="round"/>';
+				} else {
+					out += '<line x1="' + a.x.toFixed(1) + '" y1="' + a.y.toFixed(1) + '" x2="' + b.x.toFixed(1) + '" y2="' + b.y.toFixed(1) + '" stroke="' + ser.color + '" stroke-width="2.2"' + (ser.dash ? ' stroke-dasharray="6 5"' : '') + '/>';
+				}
+			}
+			pts.forEach(function (p) {
+				out += '<circle cx="' + p.x.toFixed(1) + '" cy="' + p.y.toFixed(1) + '" r="3.6" fill="#fff" stroke="' + ser.color + '" stroke-width="2"/>';
+			});
+		});
+		return out;
+	}
+
+	function restPost(base, nonce, path, body) {
+		return fetch(base.replace(/\/?$/, '/') + path.replace(/^\//, ''), {
+			method: 'POST',
+			credentials: 'same-origin',
+			headers: {
+				'Content-Type': 'application/json',
+				'X-WP-Nonce': nonce,
+				Accept: 'application/json'
+			},
+			body: JSON.stringify(body || {})
+		}).then(function (r) {
+			var ct = (r.headers.get('content-type') || '').toLowerCase();
+			if (ct.indexOf('application/json') === -1) {
+				return r.text().then(function () {
+					return { status: r.status, body: null, nonJson: true };
+				});
+			}
+			return r.json().then(
+				function (b) { return { status: r.status, body: b, nonJson: false }; },
+				function () { return { status: r.status, body: null, nonJson: true }; }
+			);
+		});
+	}
+
+	function chipValues(root) {
+		return qsa('.bp-chip.is-on', root).map(function (b) {
+			return b.getAttribute('data-value') || '';
+		}).filter(Boolean);
+	}
+
+	function bindChips(root) {
+		qsa('[data-mhc-chips]', root).forEach(function (wrap) {
+			var exclusiveNone = wrap.getAttribute('data-mhc-exclusive-none') === '1';
+			wrap.addEventListener('click', function (e) {
+				var btn = e.target.closest('.bp-chip');
+				if (!btn || btn.disabled || wrap.closest('[data-mhc-readonly="1"]')) return;
+				var val = btn.getAttribute('data-value') || '';
+				var on = btn.classList.contains('is-on');
+				if (exclusiveNone) {
+					if (val === 'none') {
+						qsa('.bp-chip', wrap).forEach(function (c) { c.classList.remove('is-on'); });
+						btn.classList.add('is-on');
+					} else {
+						var noneBtn = qs('.bp-chip[data-value="none"]', wrap);
+						if (noneBtn) noneBtn.classList.remove('is-on');
+						btn.classList.toggle('is-on', !on);
+					}
+				} else {
+					btn.classList.toggle('is-on', !on);
+				}
+				wrap.dispatchEvent(new CustomEvent('mhc:chips', { bubbles: true }));
+			});
+		});
+	}
+
+	function latinNum(raw) {
+		return String(raw || '')
+			.replace(/[۰-۹]/g, function (d) { return '۰۱۲۳۴۵۶۷۸۹'.indexOf(d); })
+			.replace(/[٠-٩]/g, function (d) { return '٠١٢٣٤٥٦٧٨٩'.indexOf(d); })
+			.replace(/[^\d.]/g, '');
+	}
+
+	function initIntake() {
+		var form = qs('[data-mhc-intake]');
+		if (!form || form.getAttribute('data-mhc-readonly') === '1') return;
+		bindChips(form);
+		var hEl = qs('[data-mhc-height]', form);
+		var wEl = qs('[data-mhc-weight]', form);
+		var bmiEl = qs('[data-mhc-bmi]', form);
+		function updBmi() {
+			var h = parseFloat(latinNum(hEl && hEl.value));
+			var w = parseFloat(latinNum(wEl && wEl.value));
+			if (!h || !w || h < 50) {
+				if (bmiEl) bmiEl.textContent = '—';
+				return;
+			}
+			var bmi = w / Math.pow(h / 100, 2);
+			if (bmiEl) bmiEl.textContent = faDigits(bmi.toFixed(1));
+		}
+		if (hEl) hEl.addEventListener('input', updBmi);
+		if (wEl) wEl.addEventListener('input', updBmi);
+		updBmi();
+
+		var meds = qs('[data-mhc-meds]', form);
+		var tpl = qs('#mhc-med-row-tpl');
+		var addBtn = qs('[data-mhc-med-add]', form);
+		if (addBtn && tpl && meds) {
+			addBtn.addEventListener('click', function () {
+				var node = tpl.content.cloneNode(true);
+				meds.appendChild(node);
+			});
+		}
+		if (meds) {
+			meds.addEventListener('click', function (e) {
+				var del = e.target.closest('[data-mhc-med-del]');
+				if (!del) return;
+				var row = del.closest('[data-mhc-med-row]');
+				var rows = qsa('[data-mhc-med-row]', meds);
+				if (row && rows.length > 1) row.remove();
+			});
+		}
+
+		form.addEventListener('submit', function (e) {
+			e.preventDefault();
+			var btn = qs('[data-mhc-intake-submit]', form);
+			var err = qs('[data-mhc-intake-err]', form);
+			var base = form.getAttribute('data-mhc-rest-url') || '';
+			var nonce = form.getAttribute('data-mhc-rest-nonce') || '';
+			var cid = form.getAttribute('data-mhc-course-id') || '';
+			function setErr(msg) {
+				if (!err) return;
+				if (msg) {
+					err.hidden = false;
+					err.textContent = msg;
+				} else {
+					err.hidden = true;
+					err.textContent = '';
+				}
+			}
+			var names = qsa('[name="med_name[]"]', form);
+			var doses = qsa('[name="med_dose[]"]', form);
+			var freqs = qsa('[name="med_freq[]"]', form);
+			var whens = qsa('[name="med_when[]"]', form);
+			var medList = [];
+			names.forEach(function (inp, i) {
+				var name = (inp.value || '').trim();
+				var dose = ((doses[i] && doses[i].value) || '').trim();
+				var freq = ((freqs[i] && freqs[i].value) || '').trim();
+				var when = ((whens[i] && whens[i].value) || '').trim();
+				if (!name && !dose) return;
+				medList.push({ name: name, dose: dose, freq: freq, when: when });
+			});
+			var hxYes = !!(qs('input[name="hx_diagnosed"]:checked', form) && qs('input[name="hx_diagnosed"]:checked', form).value === '1');
+			var payload = {
+				height_cm: latinNum(hEl && hEl.value),
+				weight_kg: latinNum(wEl && wEl.value),
+				hx_diagnosed: hxYes ? 1 : 0,
+				hx_since: (qs('[name="hx_since"]', form) || {}).value || '',
+				hx_on_meds: (qs('input[name="hx_on_meds"]:checked', form) || {}).value === '1' ? 1 : 0,
+				hx_hospitalized: (qs('input[name="hx_hospitalized"]:checked', form) || {}).value === '1' ? 1 : 0,
+				conditions: chipValues(qs('[data-mhc-chips="conditions"]', form)),
+				symptoms: chipValues(qs('[data-mhc-chips="symptoms"]', form)),
+				symptom_other: (qs('[name="symptom_other"]', form) || {}).value || '',
+				notes: (qs('[name="notes"]', form) || {}).value || '',
+				meds: medList
+			};
+			setErr('');
+			if (btn) {
+				btn.classList.add('is-loading');
+				btn.disabled = true;
+			}
+			restPost(base, nonce, 'courses/' + cid + '/intake', payload)
+				.then(function (res) {
+					if (btn) {
+						btn.classList.remove('is-loading');
+						btn.disabled = false;
+					}
+					if (!res.nonJson && res.body && res.body.ok) {
+						var url = res.body.data && res.body.data.redirect;
+						window.location.href = url || window.location.href;
+						return;
+					}
+					setErr((res.body && res.body.error && res.body.error.message) || 'ثبت پرونده ممکن نشد.');
+				})
+				.catch(function () {
+					if (btn) {
+						btn.classList.remove('is-loading');
+						btn.disabled = false;
+					}
+					setErr('ثبت پرونده ممکن نشد.');
+				});
+		});
+	}
+
+	function initSchedule() {
+		var root = qs('[data-mhc-schedule]');
+		if (!root) return;
+		var ymd = root.getAttribute('data-mhc-start-ymd') || '';
+		var hour = root.getAttribute('data-mhc-start-hour') || '';
+		var base = root.getAttribute('data-mhc-rest-url') || '';
+		var nonce = root.getAttribute('data-mhc-rest-nonce') || '';
+		var cid = root.getAttribute('data-mhc-course-id') || '';
+		var preview = qs('[data-mhc-schedule-preview]', root);
+		var err = qs('[data-mhc-schedule-err]', root);
+		var btn = qs('[data-mhc-schedule-submit]', root);
+
+		function setErr(msg) {
+			if (!err) return;
+			if (msg) {
+				err.hidden = false;
+				err.textContent = msg;
+			} else {
+				err.hidden = true;
+				err.textContent = '';
+			}
+		}
+
+		function refreshPreview() {
+			if (!preview || !ymd || !hour) return;
+			var url = base.replace(/\/?$/, '/') + 'courses/' + cid + '/schedule-preview?start_ymd=' + encodeURIComponent(ymd) + '&start_hour=' + encodeURIComponent(hour);
+			fetch(url, { credentials: 'same-origin', headers: { 'X-WP-Nonce': nonce, Accept: 'application/json' } })
+				.then(function (r) { return r.json(); })
+				.then(function (body) {
+					var slots = (body && body.data && body.data.slots) || [];
+					var html = '';
+					var day = 0;
+					slots.forEach(function (s) {
+						if (s.day !== day) {
+							day = s.day;
+							html += '<li class="bp-day">روز ' + faDigits(day) + '<span class="bp-small">' + (s.jday || '') + '</span></li>';
+						}
+						html += '<li class="bp-slot" style="grid-template-columns:120px 1fr"><span class="bp-slot__time">نوبت ' + faDigits((s.idx || 0) + 1) + '</span><span>' + faDigits(s.time) + ' تا ' + faDigits(s.until) + '</span></li>';
+					});
+					preview.innerHTML = html;
+					if (btn) {
+						var label = 'شروع پایش';
+						if (ymd && hour) label = 'شروع پایش از ساعت ' + faDigits(hour);
+						var span = qs('span', btn) || btn;
+						span.textContent = label;
+					}
+				})
+				.catch(function () {});
+		}
+
+		qsa('[data-mhc-day-chips] .bp-chip', root).forEach(function (b) {
+			b.addEventListener('click', function () {
+				if (b.disabled) return;
+				qsa('[data-mhc-day-chips] .bp-chip', root).forEach(function (x) { x.classList.remove('is-on'); });
+				b.classList.add('is-on');
+				ymd = b.getAttribute('data-ymd') || '';
+				root.setAttribute('data-mhc-start-ymd', ymd);
+				refreshPreview();
+			});
+		});
+		qsa('[data-mhc-hour-chips] .bp-chip', root).forEach(function (b) {
+			b.addEventListener('click', function () {
+				qsa('[data-mhc-hour-chips] .bp-chip', root).forEach(function (x) { x.classList.remove('is-on'); });
+				b.classList.add('is-on');
+				hour = b.getAttribute('data-hour') || '';
+				root.setAttribute('data-mhc-start-hour', hour);
+				refreshPreview();
+			});
+		});
+		refreshPreview();
+
+		if (btn) {
+			btn.addEventListener('click', function () {
+				setErr('');
+				btn.classList.add('is-loading');
+				btn.disabled = true;
+				restPost(base, nonce, 'courses/' + cid + '/schedule', { start_ymd: ymd, start_hour: hour })
+					.then(function (res) {
+						btn.classList.remove('is-loading');
+						btn.disabled = false;
+						if (!res.nonJson && res.body && res.body.ok) {
+							window.location.href = (res.body.data && res.body.data.redirect) || window.location.href;
+							return;
+						}
+						setErr((res.body && res.body.error && res.body.error.message) || 'شروع پایش ممکن نشد.');
+					})
+					.catch(function () {
+						btn.classList.remove('is-loading');
+						btn.disabled = false;
+						setErr('شروع پایش ممکن نشد.');
+					});
+			});
+		}
+	}
+
+	function initMonitor() {
+		var root = qs('[data-mhc-monitor]');
+		if (!root) return;
+		var chartData = {};
+		try {
+			chartData = JSON.parse(root.getAttribute('data-mhc-chart') || '{}') || {};
+		} catch (e) {
+			chartData = {};
+		}
+		window.MhcChart.bp(qs('[data-mhc-chart-bp]', root), chartData);
+		window.MhcChart.hr(qs('[data-mhc-chart-hr]', root), chartData);
+
+		var card = qs('[data-mhc-record-card]', root);
+		if (!card) return;
+		bindChips(card);
+
+		var otherWrap = qs('[data-mhc-other-wrap]', card);
+		var chestNote = qs('[data-mhc-chest-note]', card);
+		card.addEventListener('mhc:chips', function () {
+			var syms = chipValues(qs('[data-mhc-chips="symptoms"]', card));
+			if (otherWrap) otherWrap.hidden = syms.indexOf('other') < 0;
+			if (chestNote) chestNote.hidden = syms.indexOf('chest') < 0;
+		});
+
+		var btn = qs('[data-mhc-record-submit]', card);
+		var err = qs('[data-mhc-record-err]', card);
+		var base = root.getAttribute('data-mhc-rest-url') || '';
+		var nonce = root.getAttribute('data-mhc-rest-nonce') || '';
+		var slotId = card.getAttribute('data-mhc-slot-id') || '';
+
+		function clearFieldErrs() {
+			qsa('[data-mhc-err]', card).forEach(function (el) { el.textContent = ''; });
+		}
+		function setFieldErrs(fields) {
+			Object.keys(fields || {}).forEach(function (k) {
+				var el = qs('[data-mhc-err="' + k + '"]', card);
+				if (el) el.textContent = fields[k];
+			});
+		}
+
+		if (btn) {
+			btn.addEventListener('click', function () {
+				clearFieldErrs();
+				if (err) {
+					err.hidden = true;
+					err.textContent = '';
+				}
+				function val(name) {
+					var el = qs('[data-mhc-f="' + name + '"]', card);
+					return el ? latinNum(el.value) : '';
+				}
+				var payload = {
+					r_sys: val('r_sys'),
+					r_dia: val('r_dia'),
+					l_sys: val('l_sys'),
+					l_dia: val('l_dia'),
+					pulse: val('pulse'),
+					states: chipValues(qs('[data-mhc-chips="states"]', card)),
+					symptoms: chipValues(qs('[data-mhc-chips="symptoms"]', card)),
+					symptom_other: (qs('[data-mhc-f="symptom_other"]', card) || {}).value || '',
+					note: (qs('[data-mhc-f="note"]', card) || {}).value || ''
+				};
+				var localErrs = {};
+				function inRange(n, lo, hi) {
+					var v = parseInt(n, 10);
+					return !isNaN(v) && v >= lo && v <= hi;
+				}
+				if (!inRange(payload.r_sys, 60, 260)) localErrs.r_sys = 'فشار بالای دست راست باید بین ۶۰ و ۲۶۰ باشد.';
+				if (!inRange(payload.r_dia, 30, 160)) localErrs.r_dia = 'فشار پایین دست راست باید بین ۳۰ و ۱۶۰ باشد.';
+				if (!inRange(payload.l_sys, 60, 260)) localErrs.l_sys = 'فشار بالای دست چپ باید بین ۶۰ و ۲۶۰ باشد.';
+				if (!inRange(payload.l_dia, 30, 160)) localErrs.l_dia = 'فشار پایین دست چپ باید بین ۳۰ و ۱۶۰ باشد.';
+				if (!inRange(payload.pulse, 30, 220)) localErrs.pulse = 'ضربان باید بین ۳۰ و ۲۲۰ باشد.';
+				if (!localErrs.r_sys && !localErrs.r_dia && parseInt(payload.r_sys, 10) <= parseInt(payload.r_dia, 10)) {
+					localErrs.r_sys = 'فشار بالای دست راست باید از پایین بیشتر باشد.';
+				}
+				if (!localErrs.l_sys && !localErrs.l_dia && parseInt(payload.l_sys, 10) <= parseInt(payload.l_dia, 10)) {
+					localErrs.l_sys = 'فشار بالای دست چپ باید از پایین بیشتر باشد.';
+				}
+				if (!payload.states.length) localErrs.states = 'حداقل یک حالت را انتخاب کنید.';
+				if (!payload.symptoms.length) localErrs.symptoms = 'علائم این نوبت را انتخاب کنید.';
+				if (payload.symptoms.indexOf('other') >= 0 && !String(payload.symptom_other || '').trim()) {
+					localErrs.symptom_other = 'علامت «سایر» را بنویسید.';
+				}
+				if (Object.keys(localErrs).length) {
+					setFieldErrs(localErrs);
+					if (err) {
+						err.hidden = false;
+						err.textContent = localErrs[Object.keys(localErrs)[0]];
+					}
+					return;
+				}
+				btn.classList.add('is-loading');
+				btn.disabled = true;
+				restPost(base, nonce, 'slots/' + slotId + '/record', payload)
+					.then(function (res) {
+						btn.classList.remove('is-loading');
+						btn.disabled = false;
+						if (!res.nonJson && res.body && res.body.ok) {
+							window.location.reload();
+							return;
+						}
+						var fields = res.body && res.body.error && res.body.error.fields;
+						if (fields) setFieldErrs(fields);
+						if (err) {
+							err.hidden = false;
+							err.textContent = res.nonJson
+								? 'ثبت نشد، دوباره تلاش کنید.'
+								: (res.body && res.body.error && res.body.error.message) || 'ثبت نشد، دوباره تلاش کنید.';
+						}
+					})
+					.catch(function () {
+						btn.classList.remove('is-loading');
+						btn.disabled = false;
+						if (err) {
+							err.hidden = false;
+							err.textContent = 'ثبت نشد، دوباره تلاش کنید.';
+						}
+					});
+			});
+		}
+	}
+
 	initDoctorAccept();
 	initCopy();
 	initInviteSms();
 	initCoursePay();
+	initIntake();
+	initSchedule();
+	initMonitor();
 })();

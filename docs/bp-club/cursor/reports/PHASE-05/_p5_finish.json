@@ -1,0 +1,87 @@
+{
+  "boot": {
+    "summary": "⏱ ساعت آزمایشی: ۱۴۰۵/۰۹/۱۵ ساعت ۱۹:۵۲",
+    "wait": "نوبت بعدی: یکشنبه ساعت 22:00",
+    "record": false,
+    "title": "",
+    "review": false,
+    "missed": 0,
+    "chart": true,
+    "slots": "نوبت\nزمان ثبت\nدست راست\nدست چپ\nضربان\nحالت\nروز 1\n۱۴۰۵/۰۹/۱۴\n8:00\n8:28\n148/94\n144/92\n78\nاستراحت\nروز 2\n۱۴۰۵/۰۹/۱۵\n22:00\nساعت 22:00 باز می‌شود و پیامک یادآوری می‌گیرید.",
+    "clubJs": "https://develop.medyarco.com/wp-content/plugins/medyar-health-clubs/assets/js/club.js?ver=0.1.8.1796346201"
+  },
+  "shifted": {
+    "clock": [
+      1405,
+      9,
+      15,
+      19,
+      52
+    ],
+    "summary": "⏱ ساعت آزمایشی: ۱۴۰۵/۰۹/۱۵ ساعت ۱۹:۵۲",
+    "wait": "نوبت بعدی: یکشنبه ساعت 22:00",
+    "record": false,
+    "title": "",
+    "review": false,
+    "missed": 0,
+    "chart": true,
+    "slots": "نوبت\nزمان ثبت\nدست راست\nدست چپ\nضربان\nحالت\nروز 1\n۱۴۰۵/۰۹/۱۴\n8:00\n8:28\n148/94\n144/92\n78\nاستراحت\nروز 2\n۱۴۰۵/۰۹/۱۵\n22:00\nساعت 22:00 باز می‌شود و پیامک یادآوری می‌گیرید.",
+    "clubJs": "https://develop.medyarco.com/wp-content/plugins/medyar-health-clubs/assets/js/club.js?ver=0.1.8.1796346201"
+  },
+  "at_14_12": null,
+  "seek_fail_14_12": {
+    "summary": "",
+    "wait": "نوبت بعدی: یکشنبه ساعت 16:00",
+    "record": false,
+    "title": "",
+    "review": false,
+    "missed": 0,
+    "chart": true,
+    "slots": "نوبت\nزمان ثبت\nدست راست\nدست چپ\nضربان\nحالت\nروز 1\n۱۴۰۵/۰۹/۱۴\n8:00\n8:28\n148/94\n144/92\n78\nاستراحت\nروز 2\n۱۴۰۵/۰۹/۱۵\n16:00\nساعت 16:00 باز می‌شود و پیامک یادآوری می‌گیرید.\n22:00\nساعت 22:00 باز می‌شود و پیامک یادآوری می‌گیرید.",
+    "clubJs": "https://develop.medyarco.com/wp-content/plugins/medyar-health-clubs/assets/js/club.js?ver=0.1.8.1796346201"
+  },
+  "at_14_16": null,
+  "seek_fail_14_16": {
+    "summary": "⏱ ساعت آزمایشی: ۱۴۰۵/۰۹/۱۷ ساعت ۰۱:۱۳",
+    "wait": "",
+    "record": false,
+    "title": "",
+    "review": true,
+    "missed": 0,
+    "chart": false,
+    "slots": "",
+    "clubJs": ""
+  },
+  "early_review": {
+    "summary": "⏱ ساعت آزمایشی: ۱۴۰۵/۰۹/۱۷ ساعت ۰۱:۱۳",
+    "wait": "",
+    "record": false,
+    "title": "",
+    "review": true,
+    "missed": 0,
+    "chart": false,
+    "slots": "",
+    "clubJs": ""
+  },
+  "final": {
+    "summary": "⏱ ساعت آزمایشی: ۱۴۰۵/۰۹/۱۷ ساعت ۰۱:۱۳",
+    "wait": "",
+    "record": false,
+    "title": "",
+    "review": true,
+    "missed": 0,
+    "chart": false,
+    "slots": "",
+    "clubJs": ""
+  },
+  "dash": {
+    "text": "reslot course 12\nstart_tehran=2026-12-08 08:00\nslots=8\nclock_now_utc=2026-12-07 14:42:42\njalali_hint=seek day+1 then 08:00\nurl=/bp-club/?mhc_panel=patient&mhc_page=course&course=12\n"
+  },
+  "sms_log": {
+    "total": 0,
+    "interesting": [],
+    "sample": []
+  },
+  "recorded_count": 1,
+  "did_validate": false
+}

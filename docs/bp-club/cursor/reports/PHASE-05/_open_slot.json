@@ -1,0 +1,16 @@
+{
+  "open": {
+    "summary": "⏱ ساعت آزمایشی: ۱۴۰۵/۰۹/۱۴ ساعت ۰۸:۰۶",
+    "wait": "",
+    "record": true,
+    "title": "نوبت 1 روز 1 · ساعت 8:00",
+    "badge": "پایش اولیه · روز 1 از 2",
+    "review": false,
+    "missed": 0,
+    "chart": true
+  },
+  "validate": {
+    "err": "",
+    "fields": []
+  }
+}

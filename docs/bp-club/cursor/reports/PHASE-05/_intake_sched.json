@@ -1,0 +1,37 @@
+{
+  "seed": "closed course 11\ncreated intake course 12 for user 79 doctor 1\nurl=/bp-club/?mhc_panel=patient&mhc_page=course&course=12\n",
+  "cid": "12",
+  "intake_page": {
+    "title": "پروندهٔ اولیه",
+    "intake": true,
+    "secs": 6,
+    "track": "پرونده",
+    "fatal": false,
+    "text": "صفحه اصلی\nمجله سلامت\nمتخصصان\nمعرفی آزمایشگاه\nمدیــار\nM.Mehdi Diaromidi\nدرخواست نوبت\nباشگاه فشار خون\nعلی آزمایشی\n۰۹۳۳ ۶۳۱ ۵۶۸۹\nداشبورد\nدورهٔ فعلی\nدوره‌های من\nپنل مدیار\nخروج از حساب\nپروندهٔ اولیه\n\nاین اطلاعات را پزشک قبل از دیدن نمودار فشار شما می‌خواند. بعد از ثبت قابل ویرایش نیست.\n\nثبت‌نام\nپرداخت\n3\nپرونده\n4\nپایش اولیه\n5\nبررسی پزشک\n6\nپایش بعد از دار"
+  },
+  "intake_submit": {
+    "url": "https://develop.medyarco.com/bp-club/?mhc_panel=patient&mhc_page=course&course=12",
+    "schedule": false,
+    "err": "",
+    "badge": ""
+  },
+  "schedule_page": {
+    "schedule": true,
+    "preview": "روز ۱\n۱۴۰۵/۰۹/۱۳\nنوبت ۱\n۸:۰۰ تا ۸:۳۰\nنوبت ۲\n۱۲:۰۰ تا ۱۲:۳۰\nنوبت ۳\n۱۶:۰۰ تا ۱۶:۳۰\nنوبت ۴\n۲۲:۰۰ تا ۲۲:۳۰\nروز ۲\n۱۴۰۵/۰۹/۱۴\nنوبت ۱\n۸:۰۰ تا ۸:۳۰\nنوبت ۲\n۱۲:۰۰ تا ۱۲:۳۰\nنوبت ۳\n۱۶:۰۰ تا ۱۶:۳۰\nنوبت ۴\n۲۲:۰۰ تا ۲۲:۳۰",
+    "badge": "آمادهٔ شروع پایش",
+    "track": "پایش اولیه"
+  },
+  "schedule_submit": {
+    "url": "https://develop.medyarco.com/bp-club/?mhc_panel=patient&mhc_page=course&course=12",
+    "monitor": false,
+    "err": "",
+    "badge": "آمادهٔ شروع پایش",
+    "wait": ""
+  },
+  "after_sched": {
+    "monitor": true,
+    "chart": true,
+    "wait": "نوبت بعدی: شنبه ساعت 8:00",
+    "slots": "نوبت\nزمان ثبت\nدست راست\nدست چپ\nضربان\nحالت\nروز 1\n۱۴۰۵/۰۹/۱۴\n8:00\nساعت 8:00 باز می‌شود و پیامک یادآوری می‌گیرید.\n12:00\nساعت 12:00 باز می‌شود و پیامک یادآوری می‌گیرید.\n16:00\nساعت 16:00 باز می‌شود و پیامک یادآوری می‌گیرید.\n22:00\nساعت 22:00 باز می‌شود و پیامک یادآوری می‌گیرید.\nروز 2\n۱۴۰۵/۰۹/۱۵\n8:00\nساعت 8"
+  }
+}

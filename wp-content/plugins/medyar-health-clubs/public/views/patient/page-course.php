@@ -122,7 +122,9 @@ $rest = esc_url_raw( rest_url( MHC_REST::NS . '/' ) );
 $nonce = wp_create_nonce( 'wp_rest' );
 $cid = (int) $course['id'];
 $check_svg = '<svg class="mns-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M20 6 9 17l-5-5"/></svg>';
+$header_in_partial = in_array( $status, array( 'intake', 'scheduling', 'monitoring' ), true );
 ?>
+<?php if ( ! $header_in_partial ) : ?>
 <header class="mns-page-header">
 	<div class="arp-refs__head mns-page-header__row">
 		<div class="arp-refs__intro mns-page-header__intro">
@@ -135,26 +137,8 @@ $check_svg = '<svg class="mns-icon" viewBox="0 0 24 24" fill="none" stroke="curr
 		</div>
 	</div>
 </header>
-
-<div class="bp-card bp-track-card" style="margin-bottom:24px">
-	<nav class="bp-track" style="--n:7" aria-label="<?php echo esc_attr__( 'مراحل دوره', 'medyar-health-clubs' ); ?>">
-		<?php foreach ( $track as $i => $t ) : ?>
-			<?php
-			$n = $i + 1;
-			$cls = 'bp-track__step';
-			if ( $n < $step_i ) {
-				$cls .= ' is-done';
-			} elseif ( $n === $step_i ) {
-				$cls .= ' is-now';
-			}
-			?>
-			<div class="<?php echo esc_attr( $cls ); ?>">
-				<span class="bp-track__dot"><?php echo $n < $step_i ? $check_svg : esc_html( (string) $n ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?></span>
-				<span class="bp-track__label"><?php echo esc_html( $t ); ?></span>
-			</div>
-		<?php endforeach; ?>
-	</nav>
-</div>
+<?php include MHC_PLUGIN_DIR . 'public/views/patient/partial-track.php'; ?>
+<?php endif; ?>
 
 <?php if ( '' !== $result ) : ?>
 	<?php
@@ -275,6 +259,34 @@ $check_svg = '<svg class="mns-icon" viewBox="0 0 24 24" fill="none" stroke="curr
 			<span class="bp-badge bp-badge--ok"><?php echo esc_html__( 'پرداخت شد', 'medyar-health-clubs' ); ?></span>
 		</div>
 	</section>
+<?php elseif ( 'intake' === $status ) : ?>
+	<?php
+	$intake = class_exists( 'MHC_Intakes' ) ? MHC_Intakes::for_course( $cid ) : null;
+	include MHC_PLUGIN_DIR . 'public/views/patient/partial-intake.php';
+	?>
+<?php elseif ( 'scheduling' === $status ) : ?>
+	<?php
+	include MHC_PLUGIN_DIR . 'public/views/patient/partial-schedule.php';
+	?>
+<?php elseif ( 'monitoring' === $status ) : ?>
+	<?php
+	include MHC_PLUGIN_DIR . 'public/views/patient/partial-monitor.php';
+	?>
+<?php elseif ( 'review' === $status ) : ?>
+	<section class="bp-card bp-now-card bp-now-card--ok">
+		<div class="bp-now">
+			<div class="bp-now__ico bp-now__ico--ok" aria-hidden="true"><?php echo mhc_icon( 'check' ) ?: ''; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?></div>
+			<div class="bp-now__text">
+				<div class="bp-now__title"><?php echo esc_html__( 'پایش تمام شد و برای پزشک رفت', 'medyar-health-clubs' ); ?></div>
+				<p class="bp-muted" style="margin:8px 0 0"><?php echo esc_html__( 'پزشک گزارش را می‌بیند و نتیجه را اعلام می‌کند.', 'medyar-health-clubs' ); ?></p>
+			</div>
+			<span class="bp-badge bp-badge--ok"><?php echo esc_html( $label ); ?></span>
+		</div>
+	</section>
+	<?php
+	$mhc_monitor_charts_only = true;
+	include MHC_PLUGIN_DIR . 'public/views/patient/partial-monitor.php';
+	?>
 <?php else : ?>
 	<section class="bp-card">
 		<h2 style="margin:0 0 8px"><?php echo esc_html( $label ); ?></h2>

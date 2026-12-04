@@ -1,0 +1,49 @@
+{
+  "probe_course": 15,
+  "fields_range": {
+    "status": 400,
+    "body": {
+      "ok": false,
+      "error": {
+        "code": "mhc_slot_fields",
+        "message": "فشار بالای دست راست باید بین 60 و 260 باشد.",
+        "fields": {
+          "r_sys": "فشار بالای دست راست باید بین 60 و 260 باشد."
+        }
+      }
+    }
+  },
+  "fields_order": {
+    "status": 400,
+    "body": {
+      "ok": false,
+      "error": {
+        "code": "mhc_slot_fields",
+        "message": "فشار بالای دست راست باید از پایین بیشتر باشد.",
+        "fields": {
+          "r_sys": "فشار بالای دست راست باید از پایین بیشتر باشد."
+        }
+      }
+    }
+  },
+  "duplicate": {
+    "status": 400,
+    "body": {
+      "ok": false,
+      "error": {
+        "code": "mhc_slot",
+        "message": "این نوبت قبلاً ثبت شده است."
+      }
+    }
+  },
+  "out_of_window": {
+    "status": 400,
+    "body": {
+      "ok": false,
+      "error": {
+        "code": "mhc_slot_window",
+        "message": "الان پنجرهٔ این نوبت باز نیست."
+      }
+    }
+  }
+}

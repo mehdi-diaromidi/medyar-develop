@@ -2,7 +2,7 @@
 /**
  * Plugin Name: باشگاه‌های سلامت مدیار
  * Description: باشگاه‌های پایش سلامت مدیار (اولین باشگاه: فشار خون)
- * Version: 0.1.6
+ * Version: 0.1.11
  * Author: M.Mehdi Diaromidi
  * Text Domain: medyar-health-clubs
  * Requires at least: 5.8
@@ -15,7 +15,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
-define( 'MHC_VERSION', '0.1.6' );
+define( 'MHC_VERSION', '0.1.11' );
 define( 'MHC_PLUGIN_FILE', __FILE__ );
 define( 'MHC_PLUGIN_DIR', plugin_dir_path( __FILE__ ) );
 define( 'MHC_PLUGIN_URL', plugin_dir_url( __FILE__ ) );

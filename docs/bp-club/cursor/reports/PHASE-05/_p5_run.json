@@ -1,0 +1,277 @@
+{
+  "reslot": "clock_reset=1\nclock_jumped_to=2026-12-05 08:05 +0330\nmhc_now_utc=2026-12-05 04:35:00\nreslot2 course 12\nstart_tehran=2026-12-05 08:00\nslots=8\ntoken=1796349308\nurl=/bp-club/?mhc_panel=patient&mhc_page=course&course=12\n",
+  "tick0": {
+    "ok": false
+  },
+  "boot": {
+    "summary": "",
+    "wait": "",
+    "record": true,
+    "title": "نوبت 1 روز 1 · ساعت 8:00",
+    "review": false,
+    "missed": 0,
+    "chart": true,
+    "count": "0 نوبت از 8 ثبت شد",
+    "reads": [
+      {
+        "day": 1,
+        "idx": 0,
+        "time": "8:00",
+        "status": "waiting",
+        "missed": false,
+        "r": null,
+        "l": null,
+        "pulse": null
+      },
+      {
+        "day": 1,
+        "idx": 1,
+        "time": "12:00",
+        "status": "waiting",
+        "missed": false,
+        "r": null,
+        "l": null,
+        "pulse": null
+      },
+      {
+        "day": 1,
+        "idx": 2,
+        "time": "16:00",
+        "status": "waiting",
+        "missed": false,
+        "r": null,
+        "l": null,
+        "pulse": null
+      },
+      {
+        "day": 1,
+        "idx": 3,
+        "time": "22:00",
+        "status": "waiting",
+        "missed": false,
+        "r": null,
+        "l": null,
+        "pulse": null
+      },
+      {
+        "day": 2,
+        "idx": 0,
+        "time": "8:00",
+        "status": "waiting",
+        "missed": false,
+        "r": null,
+        "l": null,
+        "pulse": null
+      },
+      {
+        "day": 2,
+        "idx": 1,
+        "time": "12:00",
+        "status": "waiting",
+        "missed": false,
+        "r": null,
+        "l": null,
+        "pulse": null
+      },
+      {
+        "day": 2,
+        "idx": 2,
+        "time": "16:00",
+        "status": "waiting",
+        "missed": false,
+        "r": null,
+        "l": null,
+        "pulse": null
+      },
+      {
+        "day": 2,
+        "idx": 3,
+        "time": "22:00",
+        "status": "waiting",
+        "missed": false,
+        "r": null,
+        "l": null,
+        "pulse": null
+      }
+    ]
+  },
+  "tick_0": {
+    "ok": false
+  },
+  "st_0": {
+    "summary": "⏱ ساعت آزمایشی: ۱۴۰۵/۰۹/۱۴ ساعت ۱۰:۰۵",
+    "record": false,
+    "title": "",
+    "wait": "",
+    "missed": 0,
+    "count": "",
+    "review": true
+  },
+  "final": {
+    "summary": "⏱ ساعت آزمایشی: ۱۴۰۵/۰۹/۱۴ ساعت ۱۰:۰۵",
+    "wait": "",
+    "record": false,
+    "title": "",
+    "review": true,
+    "missed": 0,
+    "chart": false,
+    "count": "",
+    "reads": null
+  },
+  "dash": {
+    "text": "صفحه اصلی\nمجله سلامت\nمتخصصان\nمعرفی آزمایشگاه\nمدیــار\nM.Mehdi Diaromidi\nدرخواست نوبت\nباشگاه فشار خون\nعلی آزمایشی\n۰۹۳۳ ۶۳۱ ۵۶۸۹\nداشبورد\nدورهٔ فعلی\nدوره‌های من\nپنل مدیار\nخروج از حساب\nپایش اولیه · روز 1 از 2\nدورهٔ پایش فشار خون\n\nدورهٔ شمارهٔ 12 · پزشک: دکتر مهدی تست‌پزشک\n\nثبت‌نام\nپرداخت\nپرونده\n4\nپایش اولیه\n5\nبررسی پزشک\n6\nپایش بعد از دارو\n7\nپایان دوره\nنوبت بعدی: شنبه ساعت 12:00\n\nسر همان ساعت پیامک یادآوری می‌گیرید و فرم ثبت باز می‌شود.\n\nدر انتظار\nنمودار فشار خون\nبا هر ثبت به‌روز می‌شود\n۶۰\n۸۰\n۱۰۰\n۱۲۰\n۱۴۰\n۱۶۰\n۱۸۰\n۸:۰۰\nروز ۱\n۱۲:۰۰\n۱۶:۰۰\n۲۲:۰۰\n۸:۰۰\nروز ۲\n۱۲:۰۰\n۱۶:۰۰\n۲۲:۰۰\nدست راست · بالا\nدست راست · پایین\nدست چپ · بالا\nدست چپ · پایین\nمرز ۱۴۰ / ۹۰\nنوبت ثبت‌نشده (خط از رویش رد می‌شود)\nضربان قلب\n۵۰\n۷۰\n۹۰\n۱۱۰\n۸:۰۰\nروز ۱\n۱۲:۰۰\n۱۶:۰۰\n۲۲:۰۰\n۸:۰۰\nروز ۲\n۱۲:۰۰\n۱۶:۰۰\n۲۲:۰۰\nنوبت‌ها\n0 نوبت از 8 ثبت شد\nنوبت\nزمان ثبت\nدست راست\nدست چپ\nضربان\nحالت\nروز 1\n۱۴۰۵/۰۹/۱۴\n12:00\nساعت 12:00 باز می‌شود و پیامک یادآوری می‌گیرید"
+  },
+  "sms_log": {
+    "total": 12,
+    "interesting": [
+      [
+        "12",
+        "12",
+        "M.Mehdi Diaromidi",
+        "مهدی تست‌پزشک",
+        "در حال پایش",
+        "auto",
+        "مشاهده"
+      ],
+      [
+        "11",
+        "11",
+        "M.Mehdi Diaromidi",
+        "مهدی تست‌پزشک",
+        "پایان دوره",
+        "auto",
+        "مشاهده"
+      ],
+      [
+        "2",
+        "2",
+        "M.Mehdi Diaromidi",
+        "مهدی تست‌پزشک",
+        "پایان دوره",
+        "auto",
+        "مشاهده"
+      ],
+      [
+        "1",
+        "1",
+        "M.Mehdi Diaromidi",
+        "مهدی تست‌پزشک",
+        "پایان دوره",
+        "link",
+        "مشاهده"
+      ]
+    ],
+    "sample": [
+      [
+        "12",
+        "12",
+        "M.Mehdi Diaromidi",
+        "مهدی تست‌پزشک",
+        "در حال پایش",
+        "auto",
+        "مشاهده"
+      ],
+      [
+        "11",
+        "11",
+        "M.Mehdi Diaromidi",
+        "مهدی تست‌پزشک",
+        "پایان دوره",
+        "auto",
+        "مشاهده"
+      ],
+      [
+        "10",
+        "10",
+        "M.Mehdi Diaromidi",
+        "—",
+        "پایان دوره",
+        "auto",
+        "مشاهده"
+      ],
+      [
+        "9",
+        "9",
+        "M.Mehdi Diaromidi",
+        "—",
+        "پایان دوره",
+        "auto",
+        "مشاهده"
+      ],
+      [
+        "8",
+        "8",
+        "M.Mehdi Diaromidi",
+        "#6",
+        "منقضی‌شده",
+        "auto",
+        "مشاهده"
+      ],
+      [
+        "7",
+        "7",
+        "M.Mehdi Diaromidi",
+        "#5",
+        "منقضی‌شده",
+        "auto",
+        "مشاهده"
+      ],
+      [
+        "6",
+        "6",
+        "M.Mehdi Diaromidi",
+        "—",
+        "پایان دوره",
+        "auto",
+        "مشاهده"
+      ],
+      [
+        "5",
+        "5",
+        "M.Mehdi Diaromidi",
+        "—",
+        "پایان دوره",
+        "auto",
+        "مشاهده"
+      ],
+      [
+        "4",
+        "4",
+        "M.Mehdi Diaromidi",
+        "#2",
+        "منقضی‌شده",
+        "auto",
+        "مشاهده"
+      ],
+      [
+        "3",
+        "3",
+        "M.Mehdi Diaromidi",
+        "—",
+        "منقضی‌شده",
+        "auto",
+        "مشاهده"
+      ],
+      [
+        "2",
+        "2",
+        "M.Mehdi Diaromidi",
+        "مهدی تست‌پزشک",
+        "پایان دوره",
+        "auto",
+        "مشاهده"
+      ],
+      [
+        "1",
+        "1",
+        "M.Mehdi Diaromidi",
+        "مهدی تست‌پزشک",
+        "پایان دوره",
+        "link",
+        "مشاهده"
+      ]
+    ]
+  },
+  "recorded_count": 0,
+  "did_validate": false
+}
