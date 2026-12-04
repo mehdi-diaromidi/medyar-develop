@@ -257,7 +257,7 @@ class MNS_Nurses_Table extends MNS_List_Table_Base {
 		$url     = MNS_Admin_Ui::url( MNS_Admin_Menu::SLUG_NURSES, array( 'mns_nurse' => $uid ) );
 		$gender  = (string) ( $item['gender'] ?? '' );
 
-		$fid = (int) ( $item['profile_photo_file_id'] ?? 0 );
+		$fid = ! empty( $item['photo_approved'] ) ? (int) ( $item['profile_photo_file_id'] ?? 0 ) : 0; // the photo patients see
 		$src = $fid > 0 ? MNS_Admin_Ui::file_url( $fid ) : '';
 		if ( '' !== $src ) {
 			$photo = '<img class="mns-nurse-avatar" src="' . esc_url( $src ) . '" alt="" width="32" height="32" loading="lazy" decoding="async" />';
@@ -283,6 +283,9 @@ class MNS_Nurses_Table extends MNS_List_Table_Base {
 			if ( $applied && ( MNS_Time::now() - strtotime( $applied . ' UTC' ) ) > DAY_IN_SECONDS ) {
 				$chips .= MNS_Admin_Ui::flag_chip( 'در انتظار > ۲۴س', 'danger' );
 			}
+		}
+		if ( $uid > 0 && MNS_Nurse_Avatar::pending_file_id( $uid ) > 0 ) {
+			$chips .= MNS_Admin_Ui::flag_chip( 'عکس در انتظار تأیید', 'warn' );
 		}
 		if ( ! empty( $item['services_limited'] ) ) {
 			$chips .= MNS_Admin_Ui::flag_chip( 'خدمات محدود', 'info' );

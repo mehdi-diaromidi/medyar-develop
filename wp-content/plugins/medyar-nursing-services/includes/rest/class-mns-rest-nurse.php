@@ -202,6 +202,8 @@ class MNS_REST_Nurse {
 			'workplace'     => $row ? (string) $row['workplace'] : '',
 			'about'         => $row ? (string) $row['about'] : '',
 			'avatar_url'    => $avatar,
+			'photo_live'    => MNS_Nurse_Avatar::live_file_id( $uid ) > 0,
+			'photo_pending' => MNS_Nurse_Avatar::pending_file_id( $uid ) > 0,
 			'accepting'     => $row ? (bool) $row['accepting'] : false,
 			'contract'      => array(
 				'version'     => $row && ! empty( $row['contract_version_id'] ) ? (int) $row['contract_version_id'] : 0,
@@ -333,17 +335,8 @@ class MNS_REST_Nurse {
 		try {
 			$uid = get_current_user_id();
 			$fid = MNS_Files::store_upload( $files['photo'], $uid, 'profile_photo', null, true );
-			global $wpdb;
-			$wpdb->update(
-				MNS_DB::table( 'nurses' ),
-				array(
-					'profile_photo_file_id' => $fid,
-					'photo_approved'        => 1, // no approval step: the new photo shows at once
-				),
-				array( 'user_id' => $uid ),
-				array( '%d', '%d' ),
-				array( '%d' )
-			);
+			// The new photo waits for the admin; the approved one stays in use until then.
+			MNS_Nurse_Avatar::submit( $uid, $fid );
 			return self::get_me( $request );
 		} catch ( MNS_Error $e ) {
 			return MNS_REST::fail( $e, $request );
@@ -355,16 +348,8 @@ class MNS_REST_Nurse {
 	 * @return WP_REST_Response
 	 */
 	public static function delete_photo( $request ) {
-		$uid = get_current_user_id();
-		global $wpdb;
-		$wpdb->update(
-			MNS_DB::table( 'nurses' ),
-			array(
-				'profile_photo_file_id' => null,
-				'photo_approved'        => 0,
-			),
-			array( 'user_id' => $uid )
-		);
+		// Withdraws a photo that is waiting; with none waiting, removes the approved one.
+		MNS_Nurse_Avatar::remove( get_current_user_id() );
 		return self::get_me( $request );
 	}
 

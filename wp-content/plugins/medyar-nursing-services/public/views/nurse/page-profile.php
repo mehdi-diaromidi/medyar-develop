@@ -37,7 +37,10 @@ if ( is_user_logged_in() && MNS_Roles::user_is_nurse() && MNS_Nurse_Access::can_
 			// The form reads «nid»: the application's national ID, else the site-wide one (theme «nid» meta).
 			'nid'           => $row && '' !== (string) $row['national_id'] ? (string) $row['national_id'] : (string) get_user_meta( $uid, 'nid', true ),
 			'birthday'      => MNS_Format::birthday_jalali( $uid ),
-			'photo_file_id' => $row ? (int) ( $row['profile_photo_file_id'] ?? 0 ) : 0,
+			// Own profile: the photo waiting for approval if there is one, else the approved one.
+			'photo_file_id' => MNS_Nurse_Avatar::pending_file_id( $uid ) ?: MNS_Nurse_Avatar::live_file_id( $uid ),
+			'photo_pending' => MNS_Nurse_Avatar::pending_file_id( $uid ) > 0,
+			'photo_rejected' => (bool) get_user_meta( $uid, MNS_Nurse_Avatar::REJECTED_META, true ),
 			'license_no'    => $row ? (string) $row['license_no'] : '',
 			'workplace'     => $row ? (string) $row['workplace'] : '',
 			'gender'        => $row ? (string) $row['gender'] : '',
@@ -70,10 +73,12 @@ if ( '' !== $exp && ! isset( $exp_opts[ $exp ] ) ) {
 }
 $qual_label = (string) ( $qual_opts[ $qual ] ?? $qual );
 $support    = (string) ( $p['support_tel'] ?? '' );
-// Default by gender; the nurse's own photo, else the site-wide avatar.
+// Default by gender; the nurse's own photo (the new one while it waits for approval), else the site-wide avatar.
 $avatar_default = MNS_Nurse_Avatar::default_url( (string) ( ( MNS_Nurse_Access::nurse_row( get_current_user_id() ) ?: array() )['gender'] ?? '' ) );
 $avatar_url     = $avatar_default;
 $has_photo      = false;
+$photo_pending  = ! empty( $p['photo_pending'] );
+$photo_rejected = ! $photo_pending && ! empty( $p['photo_rejected'] );
 if ( ! empty( $p['photo_file_id'] ) ) {
 	$avatar_url    = MNS_Admin_Ui::file_url( (int) $p['photo_file_id'] );
 	$has_photo     = '' !== $avatar_url;
@@ -176,8 +181,14 @@ $locked = static function ( string $label, string $icon, string $value, array $o
 			<div class="mns-pf-hero__avatar" data-mns-pf-avatar data-default="<?php echo esc_url( $avatar_default ); ?>">
 				<img class="mns-pf-hero__avatar-img" src="<?php echo esc_url( $avatar_url ); ?>" alt="<?php echo esc_attr( $name ); ?>" width="128" height="128" />
 				<label class="mns-pf-hero__camera" for="mns-pf-avatar-input" aria-label="<?php echo esc_attr__( 'تغییر تصویر پروفایل', 'medyar-nursing-services' ); ?>" title="<?php echo esc_attr__( 'آپلود تصویر پروفایل', 'medyar-nursing-services' ); ?>"><?php echo $svg( 'camera' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?></label>
+				<span class="mns-pf-hero__badge" data-mns-pf-photo-badge<?php echo $photo_pending ? '' : ' hidden'; ?>><?php echo esc_html__( 'در انتظار تأیید', 'medyar-nursing-services' ); ?></span>
 				<button type="button" class="mns-pf-hero__remove" data-mns-pf-avatar-remove aria-label="<?php echo esc_attr__( 'حذف تصویر پروفایل', 'medyar-nursing-services' ); ?>" title="<?php echo esc_attr__( 'حذف تصویر پروفایل', 'medyar-nursing-services' ); ?>"<?php echo $has_photo ? '' : ' hidden'; ?>><?php echo $svg( 'trash' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?></button>
 			</div>
+			<p class="mns-pf-hero__msg" role="status" aria-live="polite" data-mns-pf-photo-msg hidden></p>
+			<p class="mns-pf-hero__pending" data-mns-pf-photo-pending<?php echo $photo_pending ? '' : ' hidden'; ?>><?php echo esc_html__( 'تصویر پروفایل شما بعد از تأیید نمایش داده خواهد شد. تا آن زمان تصویر قبلی شما نمایش داده می‌شود.', 'medyar-nursing-services' ); ?></p>
+			<?php if ( $photo_rejected ) : ?>
+				<p class="mns-pf-hero__pending is-rejected" data-mns-pf-photo-rejected><?php echo esc_html__( 'تصویر جدید شما تأیید نشد. می‌توانید تصویر دیگری بارگذاری کنید.', 'medyar-nursing-services' ); ?></p>
+			<?php endif; ?>
 			<a class="mns-pf-hero__edit" href="#mns-pf-form"><span aria-hidden="true"><?php echo $svg( 'pencil' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?></span><?php echo esc_html__( 'ویرایش پروفایل', 'medyar-nursing-services' ); ?></a>
 		</div>
 	</div>

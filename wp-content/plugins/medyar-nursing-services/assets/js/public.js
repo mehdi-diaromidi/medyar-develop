@@ -5121,12 +5121,70 @@ function genTrackCode() {
 		var img = avatarBox ? qs('img', avatarBox) : null;
 		var fileInput = qs('#mns-pf-avatar-input', root);
 		var removeBtn = qs('[data-mns-pf-avatar-remove]', root);
+		var photoMsgEl = qs('[data-mns-pf-photo-msg]', root);
+		var photoBusy = false;
+		function photoMsg(kind, text) {
+			if (!photoMsgEl) {
+				if (kind === 'error') showNotice('error', text);
+				return;
+			}
+			photoMsgEl.textContent = text;
+			photoMsgEl.classList.toggle('is-error', kind === 'error');
+			photoMsgEl.hidden = !text;
+		}
+		/* Upload / remove the photo right away (its own request, with a spinner on the photo). */
+		function photoRequest(method, body) {
+			var pcfg = window.mnsPublic || {};
+			var base = (pcfg.restUrl || '').replace(/\/$/, '');
+			if (photoBusy) return Promise.reject('');
+			if (!base || !pcfg.restNonce) return Promise.reject('اتصال برقرار نشد؛ صفحه را دوباره باز کنید.');
+			photoBusy = true;
+			photoMsg('', '');
+			avatarBox.classList.add('is-busy');
+			avatarBox.setAttribute('aria-busy', 'true');
+			if (removeBtn) removeBtn.disabled = true;
+			var done = function () {
+				photoBusy = false;
+				avatarBox.classList.remove('is-busy');
+				avatarBox.removeAttribute('aria-busy');
+				if (removeBtn) removeBtn.disabled = false;
+			};
+			var opts = { method: method, credentials: 'same-origin', headers: { 'X-WP-Nonce': pcfg.restNonce } };
+			if (body) opts.body = body;
+			return fetch(base + '/nurse/me/photo?_envelope=1', opts)
+				.then(function (r) {
+					return r.json();
+				})
+				.then(function (raw) {
+					done();
+					var pb = unwrapMns(raw);
+					if (!pb || !pb.ok) throw (pb && pb.error && pb.error.message) || '';
+					return pb.data;
+				}, function () {
+					done();
+					throw 'اتصال برقرار نشد؛ دوباره تلاش کنید.';
+				});
+		}
+		var pendingNote = qs('[data-mns-pf-photo-pending]', root);
+		var pendingBadge = qs('[data-mns-pf-photo-badge]', root);
+		var rejectedNote = qs('[data-mns-pf-photo-rejected]', root);
+		/* After the photo step: a new photo waits for the admin; a withdrawn one brings back the approved photo. */
+		function photoState(d) {
+			if (!d) return;
+			var waiting = !!d.photo_pending;
+			if (pendingNote) pendingNote.hidden = !waiting;
+			if (pendingBadge) pendingBadge.hidden = !waiting;
+			if (rejectedNote) rejectedNote.hidden = true;
+			if (!waiting && img && d.avatar_url) {
+				img.src = d.avatar_url;
+				if (removeBtn) removeBtn.hidden = !d.photo_live;
+			}
+		}
 		var about = qs('#mns-pf-about', root);
 		var count = qs('#mns-pf-about-count', root);
 		var dirty = false;
 		var busy = false;
 		var blobUrl = '';
-		var photoAction = ''; /* 'upload' | 'remove' | '' — sent with the save, like every other field */
 
 		function showNotice(kind, text) {
 			if (!notice) return;
@@ -5205,24 +5263,42 @@ function genTrackCode() {
 					fileInput.value = '';
 					return;
 				}
+				if (photoBusy) {
+					fileInput.value = '';
+					return;
+				}
+				var before = img.src;
+				var removeWas = removeBtn ? removeBtn.hidden : true;
 				if (blobUrl) URL.revokeObjectURL(blobUrl);
 				blobUrl = URL.createObjectURL(file);
 				img.src = blobUrl;
-				photoAction = 'upload';
-				if (removeBtn) removeBtn.hidden = false;
-				markDirty();
+				var fd = new FormData();
+				fd.append('photo', file);
+				fileInput.value = '';
+				photoRequest('POST', fd).then(function (d) {
+					photoState(d);
+					if (removeBtn) removeBtn.hidden = false;
+					if (!(d && d.photo_pending)) photoMsg('ok', 'تصویر ذخیره شد.');
+				}, function (msg) {
+					img.src = before;
+					if (removeBtn) removeBtn.hidden = removeWas;
+					photoMsg('error', msg || 'تصویر ذخیره نشد؛ دوباره تلاش کنید.');
+				});
 			});
 		}
 		if (removeBtn && img) {
 			removeBtn.addEventListener('click', function () {
-				if (!window.confirm('تصویر پروفایل حذف شود؟')) return;
-				if (blobUrl) URL.revokeObjectURL(blobUrl);
-				blobUrl = '';
-				if (fileInput) fileInput.value = '';
-				img.src = avatarBox.getAttribute('data-default') || img.src;
-				photoAction = 'remove';
-				removeBtn.hidden = true;
-				markDirty();
+				if (photoBusy) return;
+				var waiting = pendingNote && !pendingNote.hidden;
+				if (!window.confirm(waiting ? 'تصویر جدید (در انتظار تأیید) حذف شود؟' : 'تصویر پروفایل حذف شود؟')) return;
+				photoRequest('DELETE', null).then(function (d) {
+					if (blobUrl) URL.revokeObjectURL(blobUrl);
+					blobUrl = '';
+					photoState(d);
+					photoMsg('ok', waiting ? 'تصویر جدید حذف شد.' : 'تصویر پروفایل حذف شد.');
+				}, function (msg) {
+					photoMsg('error', msg || 'حذف نشد؛ دوباره تلاش کنید.');
+				});
 			});
 		}
 
@@ -5313,39 +5389,9 @@ function genTrackCode() {
 					window.setTimeout(finishOk, 700);
 					return;
 				}
-				/* The photo goes first (its own upload); then the fields. */
-				var photoStep = Promise.resolve(true);
-				var pickedFile = fileInput && fileInput.files && fileInput.files[0];
-				if (photoAction === 'upload' && pickedFile) {
-					var fd = new FormData();
-					fd.append('photo', pickedFile);
-					photoStep = fetch(restBase + '/nurse/me/photo?_envelope=1', {
-						method: 'POST',
-						credentials: 'same-origin',
-						headers: { 'X-WP-Nonce': cfg.restNonce },
-						body: fd
-					}).then(function (r) {
-						return r.json();
-					});
-				} else if (photoAction === 'remove') {
-					photoStep = fetch(restBase + '/nurse/me/photo?_envelope=1', {
-						method: 'DELETE',
-						credentials: 'same-origin',
-						headers: { 'X-WP-Nonce': cfg.restNonce }
-					}).then(function (r) {
-						return r.json();
-					});
-				}
-				photoStep
-					.then(function (raw) {
-						if (raw !== true) {
-							var pb = unwrapMns(raw);
-							if (!pb || !pb.ok) {
-								throw { mnsMsg: (pb && pb.error && pb.error.message) || 'تصویر ذخیره نشد؛ دوباره تلاش کنید.' };
-							}
-							photoAction = '';
-							if (fileInput) fileInput.value = '';
-						}
+				/* The photo is saved on its own when picked; this saves the fields only. */
+				Promise.resolve(true)
+					.then(function () {
 						return fetch(restBase + '/nurse/me?_envelope=1', {
 					method: 'PATCH',
 					credentials: 'same-origin',

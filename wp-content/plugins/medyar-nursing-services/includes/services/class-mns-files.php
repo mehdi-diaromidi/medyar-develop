@@ -169,10 +169,11 @@ class MNS_Files {
 		}
 		// T-C.3 / R-PRV-1: assigned nurse may read prescription only while assigned/in_progress.
 		$kind = isset( $row['kind'] ) ? (string) $row['kind'] : '';
-		// A nurse's profile photo is shown to patients (nurse card, order page): any signed-in user may see it.
+		// A nurse's approved profile photo is shown to patients (nurse card, order page): any signed-in user may see it.
+		// A photo still waiting for approval is seen only by its owner and the admins (checked above).
 		if ( 'profile_photo' === $kind && ! empty( $row['id'] ) ) {
 			global $wpdb;
-			return (bool) $wpdb->get_var( $wpdb->prepare( 'SELECT 1 FROM ' . MNS_DB::table( 'nurses' ) . ' WHERE profile_photo_file_id = %d LIMIT 1', (int) $row['id'] ) ); // phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared
+			return (bool) $wpdb->get_var( $wpdb->prepare( 'SELECT 1 FROM ' . MNS_DB::table( 'nurses' ) . ' WHERE profile_photo_file_id = %d AND photo_approved = 1 LIMIT 1', (int) $row['id'] ) ); // phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared
 		}
 		if ( 'prescription' === $kind && ! empty( $row['order_id'] ) ) {
 			return self::nurse_may_read_prescription( (int) $row['order_id'], $user_id );

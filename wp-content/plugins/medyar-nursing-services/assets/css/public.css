@@ -25998,6 +25998,103 @@ a.mns-nvl__link {
 	color: #6b7280;
 	text-align: center;
 }
+.mns-pf .mns-pf-hero__pending[hidden],
+.mns-pf .mns-pf-hero__badge[hidden] {
+	display: none;
+}
+.mns-pf .mns-pf-hero__pending.is-rejected {
+	color: #b3261e;
+}
+/* The photo is saved as soon as it is picked: the photo itself dims with a spinner until the server answers.
+   Overlay, spinner and badge follow the photo circle (128px): plain box on mobile, centred at 46% on the
+   desktop leaf artwork. */
+.mns-pf .mns-pf-hero__msg {
+	margin: 8px 0 0;
+	max-width: 180px;
+	font-size: 0.75rem;
+	line-height: 1.6;
+	color: #13663a;
+	text-align: center;
+}
+.mns-pf .mns-pf-hero__msg[hidden] {
+	display: none;
+}
+.mns-pf .mns-pf-hero__msg.is-error {
+	color: #b3261e;
+}
+.mns-pf .mns-pf-hero__avatar.is-busy::after {
+	content: '';
+	position: absolute;
+	z-index: 1;
+	top: 0;
+	left: 0;
+	width: 128px;
+	height: 128px;
+	border-radius: 50%;
+	background: rgba(255, 255, 255, 0.65);
+}
+.mns-pf .mns-pf-hero__avatar.is-busy::before {
+	content: '';
+	position: absolute;
+	z-index: 2;
+	top: 64px;
+	left: 64px;
+	width: 34px;
+	height: 34px;
+	margin: -17px 0 0 -17px;
+	border: 3px solid rgba(2, 114, 177, 0.2);
+	border-top-color: var(--mns-primary, #0272b1);
+	border-radius: 50%;
+	box-sizing: border-box;
+	animation: mns-pf-spin 0.8s linear infinite;
+}
+.mns-pf .mns-pf-hero__avatar.is-busy .mns-pf-hero__camera,
+.mns-pf .mns-pf-hero__avatar.is-busy .mns-pf-hero__remove {
+	pointer-events: none;
+	opacity: 0.5;
+}
+@keyframes mns-pf-spin {
+	to {
+		transform: rotate(360deg);
+	}
+}
+@media (prefers-reduced-motion: reduce) {
+	.mns-pf .mns-pf-hero__avatar.is-busy::before {
+		animation-duration: 2s;
+	}
+}
+/* «در انتظار تأیید» sits on the top edge of the photo */
+.mns-pf .mns-pf-hero__badge {
+	position: absolute;
+	z-index: 3;
+	top: 0;
+	left: 64px;
+	transform: translate(-50%, -50%);
+	padding: 2px 10px;
+	border: 1px solid #f0c36d;
+	border-radius: 999px;
+	background: #fff8e6;
+	color: #8a5a00;
+	font-size: 0.6875rem;
+	font-weight: 600;
+	line-height: 1.6;
+	white-space: nowrap;
+}
+@media (min-width: 641px) {
+	.mns-pf .mns-pf-hero__avatar.is-busy::after {
+		top: 46%;
+		left: 50%;
+		transform: translate(-50%, -50%);
+	}
+	.mns-pf .mns-pf-hero__avatar.is-busy::before {
+		top: 46%;
+		left: 50%;
+	}
+	.mns-pf .mns-pf-hero__badge {
+		top: calc(46% - 64px);
+		left: 50%;
+	}
+}
 
 /* New order: «سفارش فوری» (default) or «زمان‌بندی» — same cards as the nurse-gender choice. */
 .mns-owizard .mns-ow-when {

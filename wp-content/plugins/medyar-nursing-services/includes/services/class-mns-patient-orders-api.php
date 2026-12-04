@@ -258,7 +258,7 @@ class MNS_Patient_Orders_Api {
 				$nr = class_exists( 'MNS_Nurse_Access', true ) ? MNS_Nurse_Access::nurse_row( $nid ) : null;
 				$g  = is_array( $nr ) && 'female' === (string) ( $nr['gender'] ?? '' ) ? 'female' : 'male';
 				$av = class_exists( 'MNS_Nurse_Avatar', true ) ? MNS_Nurse_Avatar::for_user( $nid ) : '';
-				if ( '' !== $av && class_exists( 'MNS_Admin_Ui', true ) && is_array( $nr ) && ! empty( $nr['profile_photo_file_id'] ) ) {
+				if ( '' !== $av && class_exists( 'MNS_Admin_Ui', true ) && is_array( $nr ) && ! empty( $nr['profile_photo_file_id'] ) && ! empty( $nr['photo_approved'] ) ) {
 					$av = MNS_Admin_Ui::file_url( (int) $nr['profile_photo_file_id'] );
 				}
 				$nurse_payload = array(

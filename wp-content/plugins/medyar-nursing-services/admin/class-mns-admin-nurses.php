@@ -23,6 +23,40 @@ class MNS_Admin_Nurses {
 		add_action( 'admin_post_mns_nurse_note', array( __CLASS__, 'handle_note' ) );
 		add_filter( 'set_screen_option_mns_nurses_per_page', array( __CLASS__, 'set_per_page' ), 10, 3 );
 		MNS_Admin_Nurse_Add::boot();
+		add_action( 'admin_post_mns_nurse_photo_approve', array( __CLASS__, 'handle_photo' ) );
+		// After MNS_Admin_Ui strips foreign notices (current_screen, priority 1), so it shows on every admin screen.
+		add_action(
+			'current_screen',
+			static function () {
+				add_action( 'admin_notices', array( __CLASS__, 'photo_notice' ) );
+			},
+			20
+		);
+	}
+
+	/** WordPress notice for the admin: nurses whose new profile photo waits for approval. */
+	public static function photo_notice(): void {
+		if ( ! MNS_Roles::user_can_page( MNS_Admin_Menu::SLUG_NURSES ) || ! class_exists( 'MNS_Nurse_Avatar', true ) ) {
+			return;
+		}
+		$ids = MNS_Nurse_Avatar::pending_user_ids();
+		// The nurse's own page already shows the photo with its approve / reject buttons.
+		$open = isset( $_GET['page'], $_GET['mns_nurse'] ) && MNS_Admin_Menu::SLUG_NURSES === sanitize_key( wp_unslash( $_GET['page'] ) ) ? absint( $_GET['mns_nurse'] ) : 0; // phpcs:ignore WordPress.Security.NonceVerification.Recommended
+		$ids  = array_values( array_diff( $ids, array( $open ) ) );
+		if ( ! $ids ) {
+			return;
+		}
+		$links = array();
+		foreach ( array_slice( $ids, 0, 5 ) as $uid ) {
+			$u       = get_userdata( $uid );
+			$name    = $u ? (string) $u->display_name : '#' . $uid;
+			$links[] = '<a href="' . esc_url( MNS_Admin_Ui::url( MNS_Admin_Menu::SLUG_NURSES, array( 'mns_nurse' => $uid ) ) ) . '">' . esc_html( $name ) . '</a>';
+		}
+		$more = count( $ids ) > 5 ? ' و ' . esc_html( MNS_Admin_Ui::fa_n( count( $ids ) - 5 ) ) . ' نفر دیگر' : '';
+		$text = 1 === count( $ids )
+			? 'عکس پروفایل جدید ' . $links[0] . ' منتظر تأیید شماست. تا تأیید نشود، بیماران عکس قبلی را می‌بینند.'
+			: esc_html( MNS_Admin_Ui::fa_n( count( $ids ) ) ) . ' پرستار منتظر تأیید عکس پروفایل جدید هستند: ' . implode( '، ', $links ) . $more . '.';
+		echo '<div class="notice notice-warning"><p><strong>تأیید عکس پرستار:</strong> ' . $text . '</p></div>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
 	}
 
 	/**
@@ -279,6 +313,18 @@ class MNS_Admin_Nurses {
 			MNS_Audit::log( 'services', 'nurse', $uid, null, array( 'service_ids' => array_values( array_filter( $ids ) ) ) );
 		}
 		MNS_Admin_Ui::redirect( MNS_Admin_Menu::SLUG_NURSES, 'saved', array( 'mns_nurse' => $uid, 'tab' => 'coverage' ) );
+	}
+
+	public static function handle_photo(): void {
+		self::guard();
+		check_admin_referer( 'mns_nurse_mod' );
+		$uid     = isset( $_POST['user_id'] ) ? absint( $_POST['user_id'] ) : 0;
+		$approve = ! isset( $_POST['photo_reject'] );
+		$done    = $approve ? MNS_Nurse_Avatar::approve( $uid ) : MNS_Nurse_Avatar::reject( $uid );
+		if ( $done && class_exists( 'MNS_Audit', true ) ) {
+			MNS_Audit::log( $approve ? 'photo_approve' : 'photo_reject', 'nurse', $uid, null, array( 'photo_approved' => $approve ? 1 : 0 ) );
+		}
+		MNS_Admin_Ui::redirect( MNS_Admin_Menu::SLUG_NURSES, 'saved', array( 'mns_nurse' => $uid ) );
 	}
 
 	public static function render(): void {

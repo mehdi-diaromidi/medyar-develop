@@ -63,7 +63,7 @@ $tab_url = static function ( string $slug, array $extra = array() ) use ( $user_
 };
 
 $gender     = (string) ( $row['gender'] ?? '' );
-$avatar_fid = (int) ( $row['profile_photo_file_id'] ?? 0 );
+$avatar_fid = MNS_Nurse_Avatar::live_file_id( $user_id ); // the photo patients see
 $avatar_url = $avatar_fid > 0 ? MNS_Admin_Ui::file_url( $avatar_fid ) : '';
 if ( '' === $avatar_url && class_exists( 'MNS_Nurse_Avatar', true ) ) {
 	$avatar_url = MNS_Nurse_Avatar::default_url( $gender );
@@ -243,6 +243,28 @@ if ( 'overview' === $tab ) {
 	echo '</div><div class="mns-two__side">';
 
 	$box_open( 'عکس و مدارک' );
+	$pending_fid = MNS_Nurse_Avatar::pending_file_id( $user_id );
+	if ( $pending_fid > 0 ) {
+		// A new profile photo waits: patients keep seeing the current one until it is approved.
+		$cur_url = $avatar_fid > 0 ? MNS_Admin_Ui::file_url( $avatar_fid ) : MNS_Nurse_Avatar::default_url( $gender );
+		echo '<div class="mns-n360-photo">';
+		echo '<div class="mns-n360-photo__head">' . MNS_Admin_Ui::flag_chip( 'عکس جدید در انتظار تأیید', 'warn' ) . '</div>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
+		echo '<div class="mns-n360-photo__pair">';
+		echo '<figure><img src="' . esc_url( $cur_url ) . '" alt="" width="72" height="72" /><figcaption>عکس فعلی</figcaption></figure>';
+		echo '<figure><a href="' . esc_url( MNS_Admin_Ui::file_url( $pending_fid ) ) . '" target="_blank" rel="noopener"><img src="' . esc_url( MNS_Admin_Ui::file_url( $pending_fid ) ) . '" alt="" width="72" height="72" /></a><figcaption>عکس جدید</figcaption></figure>';
+		echo '</div><div class="mns-n360-photo__actions">';
+		foreach ( array( array( 'تأیید عکس', 'primary small', false ), array( 'رد عکس', 'delete small', true ) ) as $btn ) {
+			echo '<form method="post" action="' . esc_url( admin_url( 'admin-post.php' ) ) . '">';
+			wp_nonce_field( 'mns_nurse_mod' );
+			echo '<input type="hidden" name="action" value="mns_nurse_photo_approve" /><input type="hidden" name="user_id" value="' . esc_attr( (string) $user_id ) . '" />';
+			if ( $btn[2] ) {
+				echo '<input type="hidden" name="photo_reject" value="1" />';
+			}
+			submit_button( $btn[0], $btn[1], 'submit', false );
+			echo '</form>';
+		}
+		echo '</div></div>';
+	}
 	if ( ! $files ) {
 		MNS_Admin_Ui::empty_state( 'مدرکی پیوست نشده است.', 'dashicons-media-document' );
 	} else {

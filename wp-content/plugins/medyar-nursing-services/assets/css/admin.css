@@ -2519,7 +2519,12 @@ textarea.mns-clb2__label { resize: vertical; }
 .mns-n360-files img { flex: none; width: 40px; height: 40px; border-radius: 4px; object-fit: cover; border: 1px solid #dcdcde; }
 .mns-n360-files .dashicons { flex: none; width: 40px; height: 40px; font-size: 24px; line-height: 40px; color: #8c8f94; }
 .mns-n360-files a { margin-inline-start: auto; font-size: 12px; text-decoration: none; }
-.mns-n360-photo { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-bottom: 8px; }
+.mns-n360-photo { display: grid; gap: 10px; margin-bottom: 12px; padding-bottom: 12px; border-bottom: 1px solid #e5e7eb; }
+.mns-n360-photo__pair { display: flex; gap: 16px; }
+.mns-n360-photo__pair figure { margin: 0; display: grid; justify-items: center; gap: 4px; }
+.mns-n360-photo__pair img { width: 72px; height: 72px; border-radius: 50%; object-fit: cover; border: 1px solid #e5e7eb; display: block; }
+.mns-n360-photo__pair figcaption { font-size: 12px; color: #6b7280; }
+.mns-n360-photo__actions { display: flex; gap: 8px; align-items: center; }
 .mns-n360-photo form { margin: 0; }
 
 .mns-n360 .mns-n360-col-city { width: 180px; }
