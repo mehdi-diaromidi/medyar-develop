@@ -54,16 +54,23 @@ class MHC_UI {
 		if ( empty( $nav ) ) {
 			return;
 		}
-		echo '<nav class="mns-bottom-nav" aria-label="' . esc_attr__( 'منوی پایین', 'medyar-health-clubs' ) . '"><ul>';
+		$count = count( $nav );
+		echo '<nav class="mns-bottom-nav" aria-label="' . esc_attr__( 'منوی پایین', 'medyar-health-clubs' ) . '">';
+		echo '<ul class="mns-bottom-nav__list" style="--mns-bottom-cols: ' . esc_attr( (string) max( 1, $count ) ) . '">';
 		foreach ( $nav as $item ) {
-			$slug  = (string) ( $item['slug'] ?? '' );
-			$label = (string) ( $item['label'] ?? '' );
-			$icon  = (string) ( $item['icon'] ?? 'home' );
-			$url   = MHC_Pages::panel_url( $panel, $slug );
+			$slug   = (string) ( $item['slug'] ?? '' );
+			$label  = (string) ( $item['label'] ?? '' );
+			$icon   = (string) ( $item['icon'] ?? 'home' );
+			$url    = MHC_Pages::panel_url( $panel, $slug );
 			$active = ( $slug === $current );
-			echo '<li class="' . ( $active ? 'is-active' : '' ) . '">';
-			echo '<a href="' . esc_url( $url ) . '"' . ( $active ? ' aria-current="page"' : '' ) . '>';
-			echo '<span class="mns-bottom-nav__ico" aria-hidden="true">' . mhc_icon( $icon ) . '</span>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
+			$ico    = mhc_icon( $icon );
+			if ( '' === $ico && function_exists( 'mns_icon' ) ) {
+				$ico = mns_icon( $icon );
+			}
+			$class = 'mns-bottom-nav__item' . ( $active ? ' is-active' : '' );
+			echo '<li class="' . esc_attr( $class ) . '">';
+			echo '<a class="mns-bottom-nav__link" href="' . esc_url( $url ) . '"' . ( $active ? ' aria-current="page"' : '' ) . '>';
+			echo '<span class="mns-bottom-nav__icon" aria-hidden="true">' . $ico . '</span>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
 			echo '<span class="mns-bottom-nav__label">' . esc_html( $label ) . '</span>';
 			echo '</a></li>';
 		}

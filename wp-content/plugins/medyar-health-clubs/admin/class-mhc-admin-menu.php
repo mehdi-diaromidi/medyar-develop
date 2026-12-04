@@ -13,6 +13,8 @@ class MHC_Admin_Menu {
 	public const SLUG_SETTINGS = 'mhc-settings';
 	public const SLUG_DOCTOR_APPS = 'mhc-doctor-apps';
 	public const SLUG_DOCTORS     = 'mhc-doctors';
+	public const SLUG_ASSIGN      = 'mhc-assign';
+	public const SLUG_COURSES     = 'mhc-courses';
 
 	public static function boot(): void {
 		add_action( 'admin_menu', array( __CLASS__, 'register' ) );
@@ -37,6 +39,14 @@ class MHC_Admin_Menu {
 			self::SLUG,
 			array( __CLASS__, 'render_dashboard' )
 		);
+		add_submenu_page(
+			self::SLUG,
+			'دوره‌ها',
+			'دوره‌ها',
+			MHC_Roles::CAP_MANAGE,
+			self::SLUG_COURSES,
+			array( 'MHC_Admin_Courses', 'render_page' )
+		);
 		$pending = class_exists( 'MHC_Doctor_Applications' ) ? MHC_Doctor_Applications::count_status( 'pending' ) : 0;
 		$apps_label = 'درخواست‌های پزشک';
 		if ( $pending > 0 ) {
@@ -57,6 +67,19 @@ class MHC_Admin_Menu {
 			MHC_Roles::CAP_MANAGE,
 			self::SLUG_DOCTORS,
 			array( 'MHC_Admin_Doctors', 'render_doctors' )
+		);
+		$awaiting = class_exists( 'MHC_Assignment' ) ? count( MHC_Assignment::awaiting_list( 200 ) ) : 0;
+		$assign_label = 'صف تخصیص';
+		if ( $awaiting > 0 ) {
+			$assign_label .= ' <span class="awaiting-mod count-' . esc_attr( (string) $awaiting ) . '"><span class="pending-count">' . esc_html( number_format_i18n( $awaiting ) ) . '</span></span>';
+		}
+		add_submenu_page(
+			self::SLUG,
+			'صف تخصیص',
+			$assign_label,
+			MHC_Roles::CAP_MANAGE,
+			self::SLUG_ASSIGN,
+			array( 'MHC_Admin_Assign', 'render_page' )
 		);
 		add_submenu_page(
 			self::SLUG,

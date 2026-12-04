@@ -1,0 +1,84 @@
+{
+  "v": 4,
+  "start": {
+    "url": "https://develop.medyarco.com/bp-club/?mhc_panel=patient&mhc_page=course",
+    "badge": "",
+    "pay": false,
+    "testPay": false,
+    "waitTitle": "",
+    "trackNow": "",
+    "lead": "هنوز دوره‌ای ندارید.",
+    "cid": "",
+    "text": "صفحه اصلی\nمجله سلامت\nمتخصصان\nمعرفی آزمایشگاه\nمدیــار\nM.Mehdi Diaromidi\nدرخواست نوبت\nباشگاه فشار خون\nعلی آزمایشی\n۰۹۳۳ ۶۳۱ ۵۶۸۹\nداشبورد\nدورهٔ فعلی\nدوره‌های من\nپنل مدیار\nخروج از حساب\nدورهٔ فعلی\n\nهنوز دوره‌ای ندارید.\n\nشروع عضویت\n\nدرباره ما\n\nبا پرونده پزشکی دیجیتال مدیار، همه اطلاعات سلامت شما یک‌جا، ایمن و همیشه در دسترس است. در مدیار، پزشک و پرستار خصوصی همراه شما هستند، چکاپ‌های منظم انجام می‌شود و "
+  },
+  "dev_close": {
+    "ok": false,
+    "err": "no close form",
+    "url": "https://develop.medyarco.com/wp-admin/admin.php?page=mhc-courses&course=1",
+    "text": "صفحهٔ دوره\n\nافزونه درگاه پرداخت هوشمند گیت لند: ۴۱ درگاه مستقیم و غیرمستقیم + درگاه‌های اعتباری، فقط در یک افزونه. \n\nرد کردن این اخطار\n\nخطا در بارگذاری ماژول‌های بک‌اند MNS\n\nماژول orders — ParseError — Unclosed '(' — class-mns-admin-stats.php:1061 — 1405-09-02 03:55:42\nماژول nurses — ParseError — Unclosed '{' on line 78 — class-mns-care-landing.php:266 — 1405-09-03 01:19:01\nماژول files — ParseError — Unclosed '(' — class-mns-files.php:48 — 1405-09-04 21:00:00\nماژول orders — ParseError — Unclosed"
+  },
+  "reopen_expire": {
+    "ok": true,
+    "status": 200,
+    "url": "https://develop.medyarco.com/bp-club/?mhc_panel=patient&mhc_page=course&course=2"
+  },
+  "clock7": {
+    "summary": "",
+    "shifted": false
+  },
+  "tick": {
+    "ok": true,
+    "status": 200,
+    "url": "https://develop.medyarco.com/wp-admin/admin.php?page=mhc-courses&mhc_ticked=1"
+  },
+  "expired_course": {
+    "url": "https://develop.medyarco.com/bp-club/?mhc_panel=patient&mhc_page=course&course=2",
+    "badge": "در انتظار پرداخت",
+    "pay": true,
+    "testPay": true,
+    "waitTitle": "",
+    "trackNow": "پرداخت",
+    "lead": "دورهٔ شمارهٔ 2 · پزشک: هنوز مشخص نشده",
+    "cid": "2",
+    "text": "صفحه اصلی\nمجله سلامت\nمتخصصان\nمعرفی آزمایشگاه\nمدیــار\nM.Mehdi Diaromidi\nدرخواست نوبت\nباشگاه فشار خون\nعلی آزمایشی\n۰۹۳۳ ۶۳۱ ۵۶۸۹\nداشبورد\nدورهٔ فعلی\nدوره‌های من\nپنل مدیار\nخروج از حساب\nدر انتظار پرداخت\nدورهٔ پایش فشار خون\n\nدورهٔ شمارهٔ 2 · پزشک: هنوز مشخص نشده\n\nثبت‌نام\n2\nپرداخت\n3\nپرونده\n4\nپایش اولیه\n5\nبررسی پزشک\n6\nپایش بعد از دارو\n7\nپایان دوره\nاین دوره شامل\nدو روز پایش اولیه\nروزی ۴ نوبت، با پیامک یادآو"
+  },
+  "expired_admin": "دوره‌ها افزونه درگاه پرداخت هوشمند گیت لند: ۴۱ درگاه مستقیم و غیرمستقیم + درگاه‌های اعتباری، فقط در یک افزونه. رد کردن این اخطار خطا در بارگذاری ماژول‌های بک‌اند MNS ماژول orders — ParseError — Unclosed '(' — class-mns-admin-stats.php:1061 — 1405-09-02 03:55:42 ماژول nurses — ParseError — Unclosed '{' on line 78 — class-mns-care-landing.php:266 — 1405-09-03 01:19:01 ماژول files — ParseError — Unclosed '(' — class-mns-files.php:48 — 1405-09-04 21:00:00 ماژول orders — ParseError — Unclosed '(' — class-mns-execution.php:360 — 1405-09-05 19:43:35 ماژول domain — ParseError — Unclosed '{' on line 29 — class-mns-availability.php:44 — 1405-09-05 20:00:26 ماژول orders — ParseError — Unclosed '(' — class-mns-patient-orders-api.php:226 — 1405-09-05 21:06:32 ماژول orders — Error — Class \"MNS_Admin_Finance\" not found — class-mns-backend-orders.php:54 — 1405-09-05 21:18:51 ماژول settings — ParseError ",
+  "reopen_nolink": {
+    "ok": false,
+    "redirected": true,
+    "url": "https://develop.medyarco.com/bp-club/?mhc_panel=patient&mhc_page=course&course=2",
+    "text": "صفحه اصلی\nمجله سلامت\nمتخصصان\nمعرفی آزمایشگاه\nمدیــار\nM.Mehdi Diaromidi\nدرخواست نوبت\nباشگاه فشار خون\nعلی آزمایشی\n۰۹۳۳ ۶۳۱ ۵۶۸۹\nداشبورد\nدورهٔ فعلی\nدوره‌های من\nپنل مدیار\nخروج از حساب\nدر انتظار پرداخت\nدورهٔ پایش فشار خون\n\nدورهٔ شمارهٔ 2 · پزشک: هنوز مشخص"
+  },
+  "pay_nolink": {
+    "via": "button"
+  },
+  "after_pay_nolink": {
+    "url": "https://develop.medyarco.com/bp-club/?mhc_panel=patient&mhc_page=course",
+    "badge": "در حال انتخاب پزشک",
+    "pay": false,
+    "testPay": false,
+    "waitTitle": "در حال انتخاب پزشک برای شما هستیم",
+    "trackNow": "پرونده",
+    "lead": "دورهٔ شمارهٔ 2 · پزشک: هنوز مشخص نشده",
+    "cid": "",
+    "text": "صفحه اصلی\nمجله سلامت\nمتخصصان\nمعرفی آزمایشگاه\nمدیــار\nM.Mehdi Diaromidi\nدرخواست نوبت\nباشگاه فشار خون\nعلی آزمایشی\n۰۹۳۳ ۶۳۱ ۵۶۸۹\nداشبورد\nدورهٔ فعلی\nدوره‌های من\nپنل مدیار\nخروج از حساب\nدر حال انتخاب پزشک\nدورهٔ پایش فشار خون\n\nدورهٔ شمارهٔ 2 · پزشک: هنوز مشخص نشده\n\nثبت‌نام\nپرداخت\n3\nپرونده\n4\nپایش اولیه\n5\nبررسی پزشک\n6\nپایش بعد از دارو\n7\nپایان دوره\nدر حال انتخاب پزشک برای شما هستیم\n\nپرداخت شما ثبت شد. به‌زو"
+  },
+  "assign": {
+    "ok": true,
+    "status": 200,
+    "url": "https://develop.medyarco.com/wp-admin/admin.php?page=mhc-assign&mhc_ok=1",
+    "doctor": "1"
+  },
+  "after_assign": {
+    "url": "https://develop.medyarco.com/bp-club/?mhc_panel=patient&mhc_page=course",
+    "badge": "تکمیل پرونده",
+    "pay": false,
+    "testPay": false,
+    "waitTitle": "",
+    "trackNow": "پرونده",
+    "lead": "دورهٔ شمارهٔ 2 · پزشک: دکتر مهدی تست‌پزشک",
+    "cid": "",
+    "text": "صفحه اصلی\nمجله سلامت\nمتخصصان\nمعرفی آزمایشگاه\nمدیــار\nM.Mehdi Diaromidi\nدرخواست نوبت\nباشگاه فشار خون\nعلی آزمایشی\n۰۹۳۳ ۶۳۱ ۵۶۸۹\nداشبورد\nدورهٔ فعلی\nدوره‌های من\nپنل مدیار\nخروج از حساب\nتکمیل پرونده\nدورهٔ پایش فشار خون\n\nدورهٔ شمارهٔ 2 · پزشک: دکتر مهدی تست‌پزشک\n\nثبت‌نام\nپرداخت\n3\nپرونده\n4\nپایش اولیه\n5\nبررسی پزشک\n6\nپایش بعد از دارو\n7\nپایان دوره\nتکمیل پرونده\n\nادامهٔ این مرحله در فازهای بعد فعال می‌شود.\n\nدر"
+  },
+  "sms": "تنظیمات باشگاه‌های سلامت\n\nافزونه درگاه پرداخت هوشمند گیت لند: ۴۱ درگاه مستقیم و غیرمستقیم + درگاه‌های اعتباری، فقط در یک افزونه. \n\nرد کردن این اخطار\n\nخطا در بارگذاری ماژول‌های بک‌اند MNS\n\nماژول orders — ParseError — Unclosed '(' — class-mns-admin-stats.php:1061 — 1405-09-02 03:55:42\nماژول nurses — ParseError — Unclosed '{' on line 78 — class-mns-care-landing.php:266 — 1405-09-03 01:19:01\nماژول files — ParseError — Unclosed '(' — class-mns-files.php:48 — 1405-09-04 21:00:00\nماژول orders — ParseError — Unclosed '(' — class-mns-execution.php:360 — 1405-09-05 19:43:35\nماژول domain — ParseError — Unclosed '{' on line 29 — class-mns-availability.php:44 — 1405-09-05 20:00:26\nماژول orders — ParseError — Unclosed '(' — class-mns-patient-orders-api.php:226 — 1405-09-05 21:06:32\nماژول orders — Error — Class \"MNS_Admin_Finance\" not found — class-mns-backend-orders.php:54 — 1405-09-05 21:18:51\nماژول settings — ParseError — Unterminated comment starting line 366 — class-mns-admin-settings.php:366 — 1405-09-06 01:19:50\nماژول catalog — Error — Class \"MNS_Admin_Services\" not found — class-mns-backend-catalog.php:17 — 1405-09-06 03:16:35\nماژول selftest — Error — Failed opening required '/home/h425288/public_html/wp-content/plugins/medyar-nursing-services/includes/backend/class-mns-backend-selftest.php' (include_path='.:/opt/alt/php81/usr/share/pear:/opt/alt/p… — class-mns-backend.php:215 — 1405-09-06 22:48:06\nماژول orders — Error — Class \"MNS_Admin_Dev_Hub\" not found — class-mns-backend-orders.php:60 — 1405-09-06 22:48:06\nماژول settings — ParseError — Unclosed '{' on line 269 — class-mns-admin-settings.php:271 — 1405-09-07 05:04:38\nماژول settings — ParseError — syntax error, unexpected string content \"<p class=\"mns-sms-copy\"><butto...\" — class-mns-admin-settings.php:1061 — 1405-09-07 05:13:00\nماژول nurses — ParseError — Unclosed '(' on line 464 — class-mns-sms.php:498 — 1405-09-07 22:39:19\nماژول nurses — ParseError — Unclosed '(' — class-mns-demo.php:147 — 1405-09-07 22:39:25\n\nTo activating your راکت وردپرس please insert you license key Register Now\n\nبا استفاده رایگان از RocketCDN، سرعت حداکثر ۳ صفحه را افزایش دهید 🚀\n\nبه‌عنوان کاربر WP Rocket، اکنون می‌توانید RocketCDN را به‌صورت رایگان برای حداکثر ۳ صفحه فعال کنید. صفحات مهم خود را انتخاب کنید و عملکرد آن‌ها را در سراسر جهان سریع‌تر کنید!\n\nاکنون برگه‌های خود را اضافه کنید بعداً بررسی می‌کنم\n\nرد کردن این اخطار\n\nیک نسخه جدید از دکتر پلاس در دسترس است.\nنسخه نصب شده شما: 2.9.1.2\nآخرین نسخه منتشر شده: 3.1.0.1\n\nمحصول قالب پزشکی و نوبت دهی آنلاین دکتر پلاس، Doctor Plus غیرفعال می باشد. آموزش فعال سازی محصول\n\nمقدار رم تنظیم شده در وردپرس شما 512 MB است. قالب به حداقل 768 MB و 1024 MB پیشنهادی رم نیاز دارد.\n\nPHP memory_limit: 512M\n\nلطفا به هاستینگ تیکت بزنید تا مقدار رم PHP و رم وردپرس را به 1024M افزایش دهند.\n\nبرای این افزونه‌ها بروزرسانی موجود است: Contact Form 7, Elementor, Redux Framework and WooCommerce.\nافزونه زیر باید به آخرین نسخه به‌روزرسانی شود تا حداکثر سازگاری با این قالب را تضمین کند: Elementor Pro.\nنصب افزونه‌ها | حذف پیام\n\nرد کردن این اخطار\n\nآخرین بروزرسانی قوانین فایروال وردفنس ناموفق بود. آخرین بررسی بروز رسانی موفق در 19 November 2026 11:18 pm بود، بنابراین ممکن است این سایت از آن زمان به بعد قوانین جدیدی اضافه را که اضافه شده است از دست داده باشد. می‌توانید منتظر تلاش خودکار بعدی در 10 December 2026 11:25 pm باشید یا سعی کنید با کلیک کردن روی دکمه «بازخوانی دستی قوانین» در زیر فهرست قوانین، بروزرسانیدستی را انجام دهید.\n\nنادیده گرفتن\n\nخطر غیرفعال شدن محصولات و اختلال در عملکرد سایت به دلیل عدم ارتباط با سرور افزونه مدیریت هوشمند راست چین، لطفا از طریق قسمت مدیریت لایسنس و انتخاب سرور اشکال زدایی کرده و مجددا ارتباط خود را برقرار نمایید و یا هرچه سریعتر با پشتیبانان راست چین تماس حاصل فرمایید.\n\nتب عمومی قیمت و حالت پیامک را نگه می‌دارد. متن هر رویداد و ارسال آزمایشی در تب پیامک‌هاست.\n\nعمومی\nپیامک‌ها\n\nحالت فعلی: فقط لاگ. در حالت فقط لاگ، متن کامل در پایین همین صفحه می‌ماند و پیامک واقعی نمی‌رود.\n\nگیرندگان مدیر\n\nشماره از فیلد موبایل حساب خوانده می‌شود. شمارهٔ اضافه را هر کدام در یک خط بنویسید.\n\n M.Mehdi Diaromidi 09336315689\n مدیــــار 09999999999\n مریم طاهری 09058161678\n\nشماره‌های اضافه\n\n\nپیامک‌های مدیر\n\nبرای شماره‌های مدیر. اگر کد پترن پر باشد در حالت ارسال واقعی از پترن استفاده می‌شود؛ وگرنه متن آزاد.\n\n1. درخواست پزشک جدید\n\nبرای مدیران وقتی پزشک درخواست عضویت می‌دهد.\n\n این پیامک روشن باشد\n\nمتن پیامک\n\n\nمتغیرها: {name} {mc_number} {url}\n\nکپی پترن فراز\n\nکد پترن\n\n\n2. بیمار بی‌پزشک در صف\n\nوقتی بیماری بدون پزشک در صف تخصیص بماند.\n\n این پیامک روشن باشد\n\nمتن پیامک\n\n\nمتغیرها: {url}\n"
+}

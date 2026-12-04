@@ -232,6 +232,10 @@
 		bindUploads(form);
 		focusFirstError(form);
 	});
+	qsa('form[data-mhc-patient-form]').forEach(function (form) {
+		bindLocations(form);
+		focusFirstError(form);
+	});
 
 	/* ---------- D-03 availability switch (mirrors MNS initNurseDash accept) ---------- */
 	function initDoctorAccept() {
@@ -556,7 +560,198 @@
 		});
 	}
 
+	/* ---------- P-04 course pay ---------- */
+	function initCoursePay() {
+		var root = qs('[data-mhc-course-pay]');
+		if (!root || root.getAttribute('data-mhc-bound')) return;
+		root.setAttribute('data-mhc-bound', '1');
+		var btns = qsa('[data-mhc-pay-btn]');
+		var errEl = qs('[data-mhc-pay-err]', root);
+		var walletSwitches = qsa('[data-mhc-wallet-switch]');
+		var splitNote = qs('[data-mhc-split-note]', root);
+		var testBtn = qs('[data-mhc-pay-test]', root);
+		var total = parseInt(root.getAttribute('data-mhc-course-total') || '0', 10) || 0;
+		var wallet = parseInt(root.getAttribute('data-mhc-wallet') || '0', 10) || 0;
+		var split = parseInt(root.getAttribute('data-mhc-split') || '0', 10) || 0;
+		var courseId = root.getAttribute('data-mhc-course-id') || '';
+		var restBase = (root.getAttribute('data-mhc-rest-url') || '').replace(/\/$/, '');
+		var restNonce = root.getAttribute('data-mhc-rest-nonce') || '';
+
+		function setErr(msg) {
+			if (!errEl) return;
+			if (msg) {
+				errEl.hidden = false;
+				errEl.textContent = msg;
+			} else {
+				errEl.hidden = true;
+				errEl.textContent = '';
+			}
+		}
+		function walletOn() {
+			return walletSwitches.some(function (sw) {
+				return !!sw.checked;
+			});
+		}
+		function walletPart() {
+			if (!walletOn()) return 0;
+			if (wallet >= total) return total;
+			return split;
+		}
+		function setBusy(on) {
+			btns.forEach(function (b) {
+				b.disabled = !!on;
+				b.classList.toggle('is-loading', !!on);
+			});
+		}
+		function formatToman(n) {
+			try {
+				return n.toLocaleString('fa-IR');
+			} catch (e) {
+				return String(n);
+			}
+		}
+		function paintSplit() {
+			var use = walletOn() && wallet < total && split > 0;
+			if (splitNote) splitNote.hidden = !use;
+			var due = total;
+			if (walletOn()) {
+				due = wallet >= total ? 0 : Math.max(0, total - (split || 0));
+			}
+			btns.forEach(function (b) {
+				var label = b.getAttribute('data-mhc-pay-label') || 'پرداخت و ادامه';
+				var span = b.querySelector('span');
+				var text = due > 0 && due < total ? 'پرداخت آنلاین ' + formatToman(due) + ' تومان' : label;
+				if (span) span.textContent = text;
+				else if (!b.querySelector('.mns-icon')) b.textContent = text;
+			});
+		}
+		function syncWallet(from) {
+			walletSwitches.forEach(function (sw) {
+				if (sw !== from) sw.checked = !!from.checked;
+			});
+			paintSplit();
+		}
+		walletSwitches.forEach(function (sw) {
+			sw.addEventListener('change', function () {
+				syncWallet(sw);
+			});
+		});
+		paintSplit();
+
+		var payFailMsg = 'پرداخت انجام نشد، دوباره تلاش کنید.';
+
+		function post(path, body) {
+			return fetch(restBase + path, {
+				method: 'POST',
+				credentials: 'same-origin',
+				headers: {
+					'Content-Type': 'application/json',
+					'X-WP-Nonce': restNonce,
+					Accept: 'application/json'
+				},
+				body: JSON.stringify(body || {})
+			}).then(function (r) {
+				var ct = (r.headers.get('content-type') || '').toLowerCase();
+				if (ct.indexOf('application/json') === -1) {
+					return r.text().then(function () {
+						return { status: r.status, body: null, nonJson: true };
+					});
+				}
+				return r.json().then(
+					function (body) {
+						return { status: r.status, body: body, nonJson: false };
+					},
+					function () {
+						return { status: r.status, body: null, nonJson: true };
+					}
+				);
+			});
+		}
+
+		function payErr(res, fallback) {
+			if (res && res.nonJson) return payFailMsg;
+			return (res && res.body && res.body.error && res.body.error.message) || fallback || payFailMsg;
+		}
+
+		function pay() {
+			setErr('');
+			if (!restBase || !restNonce || !courseId) {
+				setErr('پرداخت ممکن نیست.');
+				return;
+			}
+			var part = walletPart();
+			setBusy(true);
+			if (part >= total && total > 0) {
+				post('/courses/' + courseId + '/pay-wallet', { amount: total })
+					.then(function (res) {
+						setBusy(false);
+						if (!res.nonJson && res.body && res.body.ok) {
+							window.location.href =
+								window.location.pathname +
+								window.location.search.replace(/([?&])mhc_result=[^&]*/, '') +
+								(window.location.search.indexOf('?') >= 0 ? '&' : '?') +
+								'mhc_result=success&course=' +
+								courseId;
+							return;
+						}
+						setErr(payErr(res, 'پرداخت ناموفق بود.'));
+					})
+					.catch(function () {
+						setBusy(false);
+						setErr(payFailMsg);
+					});
+				return;
+			}
+			post('/courses/' + courseId + '/pay', { wallet_part: part })
+				.then(function (res) {
+					setBusy(false);
+					var data = res.body && res.body.data;
+					if (!res.nonJson && res.body && res.body.ok && data && data.redirect_url) {
+						window.location.href = data.redirect_url;
+						return;
+					}
+					if (!res.nonJson && res.body && res.body.ok && data && data.paid) {
+						window.location.reload();
+						return;
+					}
+					setErr(payErr(res, 'پرداخت ناموفق بود.'));
+				})
+				.catch(function () {
+					setBusy(false);
+					setErr(payFailMsg);
+				});
+		}
+
+		btns.forEach(function (b) {
+			b.addEventListener('click', pay);
+		});
+		if (testBtn) {
+			testBtn.addEventListener('click', function () {
+				setErr('');
+				setBusy(true);
+				post('/courses/' + courseId + '/pay-test', {})
+					.then(function (res) {
+						setBusy(false);
+						if (!res.nonJson && res.body && res.body.ok) {
+							window.location.href =
+								window.location.pathname +
+								'?mhc_panel=patient&mhc_page=course&course=' +
+								courseId +
+								'&mhc_result=success';
+							return;
+						}
+						setErr(payErr(res, 'پرداخت آزمایشی ناموفق بود.'));
+					})
+					.catch(function () {
+						setBusy(false);
+						setErr(payFailMsg);
+					});
+			});
+		}
+	}
+
 	initDoctorAccept();
 	initCopy();
 	initInviteSms();
+	initCoursePay();
 })();

@@ -17,6 +17,7 @@ class MHC_REST {
 
 	public static function register(): void {
 		MHC_REST_Doctor::register();
+		MHC_REST_Payments::register();
 	}
 
 	/**

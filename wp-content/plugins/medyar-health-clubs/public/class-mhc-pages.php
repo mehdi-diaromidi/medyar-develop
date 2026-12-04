@@ -140,6 +140,18 @@ class MHC_Pages {
 		return self::page_url( 'blood-pressure-club' );
 	}
 
+	public static function rules_url(): string {
+		return self::page_url( 'bp-club-rules' );
+	}
+
+	public static function course_url( int $course_id = 0 ): string {
+		$url = self::panel_url( 'patient', 'course' );
+		if ( $course_id > 0 ) {
+			$url = add_query_arg( 'course', $course_id, $url );
+		}
+		return $url;
+	}
+
 	public static function page_url( string $slug ): string {
 		$page = get_page_by_path( $slug );
 		if ( $page instanceof WP_Post ) {

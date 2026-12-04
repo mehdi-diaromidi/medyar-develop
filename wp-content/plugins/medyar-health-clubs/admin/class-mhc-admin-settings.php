@@ -36,14 +36,24 @@ class MHC_Admin_Settings {
 			$sms_mode = 'log_only';
 		}
 		$pay_test = isset( $_POST['mhc_payment_test_mode'] ) ? 1 : 0;
-		$rules    = isset( $_POST['mhc_doctor_rules_text'] ) ? wp_kses_post( wp_unslash( (string) $_POST['mhc_doctor_rules_text'] ) ) : (string) MHC_Settings::get( 'doctor_rules_text' );
-		$reasons  = self::lines_from_post( 'mhc_doctor_reject_reasons' );
+		$assign   = isset( $_POST['mhc_assignment_mode'] ) ? sanitize_key( wp_unslash( (string) $_POST['mhc_assignment_mode'] ) ) : 'manual';
+		if ( ! in_array( $assign, array( 'manual', 'auto' ), true ) ) {
+			$assign = 'manual';
+		}
+		$patient_rules = isset( $_POST['mhc_rules_text'] ) ? sanitize_textarea_field( wp_unslash( (string) $_POST['mhc_rules_text'] ) ) : (string) MHC_Settings::get( 'rules_text' );
+		$rules         = isset( $_POST['mhc_doctor_rules_text'] ) ? wp_kses_post( wp_unslash( (string) $_POST['mhc_doctor_rules_text'] ) ) : (string) MHC_Settings::get( 'doctor_rules_text' );
+		$reasons       = self::lines_from_post( 'mhc_doctor_reject_reasons' );
 		if ( ! $reasons ) {
 			$reasons = MHC_Settings::reject_reasons();
 		}
 		$specs = self::lines_from_post( 'mhc_specialties' );
 		if ( ! $specs ) {
 			$specs = MHC_Settings::specialties();
+		}
+		$prev_patient = (string) MHC_Settings::get( 'rules_text' );
+		$patient_ver  = (string) MHC_Settings::get( 'rules_version' );
+		if ( $prev_patient !== $patient_rules ) {
+			$patient_ver = (string) ( max( 1, (int) $patient_ver ) + 1 );
 		}
 		$prev_rules = (string) MHC_Settings::get( 'doctor_rules_text' );
 		$rules_ver  = (string) MHC_Settings::get( 'doctor_rules_version' );
@@ -57,6 +67,9 @@ class MHC_Admin_Settings {
 				'doctor_share_percent'  => $share,
 				'sms_mode'              => $sms_mode,
 				'payment_test_mode'     => $pay_test,
+				'assignment_mode'       => $assign,
+				'rules_text'            => $patient_rules,
+				'rules_version'         => $patient_ver,
 				'doctor_rules_text'     => $rules,
 				'doctor_rules_version'  => $rules_ver,
 				'doctor_reject_reasons' => $reasons,
@@ -200,6 +213,11 @@ class MHC_Admin_Settings {
 		$share   = (int) MHC_Settings::get( 'doctor_share_percent' );
 		$sms     = (string) MHC_Settings::get( 'sms_mode' );
 		$ptest   = (int) MHC_Settings::get( 'payment_test_mode' );
+		$assign  = (string) MHC_Settings::get( 'assignment_mode' );
+		$prules  = (string) MHC_Settings::get( 'rules_text' );
+		if ( '' === trim( $prules ) ) {
+			$prules = MHC_Rules::default_patient_text();
+		}
 		$rules   = (string) MHC_Settings::get( 'doctor_rules_text' );
 		$reasons = implode( "\n", MHC_Settings::reject_reasons() );
 		$specs   = implode( "\n", MHC_Settings::specialties() );
@@ -227,9 +245,19 @@ class MHC_Admin_Settings {
 		echo esc_html__( 'فعال (فقط روی develop و فقط برای مدیر)', 'medyar-health-clubs' ) . '</label>';
 		echo '</td></tr>';
 
+		echo '<tr><th scope="row"><label for="mhc_assignment_mode">' . esc_html__( 'حالت تخصیص پزشک', 'medyar-health-clubs' ) . '</label></th><td>';
+		echo '<select name="mhc_assignment_mode" id="mhc_assignment_mode">';
+		echo '<option value="manual"' . selected( $assign, 'manual', false ) . '>' . esc_html__( 'دستی (صف تخصیص)', 'medyar-health-clubs' ) . '</option>';
+		echo '<option value="auto"' . selected( $assign, 'auto', false ) . '>' . esc_html__( 'خودکار (هم‌شهر / هم‌استان)', 'medyar-health-clubs' ) . '</option>';
+		echo '</select></td></tr>';
+
 		echo '<tr><th scope="row"><label for="mhc_specialties">' . esc_html__( 'تخصص‌های پزشک', 'medyar-health-clubs' ) . '</label></th>';
 		echo '<td><textarea name="mhc_specialties" id="mhc_specialties" class="large-text" rows="5">' . esc_textarea( $specs ) . '</textarea>';
 		echo '<p class="description">' . esc_html__( 'هر تخصص در یک خط؛ در فرم عضویت و پروفایل پزشک به‌صورت کشو نشان داده می‌شود.', 'medyar-health-clubs' ) . '</p></td></tr>';
+
+		echo '<tr><th scope="row"><label for="mhc_rules_text">' . esc_html__( 'متن قوانین بیمار (P-03b)', 'medyar-health-clubs' ) . '</label></th>';
+		echo '<td><textarea name="mhc_rules_text" id="mhc_rules_text" class="large-text" rows="10" dir="rtl">' . esc_textarea( $prules ) . '</textarea>';
+		echo '<p class="description">' . esc_html__( 'ساختار مثل منشور پرستار: «۱. عنوان» و «۱ـ۱. بند». با تغییر متن، نسخهٔ رضایت بالا می‌رود.', 'medyar-health-clubs' ) . '</p></td></tr>';
 
 		echo '<tr><th scope="row"><label for="mhc_doctor_rules_text">' . esc_html__( 'متن قوانین پزشکان', 'medyar-health-clubs' ) . '</label></th>';
 		echo '<td><textarea name="mhc_doctor_rules_text" id="mhc_doctor_rules_text" class="large-text" rows="8">' . esc_textarea( $rules ) . '</textarea>';

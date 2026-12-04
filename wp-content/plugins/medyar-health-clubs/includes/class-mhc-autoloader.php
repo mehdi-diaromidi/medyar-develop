@@ -31,10 +31,15 @@ class MHC_Autoloader {
 		'MHC_Files'             => 'includes/services/class-mhc-files.php',
 		'MHC_Sms'                 => 'includes/services/class-mhc-sms.php',
 		'MHC_Invites'             => 'includes/services/class-mhc-invites.php',
+		'MHC_Patients'            => 'includes/services/class-mhc-patients.php',
+		'MHC_Payments'            => 'includes/services/class-mhc-payments.php',
+		'MHC_Assignment'          => 'includes/services/class-mhc-assignment.php',
+		'MHC_Cron'                => 'includes/services/class-mhc-cron.php',
 		'MHC_Doctor_Fields'       => 'includes/domain/class-mhc-doctor-fields.php',
 		'MHC_Doctor_Applications' => 'includes/services/class-mhc-doctor-applications.php',
 		'MHC_REST'                => 'includes/rest/class-mhc-rest.php',
 		'MHC_REST_Doctor'         => 'includes/rest/class-mhc-rest-doctor.php',
+		'MHC_REST_Payments'       => 'includes/rest/class-mhc-rest-payments.php',
 		'MHC_UI'                  => 'public/class-mhc-ui.php',
 		'MHC_Pages'               => 'public/class-mhc-pages.php',
 		'MHC_Page_Templates'      => 'public/class-mhc-page-templates.php',
@@ -46,7 +51,11 @@ class MHC_Autoloader {
 		'MHC_Admin_Settings'      => 'admin/class-mhc-admin-settings.php',
 		'MHC_Admin_UI'            => 'admin/class-mhc-admin-ui.php',
 		'MHC_Admin_Doctors'       => 'admin/class-mhc-admin-doctors.php',
+		'MHC_Admin_Assign'        => 'admin/class-mhc-admin-assign.php',
+		'MHC_Admin_Courses'       => 'admin/class-mhc-admin-courses.php',
+		'MHC_Rules'               => 'includes/services/class-mhc-rules.php',
 		'MHC_Doctor_Signup'       => 'public/class-mhc-doctor-signup.php',
+		'MHC_Patient_Signup'      => 'public/class-mhc-patient-signup.php',
 	);
 
 	/**

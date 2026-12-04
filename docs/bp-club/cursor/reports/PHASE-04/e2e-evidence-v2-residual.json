@@ -1,0 +1,609 @@
+{
+  "v": "p04-v2-residual",
+  "insufficient": {
+    "status": 400,
+    "ctype": "text/html; charset=utf-8",
+    "parsed": null,
+    "text": "<!DOCTYPE html>\n<html lang=\"en\" dir=\"ltr\">\n\n<head>\n    <meta charset=\"UTF-8\">\n    <meta name=\"viewport\" content=\"width=device-width, initial-scale=1.0\">\n    <link rel=\"apple-touch-icon\" sizes=\"180x180\" href=\"https://develop.medyarco.com/favicon.png\">\n    <link rel=\"icon\" href=\"https://develop.medyarco.com/favicon.png\">\n    <title>Upstream Error - Bad Request</title>\n    <script>\n        function copyRayID() {\n            var copyText = document.getElementById(\"ray-id-input\");\n\n            copyText.select();\n            copyText.setSelectionRange(0, 99999);\n\n            navigator.clipboard.writeText(copyText.value);\n\n            document.getElementById('check-icon').style.display = 'block';\n ",
+    "id": "5"
+  },
+  "pay_split": {
+    "status": 200,
+    "ctype": "application/json; charset=UTF-8",
+    "parsed": {
+      "ok": true,
+      "data": {
+        "redirect_url": "https://payment.zarinpal.com/pg/StartPay/A0000000000000000000000000006mw3npqy",
+        "authority": "A0000000000000000000000000006mw3npqy",
+        "payment_id": 4
+      }
+    },
+    "text": "{\"ok\":true,\"data\":{\"redirect_url\":\"https:\\/\\/payment.zarinpal.com\\/pg\\/StartPay\\/A0000000000000000000000000006mw3npqy\",\"authority\":\"A0000000000000000000000000006mw3npqy\",\"payment_id\":4}}",
+    "id": "5"
+  },
+  "after_cancel": {
+    "url": "https://develop.medyarco.com/bp-club/?mhc_panel=patient&mhc_page=course&course=5&mhc_result=failed",
+    "badge": "در انتظار پرداخت",
+    "waitTitle": "",
+    "ownership": false,
+    "lead": "دورهٔ شمارهٔ 5 · پزشک: هنوز مشخص نشده",
+    "cid": "5",
+    "wallet": "1112000",
+    "total": "1500000",
+    "split": "1112000",
+    "pay": true,
+    "text": "صفحه اصلی مجله سلامت متخصصان معرفی آزمایشگاه مدیــار M.Mehdi Diaromidi درخواست نوبت باشگاه فشار خون علی آزمایشی ۰۹۳۳ ۶۳۱ ۵۶۸۹ داشبورد دورهٔ فعلی دوره‌های من پنل مدیار خروج از حساب در انتظار پرداخت دورهٔ پایش فشار خون دورهٔ شمارهٔ 5 · پزشک: هنوز مشخص نشده ثبت‌نام 2 پرداخت 3 پرونده 4 پایش اولیه 5 بررسی پزشک 6 پایش بعد از دارو 7 پایان دوره پرداخت ناموفق بود. دوباره تلاش کنید. این دوره شامل ۱ دو روز پایش اولیه روزی ۴ نوبت، با پیامک یادآوری ۲ بررسی و "
+  },
+  "double_pay": {
+    "a": {
+      "status": 200,
+      "text": "{\"ok\":true,\"data\":{\"redirect_url\":\"https:\\/\\/payment.zarinpal.com\\/pg\\/StartPay\\/A000000000000000000000000000ddrv2mdw\",\"authority\":\"A000000000000000000000000000ddrv2mdw\",\"payment_id\":5}}"
+    },
+    "b": {
+      "status": 200,
+      "text": "{\"ok\":true,\"data\":{\"redirect_url\":\"https:\\/\\/payment.zarinpal.com\\/pg\\/StartPay\\/A000000000000000000000000000edgn3wdp\",\"authority\":\"A000000000000000000000000000edgn3wdp\",\"payment_id\":6}}"
+    }
+  },
+  "wallet_full": {
+    "before": {
+      "url": "https://develop.medyarco.com/bp-club/?mhc_panel=patient&mhc_page=course&course=6",
+      "badge": "در انتظار پرداخت",
+      "waitTitle": "",
+      "ownership": false,
+      "lead": "دورهٔ شمارهٔ 6 · پزشک: هنوز مشخص نشده",
+      "cid": "6",
+      "wallet": "1112000",
+      "total": "100000",
+      "split": "0",
+      "pay": true,
+      "text": "صفحه اصلی مجله سلامت متخصصان معرفی آزمایشگاه مدیــار M.Mehdi Diaromidi درخواست نوبت باشگاه فشار خون علی آزمایشی ۰۹۳۳ ۶۳۱ ۵۶۸۹ داشبورد دورهٔ فعلی دوره‌های من پنل مدیار خروج از حساب در انتظار پرداخت دورهٔ پایش فشار خون دورهٔ شمارهٔ 6 · پزشک: هنوز مشخص نشده ثبت‌نام 2 پرداخت 3 پرونده 4 پایش اولیه 5 بررسی پزشک 6 پایش بعد از دارو 7 پایان دوره این دوره شامل ۱ دو روز پایش اولیه روزی ۴ نوبت، با پیامک یادآوری ۲ بررسی و نسخهٔ پزشک پس از پرداخت مشخص می‌شود ۳"
+    },
+    "pay": {
+      "status": 200,
+      "ctype": "application/json; charset=UTF-8",
+      "parsed": {
+        "ok": true,
+        "data": {
+          "paid": true,
+          "course": {
+            "id": "6",
+            "club": "bp",
+            "number": "6",
+            "patient_user_id": "79",
+            "doctor_id": null,
+            "nurse_user_id": null,
+            "source": "auto",
+            "invite_id": null,
+            "status": "awaiting_doctor",
+            "price": "100000",
+            "paid_amount": "100000",
+            "wallet_amount": "100000",
+            "paid_at": "2026-12-04 00:02:55",
+            "start_hour": "",
+            "decision": null,
+            "doctor_message": null,
+            "decided_at": null,
+            "result": null,
+            "result_note": null,
+            "closed_at": null,
+            "phase2_reminded_at": null,
+            "created_at": "2026-12-04 00:02:42",
+            "updated_at": "2026-12-04 00:02:55"
+          }
+        }
+      },
+      "text": "{\"ok\":true,\"data\":{\"paid\":true,\"course\":{\"id\":\"6\",\"club\":\"bp\",\"number\":\"6\",\"patient_user_id\":\"79\",\"doctor_id\":null,\"nurse_user_id\":null,\"source\":\"auto\",\"invite_id\":null,\"status\":\"awaiting_doctor\",\"price\":\"100000\",\"paid_amount\":\"100000\",\"wallet_amount\":\"100000\",\"paid_at\":\"2026-12-04 00:02:55\",\"start_hour\":\"\",\"decision\":null,\"doctor_message\":null,\"decided_at\":null,\"result\":null,\"result_note\":null,\"closed_at\":null,\"phase2_reminded_at\":null,\"created_at\":\"2026-12-04 00:02:42\",\"updated_at\":\"2026-12-04 00:02:55\"}}}",
+      "id": "6"
+    },
+    "after": {
+      "url": "https://develop.medyarco.com/bp-club/?mhc_panel=patient&mhc_page=course&course=6&mhc_result=success",
+      "badge": "در حال انتخاب پزشک",
+      "waitTitle": "در حال انتخاب پزشک برای شما هستیم",
+      "ownership": false,
+      "lead": "دورهٔ شمارهٔ 6 · پزشک: هنوز مشخص نشده",
+      "cid": "6",
+      "wallet": "",
+      "total": "",
+      "split": "",
+      "pay": false,
+      "text": "صفحه اصلی مجله سلامت متخصصان معرفی آزمایشگاه مدیــار M.Mehdi Diaromidi درخواست نوبت باشگاه فشار خون علی آزمایشی ۰۹۳۳ ۶۳۱ ۵۶۸۹ داشبورد دورهٔ فعلی دوره‌های من پنل مدیار خروج از حساب در حال انتخاب پزشک دورهٔ پایش فشار خون دورهٔ شمارهٔ 6 · پزشک: هنوز مشخص نشده ثبت‌نام پرداخت 3 پرونده 4 پایش اولیه 5 بررسی پزشک 6 پایش بعد از دارو 7 پایان دوره پرداخت با موفقیت ثبت شد. در حال انتخاب پزشک برای شما هستیم پرداخت شما ثبت شد. به‌زودی پزشک دوره مشخص می‌شود و پ"
+    }
+  },
+  "wallet_balance_after": 1012000,
+  "auto_city": {
+    "course": {
+      "url": "https://develop.medyarco.com/bp-club/?mhc_panel=patient&mhc_page=course",
+      "badge": "تکمیل پرونده",
+      "waitTitle": "",
+      "ownership": false,
+      "lead": "دورهٔ شمارهٔ 7 · پزشک: دکتر شهرآزمایشی الف",
+      "cid": "",
+      "wallet": "",
+      "total": "",
+      "split": "",
+      "pay": false,
+      "text": "صفحه اصلی مجله سلامت متخصصان معرفی آزمایشگاه مدیــار M.Mehdi Diaromidi درخواست نوبت باشگاه فشار خون علی آزمایشی ۰۹۳۳ ۶۳۱ ۵۶۸۹ داشبورد دورهٔ فعلی دوره‌های من پنل مدیار خروج از حساب تکمیل پرونده دورهٔ پایش فشار خون دورهٔ شمارهٔ 7 · پزشک: دکتر شهرآزمایشی الف ثبت‌نام پرداخت 3 پرونده 4 پایش اولیه 5 بررسی پزشک 6 پایش بعد از دارو 7 پایان دوره تکمیل پرونده ادامهٔ این مرحله در فازهای بعد فعال می‌شود. درباره ما با پرونده پزشکی دیجیتال مدیار، همه اطلاعات سل"
+    },
+    "open": {
+      "id": "7",
+      "status": "intake",
+      "doctor_id": "5",
+      "price": "1500000",
+      "number": "7"
+    }
+  },
+  "auto_province": {
+    "course": {
+      "url": "https://develop.medyarco.com/mhc-p4-seed-v2.php?mhc_p4=info&t=1796342682",
+      "badge": "",
+      "waitTitle": "",
+      "ownership": false,
+      "lead": "",
+      "cid": "",
+      "wallet": "",
+      "total": "",
+      "split": "",
+      "pay": false,
+      "text": "{\"ok\":true,\"patient_user\":79,\"patient\":{\"id\":\"1\",\"club\":\"bp\",\"user_id\":\"79\",\"first_name\":\"علی\",\"last_name\":\"آزمایشی\",\"national_id\":\"0499370899\",\"birth_date\":\"1991-03-21\",\"gender\":\"male\",\"province\":\"THR\",\"city_id\":\"3322\",\"insurance_base\":\"تأمین اجتماعی\",\"insurance_no\":\"\",\"insurance_extra\":\"\",\"consent_version\":\"2\",\"consent_at\":\"2026-12-04 00:04:11\",\"created_at\":\"2026-12-03 23:31:59\",\"updated_at\":\"2026-12-04 00:04:11\"},\"open_course\":{\"id\":\"8\",\"statu"
+    },
+    "open": {
+      "id": "8",
+      "status": "intake",
+      "doctor_id": "6",
+      "price": "1500000",
+      "number": "8"
+    }
+  },
+  "no_doctor": {
+    "course": {
+      "url": "https://develop.medyarco.com/bp-club/?mhc_panel=patient&mhc_page=course",
+      "badge": "در حال انتخاب پزشک",
+      "waitTitle": "در حال انتخاب پزشک برای شما هستیم",
+      "ownership": false,
+      "lead": "دورهٔ شمارهٔ 9 · پزشک: هنوز مشخص نشده",
+      "cid": "",
+      "wallet": "",
+      "total": "",
+      "split": "",
+      "pay": false,
+      "text": "صفحه اصلی مجله سلامت متخصصان معرفی آزمایشگاه مدیــار M.Mehdi Diaromidi درخواست نوبت باشگاه فشار خون علی آزمایشی ۰۹۳۳ ۶۳۱ ۵۶۸۹ داشبورد دورهٔ فعلی دوره‌های من پنل مدیار خروج از حساب در حال انتخاب پزشک دورهٔ پایش فشار خون دورهٔ شمارهٔ 9 · پزشک: هنوز مشخص نشده ثبت‌نام پرداخت 3 پرونده 4 پایش اولیه 5 بررسی پزشک 6 پایش بعد از دارو 7 پایان دوره در حال انتخاب پزشک برای شما هستیم پرداخت شما ثبت شد. به‌زودی پزشک دوره مشخص می‌شود و پیامک می‌گیرید. پرداخت شد "
+    },
+    "open": {
+      "id": "9",
+      "status": "awaiting_doctor",
+      "doctor_id": null,
+      "price": "1500000",
+      "number": "9"
+    },
+    "tick1": {
+      "ok": true,
+      "status": 200,
+      "url": "https://develop.medyarco.com/wp-admin/admin.php?page=mhc-courses&mhc_ticked=1"
+    },
+    "tick2": {
+      "ok": true,
+      "status": 200,
+      "url": "https://develop.medyarco.com/wp-admin/admin.php?page=mhc-courses&mhc_ticked=1"
+    },
+    "unassigned_count": 1,
+    "unassigned": [
+      {
+        "time": "2026-12-04 00:05:24",
+        "event": "admin_patient_unassigned",
+        "phone": "",
+        "body": "بیماری در باشگاه فشار خون بدون پزشک در صف تخصیص مانده است.\nhttps://develop.medyarco.com/wp-admin/admin.php?page=mhc-assign",
+        "pattern": "",
+        "vars": {
+          "url": "https://develop.medyarco.com/wp-admin/admin.php?page=mhc-assign"
+        },
+        "test": 0,
+        "mode": "log_only"
+      }
+    ]
+  },
+  "sms_log_tail": [
+    {
+      "time": "2026-12-04 00:05:24",
+      "event": "admin_patient_unassigned",
+      "phone": "",
+      "body": "بیماری در باشگاه فشار خون بدون پزشک در صف تخصیص مانده است.\nhttps://develop.medyarco.com/wp-admin/admin.php?page=mhc-assign",
+      "pattern": "",
+      "vars": {
+        "url": "https://develop.medyarco.com/wp-admin/admin.php?page=mhc-assign"
+      },
+      "test": 0,
+      "mode": "log_only"
+    },
+    {
+      "time": "2026-12-04 00:05:16",
+      "event": "patient_paid",
+      "phone": "09336315689",
+      "body": "علی آزمایشی عزیز، پرداخت دورهٔ باشگاه فشار خون با موفقیت ثبت شد.\nhttps://develop.medyarco.com/bp-club/?mhc_panel=patient&mhc_page=course&course=9",
+      "pattern": "",
+      "vars": {
+        "name": "علی آزمایشی",
+        "url": "https://develop.medyarco.com/bp-club/?mhc_panel=patient&mhc_page=course&course=9"
+      },
+      "test": 0,
+      "mode": "log_only"
+    },
+    {
+      "time": "2026-12-04 00:04:33",
+      "event": "doctor_assigned",
+      "phone": "",
+      "body": "پزشک گرامی، یک دورهٔ پایش فشار خون به شما سپرده شد.\nhttps://develop.medyarco.com/bp-club/?mhc_panel=doctor&mhc_page=patients",
+      "pattern": "",
+      "vars": {
+        "url": "https://develop.medyarco.com/bp-club/?mhc_panel=doctor&mhc_page=patients"
+      },
+      "test": 0,
+      "mode": "log_only"
+    },
+    {
+      "time": "2026-12-04 00:04:33",
+      "event": "patient_doctor_assigned",
+      "phone": "09336315689",
+      "body": "علی عزیز، پزشک دورهٔ شما در باشگاه فشار خون مشخص شد.\nhttps://develop.medyarco.com/bp-club/?mhc_panel=patient&mhc_page=course&course=8",
+      "pattern": "",
+      "vars": {
+        "name": "علی",
+        "url": "https://develop.medyarco.com/bp-club/?mhc_panel=patient&mhc_page=course&course=8"
+      },
+      "test": 0,
+      "mode": "log_only"
+    },
+    {
+      "time": "2026-12-04 00:04:23",
+      "event": "patient_paid",
+      "phone": "09336315689",
+      "body": "علی آزمایشی عزیز، پرداخت دورهٔ باشگاه فشار خون با موفقیت ثبت شد.\nhttps://develop.medyarco.com/bp-club/?mhc_panel=patient&mhc_page=course&course=8",
+      "pattern": "",
+      "vars": {
+        "name": "علی آزمایشی",
+        "url": "https://develop.medyarco.com/bp-club/?mhc_panel=patient&mhc_page=course&course=8"
+      },
+      "test": 0,
+      "mode": "log_only"
+    },
+    {
+      "time": "2026-12-04 00:03:43",
+      "event": "doctor_assigned",
+      "phone": "",
+      "body": "پزشک گرامی، یک دورهٔ پایش فشار خون به شما سپرده شد.\nhttps://develop.medyarco.com/bp-club/?mhc_panel=doctor&mhc_page=patients",
+      "pattern": "",
+      "vars": {
+        "url": "https://develop.medyarco.com/bp-club/?mhc_panel=doctor&mhc_page=patients"
+      },
+      "test": 0,
+      "mode": "log_only"
+    },
+    {
+      "time": "2026-12-04 00:03:43",
+      "event": "patient_doctor_assigned",
+      "phone": "09336315689",
+      "body": "علی عزیز، پزشک دورهٔ شما در باشگاه فشار خون مشخص شد.\nhttps://develop.medyarco.com/bp-club/?mhc_panel=patient&mhc_page=course&course=7",
+      "pattern": "",
+      "vars": {
+        "name": "علی",
+        "url": "https://develop.medyarco.com/bp-club/?mhc_panel=patient&mhc_page=course&course=7"
+      },
+      "test": 0,
+      "mode": "log_only"
+    },
+    {
+      "time": "2026-12-04 00:03:35",
+      "event": "patient_paid",
+      "phone": "09336315689",
+      "body": "علی آزمایشی عزیز، پرداخت دورهٔ باشگاه فشار خون با موفقیت ثبت شد.\nhttps://develop.medyarco.com/bp-club/?mhc_panel=patient&mhc_page=course&course=7",
+      "pattern": "",
+      "vars": {
+        "name": "علی آزمایشی",
+        "url": "https://develop.medyarco.com/bp-club/?mhc_panel=patient&mhc_page=course&course=7"
+      },
+      "test": 0,
+      "mode": "log_only"
+    },
+    {
+      "time": "2026-12-04 00:02:55",
+      "event": "patient_paid",
+      "phone": "09336315689",
+      "body": "علی آزمایشی عزیز، پرداخت دورهٔ باشگاه فشار خون با موفقیت ثبت شد.\nhttps://develop.medyarco.com/bp-club/?mhc_panel=patient&mhc_page=course&course=6",
+      "pattern": "",
+      "vars": {
+        "name": "علی آزمایشی",
+        "url": "https://develop.medyarco.com/bp-club/?mhc_panel=patient&mhc_page=course&course=6"
+      },
+      "test": 0,
+      "mode": "log_only"
+    },
+    {
+      "time": "2026-12-03 23:55:56",
+      "event": "doctor_assigned",
+      "phone": "",
+      "body": "پزشک گرامی، یک دورهٔ پایش فشار خون به شما سپرده شد.\nhttps://develop.medyarco.com/bp-club/?mhc_panel=doctor&mhc_page=patients",
+      "pattern": "",
+      "vars": {
+        "url": "https://develop.medyarco.com/bp-club/?mhc_panel=doctor&mhc_page=patients"
+      },
+      "test": 0,
+      "mode": "log_only"
+    },
+    {
+      "time": "2026-12-03 23:55:56",
+      "event": "patient_doctor_assigned",
+      "phone": "09336315689",
+      "body": "علی عزیز، پزشک دورهٔ شما در باشگاه فشار خون مشخص شد.\nhttps://develop.medyarco.com/bp-club/?mhc_panel=patient&mhc_page=course&course=4",
+      "pattern": "",
+      "vars": {
+        "name": "علی",
+        "url": "https://develop.medyarco.com/bp-club/?mhc_panel=patient&mhc_page=course&course=4"
+      },
+      "test": 0,
+      "mode": "log_only"
+    },
+    {
+      "time": "2026-12-03 23:55:45",
+      "event": "patient_paid",
+      "phone": "09336315689",
+      "body": "علی آزمایشی عزیز، پرداخت دورهٔ باشگاه فشار خون با موفقیت ثبت شد.\nhttps://develop.medyarco.com/bp-club/?mhc_panel=patient&mhc_page=course&course=4",
+      "pattern": "",
+      "vars": {
+        "name": "علی آزمایشی",
+        "url": "https://develop.medyarco.com/bp-club/?mhc_panel=patient&mhc_page=course&course=4"
+      },
+      "test": 0,
+      "mode": "log_only"
+    },
+    {
+      "time": "2026-12-10 23:45:46",
+      "event": "patient_link_expired",
+      "phone": "09336315689",
+      "body": "علی عزیز، لینک پزشک به دلیل عدم پرداخت منقضی شد.\nhttps://develop.medyarco.com/bp-club/",
+      "pattern": "",
+      "vars": {
+        "name": "علی",
+        "url": "https://develop.medyarco.com/bp-club/"
+      },
+      "test": 0,
+      "mode": "log_only"
+    },
+    {
+      "time": "2026-12-03 23:42:45",
+      "event": "doctor_assigned",
+      "phone": "09336315689",
+      "body": "پزشک گرامی، یک دورهٔ پایش فشار خون به شما سپرده شد.\nhttps://develop.medyarco.com/bp-club/?mhc_panel=doctor&mhc_page=patients",
+      "pattern": "",
+      "vars": {
+        "url": "https://develop.medyarco.com/bp-club/?mhc_panel=doctor&mhc_page=patients"
+      },
+      "test": 0,
+      "mode": "log_only"
+    },
+    {
+      "time": "2026-12-03 23:42:45",
+      "event": "patient_doctor_assigned",
+      "phone": "09336315689",
+      "body": "علی عزیز، پزشک دورهٔ شما در باشگاه فشار خون مشخص شد.\nhttps://develop.medyarco.com/bp-club/?mhc_panel=patient&mhc_page=course&course=2",
+      "pattern": "",
+      "vars": {
+        "name": "علی",
+        "url": "https://develop.medyarco.com/bp-club/?mhc_panel=patient&mhc_page=course&course=2"
+      },
+      "test": 0,
+      "mode": "log_only"
+    },
+    {
+      "time": "2026-12-03 23:42:21",
+      "event": "patient_paid",
+      "phone": "09336315689",
+      "body": "علی آزمایشی عزیز، پرداخت دورهٔ باشگاه فشار خون با موفقیت ثبت شد.\nhttps://develop.medyarco.com/bp-club/?mhc_panel=patient&mhc_page=course&course=2",
+      "pattern": "",
+      "vars": {
+        "name": "علی آزمایشی",
+        "url": "https://develop.medyarco.com/bp-club/?mhc_panel=patient&mhc_page=course&course=2"
+      },
+      "test": 0,
+      "mode": "log_only"
+    },
+    {
+      "time": "2026-12-03 23:34:11",
+      "event": "patient_paid",
+      "phone": "09336315689",
+      "body": "علی آزمایشی عزیز، پرداخت دورهٔ باشگاه فشار خون با موفقیت ثبت شد.\nhttps://develop.medyarco.com/bp-club/?mhc_panel=patient&mhc_page=course&course=1",
+      "pattern": "",
+      "vars": {
+        "name": "علی آزمایشی",
+        "url": "https://develop.medyarco.com/bp-club/?mhc_panel=patient&mhc_page=course&course=1"
+      },
+      "test": 0,
+      "mode": "log_only"
+    },
+    {
+      "time": "2026-12-03 23:31:59",
+      "event": "doctor_patient_registered",
+      "phone": "09336315689",
+      "body": "پزشک گرامی، بیماری با لینک شما در باشگاه فشار خون ثبت‌نام کرد.\nhttps://develop.medyarco.com/bp-club/?mhc_panel=doctor&mhc_page=patients",
+      "pattern": "",
+      "vars": {
+        "url": "https://develop.medyarco.com/bp-club/?mhc_panel=doctor&mhc_page=patients"
+      },
+      "test": 0,
+      "mode": "log_only"
+    },
+    {
+      "time": "2026-12-13 10:29:34",
+      "event": "patient_invited",
+      "phone": "09123331005",
+      "body": "دکتر مهدی تست‌پزشک شما را به باشگاه فشار خون مدیار دعوت کرده است. ثبت‌نام: https://develop.medyarco.com/bp/DR-W998B/?mhc_i=32",
+      "pattern": "",
+      "vars": {
+        "doctor": "مهدی تست‌پزشک",
+        "url": "https://develop.medyarco.com/bp/DR-W998B/?mhc_i=32"
+      },
+      "test": 0,
+      "mode": "log_only"
+    },
+    {
+      "time": "2026-12-12 10:16:19",
+      "event": "patient_invited",
+      "phone": "09127771009",
+      "body": "مهدی تست‌پزشک عزیز، پزشک شما را به باشگاه فشار خون مدیار دعوت کرده است.\nhttps://develop.medyarco.com/bp/DR-W998B/?mhc_i=22",
+      "pattern": "",
+      "vars": {
+        "name": "مهدی تست‌پزشک",
+        "url": "https://develop.medyarco.com/bp/DR-W998B/?mhc_i=22"
+      },
+      "test": 0,
+      "mode": "log_only"
+    },
+    {
+      "time": "2026-12-12 10:16:17",
+      "event": "patient_invited",
+      "phone": "09127771008",
+      "body": "مهدی تست‌پزشک عزیز، پزشک شما را به باشگاه فشار خون مدیار دعوت کرده است.\nhttps://develop.medyarco.com/bp/DR-W998B/?mhc_i=21",
+      "pattern": "",
+      "vars": {
+        "name": "مهدی تست‌پزشک",
+        "url": "https://develop.medyarco.com/bp/DR-W998B/?mhc_i=21"
+      },
+      "test": 0,
+      "mode": "log_only"
+    },
+    {
+      "time": "2026-12-12 10:16:15",
+      "event": "patient_invited",
+      "phone": "09127771007",
+      "body": "مهدی تست‌پزشک عزیز، پزشک شما را به باشگاه فشار خون مدیار دعوت کرده است.\nhttps://develop.medyarco.com/bp/DR-W998B/?mhc_i=20",
+      "pattern": "",
+      "vars": {
+        "name": "مهدی تست‌پزشک",
+        "url": "https://develop.medyarco.com/bp/DR-W998B/?mhc_i=20"
+      },
+      "test": 0,
+      "mode": "log_only"
+    },
+    {
+      "time": "2026-12-12 10:16:13",
+      "event": "patient_invited",
+      "phone": "09127771006",
+      "body": "مهدی تست‌پزشک عزیز، پزشک شما را به باشگاه فشار خون مدیار دعوت کرده است.\nhttps://develop.medyarco.com/bp/DR-W998B/?mhc_i=19",
+      "pattern": "",
+      "vars": {
+        "name": "مهدی تست‌پزشک",
+        "url": "https://develop.medyarco.com/bp/DR-W998B/?mhc_i=19"
+      },
+      "test": 0,
+      "mode": "log_only"
+    },
+    {
+      "time": "2026-12-12 10:16:11",
+      "event": "patient_invited",
+      "phone": "09127771005",
+      "body": "مهدی تست‌پزشک عزیز، پزشک شما را به باشگاه فشار خون مدیار دعوت کرده است.\nhttps://develop.medyarco.com/bp/DR-W998B/?mhc_i=18",
+      "pattern": "",
+      "vars": {
+        "name": "مهدی تست‌پزشک",
+        "url": "https://develop.medyarco.com/bp/DR-W998B/?mhc_i=18"
+      },
+      "test": 0,
+      "mode": "log_only"
+    },
+    {
+      "time": "2026-12-12 10:16:09",
+      "event": "patient_invited",
+      "phone": "09127771004",
+      "body": "مهدی تست‌پزشک عزیز، پزشک شما را به باشگاه فشار خون مدیار دعوت کرده است.\nhttps://develop.medyarco.com/bp/DR-W998B/?mhc_i=17",
+      "pattern": "",
+      "vars": {
+        "name": "مهدی تست‌پزشک",
+        "url": "https://develop.medyarco.com/bp/DR-W998B/?mhc_i=17"
+      },
+      "test": 0,
+      "mode": "log_only"
+    },
+    {
+      "time": "2026-12-12 10:16:07",
+      "event": "patient_invited",
+      "phone": "09127771003",
+      "body": "مهدی تست‌پزشک عزیز، پزشک شما را به باشگاه فشار خون مدیار دعوت کرده است.\nhttps://develop.medyarco.com/bp/DR-W998B/?mhc_i=16",
+      "pattern": "",
+      "vars": {
+        "name": "مهدی تست‌پزشک",
+        "url": "https://develop.medyarco.com/bp/DR-W998B/?mhc_i=16"
+      },
+      "test": 0,
+      "mode": "log_only"
+    },
+    {
+      "time": "2026-12-12 10:16:05",
+      "event": "patient_invited",
+      "phone": "09127771002",
+      "body": "مهدی تست‌پزشک عزیز، پزشک شما را به باشگاه فشار خون مدیار دعوت کرده است.\nhttps://develop.medyarco.com/bp/DR-W998B/?mhc_i=15",
+      "pattern": "",
+      "vars": {
+        "name": "مهدی تست‌پزشک",
+        "url": "https://develop.medyarco.com/bp/DR-W998B/?mhc_i=15"
+      },
+      "test": 0,
+      "mode": "log_only"
+    },
+    {
+      "time": "2026-12-12 10:16:03",
+      "event": "patient_invited",
+      "phone": "09127771001",
+      "body": "مهدی تست‌پزشک عزیز، پزشک شما را به باشگاه فشار خون مدیار دعوت کرده است.\nhttps://develop.medyarco.com/bp/DR-W998B/?mhc_i=14",
+      "pattern": "",
+      "vars": {
+        "name": "مهدی تست‌پزشک",
+        "url": "https://develop.medyarco.com/bp/DR-W998B/?mhc_i=14"
+      },
+      "test": 0,
+      "mode": "log_only"
+    },
+    {
+      "time": "2026-12-12 10:16:01",
+      "event": "patient_invited",
+      "phone": "09127771000",
+      "body": "مهدی تست‌پزشک عزیز، پزشک شما را به باشگاه فشار خون مدیار دعوت کرده است.\nhttps://develop.medyarco.com/bp/DR-W998B/?mhc_i=13",
+      "pattern": "",
+      "vars": {
+        "name": "مهدی تست‌پزشک",
+        "url": "https://develop.medyarco.com/bp/DR-W998B/?mhc_i=13"
+      },
+      "test": 0,
+      "mode": "log_only"
+    },
+    {
+      "time": "2026-12-10 12:11:46",
+      "event": "patient_invited",
+      "phone": "09126661009",
+      "body": "مهدی تست‌پزشک عزیز، پزشک شما را به باشگاه فشار خون مدیار دعوت کرده است.\nhttps://develop.medyarco.com/bp/DR-W998B/?mhc_i=10",
+      "pattern": "",
+      "vars": {
+        "name": "مهدی تست‌پزشک",
+        "url": "https://develop.medyarco.com/bp/DR-W998B/?mhc_i=10"
+      },
+      "test": 0,
+      "mode": "log_only"
+    }
+  ],
+  "p01_patient_click": "https://develop.medyarco.com/bp-club/",
+  "cleanup": {
+    "ok": true,
+    "restored": {
+      "assignment_mode": "manual",
+      "price": 1500000,
+      "sms_mode": "log_only"
+    }
+  },
+  "final": {
+    "settings": {
+      "assignment_mode": "manual",
+      "price": 1500000,
+      "sms_mode": "log_only"
+    },
+    "wallet": 1012000,
+    "seed_state": false,
+    "open": null
+  }
+}

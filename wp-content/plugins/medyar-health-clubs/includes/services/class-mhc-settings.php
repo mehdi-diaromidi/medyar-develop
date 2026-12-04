@@ -135,6 +135,24 @@ class MHC_Settings {
 		return $out;
 	}
 
+	/**
+	 * @return array<int,string>
+	 */
+	public static function insurances(): array {
+		$list = self::get( 'insurances' );
+		if ( ! is_array( $list ) ) {
+			return array();
+		}
+		$out = array();
+		foreach ( $list as $item ) {
+			$item = trim( (string) $item );
+			if ( '' !== $item ) {
+				$out[] = $item;
+			}
+		}
+		return $out;
+	}
+
 	/** Whether payment test mode may be offered (develop + admin). */
 	public static function payment_test_allowed(): bool {
 		if ( ! current_user_can( 'manage_options' ) ) {

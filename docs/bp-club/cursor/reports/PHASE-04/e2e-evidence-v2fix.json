@@ -1,0 +1,408 @@
+{
+  "v": "p04-v2",
+  "info_before": {
+    "ok": true,
+    "patient_user": 79,
+    "patient": {
+      "id": "1",
+      "club": "bp",
+      "user_id": "79",
+      "first_name": "علی",
+      "last_name": "آزمایشی",
+      "national_id": "0499370899",
+      "birth_date": "1991-03-21",
+      "gender": "male",
+      "province": "THR",
+      "city_id": "3322",
+      "insurance_base": "تأمین اجتماعی",
+      "insurance_no": "",
+      "insurance_extra": "",
+      "consent_version": "2",
+      "consent_at": "2026-12-03 23:43:51",
+      "created_at": "2026-12-03 23:31:59",
+      "updated_at": "2026-12-03 23:43:51"
+    },
+    "open_course": null,
+    "doctors": [
+      {
+        "id": "1",
+        "user_id": "79",
+        "status": "approved",
+        "available": "1",
+        "province": "EAZ",
+        "city_id": "4505",
+        "first_name": "مهدی",
+        "last_name": "تست‌پزشک"
+      }
+    ],
+    "settings": {
+      "assignment_mode": "manual",
+      "price": 1500000,
+      "sms_mode": "log_only"
+    },
+    "wallet": 1112000,
+    "cities": {
+      "thr_prov": "THR",
+      "thr_city": "3322",
+      "thr_city2": "3863",
+      "isf_prov": "ESF",
+      "isf_city": "3386"
+    },
+    "seed_state": false
+  },
+  "seed": {
+    "ok": true,
+    "state": {
+      "muted_ids": [
+        1
+      ],
+      "doctor_ids": {
+        "city": 2,
+        "province": 3,
+        "other": 4
+      },
+      "user_ids": [
+        1541,
+        1542,
+        1543
+      ],
+      "settings_before": {
+        "assignment_mode": "manual",
+        "price": 1500000,
+        "sms_mode": "log_only"
+      },
+      "cities": {
+        "thr_prov": "THR",
+        "thr_city": "3322",
+        "thr_city2": "3863",
+        "isf_prov": "ESF",
+        "isf_city": "3386"
+      },
+      "patient_user": 79
+    }
+  },
+  "reopen": {
+    "ok": true,
+    "status": 200,
+    "url": "https://develop.medyarco.com/bp-club/?mhc_panel=patient&mhc_page=course&course=4",
+    "province": "THR",
+    "city": "3322"
+  },
+  "pending": {
+    "url": "https://develop.medyarco.com/bp-club/?mhc_panel=patient&mhc_page=course&course=4",
+    "badge": "در انتظار پرداخت",
+    "pay": true,
+    "stepsI": 4,
+    "bottomIcon": 3,
+    "bottomIcoOld": 0,
+    "paybarDisplay": "none:visible",
+    "trackLabelsVisible": [
+      "ثبت‌نام",
+      "پرداخت",
+      "پرونده",
+      "پایش اولیه",
+      "بررسی پزشک",
+      "پایش بعد از دارو",
+      "پایان دوره"
+    ],
+    "waitTitle": "",
+    "ownership": false,
+    "cid": "4",
+    "wallet": "1112000",
+    "total": "1500000",
+    "split": "1112000",
+    "text": "صفحه اصلی مجله سلامت متخصصان معرفی آزمایشگاه مدیــار M.Mehdi Diaromidi درخواست نوبت باشگاه فشار خون علی آزمایشی ۰۹۳۳ ۶۳۱ ۵۶۸۹ داشبورد دورهٔ فعلی دوره‌های من پنل مدیار خروج از حساب در انتظار پرداخت دورهٔ پایش فشار خون دورهٔ شمارهٔ 4 · پزشک: هنوز مشخص نشده ثبت‌نام 2 پرداخت 3 پرونده 4 پایش اولیه 5 بررسی پزشک 6 پایش بعد از دارو 7 پایان دوره این دوره شامل ۱ دو روز پایش اولیه روزی ۴ نوبت، با پیامک یادآوری ۲ بررسی و نسخهٔ پزشک پس از پرداخت مشخص می‌شود ۳ پایش بعد از دارو ۴ روز، ۱۰ نوبت ۴ پیگیری مدیار بر"
+  },
+  "wallet_split_ui": {
+    "switches": 2,
+    "note": "از کیف پول ۱٬۱۱۲٬۰۰۰ تومان و باقی از درگاه پرداخت می‌شود.",
+    "btn": "پرداخت و ادامه",
+    "hidden": false
+  },
+  "pay_start_split": {
+    "status": 500,
+    "body": {
+      "e": "SyntaxError: Unexpected token '<', \"<!DOCTYPE \"... is not valid JSON"
+    },
+    "split": 1112000
+  },
+  "after_gateway": {
+    "url": "https://develop.medyarco.com/bp-club/?mhc_panel=patient&mhc_page=course&course=4",
+    "badge": "در انتظار پرداخت",
+    "pay": true,
+    "stepsI": 4,
+    "bottomIcon": 3,
+    "bottomIcoOld": 0,
+    "paybarDisplay": "none:visible",
+    "trackLabelsVisible": [
+      "ثبت‌نام",
+      "پرداخت",
+      "پرونده",
+      "پایش اولیه",
+      "بررسی پزشک",
+      "پایش بعد از دارو",
+      "پایان دوره"
+    ],
+    "waitTitle": "",
+    "ownership": false,
+    "cid": "4",
+    "wallet": "1112000",
+    "total": "1500000",
+    "split": "1112000",
+    "text": "صفحه اصلی مجله سلامت متخصصان معرفی آزمایشگاه مدیــار M.Mehdi Diaromidi درخواست نوبت باشگاه فشار خون علی آزمایشی ۰۹۳۳ ۶۳۱ ۵۶۸۹ داشبورد دورهٔ فعلی دوره‌های من پنل مدیار خروج از حساب در انتظار پرداخت دورهٔ پایش فشار خون دورهٔ شمارهٔ 4 · پزشک: هنوز مشخص نشده ثبت‌نام 2 پرداخت 3 پرونده 4 پایش اولیه 5 بررسی پزشک 6 پایش بعد از دارو 7 پایان دوره این دوره شامل ۱ دو روز پایش اولیه روزی ۴ نوبت، با پیامک یادآوری ۲ بررسی و نسخهٔ پزشک پس از پرداخت مشخص می‌شود ۳ پایش بعد از دارو ۴ روز، ۱۰ نوبت ۴ پیگیری مدیار بر"
+  },
+  "wallet_insufficient": {
+    "status": 400,
+    "body": {
+      "e": "SyntaxError: Unexpected token '<', \"<!DOCTYPE \"... is not valid JSON"
+    }
+  },
+  "double_pay": {
+    "a": {
+      "status": 500,
+      "body": null
+    },
+    "b": {
+      "status": 500,
+      "body": null
+    }
+  },
+  "pending_375": {
+    "url": "https://develop.medyarco.com/bp-club/?mhc_panel=patient&mhc_page=course&course=4",
+    "badge": "در انتظار پرداخت",
+    "pay": true,
+    "stepsI": 4,
+    "bottomIcon": 3,
+    "bottomIcoOld": 0,
+    "paybarDisplay": "flex:visible",
+    "trackLabelsVisible": [
+      "پرداخت"
+    ],
+    "waitTitle": "",
+    "ownership": false,
+    "cid": "4",
+    "wallet": "1112000",
+    "total": "1500000",
+    "split": "1112000",
+    "text": "باشگاه فشار خون علی آزمایشی ۰۹۳۳ ۶۳۱ ۵۶۸۹ در انتظار پرداخت دورهٔ پایش فشار خون دورهٔ شمارهٔ 4 · پزشک: هنوز مشخص نشده ثبت‌نام 2 پرداخت 3 پرونده 4 پایش اولیه 5 بررسی پزشک 6 پایش بعد از دارو 7 پایان دوره این دوره شامل ۱ دو روز پایش اولیه روزی ۴ نوبت، با پیامک یادآوری ۲ بررسی و نسخهٔ پزشک پس از پرداخت مشخص می‌شود ۳ پایش بعد از دارو ۴ روز، ۱۰ نوبت ۴ پیگیری مدیار بررسی نتیجهٔ دارو و ثبت نتیجهٔ دوره بعد از پرداخت، پرونده و پایش باز می‌شود. دوره بعد از شروع پایش قابل لغو نیست. پرداخت هزینهٔ دوره مبلغ دو"
+  },
+  "wallet_full_before": {
+    "url": "https://develop.medyarco.com/bp-club/?mhc_panel=patient&mhc_page=course&course=4",
+    "badge": "در انتظار پرداخت",
+    "pay": true,
+    "stepsI": 4,
+    "bottomIcon": 3,
+    "bottomIcoOld": 0,
+    "paybarDisplay": "none:visible",
+    "trackLabelsVisible": [
+      "ثبت‌نام",
+      "پرداخت",
+      "پرونده",
+      "پایش اولیه",
+      "بررسی پزشک",
+      "پایش بعد از دارو",
+      "پایان دوره"
+    ],
+    "waitTitle": "",
+    "ownership": false,
+    "cid": "4",
+    "wallet": "1112000",
+    "total": "1500000",
+    "split": "1112000",
+    "text": "صفحه اصلی مجله سلامت متخصصان معرفی آزمایشگاه مدیــار M.Mehdi Diaromidi درخواست نوبت باشگاه فشار خون علی آزمایشی ۰۹۳۳ ۶۳۱ ۵۶۸۹ داشبورد دورهٔ فعلی دوره‌های من پنل مدیار خروج از حساب در انتظار پرداخت دورهٔ پایش فشار خون دورهٔ شمارهٔ 4 · پزشک: هنوز مشخص نشده ثبت‌نام 2 پرداخت 3 پرونده 4 پایش اولیه 5 بررسی پزشک 6 پایش بعد از دارو 7 پایان دوره این دوره شامل ۱ دو روز پایش اولیه روزی ۴ نوبت، با پیامک یادآوری ۲ بررسی و نسخهٔ پزشک پس از پرداخت مشخص می‌شود ۳ پایش بعد از دارو ۴ روز، ۱۰ نوبت ۴ پیگیری مدیار بر"
+  },
+  "wallet_full_pay": {
+    "status": 400,
+    "body": {
+      "e": "SyntaxError: Unexpected token '<', \"<!DOCTYPE \"... is not valid JSON"
+    },
+    "total": 1500000,
+    "bal": 1112000,
+    "url": "https://develop.medyarco.com/bp-club/?mhc_panel=patient&mhc_page=course&course=4"
+  },
+  "auto_city_pay": {
+    "status": 200,
+    "body": {
+      "ok": true,
+      "data": {
+        "paid": true,
+        "course": {
+          "id": "4",
+          "club": "bp",
+          "number": "4",
+          "patient_user_id": "79",
+          "doctor_id": null,
+          "nurse_user_id": null,
+          "source": "auto",
+          "invite_id": null,
+          "status": "awaiting_doctor",
+          "price": "1500000",
+          "paid_amount": "1500000",
+          "wallet_amount": "0",
+          "paid_at": "2026-12-03 23:55:45",
+          "start_hour": "",
+          "decision": null,
+          "doctor_message": null,
+          "decided_at": null,
+          "result": null,
+          "result_note": null,
+          "closed_at": null,
+          "phase2_reminded_at": null,
+          "created_at": "2026-12-03 23:54:40",
+          "updated_at": "2026-12-03 23:55:45"
+        }
+      }
+    },
+    "url": "https://develop.medyarco.com/bp-club/?mhc_panel=patient&mhc_page=course&course=4"
+  },
+  "auto_city": {
+    "__exc": {
+      "exceptionId": 25,
+      "text": "Uncaught",
+      "lineNumber": 11,
+      "columnNumber": 61,
+      "scriptId": "14012",
+      "stackTrace": {
+        "callFrames": [
+          {
+            "functionName": "",
+            "scriptId": "14012",
+            "url": "",
+            "lineNumber": 11,
+            "columnNumber": 61
+          }
+        ]
+      },
+      "exception": {
+        "type": "object",
+        "subtype": "error",
+        "className": "TypeError",
+        "description": "TypeError: (document.querySelector(...) || {}).getAttribute is not a function\n    at <anonymous>:12:62",
+        "objectId": "1169100560365986091.303.2"
+      }
+    }
+  },
+  "info_after_city": {
+    "open": null,
+    "docs": []
+  },
+  "auto_province": {
+    "__exc": {
+      "exceptionId": 26,
+      "text": "Uncaught",
+      "lineNumber": 11,
+      "columnNumber": 61,
+      "scriptId": "14012",
+      "stackTrace": {
+        "callFrames": [
+          {
+            "functionName": "",
+            "scriptId": "14012",
+            "url": "",
+            "lineNumber": 11,
+            "columnNumber": 61
+          }
+        ]
+      },
+      "exception": {
+        "type": "object",
+        "subtype": "error",
+        "className": "TypeError",
+        "description": "TypeError: (document.querySelector(...) || {}).getAttribute is not a function\n    at <anonymous>:12:62",
+        "objectId": "1169100560365986091.310.2"
+      }
+    }
+  },
+  "no_doctor": {
+    "course": {
+      "__exc": {
+        "exceptionId": 27,
+        "text": "Uncaught",
+        "lineNumber": 11,
+        "columnNumber": 61,
+        "scriptId": "14012",
+        "stackTrace": {
+          "callFrames": [
+            {
+              "functionName": "",
+              "scriptId": "14012",
+              "url": "",
+              "lineNumber": 11,
+              "columnNumber": 61
+            }
+          ]
+        },
+        "exception": {
+          "type": "object",
+          "subtype": "error",
+          "className": "TypeError",
+          "description": "TypeError: (document.querySelector(...) || {}).getAttribute is not a function\n    at <anonymous>:12:62",
+          "objectId": "1169100560365986091.317.2"
+        }
+      }
+    },
+    "tick1": {
+      "ok": true,
+      "status": 200,
+      "url": "https://develop.medyarco.com/wp-admin/admin.php?page=mhc-courses&mhc_ticked=1"
+    },
+    "tick2": {
+      "ok": false
+    }
+  },
+  "sms_settings": "تنظیمات باشگاه‌های سلامت افزونه درگاه پرداخت هوشمند گیت لند: ۴۱ درگاه مستقیم و غیرمستقیم + درگاه‌های اعتباری، فقط در یک افزونه. رد کردن این اخطار خطا در بارگذاری ماژول‌های بک‌اند MNS ماژول orders — ParseError — Unclosed '(' — class-mns-admin-stats.php:1061 — 1405-09-02 03:55:42 ماژول nurses — ParseError — Unclosed '{' on line 78 — class-mns-care-landing.php:266 — 1405-09-03 01:19:01 ماژول files — ParseError — Unclosed '(' — class-mns-files.php:48 — 1405-09-04 21:00:00 ماژول orders — ParseError — Unclosed '(' — class-mns-execution.php:360 — 1405-09-05 19:43:35 ماژول domain — ParseError — Unclosed '{' on line 29 — class-mns-availability.php:44 — 1405-09-05 20:00:26 ماژول orders — ParseError — Unclosed '(' — class-mns-patient-orders-api.php:226 — 1405-09-05 21:06:32 ماژول orders — Error — Class \"MNS_Admin_Finance\" not found — class-mns-backend-orders.php:54 — 1405-09-05 21:18:51 ماژول settings — ParseError — Unterminated comment starting line 366 — class-mns-admin-settings.php:366 — 1405-09-06 01:19:50 ماژول catalog — Error — Class \"MNS_Admin_Services\" not found — class-mns-backend-catalog.php:17 — 1405-09-06 03:16:35 ماژول selftest — Error — Failed opening required '/home/h425288/pub",
+  "sms_page_mns-sms": "تنظیمات جستجوی سراسری تخصیص و زمان‌بندی بازه‌های ساعتی مناطق و شهرها مالی و فاکتور هشدارها پیامک وفاداری و تخفیف پیشرفته عمومی گزارش تغییرات زباله‌دان (۱) برای ساخت پترن، دکمهٔ «کپی پترن فراز» زیر هر متن را بزنید و در پنل فراز اس‌ام‌اس جای‌گذاری کنید؛ متغیرها خودکار به شکل %name% درمی‌آیند و لینک‌ها همان‌طور ثابت می‌مانند. سپس کد پترن را در همان ردیف وارد کنید. اگر بعداً متن را عوض کردید، پترن را ",
+  "timeline": "صفحهٔ دوره افزونه درگاه پرداخت هوشمند گیت لند: ۴۱ درگاه مستقیم و غیرمستقیم + درگاه‌های اعتباری، فقط در یک افزونه. رد کردن این اخطار خطا در بارگذاری ماژول‌های بک‌اند MNS ماژول orders — ParseError — Unclosed '(' — class-mns-admin-stats.php:1061 — 1405-09-02 03:55:42 ماژول nurses — ParseError — Unclosed '{' on line 78 — class-mns-care-landing.php:266 — 1405-09-03 01:19:01 ماژول files — ParseError — Unclosed '(' — class-mns-files.php:48 — 1405-09-04 21:00:00 ماژول orders — ParseError — Unclosed '(' — class-mns-execution.php:360 — 1405-09-05 19:43:35 ماژول domain — ParseError — Unclosed '{' on line 29 — class-mns-availability.php:44 — 1405-09-05 20:00:26 ماژول orders — ParseError — Unclosed '(' — class-mns-patient-orders-api.php:226 — 1405-09-05 21:06:32 ماژول orders — Error — Class \"MNS_Admin_Finance\" not found — class-mns-backend-orders.php:54 — 1405-09-05 21:18:51 ماژول settings — ParseError — Unterminated comment starting line 366 — class-mns-admin-settings.php:366 — 1405-09-06 01:19:50 ماژول catalog — Error — Class \"MNS_Admin_Services\" not found — class-mns-backend-catalog.php:17 — 1405-09-06 03:16:35 ماژول selftest — Error — Failed opening required '/home/h425288/public_html/wp-co",
+  "ownership": {
+    "__exc": {
+      "exceptionId": 30,
+      "text": "Uncaught",
+      "lineNumber": 11,
+      "columnNumber": 61,
+      "scriptId": "14012",
+      "stackTrace": {
+        "callFrames": [
+          {
+            "functionName": "",
+            "scriptId": "14012",
+            "url": "",
+            "lineNumber": 11,
+            "columnNumber": 61
+          }
+        ]
+      },
+      "exception": {
+        "type": "object",
+        "subtype": "error",
+        "className": "TypeError",
+        "description": "TypeError: (document.querySelector(...) || {}).getAttribute is not a function\n    at <anonymous>:12:62",
+        "objectId": "1169100560365986091.328.2"
+      }
+    }
+  },
+  "p01_redirect": {
+    "url": "https://develop.medyarco.com/bp-club/",
+    "text": "صفحه اصلی\nمجله سلامت\nمتخصصان\nمعرفی آزمایشگاه\nمدیــار\nM.Mehdi Diaromidi\nدرخواست نوبت\nباشگاه فشار خون مدیار\nورود به باشگاه فشار خون\n\nنقش خود را انتخاب کنید. دفعه‌های بعد مستقیم به پنل خودتان می‌روید.\n\nبیمار هستم\nفشار خونم را دو روز ثبت می‌کنم تا پزشک بررسی کند و نسخه بنویسد.\nپزشک هستم\nبعد از تأیید مدا"
+  },
+  "admin_no_close": {
+    "hasClose": false,
+    "text": "صفحهٔ دوره\n\nافزونه درگاه پرداخت هوشمند گیت لند: ۴۱ درگاه مستقیم و غیرمستقیم + درگاه‌های اعتباری، فقط در یک افزونه. \n\nرد کردن این اخطار\n\nخطا در بارگذاری ماژول‌های بک‌اند MNS\n\nماژول orders — ParseError — Unclosed '(' — class-mns-admin-stats.php:1061 — 1405-09-02 03:55:42\nماژول nurses — ParseError — Unclosed '{' on line 78 — class-mns-care-landing.php:266 — 1405-09-03 01:19:01\nماژول files — ParseError — Unclosed '(' — class-mns-files.php:48 — 1405-09-04 21:00:00\nماژول orders — ParseError — Unclosed"
+  },
+  "cleanup": {
+    "ok": true,
+    "restored": {
+      "assignment_mode": "manual",
+      "price": 1500000,
+      "sms_mode": "log_only"
+    }
+  },
+  "final": {
+    "settings": {
+      "assignment_mode": "manual",
+      "price": 1500000,
+      "sms_mode": "log_only"
+    },
+    "seed_state": false,
+    "wallet": 1112000
+  }
+}
