@@ -44,6 +44,36 @@ class MHC_Slots {
 	/**
 	 * @return array<int,array<string,mixed>>
 	 */
+	/**
+	 * All slots for a course (any round), oldest round/day first.
+	 *
+	 * @return array<int,array<string,mixed>>
+	 */
+	public static function for_course_all( int $course_id ): array {
+		if ( $course_id < 1 || ! MHC_Migrations::tables_ready() ) {
+			return array();
+		}
+		global $wpdb;
+		$t = MHC_DB::table( 'slots' );
+		$rows = $wpdb->get_results(
+			$wpdb->prepare(
+				"SELECT * FROM {$t} WHERE course_id = %d ORDER BY round ASC, day ASC, idx ASC, id ASC", // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+				$course_id
+			),
+			ARRAY_A
+		);
+		$out = array();
+		foreach ( (array) $rows as $row ) {
+			if ( ! is_array( $row ) ) {
+				continue;
+			}
+			$row['states']   = self::decode_list( (string) ( $row['states'] ?? '' ) );
+			$row['symptoms'] = self::decode_list( (string) ( $row['symptoms'] ?? '' ) );
+			$out[]           = $row;
+		}
+		return $out;
+	}
+
 	public static function for_course( int $course_id, string $round = '1' ): array {
 		if ( $course_id < 1 || ! MHC_Migrations::tables_ready() ) {
 			return array();

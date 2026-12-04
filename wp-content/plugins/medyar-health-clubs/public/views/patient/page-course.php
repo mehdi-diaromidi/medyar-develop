@@ -137,7 +137,7 @@ $rest = esc_url_raw( rest_url( MHC_REST::NS . '/' ) );
 $nonce = wp_create_nonce( 'wp_rest' );
 $cid = (int) $course['id'];
 $check_svg = '<svg class="mns-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M20 6 9 17l-5-5"/></svg>';
-$header_in_partial = in_array( $status, array( 'intake', 'scheduling', 'monitoring' ), true );
+$header_in_partial = in_array( $status, array( 'intake', 'scheduling', 'monitoring', 'closed' ), true );
 $rx_row = ( in_array( $status, array( 'prescribed', 'monitoring', 'review_after', 'awaiting_result', 'closed' ), true ) )
 	? MHC_Prescriptions::for_course( $cid )
 	: null;
@@ -425,6 +425,8 @@ $av_doc = $doctor_name ? ( function_exists( 'mb_substr' ) ? mb_substr( $doctor_n
 	<?php if ( $rx_row ) : ?>
 		<p style="margin-top:16px"><a class="bp-btn" href="<?php echo esc_url( $rx_url ); ?>"><?php echo esc_html__( 'مشاهدهٔ نسخه', 'medyar-health-clubs' ); ?></a></p>
 	<?php endif; ?>
+<?php elseif ( 'closed' === $status ) : ?>
+	<?php include MHC_PLUGIN_DIR . 'public/views/patient/partial-course-closed.php'; ?>
 <?php else : ?>
 	<section class="bp-card">
 		<h2 style="margin:0 0 8px"><?php echo esc_html( $label ); ?></h2>

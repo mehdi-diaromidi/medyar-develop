@@ -86,7 +86,7 @@ class MHC_Admin_Doctors {
 		echo '<div class="wrap">';
 		echo '<h1>' . esc_html__( 'پزشکان', 'medyar-health-clubs' ) . '</h1>';
 		self::flash();
-		echo MHC_Admin_UI::hint( 'پزشکان تأییدشده و تعلیق‌شده. امتیاز و دورهٔ فعال در فازهای بعد پر می‌شود.' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
+		echo MHC_Admin_UI::hint( 'پزشکان تأییدشده و تعلیق‌شده. امتیاز میانگین و تعداد دورهٔ فعال از دادهٔ واقعی خوانده می‌شود.' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
 		$view = isset( $_GET['view'] ) ? sanitize_key( wp_unslash( (string) $_GET['view'] ) ) : 'all'; // phpcs:ignore WordPress.Security.NonceVerification.Recommended
 		if ( ! in_array( $view, array( 'all', 'approved', 'suspended' ), true ) ) {
 			$view = 'all';
@@ -156,7 +156,20 @@ class MHC_Admin_Doctors {
 			echo '<td>' . esc_html( $place[1] ) . '</td>';
 			echo '<td>' . esc_html( self::status_label( (string) $row['status'] ) ) . '</td>';
 			if ( $manage ) {
-				echo '<td>—</td><td>—</td>';
+				$avg = MHC_Ratings::doctor_avg( $id );
+				$act = 0;
+				if ( MHC_Migrations::tables_ready() ) {
+					global $wpdb;
+					$act = (int) $wpdb->get_var(
+						$wpdb->prepare(
+							'SELECT COUNT(1) FROM ' . MHC_DB::table( 'courses' ) . " WHERE doctor_id=%d AND status NOT IN ('closed','expired','pending_payment')", // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+							$id
+						)
+					);
+				}
+				$avg_txt = $avg > 0 ? ( class_exists( 'MNS_Format' ) && is_callable( array( 'MNS_Format', 'digits' ) ) ? MNS_Format::digits( number_format( $avg, 1 ) ) : number_format( $avg, 1 ) ) : '—';
+				echo '<td>' . esc_html( $avg_txt ) . '</td>';
+				echo '<td>' . esc_html( (string) $act ) . '</td>';
 				echo '<td dir="ltr">' . esc_html( (string) ( $row['invite_code'] ?? '' ) ) . '</td>';
 			}
 			echo '<td>';

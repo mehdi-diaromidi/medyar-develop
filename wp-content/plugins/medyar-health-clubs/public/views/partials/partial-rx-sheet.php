@@ -78,7 +78,7 @@ $fa_num = static function ( $n ) {
 		</div>
 	</div>
 	<div class="bp-rx__meta">
-		<div><span><?php echo esc_html__( 'شمارهٔ دستور', 'medyar-health-clubs' ); ?></span><b dir="ltr"><?php echo esc_html( $number ); ?></b></div>
+		<div><span><?php echo esc_html__( 'شمارهٔ دستور', 'medyar-health-clubs' ); ?></span><b><bdi dir="ltr"><?php echo esc_html( $number ); ?></bdi></b></div>
 		<div><span><?php echo esc_html__( 'تاریخ', 'medyar-health-clubs' ); ?></span><b><?php echo esc_html( $fa_date ?: '—' ); ?></b></div>
 		<div><span><?php echo esc_html__( 'نوع ویزیت', 'medyar-health-clubs' ); ?></span><b><?php echo esc_html__( 'ویزیت آنلاین', 'medyar-health-clubs' ); ?></b></div>
 		<div><span><?php echo esc_html__( 'تخصص', 'medyar-health-clubs' ); ?></span><b><?php echo esc_html( $doc_spec ?: '—' ); ?></b></div>
@@ -135,7 +135,7 @@ $fa_num = static function ( $n ) {
 		</div>
 		<div class="bp-rx__box">
 			<h3><?php echo mhc_icon( 'link' ) ?: ''; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?> <?php echo esc_html__( 'کد پیگیری نسخه در داروخانه', 'medyar-health-clubs' ); ?></h3>
-			<div class="bp-rx__code"><?php echo esc_html( $fa_num( $tracking ) ); ?></div>
+			<div class="bp-rx__code"><bdi dir="ltr"><?php echo esc_html( $tracking ); ?></bdi></div>
 			<div class="bp-between bp-small">
 				<span><?php echo esc_html__( 'این کد را پزشک در سامانهٔ بیمه صادر کرده است.', 'medyar-health-clubs' ); ?></span>
 				<span><?php echo esc_html( $fa_valid ? ( 'اعتبار تا ' . $fa_valid ) : '' ); ?></span>

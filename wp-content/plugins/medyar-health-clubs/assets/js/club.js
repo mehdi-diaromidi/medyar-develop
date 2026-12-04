@@ -1580,6 +1580,146 @@
 		});
 	}
 
+	function initRate() {
+		var root = qs('[data-mhc-rate]');
+		if (!root) return;
+		var base = root.getAttribute('data-mhc-rest-url') || '';
+		var nonce = root.getAttribute('data-mhc-rest-nonce') || '';
+		var courseId = root.getAttribute('data-mhc-course-id') || '';
+		var err = qs('[data-mhc-rate-err]', root);
+		var btn = qs('[data-mhc-rate-submit]', root);
+
+		qsa('[data-mhc-rate-stars]', root).forEach(function (wrap) {
+			var hidden = qs('[data-mhc-rate-f]', wrap);
+			qsa('[data-mhc-star]', wrap).forEach(function (starBtn) {
+				starBtn.addEventListener('click', function () {
+					var v = parseInt(starBtn.getAttribute('data-mhc-star'), 10) || 0;
+					if (hidden) hidden.value = String(v);
+					qsa('[data-mhc-star]', wrap).forEach(function (b) {
+						var n = parseInt(b.getAttribute('data-mhc-star'), 10) || 0;
+						b.classList.toggle('on', n <= v);
+					});
+				});
+			});
+		});
+
+		if (!btn) return;
+		btn.addEventListener('click', function () {
+			var payload = { comment: (qs('[data-mhc-rate-comment]', root) || {}).value || '' };
+			['speed', 'clarity', 'satisfaction'].forEach(function (k) {
+				var el = qs('[data-mhc-rate-f="' + k + '"]', root);
+				payload[k] = el ? parseInt(el.value, 10) || 0 : 0;
+			});
+			btn.classList.add('is-loading');
+			btn.disabled = true;
+			if (err) err.hidden = true;
+			restPost(base, nonce, 'courses/' + courseId + '/rate', payload)
+				.then(function (res) {
+					btn.classList.remove('is-loading');
+					btn.disabled = false;
+					if (!res.nonJson && res.body && res.body.ok) {
+						location.reload();
+						return;
+					}
+					if (err) {
+						err.hidden = false;
+						err.textContent = res.nonJson
+							? 'ثبت نشد، دوباره تلاش کنید.'
+							: (res.body && res.body.error && res.body.error.message) || 'ثبت نشد.';
+					}
+				})
+				.catch(function () {
+					btn.classList.remove('is-loading');
+					btn.disabled = false;
+					if (err) {
+						err.hidden = false;
+						err.textContent = 'ثبت نشد، دوباره تلاش کنید.';
+					}
+				});
+		});
+	}
+
+	function initNewCourse() {
+		var root = qs('[data-mhc-new-course]');
+		if (!root) return;
+		var list = qs('[data-mhc-courses-list]') || root;
+		var base = list.getAttribute('data-mhc-rest-url') || '';
+		var nonce = list.getAttribute('data-mhc-rest-nonce') || '';
+		var err = qs('[data-mhc-new-err]', root);
+		var modeInput = qs('[data-mhc-new-mode-val]', root);
+		var submit = qs('[data-mhc-new-submit]', root);
+
+		document.querySelectorAll('[data-mhc-scroll-new]').forEach(function (b) {
+			b.addEventListener('click', function () {
+				root.scrollIntoView({ behavior: 'smooth', block: 'start' });
+			});
+		});
+
+		root.addEventListener('click', function (e) {
+			var pick = e.target.closest('[data-mhc-new-pick]');
+			if (pick && !pick.disabled) {
+				qsa('[data-mhc-new-pick]', root).forEach(function (p) {
+					p.classList.toggle('is-on', p === pick);
+				});
+				if (modeInput) modeInput.value = pick.getAttribute('data-mhc-new-pick') || '';
+			}
+		});
+
+		function createCourse() {
+			var consent = qs('[data-mhc-new-consent]', root);
+			if (!consent || !consent.checked) {
+				if (err) {
+					err.hidden = false;
+					err.textContent = 'پذیرش قوانین الزامی است.';
+				}
+				return;
+			}
+			var mode = modeInput ? modeInput.value : '';
+			if (!mode) {
+				if (err) {
+					err.hidden = false;
+					err.textContent = 'یک گزینه را انتخاب کنید.';
+				}
+				return;
+			}
+			if (submit) {
+				submit.classList.add('is-loading');
+				submit.disabled = true;
+			}
+			if (err) err.hidden = true;
+			restPost(base, nonce, 'courses/new', { consent: 1, mode: mode })
+				.then(function (res) {
+					if (submit) {
+						submit.classList.remove('is-loading');
+						submit.disabled = false;
+					}
+					if (!res.nonJson && res.body && res.body.ok) {
+						var redir = res.body.data && res.body.data.redirect;
+						window.location.href = redir || window.location.href;
+						return;
+					}
+					if (err) {
+						err.hidden = false;
+						err.textContent = res.nonJson
+							? 'خطا؛ دوباره تلاش کنید.'
+							: (res.body && res.body.error && res.body.error.message) || 'ایجاد دوره ممکن نشد.';
+					}
+				})
+				.catch(function () {
+					if (submit) {
+						submit.classList.remove('is-loading');
+						submit.disabled = false;
+					}
+					if (err) {
+						err.hidden = false;
+						err.textContent = 'خطا؛ دوباره تلاش کنید.';
+					}
+				});
+		}
+
+		if (submit) submit.addEventListener('click', createCourse);
+	}
+
 	initDoctorAccept();
 	initCopy();
 	initInviteSms();
@@ -1590,4 +1730,6 @@
 	initMonitor();
 	initRxForm();
 	initPhase2();
+	initRate();
+	initNewCourse();
 })();

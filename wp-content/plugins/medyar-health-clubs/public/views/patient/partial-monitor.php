@@ -235,6 +235,7 @@ if ( ! $charts_only && ! $open && $next ) {
 		<div data-mhc-chart-hr></div>
 	</section>
 
+	<?php if ( empty( $mhc_monitor_hide_slots ) ) : ?>
 	<section class="bp-card bp-card--flush" style="margin-top:24px">
 		<div class="bp-card__head" style="padding:18px 20px 0">
 			<h2 class="bp-card__title"><?php echo mhc_icon( 'list' ) ?: ''; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?> <?php echo esc_html__( 'نوبت‌ها', 'medyar-health-clubs' ); ?></h2>
@@ -288,6 +289,7 @@ if ( ! $charts_only && ! $open && $next ) {
 			?>
 		</ul>
 	</section>
+	<?php endif; ?>
 </div>
 <style>
 @media (max-width:900px){

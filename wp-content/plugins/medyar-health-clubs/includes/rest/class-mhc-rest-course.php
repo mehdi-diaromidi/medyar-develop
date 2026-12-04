@@ -73,6 +73,24 @@ class MHC_REST_Course {
 				'permission_callback' => array( __CLASS__, 'perm_patient' ),
 			)
 		);
+		register_rest_route(
+			MHC_REST::NS,
+			'/courses/(?P<id>\d+)/rate',
+			array(
+				'methods'             => 'POST',
+				'callback'            => array( __CLASS__, 'post_rate' ),
+				'permission_callback' => array( __CLASS__, 'perm_patient' ),
+			)
+		);
+		register_rest_route(
+			MHC_REST::NS,
+			'/courses/new',
+			array(
+				'methods'             => 'POST',
+				'callback'            => array( __CLASS__, 'post_new_course' ),
+				'permission_callback' => array( __CLASS__, 'perm_patient' ),
+			)
+		);
 	}
 
 	/**
@@ -263,6 +281,48 @@ class MHC_REST_Course {
 				'course_id' => $id,
 				'status'    => (string) ( $result['status'] ?? 'monitoring' ),
 				'redirect'  => MHC_Pages::panel_url( 'patient', 'course' ) . '&course=' . $id,
+			)
+		);
+	}
+
+	/**
+	 * @param WP_REST_Request $request Request.
+	 * @return WP_REST_Response
+	 */
+	public static function post_rate( $request ) {
+		$uid = get_current_user_id();
+		$id  = (int) $request['id'];
+		$body = $request->get_json_params();
+		if ( ! is_array( $body ) ) {
+			$body = array();
+		}
+		$result = MHC_Ratings::submit( $id, $uid, $body );
+		if ( is_wp_error( $result ) ) {
+			return MHC_REST::fail( $result->get_error_message(), 400, $result->get_error_code() );
+		}
+		return MHC_REST::success( array( 'ok' => true ) );
+	}
+
+	/**
+	 * @param WP_REST_Request $request Request.
+	 * @return WP_REST_Response
+	 */
+	public static function post_new_course( $request ) {
+		$uid  = get_current_user_id();
+		$body = $request->get_json_params();
+		if ( ! is_array( $body ) ) {
+			$body = array();
+		}
+		$result = MHC_Patients::open_new_course( $uid, $body );
+		if ( is_wp_error( $result ) ) {
+			return MHC_REST::fail( $result->get_error_message(), 400, $result->get_error_code() );
+		}
+		$cid = (int) ( $result['id'] ?? 0 );
+		return MHC_REST::success(
+			array(
+				'course_id' => $cid,
+				'status'    => (string) ( $result['status'] ?? 'pending_payment' ),
+				'redirect'  => MHC_Pages::panel_url( 'patient', 'course' ) . '&course=' . $cid,
 			)
 		);
 	}

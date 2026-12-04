@@ -54,6 +54,8 @@ if ( defined( 'MNS_PLUGIN_URL' ) ) {
 	.bp-print-bar,.no-print{display:flex;justify-content:flex-end;gap:10px;margin-bottom:16px}
 	.bp-rx__logo img,.brand__mark img{height:48px;width:auto;object-fit:contain;display:block}
 	.bp-rx__logo{background:transparent!important;width:auto!important;height:auto!important;padding:0}
+	.bp-rx table{width:calc(100% - 48px)!important;max-width:calc(100% - 48px)!important;box-sizing:border-box;table-layout:fixed;margin:0 24px}
+	.bp-rx table th,.bp-rx table td{word-wrap:break-word;overflow-wrap:anywhere}
 	@page{size:A4;margin:12mm}
 	@media print{
 		body{padding:0;-webkit-print-color-adjust:exact;print-color-adjust:exact}

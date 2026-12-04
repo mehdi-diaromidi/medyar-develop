@@ -12,7 +12,71 @@ class MHC_Admin_Courses {
 	public const SLUG = 'mhc-courses';
 
 	public static function boot(): void {
-		// No develop-only close tool: use test clock expire for new-course tests.
+		add_action( 'admin_post_mhc_close_course', array( __CLASS__, 'handle_close' ) );
+		add_action( 'admin_post_mhc_retry_earning', array( __CLASS__, 'handle_retry_earning' ) );
+		add_action( 'admin_post_mhc_set_nurse', array( __CLASS__, 'handle_set_nurse' ) );
+	}
+
+	public static function handle_close(): void {
+		if ( ! current_user_can( MHC_Roles::CAP_MANAGE ) ) {
+			wp_die( esc_html__( 'اجازه ندارید.', 'medyar-health-clubs' ) );
+		}
+		check_admin_referer( 'mhc_close_course' );
+		$cid = isset( $_POST['course_id'] ) ? absint( $_POST['course_id'] ) : 0;
+		$r   = MHC_Course_Close::close(
+			$cid,
+			array(
+				'result'      => isset( $_POST['result'] ) ? sanitize_key( wp_unslash( (string) $_POST['result'] ) ) : '',
+				'result_note' => isset( $_POST['result_note'] ) ? wp_unslash( (string) $_POST['result_note'] ) : '',
+			)
+		);
+		$url = admin_url( 'admin.php?page=' . self::SLUG . '&course=' . $cid );
+		if ( is_wp_error( $r ) ) {
+			wp_safe_redirect( add_query_arg( 'mhc_err', rawurlencode( $r->get_error_message() ), $url ) );
+			exit;
+		}
+		$q = array( 'mhc_closed' => '1' );
+		if ( empty( $r['earn_ok'] ) ) {
+			$q['mhc_earn_err'] = '1';
+		}
+		wp_safe_redirect( add_query_arg( $q, $url ) );
+		exit;
+	}
+
+	public static function handle_retry_earning(): void {
+		if ( ! current_user_can( MHC_Roles::CAP_MANAGE ) ) {
+			wp_die( esc_html__( 'اجازه ندارید.', 'medyar-health-clubs' ) );
+		}
+		check_admin_referer( 'mhc_retry_earning' );
+		$cid = isset( $_POST['course_id'] ) ? absint( $_POST['course_id'] ) : 0;
+		$r   = MHC_Earnings::ensure_for_course( $cid );
+		$url = admin_url( 'admin.php?page=' . self::SLUG . '&course=' . $cid );
+		if ( is_wp_error( $r ) ) {
+			wp_safe_redirect( add_query_arg( 'mhc_earn_err', rawurlencode( $r->get_error_message() ), $url ) );
+			exit;
+		}
+		wp_safe_redirect( add_query_arg( 'mhc_earn_ok', '1', $url ) );
+		exit;
+	}
+
+	public static function handle_set_nurse(): void {
+		if ( ! current_user_can( MHC_Roles::CAP_MANAGE ) ) {
+			wp_die( esc_html__( 'اجازه ندارید.', 'medyar-health-clubs' ) );
+		}
+		check_admin_referer( 'mhc_set_nurse' );
+		$cid = isset( $_POST['course_id'] ) ? absint( $_POST['course_id'] ) : 0;
+		$nid = isset( $_POST['nurse_user_id'] ) ? absint( $_POST['nurse_user_id'] ) : 0;
+		if ( ! empty( $_POST['mhc_clear_nurse'] ) ) {
+			$nid = 0;
+		}
+		$r = MHC_Course_Close::set_nurse( $cid, $nid );
+		$url = admin_url( 'admin.php?page=' . self::SLUG . '&course=' . $cid );
+		if ( is_wp_error( $r ) ) {
+			wp_safe_redirect( add_query_arg( 'mhc_err', rawurlencode( $r->get_error_message() ), $url ) );
+			exit;
+		}
+		wp_safe_redirect( add_query_arg( 'mhc_nurse', '1', $url ) );
+		exit;
 	}
 
 	public static function render_list(): void {
@@ -142,6 +206,83 @@ class MHC_Admin_Courses {
 		echo '<tr><th>' . esc_html__( 'ایجاد', 'medyar-health-clubs' ) . '</th><td dir="ltr">' . esc_html( (string) ( $row['created_at'] ?? '' ) ) . '</td></tr>';
 		echo '<tr><th>' . esc_html__( 'به‌روزرسانی', 'medyar-health-clubs' ) . '</th><td dir="ltr">' . esc_html( (string) ( $row['updated_at'] ?? '' ) ) . '</td></tr>';
 		echo '</tbody></table>';
+
+		if ( ! empty( $_GET['mhc_closed'] ) ) { // phpcs:ignore WordPress.Security.NonceVerification.Recommended
+			echo '<div class="notice notice-success"><p>' . esc_html__( 'دوره بسته شد.', 'medyar-health-clubs' ) . '</p></div>';
+		}
+		if ( ! empty( $_GET['mhc_earn_ok'] ) ) { // phpcs:ignore WordPress.Security.NonceVerification.Recommended
+			echo '<div class="notice notice-success"><p>' . esc_html__( 'واریز سهم پزشک انجام شد.', 'medyar-health-clubs' ) . '</p></div>';
+		}
+		if ( ! empty( $_GET['mhc_earn_err'] ) ) { // phpcs:ignore WordPress.Security.NonceVerification.Recommended
+			$em = sanitize_text_field( wp_unslash( (string) $_GET['mhc_earn_err'] ) ); // phpcs:ignore WordPress.Security.NonceVerification.Recommended
+			echo '<div class="notice notice-warning"><p>' . esc_html__( 'سهم پزشک در وضعیت در انتظار ماند.', 'medyar-health-clubs' );
+			if ( '1' !== $em && '' !== $em ) {
+				echo ' ' . esc_html( $em );
+			}
+			echo '</p></div>';
+		}
+		if ( ! empty( $_GET['mhc_err'] ) ) { // phpcs:ignore WordPress.Security.NonceVerification.Recommended
+			echo '<div class="notice notice-error"><p>' . esc_html( sanitize_text_field( wp_unslash( (string) $_GET['mhc_err'] ) ) ) . '</p></div>'; // phpcs:ignore WordPress.Security.NonceVerification.Recommended
+		}
+
+		$status = (string) ( $row['status'] ?? '' );
+		$earn   = MHC_Earnings::for_course( $course_id );
+
+		if ( 'awaiting_result' === $status ) {
+			echo '<h2>' . esc_html__( 'نتیجهٔ دوره', 'medyar-health-clubs' ) . '</h2>';
+			echo '<form method="post" action="' . esc_url( admin_url( 'admin-post.php' ) ) . '" style="max-width:560px;padding:16px;border:1px solid #c3c4c7;background:#fff;border-radius:8px">';
+			wp_nonce_field( 'mhc_close_course' );
+			echo '<input type="hidden" name="action" value="mhc_close_course" />';
+			echo '<input type="hidden" name="course_id" value="' . esc_attr( (string) $course_id ) . '" />';
+			echo '<p><label>' . esc_html__( 'نتیجه', 'medyar-health-clubs' ) . '<br><select name="result" required>';
+			echo '<option value="">' . esc_html__( 'انتخاب کنید', 'medyar-health-clubs' ) . '</option>';
+			foreach ( MHC_Course_Close::RESULTS as $k => $lab ) {
+				echo '<option value="' . esc_attr( $k ) . '">' . esc_html( $lab ) . '</option>';
+			}
+			echo '</select></label></p>';
+			echo '<p><label>' . esc_html__( 'توضیح (اختیاری)', 'medyar-health-clubs' ) . '<br><textarea name="result_note" rows="3" class="large-text"></textarea></label></p>';
+			echo '<p><button type="submit" class="button button-primary" onclick="return confirm(\'' . esc_js( __( 'دوره بسته شود و پیامک امتیاز برود؟', 'medyar-health-clubs' ) ) . '\')">' . esc_html__( 'ثبت نتیجه و بستن دوره', 'medyar-health-clubs' ) . '</button></p>';
+			echo '</form>';
+		} elseif ( 'closed' === $status ) {
+			echo '<h2>' . esc_html__( 'نتیجهٔ ثبت‌شده', 'medyar-health-clubs' ) . '</h2>';
+			$rk = (string) ( $row['result'] ?? '' );
+			echo '<p><b>' . esc_html( MHC_Course_Close::RESULTS[ $rk ] ?? $rk ) . '</b></p>';
+			if ( ! empty( $row['result_note'] ) ) {
+				echo '<p>' . esc_html( (string) $row['result_note'] ) . '</p>';
+			}
+			if ( $earn ) {
+				echo '<p>' . esc_html__( 'سهم پزشک', 'medyar-health-clubs' ) . ': ' . esc_html( (string) (int) ( $earn['amount'] ?? 0 ) ) . ' — ' . esc_html( (string) ( $earn['status'] ?? '' ) ) . '</p>';
+				if ( 'pending' === (string) ( $earn['status'] ?? '' ) ) {
+					echo '<form method="post" action="' . esc_url( admin_url( 'admin-post.php' ) ) . '">';
+					wp_nonce_field( 'mhc_retry_earning' );
+					echo '<input type="hidden" name="action" value="mhc_retry_earning" /><input type="hidden" name="course_id" value="' . esc_attr( (string) $course_id ) . '" />';
+					echo '<button class="button">' . esc_html__( 'تلاش دوباره برای واریز', 'medyar-health-clubs' ) . '</button></form>';
+				}
+			}
+		}
+
+		echo '<h2>' . esc_html__( 'پرستار هماهنگ‌کننده', 'medyar-health-clubs' ) . '</h2>';
+		$nid = (int) ( $row['nurse_user_id'] ?? 0 );
+		if ( $nid > 0 ) {
+			$nu = get_userdata( $nid );
+			echo '<p>' . esc_html( $nu ? $nu->display_name : ( '#' . $nid ) ) . '</p>';
+			echo '<form method="post" action="' . esc_url( admin_url( 'admin-post.php' ) ) . '" style="display:inline">';
+			wp_nonce_field( 'mhc_set_nurse' );
+			echo '<input type="hidden" name="action" value="mhc_set_nurse" /><input type="hidden" name="course_id" value="' . esc_attr( (string) $course_id ) . '" />';
+			echo '<input type="hidden" name="mhc_clear_nurse" value="1" />';
+			echo '<button class="button">' . esc_html__( 'حذف پرستار', 'medyar-health-clubs' ) . '</button></form>';
+		}
+		$nurses = MHC_Course_Close::search_nurses( '', 30 );
+		echo '<form method="post" action="' . esc_url( admin_url( 'admin-post.php' ) ) . '" style="margin-top:10px">';
+		wp_nonce_field( 'mhc_set_nurse' );
+		echo '<input type="hidden" name="action" value="mhc_set_nurse" /><input type="hidden" name="course_id" value="' . esc_attr( (string) $course_id ) . '" />';
+		echo '<select name="nurse_user_id"><option value="0">' . esc_html__( 'انتخاب پرستار…', 'medyar-health-clubs' ) . '</option>';
+		foreach ( $nurses as $n ) {
+			echo '<option value="' . esc_attr( (string) $n['id'] ) . '"' . selected( $nid, (int) $n['id'], false ) . '>' . esc_html( $n['name'] ) . '</option>';
+		}
+		echo '</select> ';
+		submit_button( __( 'ذخیره پرستار', 'medyar-health-clubs' ), 'secondary', '', false );
+		echo '</form>';
 
 		$events = self::timeline( $course_id );
 		echo '<h2>' . esc_html__( 'تایم‌لاین وضعیت', 'medyar-health-clubs' ) . '</h2>';

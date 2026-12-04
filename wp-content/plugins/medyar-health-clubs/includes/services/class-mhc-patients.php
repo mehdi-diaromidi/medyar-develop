@@ -58,14 +58,34 @@ class MHC_Patients {
 		}
 		global $wpdb;
 		$t = MHC_DB::table( 'courses' );
+		// Expired abandoned carts do not consume patient-facing course numbers.
 		$max = (int) $wpdb->get_var(
 			$wpdb->prepare(
-				"SELECT MAX(number) FROM {$t} WHERE patient_user_id = %d AND club = %s", // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+				"SELECT MAX(number) FROM {$t} WHERE patient_user_id = %d AND club = %s AND status <> 'expired'", // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
 				$user_id,
 				'bp'
 			)
 		);
 		return max( 1, $max + 1 );
+	}
+
+	/**
+	 * Patient-facing sequential course number (1…n among non-expired courses).
+	 */
+	public static function patient_course_ordinal( int $user_id, int $course_id ): int {
+		if ( $user_id < 1 || $course_id < 1 || ! MHC_Migrations::tables_ready() ) {
+			return 1;
+		}
+		global $wpdb;
+		$t = MHC_DB::table( 'courses' );
+		$rows = self::all_courses( $user_id );
+		$n    = 0;
+		foreach ( $rows as $row ) {
+			if ( (int) ( $row['id'] ?? 0 ) <= $course_id ) {
+				++$n;
+			}
+		}
+		return max( 1, $n );
 	}
 
 	/**
@@ -305,6 +325,62 @@ class MHC_Patients {
 	 * @param array<string,mixed> $input Optional consent/link context.
 	 * @return array<string,mixed>|\WP_Error
 	 */
+	/**
+	 * @return array<string,mixed>|null
+	 */
+	public static function last_closed_course( int $user_id ): ?array {
+		if ( $user_id < 1 || ! MHC_Migrations::tables_ready() ) {
+			return null;
+		}
+		global $wpdb;
+		$t = MHC_DB::table( 'courses' );
+		$row = $wpdb->get_row(
+			$wpdb->prepare(
+				"SELECT * FROM {$t} WHERE patient_user_id = %d AND club = %s AND status = 'closed' ORDER BY id DESC LIMIT 1", // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+				$user_id,
+				'bp'
+			),
+			ARRAY_A
+		);
+		return is_array( $row ) ? $row : null;
+	}
+
+	/**
+	 * @return array<int,array<string,mixed>>
+	 */
+	public static function all_courses( int $user_id ): array {
+		if ( $user_id < 1 || ! MHC_Migrations::tables_ready() ) {
+			return array();
+		}
+		global $wpdb;
+		$t = MHC_DB::table( 'courses' );
+		$rows = $wpdb->get_results(
+			$wpdb->prepare(
+				"SELECT * FROM {$t} WHERE patient_user_id = %d AND club = %s ORDER BY id DESC", // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+				$user_id,
+				'bp'
+			),
+			ARRAY_A
+		);
+		if ( ! is_array( $rows ) ) {
+			return array();
+		}
+		$out = array();
+		foreach ( $rows as $row ) {
+			$st = (string) ( $row['status'] ?? '' );
+			if ( 'expired' === $st ) {
+				$paid_at = trim( (string) ( $row['paid_at'] ?? '' ) );
+				$paid_amt = (int) ( $row['paid_amount'] ?? 0 );
+				// Abandoned unpaid checkout carts are not courses.
+				if ( '' === $paid_at || $paid_amt < 1 ) {
+					continue;
+				}
+			}
+			$out[] = $row;
+		}
+		return $out;
+	}
+
 	public static function open_new_course( int $user_id, array $input = array() ) {
 		if ( $user_id < 1 || ! self::row_for_user( $user_id ) ) {
 			return new WP_Error( 'mhc_patient', 'پروفایل بیمار یافت نشد.' );
@@ -316,11 +392,22 @@ class MHC_Patients {
 			return new WP_Error( 'mhc_validation', 'پذیرش قوانین الزامی است.' );
 		}
 
+		$mode      = sanitize_key( (string) ( $input['mode'] ?? '' ) );
 		$ref       = MHC_Invites::read_cookie();
 		$doctor_id = 0;
 		$invite_id = 0;
 		$source    = 'auto';
-		if ( is_array( $ref ) && ! empty( $ref['doctor_id'] ) ) {
+		if ( 'same_doctor' === $mode ) {
+			$prev = self::last_closed_course( $user_id );
+			$did  = (int) ( $prev['doctor_id'] ?? 0 );
+			if ( $did > 0 && self::approved_doctor_by_id( $did ) ) {
+				$doctor_id = $did;
+				$source    = 'previous';
+			}
+		} elseif ( 'medyar' === $mode ) {
+			$doctor_id = 0;
+			$source    = 'auto';
+		} elseif ( is_array( $ref ) && ! empty( $ref['doctor_id'] ) ) {
 			$doc = self::approved_doctor_by_id( (int) $ref['doctor_id'] );
 			if ( $doc ) {
 				$doctor_id = (int) $doc['id'];

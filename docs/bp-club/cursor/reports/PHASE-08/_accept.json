@@ -1,0 +1,25 @@
+{
+  "bal_before": "doctor_uid=79\nbalance=1012000\nstatus_now=prescribed\nresult=\nok\n",
+  "awaiting": "status=awaiting_result\nstatus_now=awaiting_result\nresult=\nok\n",
+  "close": "closed=1 earn_ok=0\nearn_status=\nearn_amount=0\nstatus_now=closed\nresult=controlled\nok\n",
+  "bal_after": "doctor_uid=79\nbalance=1012000\nstatus_now=closed\nresult=controlled\nok\n",
+  "rate_if_needed": "rate_exists=1 speed=5 clarity=4 sat=5\nok\n",
+  "double_close": "double_close=REJECTED msg=این دوره قبلاً بسته شده است.\nok\n",
+  "double_rate": "double_rate=REJECTED msg=امتیاز این دوره قبلاً ثبت شده است.\nok\n",
+  "acl_rate": "acl_rate=DENIED msg=اجازه ندارید.\nok\n",
+  "set_nurse": "set_nurse=OK nid=1385 name=مهدی پرستار\nok\n",
+  "new_same": "new_same=OK id=43 status=pending_payment doctor_id=1 source=previous\nok\n",
+  "new_medyar": "new_medyar=OK id=44 status=pending_payment doctor_id=0 source=auto\nok\n",
+  "cleanup_pending": "open id=42 status=review doctor_id=1\nopen id=41 status=awaiting_result doctor_id=1\nopen id=40 status=review_after doctor_id=1\nopen id=39 status=awaiting_result doctor_id=1\nopen id=38 status=review doctor_id=1\nopen id=37 status=awaiting_result doctor_id=1\nopen id=36 status=repeat_pending doctor_id=1\nopen id=35 status=review doctor_id=1\nopen id=34 status=awaiting_result doctor_id=1\nopen id=33 status=awaiting_result doctor_id=1\nopen id=32 status=awaiting_result doctor_id=1\nopen id=31 status=review doctor_id=1\nopen id=30 status=awaiting_result doctor_id=1\nopen id=29 status=repeat_pending doctor_id=1\nopen id=28 status=review doctor_id=1\nopen id=27 status=awaiting_result doctor_id=1\nopen id=26 status=awaiting_result doctor_id=1\nopen id=25 status=awaiting_result doctor_id=1\nopen id=24 status=review doctor_id=1\nopen id=23 status=awaiting_result doctor_id=1\nopen id=22 status=repeat_pending doctor_id=1\nopen id=21 status=awaiting_result doctor_id=1\nopen id=20 status=awaiting_result doctor_id=1\nopen id=19 status=awaiting_result doctor_id=1\nopen id=18 status=review doctor_id=1\nopen id=17 status=awaiting_result doctor_id=1\nopen id=16 status=repeat_pending doctor_id=1\nopen id=14 status=intake doctor_id=1\nopen id=13 status=scheduling doctor_id=1\ncleanup_open=29\nok\n",
+  "summary": "course_status=closed\nresult=controlled\nnurse_user_id=1385\nearn_status=paid\nearn_amount=75000\nearn_ref=mhc-earn-12\nbalance=1087000\nrate_n=1\nrate_avg=4.7\nrate_speed=5\nrate_clarity=4\nrate_sat=5\nclosed_n=4\nsms_mode=log_only\nsms_closed_text=\nM.Mehdi Diaromidi عزیز، دورهٔ شما بسته شد. از پنل به پزشک امتیاز دهید.\nhttps://develop.medyarco.com/bp-club/?mhc_panel=patient&mhc_page=course&course=12\n---\nok\n",
+  "health": {
+    "home": "صفحه اصلی - محیط توسعه مدیار",
+    "admin": "پیشخوان ‹ محیط توسعه مدیار — وردپرس"
+  },
+  "page_check": "{\"href\":\"https://develop.medyarco.com/wp-admin/\",\"ready\":\"complete\"}",
+  "version": "0.1.21",
+  "ts": 1796359745,
+  "list_open": "open id=42 status=review doctor_id=1\nopen id=41 status=awaiting_result doctor_id=1\nopen id=40 status=review_after doctor_id=1\nopen id=39 status=awaiting_result doctor_id=1\nopen id=38 status=review doctor_id=1\nopen id=37 status=awaiting_result doctor_id=1\nopen id=36 status=repeat_pending doctor_id=1\nopen id=35 status=review doctor_id=1\nopen id=34 status=awaiting_result doctor_id=1\nopen id=33 status=awaiting_result doctor_id=1\nopen id=32 status=awaiting_result doctor_id=1\nopen id=31 status=review doctor_id=1\nopen id=30 status=awaiting_result doctor_id=1\nopen id=29 status=repeat_pending doctor_id=1\nopen id=28 status=review doctor_id=1\nopen id=27 status=awaiting_result doctor_id=1\nopen id=26 status=awaiting_result doctor_id=1\nopen id=25 status=awaiting_result doctor_id=1\nopen id=24 status=review doctor_id=1\nopen id=23 status=awaiting_result doctor_id=1\nopen id=22 status=repeat_pending doctor_id=1\nopen id=21 status=awaiting_result doctor_id=1\nopen id=20 status=awaiting_result doctor_id=1\nopen id=19 status=awaiting_result doctor_id=1\nopen id=18 status=review doctor_id=1\nopen id=17 status=awaiting_result doctor_id=1\nopen id=16 status=repeat_pending doctor_id=1\nopen id=14 status=intake doctor_id=1\nopen id=13 status=scheduling doctor_id=1\nok\n",
+  "cleanup_after_same": "open id=43 status=pending_payment doctor_id=1\ncleanup_open=1\nok\n",
+  "cleanup_final": "open id=44 status=pending_payment doctor_id=0\ncleanup_open=1\nok\n"
+}
