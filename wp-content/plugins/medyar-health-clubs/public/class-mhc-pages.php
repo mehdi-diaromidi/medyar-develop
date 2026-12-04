@@ -174,7 +174,7 @@ class MHC_Pages {
 	 * @return string[]
 	 */
 	public static function doctor_slugs(): array {
-		return array( 'dashboard', 'patients', 'invite', 'ratings', 'finance', 'profile', 'signup', 'soon' );
+		return array( 'dashboard', 'patients', 'course', 'invite', 'ratings', 'finance', 'profile', 'signup', 'soon' );
 	}
 
 	public static function current_panel(): string {

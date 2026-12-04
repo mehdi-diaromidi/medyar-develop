@@ -1254,11 +1254,141 @@
 		}
 	}
 
+	function initDoctorReview() {
+		var root = qs('[data-mhc-doctor-review]');
+		if (root && window.MhcChart) {
+			var chartData = {};
+			try {
+				chartData = JSON.parse(root.getAttribute('data-mhc-chart') || '{}') || {};
+			} catch (e) {
+				chartData = {};
+			}
+			window.MhcChart.bp(qs('[data-mhc-chart-bp]', root), chartData);
+			window.MhcChart.hr(qs('[data-mhc-chart-hr]', root), chartData);
+		}
+
+		var card = qs('[data-mhc-decision-card]');
+		if (!card) return;
+		var review = qs('[data-mhc-doctor-review]') || card;
+		var base = (review.getAttribute('data-mhc-rest-url') || (qs('[data-mhc-doctor-review]') || {}).getAttribute && '') || '';
+		var nonce = review.getAttribute('data-mhc-rest-nonce') || '';
+		var courseId = review.getAttribute('data-mhc-course-id') || '';
+		if (!base) {
+			base = review.getAttribute('data-mhc-rest-url') || '';
+		}
+		if (!courseId) {
+			var wrap = qs('[data-mhc-doctor-review]');
+			if (wrap) {
+				base = wrap.getAttribute('data-mhc-rest-url') || base;
+				nonce = wrap.getAttribute('data-mhc-rest-nonce') || nonce;
+				courseId = wrap.getAttribute('data-mhc-course-id') || courseId;
+			}
+		}
+		var err = qs('[data-mhc-decision-err]', card);
+		var labels = {
+			rx: 'ادامه: نوشتن نسخه',
+			repeat: 'ثبت تصمیم',
+			in_person: 'ثبت تصمیم'
+		};
+
+		if (card.getAttribute('data-mhc-seen-only') === '1') {
+			var seenBtn = qs('[data-mhc-seen-submit]', card);
+			if (seenBtn) {
+				seenBtn.addEventListener('click', function () {
+					seenBtn.classList.add('is-loading');
+					seenBtn.disabled = true;
+					restPost(base, nonce, 'doctor/courses/' + courseId + '/seen', {})
+						.then(function (res) {
+							seenBtn.classList.remove('is-loading');
+							seenBtn.disabled = false;
+							if (!res.nonJson && res.body && res.body.ok) {
+								var redir = res.body.data && res.body.data.redirect;
+								window.location.href = redir || window.location.href;
+								return;
+							}
+							if (err) {
+								err.hidden = false;
+								err.textContent = res.nonJson
+									? 'ثبت نشد، دوباره تلاش کنید.'
+									: (res.body && res.body.error && res.body.error.message) || 'ثبت نشد، دوباره تلاش کنید.';
+							}
+						})
+						.catch(function () {
+							seenBtn.classList.remove('is-loading');
+							seenBtn.disabled = false;
+							if (err) {
+								err.hidden = false;
+								err.textContent = 'ثبت نشد، دوباره تلاش کنید.';
+							}
+						});
+				});
+			}
+			return;
+		}
+
+		var chips = qs('[data-mhc-decision-chips]', card);
+		var submit = qs('[data-mhc-decision-submit]', card);
+		var labelEl = qs('[data-mhc-decision-label]', card);
+		var decision = 'rx';
+		var rxUrl = (qs('[data-mhc-doctor-review]') || card).getAttribute('data-mhc-rx-url') || '';
+		if (chips) {
+			chips.addEventListener('click', function (e) {
+				var lab = e.target.closest('.bp-decide__card, .bp-chip');
+				if (!lab) return;
+				qsa('.bp-decide__card, .bp-chip', chips).forEach(function (b) { b.classList.remove('is-on'); });
+				lab.classList.add('is-on');
+				var input = qs('input[type="radio"]', lab);
+				decision = (input && input.value) || lab.getAttribute('data-value') || 'rx';
+				if (input) input.checked = true;
+				if (labelEl) labelEl.textContent = labels[decision] || labels.rx;
+			});
+		}
+		if (submit) {
+			submit.addEventListener('click', function () {
+				if (decision === 'rx') {
+					window.location.href = rxUrl || (window.location.href + (window.location.href.indexOf('?') >= 0 ? '&' : '?') + 'mhc_next=rx');
+					return;
+				}
+				var msg = (qs('[data-mhc-decision-msg]', card) || {}).value || '';
+				submit.classList.add('is-loading');
+				submit.disabled = true;
+				restPost(base, nonce, 'doctor/courses/' + courseId + '/decision', {
+					decision: decision,
+					message: msg
+				})
+					.then(function (res) {
+						submit.classList.remove('is-loading');
+						submit.disabled = false;
+						if (!res.nonJson && res.body && res.body.ok) {
+							var redir = res.body.data && res.body.data.redirect;
+							window.location.href = redir || window.location.href;
+							return;
+						}
+						if (err) {
+							err.hidden = false;
+							err.textContent = res.nonJson
+								? 'ثبت نشد، دوباره تلاش کنید.'
+								: (res.body && res.body.error && res.body.error.message) || 'ثبت نشد، دوباره تلاش کنید.';
+						}
+					})
+					.catch(function () {
+						submit.classList.remove('is-loading');
+						submit.disabled = false;
+						if (err) {
+							err.hidden = false;
+							err.textContent = 'ثبت نشد، دوباره تلاش کنید.';
+						}
+					});
+			});
+		}
+	}
+
 	initDoctorAccept();
 	initCopy();
 	initInviteSms();
 	initCoursePay();
 	initIntake();
+	initDoctorReview();
 	initSchedule();
 	initMonitor();
 })();

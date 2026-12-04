@@ -25,13 +25,14 @@ $invite_code = is_array( $doc ) ? trim( (string) ( $doc['invite_code'] ?? '' ) )
 $invite_url  = '' !== $invite_code ? MHC_Pages::invite_url( $invite_code ) : '';
 $invite_disp = '' !== $invite_url ? MHC_Invites::display_url( $invite_url ) : '';
 
-// Phase 3: no courses yet — empty lists and zero stats are correct.
-$ready_n      = 0;
-$monitoring_n = 0;
-$pending_pay  = 0;
-$closed_n     = 0;
-$rating_avg   = 0.0;
-$rating_n     = 0;
+$doctor_id    = is_array( $doc ) ? (int) ( $doc['id'] ?? 0 ) : 0;
+$counts       = MHC_Doctor_Patients::counts( $doctor_id );
+$ready_n      = (int) ( $counts['review'] ?? 0 );
+$monitoring_n = (int) ( $counts['monitoring'] ?? 0 );
+$pending_pay  = (int) ( $counts['pending_pay'] ?? 0 );
+$closed_n     = (int) ( $counts['closed'] ?? 0 );
+$rating_avg   = is_array( $doc ) ? (float) ( $doc['rating_avg'] ?? 0 ) : 0.0;
+$rating_n     = is_array( $doc ) ? (int) ( $doc['rating_n'] ?? 0 ) : 0;
 $ready_rows   = array();
 $other_rows   = array();
 
@@ -39,6 +40,32 @@ $fa = static function ( $n ) {
 	$s = (string) (int) $n;
 	return class_exists( 'MNS_Format', false ) ? MNS_Format::digits( $s ) : $s;
 };
+
+if ( $doctor_id > 0 ) {
+	$ready_pack = MHC_Doctor_Patients::query( $doctor_id, 'review', '', 1, 5 );
+	foreach ( (array) ( $ready_pack['rows'] ?? array() ) as $row ) {
+		$ready_rows[] = array(
+			'name' => (string) ( $row['name'] ?? '' ),
+			'sub'  => (string) ( $row['detail'] ?? $row['meta'] ?? '' ),
+			'url'  => (string) ( $row['url'] ?? '#' ),
+		);
+	}
+	$other_pack = MHC_Doctor_Patients::query( $doctor_id, 'all', '', 1, 8 );
+	foreach ( (array) ( $other_pack['rows'] ?? array() ) as $row ) {
+		if ( ! empty( $row['reviewable'] ) ) {
+			continue;
+		}
+		$other_rows[] = array(
+			'name'  => (string) ( $row['name'] ?? '' ),
+			'sub'   => (string) ( $row['detail'] ?? $row['meta'] ?? '' ),
+			'badge' => (string) ( $row['badge'] ?? '' ),
+			'url'   => (string) ( $row['url'] ?? '#' ),
+		);
+		if ( count( $other_rows ) >= 5 ) {
+			break;
+		}
+	}
+}
 
 if ( $ready_n > 0 ) {
 	$welcome_title = sprintf( 'سلام دکتر %1$s، %2$s گزارش منتظر بررسی شماست', $short_name, $fa( $ready_n ) );

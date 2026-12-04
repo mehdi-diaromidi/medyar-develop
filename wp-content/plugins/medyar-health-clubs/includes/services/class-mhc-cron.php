@@ -65,6 +65,7 @@ class MHC_Cron {
 			self::expire_invites();
 			self::sweep_auto_assign();
 			MHC_Slots::tick();
+			MHC_Doctor_Decisions::tick_auto_seen();
 		} finally {
 			delete_transient( $lock );
 		}

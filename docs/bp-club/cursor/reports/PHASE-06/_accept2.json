@@ -1,0 +1,9 @@
+{
+  "seed": "course=12 status=review slots=8\nmorning_summary=140/89.5\nnight_summary=128/82.8\nmissed_n=2\nhigh_n=3\ndoctor_id=1\nproof_morning_expected=141/89.5 (avg mornings (140+142)/2 / (90+91)/2 and arms averaged)\nurl_patients=/bp-club/?mhc_panel=doctor&mhc_page=patients\nurl_course=/bp-club/?mhc_panel=doctor&mhc_page=course&course=12\nurl_print=https://develop.medyarco.com/?mhc_print=report&course=12\nsms_mode=log_only\nlist_total=6 rows=6\nfirst=علی آزمایشی status=review\n",
+  "forbid": {
+    "status": 400,
+    "body": {
+      "raw": "<!DOCTYPE html>\n<html lang=\"en\" dir=\"ltr\">\n\n<head>\n    <meta charset=\"UTF-8\">\n    <meta name=\"viewport\" content=\"width=device-width, initial-scale=1.0\">\n    <link rel=\"apple-touch-icon\" sizes=\"180x180"
+    }
+  }
+}

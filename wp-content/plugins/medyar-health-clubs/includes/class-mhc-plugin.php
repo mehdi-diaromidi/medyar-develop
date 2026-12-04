@@ -49,6 +49,7 @@ class MHC_Plugin {
 		MHC_Invites::boot();
 		MHC_Payments::boot();
 		MHC_Cron::boot();
+		MHC_Print::boot();
 		MHC_REST::boot();
 		MHC_Doctor_Signup::boot();
 		MHC_Patient_Signup::boot();

@@ -1,0 +1,85 @@
+{
+  "shots": [
+    "D-04-1440",
+    "D-04-375",
+    "D-01-1440",
+    "D-05-1440",
+    "D-05-375",
+    "D-05-rx-placeholder-1440",
+    "D-05-review-after-1440",
+    "D-05-review-after-round1-1440",
+    "print-report-1440",
+    "print-preview-a4-1440-web-fallback"
+  ],
+  "checks": {
+    "d04": {
+      "badges": [
+        "آماده بررسی شما",
+        "آماده بررسی شما",
+        "آماده بررسی شما",
+        "آماده بررسی شما"
+      ],
+      "wrapScroll": "auto"
+    },
+    "dash": [
+      "۶",
+      "۹",
+      "۰",
+      "۱۸"
+    ],
+    "d05": {
+      "title": "علی آزمایشی",
+      "badge": "آماده بررسی شما",
+      "back": "‹ بیماران من",
+      "intakeTiles": 4,
+      "intakeForm": false,
+      "decideCards": 3,
+      "stats": [
+        "۱۴۰/۹۰",
+        "۱۲۸/۸۳",
+        "۱۵۰/۹۵",
+        "۳"
+      ],
+      "avgHead": [
+        "میانگین هر نوبت",
+        "۸:۰۰",
+        "۱۲:۰۰",
+        "۱۶:۰۰",
+        "۲۲:۰۰"
+      ],
+      "chartBp": true,
+      "faKeys": false,
+      "faLabels": true,
+      "bodySlice": "صفحه اصلی\nمجله سلامت\nمتخصصان\nمعرفی آزمایشگاه\nمدیــار\nM.Mehdi Diaromidi\nدرخواست نوبت\nپنل پزشک باشگاه\nمهدی تست‌پزشک\n۰۹۳۳ ۶۳۱ ۵۶۸۹\nداشبورد\nبیماران من\nمعرفی بیمار\nامتیازهای من\nمالی\nپروفایل\nپنل مدیار\nخروج "
+    },
+    "rx": {
+      "url": "https://develop.medyarco.com/bp-club/?mhc_panel=doctor&mhc_page=course&course=12&mhc_next=rx",
+      "note": "نوشتن نسخه در فاز بعد (D-06) پیاده‌سازی می‌شود. وضعیت دوره هنوز «آماده بررسی پزشک» است و پیامکی ارسال نشده.",
+      "decide": true,
+      "statusBadge": "آماده بررسی شما",
+      "err": "",
+      "text": "پنل پزشک باشگاه\nمهدی تست‌پزشک\n۰۹۳۳ ۶۳۱ ۵۶۸۹\n‹ بیماران من\nعلی آزمایشی\n\nدورهٔ شمارهٔ ۱۲ · ۳۵ سال · مرد · سپرده‌شده\n\nآماده بررسی شما\nنوشتن نسخه در فاز بعد (D-06) پیاده‌سازی می‌شود. وضعیت دوره هنوز «آماده بررسی پزشک» است و پیامکی ارسال نشده.\nپروندهٔ اولیه\nسن و جنسیت\n۳۵ سال · مرد\nقد و وزن\n۱۷۵ cm · ۸۶ kg\nBMI\n۲۸.۱\nبیمه\nتأمین اجتماعی\nسابقهٔ فشار خون\nتشخیص قبلی: بله · داروی فعلی فشار: بله · بستری: خیر\nسوابق بیماری\nدیابت، چربی خون\nداروهای فعلی\nلوزارتان (50 · روزی ۱ بار · صبح)\nوضعیت فعلی\nسردرد\nتوضیح بیمار\n"
+    },
+    "ra": {
+      "statusText": true,
+      "chips": [
+        "پایش اولیه",
+        "بعد از دارو"
+      ],
+      "seenBtn": true,
+      "decisionChips": false,
+      "htmlHasSeen": true,
+      "slice": "صفحه اصلی\nمجله سلامت\nمتخصصان\nمعرفی آزمایشگاه\nمدیــار\nM.Mehdi Diaromidi\nدرخواست نوبت\nپنل پزشک باشگاه\nمهدی تست‌پزشک\n۰۹۳۳ ۶۳۱ ۵۶۸۹\nداشبورد\nبیماران من\nمعرفی بیمار\nامتیازهای من\nمالی\nپروفایل\nپنل مدیار\nخروج از حساب\n‹ بیماران من\nعلی آزمایشی\n\nدورهٔ شمارهٔ ۹۱۶۲ · ۳۵ سال · مرد · ثبت‌نام با لینک شما\n\nآماده بررسی شما\nپایش اولیه\nبعد از دارو\nپروندهٔ اولیه\nسن و جنسیت\n۳۵ سال · مرد\nقد و وزن\ncm · kg\nBMI\n—\nبیمه\nتأمین"
+    },
+    "print": {
+      "h1": "مدیار · گزارش پایش فشار خون",
+      "muted": "دورهٔ شمارهٔ ۱۲ · پایش اولیه",
+      "intake": true,
+      "svg": 2,
+      "latinRound": false,
+      "fa": true,
+      "states": true
+    }
+  },
+  "seed": "reverted_prescribed=\nacl_patient_uid=83\ncourse12=review\nmorning_summary=140/90\nnight_summary=128/83\nmissed_n=2\nhigh_n=3\navg_note=morning first-idx/day: ((140+138)/2 + (142+140)/2)/2 = 140 and ((90+88)/2+(91+89)/2)/2=89.5 → round 140/90\nowner_doc_id=1 owner_uid=79\nother_doc_id=8 other_uid=1547\npatient_uid=79\nacl_other_doctor_course=اجازهٔ این کار را ندارید.\nacl_patient_course=اجازهٔ این کار را ندارید.\nacl_print_other_doctor=اجازهٔ این کار را ندارید.\nacl_print_patient=اجازهٔ این کار را ندارید.\nacl_owner_course=OK\ndecision_course_repeat=36\ndecision_course_in_person=37\ndecision_course_rx=38\nrx_decide=ERR:برای نوشتن نسخه از صفحهٔ نسخه استفاده کنید؛ وضعیت دوره عوض نمی‌شود.\nrx_status_after=review decision=\nrepeat_decide=OK status=repeat_pending\nrepeat_double=ERR:در این وضعیت نمی‌توان تصمیم ثبت کرد.\nin_person_decide=OK status=awaiting_result\nsms_decision_1=علی عزیز، نتیجهٔ بررسی پزشک آماده است.\nhttps://develop.medyarco.com/bp-club/?mhc_panel=patient&mhc_page=course&course=37\nsms_decision_2=علی عزیز، نتیجهٔ بررسی پزشک آماده است.\nhttps://develop.medyarco.com/bp-club/?mhc_panel=patient&mhc_page=course&course=36\nauto_seen_course=39\nauto_seen_status=awaiting_result\nclock_restored=1 sms_mode=log_only\nreview_after_course=40\nreview_after_status=review_after\nseen_course=41\nseen_decide=OK status=awaiting_result\nmonitor_course=42 open=1\nurl_course=/bp-club/?mhc_panel=doctor&mhc_page=course&course=12\\nurl_review_after=/bp-club/?mhc_panel=doctor&mhc_page=course&course=40\nurl_print=https://develop.medyarco.com/?mhc_print=report&course=12\nurl_dash=/bp-club/?mhc_panel=doctor&mhc_page=dashboard\\nurl_monitor=/bp-club/?mhc_panel=patient&mhc_page=course&course=42\nDONE\n"
+}

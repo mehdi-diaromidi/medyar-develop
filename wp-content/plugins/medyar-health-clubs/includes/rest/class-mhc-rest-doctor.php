@@ -28,6 +28,24 @@ class MHC_REST_Doctor {
 				'permission_callback' => array( __CLASS__, 'perm_approved_doctor' ),
 			)
 		);
+		register_rest_route(
+			MHC_REST::NS,
+			'/doctor/courses/(?P<id>\d+)/decision',
+			array(
+				'methods'             => 'POST',
+				'callback'            => array( __CLASS__, 'post_decision' ),
+				'permission_callback' => array( __CLASS__, 'perm_approved_doctor' ),
+			)
+		);
+		register_rest_route(
+			MHC_REST::NS,
+			'/doctor/courses/(?P<id>\d+)/seen',
+			array(
+				'methods'             => 'POST',
+				'callback'            => array( __CLASS__, 'post_seen' ),
+				'permission_callback' => array( __CLASS__, 'perm_approved_doctor' ),
+			)
+		);
 	}
 
 	/**
@@ -127,5 +145,50 @@ class MHC_REST_Doctor {
 			);
 		}
 		return MHC_REST::success( $result );
+	}
+
+	/**
+	 * @param WP_REST_Request $request Request.
+	 * @return WP_REST_Response
+	 */
+	public static function post_decision( $request ) {
+		$id     = (int) $request['id'];
+		$params = $request->get_json_params();
+		if ( ! is_array( $params ) ) {
+			$params = $request->get_params();
+		}
+		$result = MHC_Doctor_Decisions::decide( $id, get_current_user_id(), is_array( $params ) ? $params : array() );
+		if ( is_wp_error( $result ) ) {
+			return MHC_REST::fail( $result->get_error_message(), 400, $result->get_error_code() );
+		}
+		$status   = (string) ( $result['status'] ?? '' );
+		$redirect = MHC_Pages::panel_url( 'doctor', 'patients' );
+		return MHC_REST::success(
+			array(
+				'course_id' => $id,
+				'status'    => $status,
+				'decision'  => (string) ( $result['decision'] ?? '' ),
+				'redirect'  => $redirect,
+			)
+		);
+	}
+
+	/**
+	 * @param WP_REST_Request $request Request.
+	 * @return WP_REST_Response
+	 */
+	public static function post_seen( $request ) {
+		$id     = (int) $request['id'];
+		$result = MHC_Doctor_Decisions::mark_seen( $id, get_current_user_id() );
+		if ( is_wp_error( $result ) ) {
+			return MHC_REST::fail( $result->get_error_message(), 400, $result->get_error_code() );
+		}
+		return MHC_REST::success(
+			array(
+				'course_id' => $id,
+				'status'    => (string) ( $result['status'] ?? '' ),
+				'redirect'  => MHC_Pages::panel_url( 'doctor', 'patients' ),
+			)
+		);
 	}
 }
