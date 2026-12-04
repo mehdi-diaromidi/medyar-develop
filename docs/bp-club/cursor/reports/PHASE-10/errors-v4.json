@@ -1,0 +1,10 @@
+{
+  "js": {
+    "cdp": {
+      "resourceLikelyFailed": []
+    }
+  },
+  "debug": {
+    "debug_tail": ""
+  }
+}

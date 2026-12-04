@@ -1,0 +1,56 @@
+{
+  "checks": {
+    "who": {
+      "url": "https://develop.medyarco.com/bp-club/",
+      "text": "صفحه اصلی\nمجله سلامت\nمتخصصان\nمعرفی آزمایشگاه\nمدیــار\n0857***0901\nدرخواست نوبت\nباشگاه فشار خون مدیار\nورود به باشگاه فشار خون\n\nنقش خود را انتخاب کنید. دفعه‌های بعد مستقیم به پنل خودتان می‌روید.\n\nبیمار هستم\nفشار خونم را دو روز ثبت می‌کنم تا پزشک بررسی کند و نسخه بنویسد.\nپزشک هستم\nبعد از تأیید مدارک، لی",
+      "phone": ""
+    },
+    "patient_href": "https://develop.medyarco.com/nursing-patient-panel/?mns_panel=patient&mns_page=new-order",
+    "courses": {
+      "url": "https://develop.medyarco.com/bp-club/?mhc_panel=patient&mhc_page=signup",
+      "text": "باشگاه فشار خون\n0857***0901\n۰۹۰۱ ۳۲۷ ۰۸۵۷\nعضویت در باشگاه فشار خون\n\nمشخصات خود را یک بار وارد کنید. بعد از ثبت، صفحهٔ دوره و پرداخت باز می‌شود.\n\n۱\nمشخصات فردی\nنام\n*\nنام خانوادگی\n*\nکد ملی\n*\nتاریخ تولد\n*\nجنسیت\n*\nزن\nمرد\nشماره موبایل\n۲\nمحل زندگی\nبرای انتخاب پزشک نزدیک به شما\nاستان\n*\nجستجو کنید\nانتخاب کنید\nشهر\n*\nجستجو کنید\nابتدا استان را انتخاب کنید\n۳\nبیمه\nبیمهٔ پایه\n*\nانتخاب کنید\nشمارهٔ بیمه\nبیمهٔ تکمیلی\nانتخاب کنید\n۴\nپزشک شما\nت\nدکتر مهدی تست‌پزشک\nقل"
+    },
+    "course_link": "",
+    "doctor_panel": {
+      "url": "https://develop.medyarco.com/bp-club/?mhc_panel=doctor&mhc_page=dashboard",
+      "text": "صفحه اصلی\nمجله سلامت\nمتخصصان\nمعرفی آزمایشگاه\nمدیــار\n0857***0901\nدرخواست نوبت\nعضویت پزشک در باشگاه فشار خون\n\nاطلاعات و مدارک خود را وارد کنید. بعد از تأیید، لینک اختصاصی معرفی بیمار برایتان فعال می‌شود.\n\nاطلاعات و مدارک\nنام\n*\nنام خانوادگی\n*\nشماره موبایل\nکد ملی\n*\nشمارهٔ نظام پزشکی\n*\nتخصص\n*\nانتخاب کنید\nاستان\n*\nجستجو کنید\nانتخاب کنید\nشهر\n*\nجستجو کنید\n"
+    },
+    "sec_guest": {
+      "status": 401,
+      "t": "<!DOCTYPE html>\n<html lang=\"en\" dir=\"ltr\">\n\n<head>\n    <meta charset=\"UTF-8\">\n    <meta name=\"viewport\" content=\"width=d"
+    },
+    "sec_authed_44": {
+      "status": 403,
+      "body": "<!DOCTYPE html>\n<html lang=\"en\" dir=\"ltr\">\n\n<head>\n    <meta charset=\"UTF-8\">\n    <meta name=\"viewport\" content=\"width=device-width, initial-scale=1.0\">\n    <link rel=\"apple-touch-icon\" sizes=\"180x180",
+      "nonce": false
+    },
+    "a11y_p03": {
+      "focusables": 136,
+      "labels": 12,
+      "ariaLive": false
+    },
+    "asset_urls": []
+  },
+  "shots": [
+    "front-P-01-current-1440.png",
+    "front-patient-home-1440.png",
+    "front-patient-home-375.png",
+    "front-P-10-1440.png",
+    "front-P-12-1440.png",
+    "front-doctor-attempt-1440.png",
+    "front-P-03-1440.png",
+    "front-L-01-1440.png",
+    "front-home-1440.png"
+  ],
+  "sec": [
+    {
+      "status": 401,
+      "t": "<!DOCTYPE html>\n<html lang=\"en\" dir=\"ltr\">\n\n<head>\n    <meta charset=\"UTF-8\">\n    <meta name=\"viewport\" content=\"width=d"
+    },
+    {
+      "status": 403,
+      "body": "<!DOCTYPE html>\n<html lang=\"en\" dir=\"ltr\">\n\n<head>\n    <meta charset=\"UTF-8\">\n    <meta name=\"viewport\" content=\"width=device-width, initial-scale=1.0\">\n    <link rel=\"apple-touch-icon\" sizes=\"180x180",
+      "nonce": false
+    }
+  ]
+}

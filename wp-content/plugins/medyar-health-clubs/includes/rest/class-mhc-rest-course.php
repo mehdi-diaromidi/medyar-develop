@@ -116,7 +116,7 @@ class MHC_REST_Course {
 		}
 		$result = MHC_Intakes::submit( $id, $uid, $params );
 		if ( is_wp_error( $result ) ) {
-			return MHC_REST::fail( $result->get_error_message(), 400, $result->get_error_code() );
+			return MHC_REST::fail( $result->get_error_message(), self::error_status( $result ), $result->get_error_code() );
 		}
 		return MHC_REST::success(
 			array(
@@ -142,7 +142,7 @@ class MHC_REST_Course {
 		$hhmm = sanitize_text_field( (string) ( $params['start_hour'] ?? '' ) );
 		$result = MHC_Slots::start_schedule( $id, $uid, $ymd, $hhmm );
 		if ( is_wp_error( $result ) ) {
-			return MHC_REST::fail( $result->get_error_message(), 400, $result->get_error_code() );
+			return MHC_REST::fail( $result->get_error_message(), self::error_status( $result ), $result->get_error_code() );
 		}
 		return MHC_REST::success(
 			array(
@@ -195,7 +195,7 @@ class MHC_REST_Course {
 		if ( is_wp_error( $result ) ) {
 			$data = $result->get_error_data();
 			$extra = is_array( $data ) ? $data : array();
-			$resp = MHC_REST::fail( $result->get_error_message(), 400, $result->get_error_code() );
+			$resp = MHC_REST::fail( $result->get_error_message(), self::error_status( $result ), $result->get_error_code() );
 			if ( ! empty( $extra['fields'] ) ) {
 				$body = $resp->get_data();
 				if ( is_array( $body ) ) {
@@ -254,7 +254,7 @@ class MHC_REST_Course {
 		$id  = (int) $request['id'];
 		$result = MHC_Slots::start_phase2( $id, $uid );
 		if ( is_wp_error( $result ) ) {
-			return MHC_REST::fail( $result->get_error_message(), 400, $result->get_error_code() );
+			return MHC_REST::fail( $result->get_error_message(), self::error_status( $result ), $result->get_error_code() );
 		}
 		return MHC_REST::success(
 			array(
@@ -274,7 +274,7 @@ class MHC_REST_Course {
 		$id  = (int) $request['id'];
 		$result = MHC_Slots::start_repeat( $id, $uid );
 		if ( is_wp_error( $result ) ) {
-			return MHC_REST::fail( $result->get_error_message(), 400, $result->get_error_code() );
+			return MHC_REST::fail( $result->get_error_message(), self::error_status( $result ), $result->get_error_code() );
 		}
 		return MHC_REST::success(
 			array(
@@ -298,7 +298,7 @@ class MHC_REST_Course {
 		}
 		$result = MHC_Ratings::submit( $id, $uid, $body );
 		if ( is_wp_error( $result ) ) {
-			return MHC_REST::fail( $result->get_error_message(), 400, $result->get_error_code() );
+			return MHC_REST::fail( $result->get_error_message(), self::error_status( $result ), $result->get_error_code() );
 		}
 		return MHC_REST::success( array( 'ok' => true ) );
 	}
@@ -315,7 +315,7 @@ class MHC_REST_Course {
 		}
 		$result = MHC_Patients::open_new_course( $uid, $body );
 		if ( is_wp_error( $result ) ) {
-			return MHC_REST::fail( $result->get_error_message(), 400, $result->get_error_code() );
+			return MHC_REST::fail( $result->get_error_message(), self::error_status( $result ), $result->get_error_code() );
 		}
 		$cid = (int) ( $result['id'] ?? 0 );
 		return MHC_REST::success(
@@ -364,5 +364,16 @@ class MHC_REST_Course {
 			'symptom_other'=> (string) ( $slot['symptom_other'] ?? '' ),
 			'note'         => (string) ( $slot['note'] ?? '' ),
 		);
+	}
+
+	/**
+	 * Respect WP_Error HTTP status when available.
+	 */
+	private static function error_status( WP_Error $error ): int {
+		$data = $error->get_error_data();
+		if ( is_array( $data ) && isset( $data['status'] ) ) {
+			return max( 100, (int) $data['status'] );
+		}
+		return 400;
 	}
 }

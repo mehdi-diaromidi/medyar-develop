@@ -294,14 +294,14 @@ $show_round_switch = in_array( $status, array( 'review_after', 'prescribed', 'aw
 	<div class="bp-actions" style="margin-top:16px;justify-content:flex-start">
 		<button type="button" class="mns-submit-btn" data-mhc-decision-submit style="width:auto;min-width:220px"><span data-mhc-decision-label><?php echo esc_html__( 'ادامه: نوشتن نسخه', 'medyar-health-clubs' ); ?></span></button>
 	</div>
-	<p class="bp-small" data-mhc-decision-err hidden style="color:#b32d2e;margin-top:10px" role="alert"></p>
+	<p class="bp-small" data-mhc-decision-err hidden style="color:#b32d2e;margin-top:10px" role="alert" aria-live="polite"></p>
 </section>
 <?php elseif ( $can_seen ) : ?>
 <section class="bp-card" data-mhc-decision-card data-mhc-seen-only="1">
 	<h2 class="bp-card__title" style="margin-bottom:10px"><?php echo esc_html__( 'گزارش بعد از دارو', 'medyar-health-clubs' ); ?></h2>
 	<p class="bp-muted" style="margin-bottom:14px"><?php echo esc_html__( 'پس از مشاهده، با دکمهٔ زیر دوره را برای ثبت نتیجهٔ مدیر آماده کنید.', 'medyar-health-clubs' ); ?></p>
 	<button type="button" class="mns-submit-btn" data-mhc-seen-submit style="width:auto;min-width:220px"><span><?php echo esc_html__( 'گزارش را دیدم', 'medyar-health-clubs' ); ?></span></button>
-	<p class="bp-small" data-mhc-decision-err hidden style="color:#b32d2e;margin-top:10px" role="alert"></p>
+	<p class="bp-small" data-mhc-decision-err hidden style="color:#b32d2e;margin-top:10px" role="alert" aria-live="polite"></p>
 </section>
 <?php elseif ( ! empty( $course['decision'] ) ) : ?>
 <section class="bp-card">

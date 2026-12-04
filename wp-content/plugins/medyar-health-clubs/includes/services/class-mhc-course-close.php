@@ -208,21 +208,29 @@ class MHC_Course_Close {
 			$ids = $params
 				? $wpdb->get_col( $wpdb->prepare( $sql, $params ) )
 				: $wpdb->get_col( $wpdb->prepare( $sql, $limit * 3 ) );
-			foreach ( (array) $ids as $nid ) {
-				$nid = (int) $nid;
-				if ( $nid < 1 || ! self::is_approved_nurse( $nid ) ) {
-					continue;
-				}
-				$u = get_userdata( $nid );
-				if ( ! $u ) {
-					continue;
-				}
-				$out[] = array(
-					'id'   => $nid,
-					'name' => (string) $u->display_name,
+			$ids = array_values( array_unique( array_filter( array_map( 'intval', (array) $ids ) ) ) );
+			if ( $ids ) {
+				// Batch load users once (avoid N+1 get_userdata / nurse status re-checks).
+				$users = get_users(
+					array(
+						'include' => array_slice( $ids, 0, max( $limit * 2, 1 ) ),
+						'number'  => $limit * 2,
+						'orderby' => 'display_name',
+						'order'   => 'ASC',
+					)
 				);
-				if ( count( $out ) >= $limit ) {
-					return $out;
+				foreach ( $users as $u ) {
+					$roles = (array) $u->roles;
+					if ( in_array( 'administrator', $roles, true ) ) {
+						continue;
+					}
+					$out[] = array(
+						'id'   => (int) $u->ID,
+						'name' => (string) $u->display_name,
+					);
+					if ( count( $out ) >= $limit ) {
+						return $out;
+					}
 				}
 			}
 			if ( $out ) {

@@ -1,0 +1,260 @@
+{
+  "shots": [
+    "L-01-1440.png",
+    "L-01-375.png",
+    "L-01-768.png",
+    "P-01-1440.png",
+    "P-01-375.png",
+    "P-01-768.png",
+    "P-02-1440.png",
+    "P-02-375.png",
+    "P-02-768.png",
+    "P-03-1440.png",
+    "P-03-375.png",
+    "P-03-768.png",
+    "P-03b-1440.png",
+    "P-03b-375.png",
+    "P-03b-768.png",
+    "P-10-1440.png",
+    "P-10-375.png",
+    "P-10-768.png",
+    "P-12-1440.png",
+    "P-12-375.png",
+    "P-12-768.png",
+    "D-01-1440.png",
+    "D-01-375.png",
+    "D-01-768.png",
+    "D-03-1440.png",
+    "D-03-375.png",
+    "D-03-768.png",
+    "D-04-1440.png",
+    "D-04-375.png",
+    "D-04-768.png",
+    "D-07-1440.png",
+    "D-07-375.png",
+    "D-07-768.png",
+    "D-08-1440.png",
+    "D-08-375.png",
+    "D-08-768.png",
+    "D-09-1440.png",
+    "D-09-375.png",
+    "D-09-768.png",
+    "P-04b-1440.png",
+    "P-04b-375.png",
+    "P-04b-768.png",
+    "P-05-1440.png",
+    "P-05-375.png",
+    "P-05-768.png",
+    "D-02-1440.png",
+    "D-02-375.png",
+    "D-02-768.png",
+    "health-front-1440.png",
+    "health-admin-1440.png",
+    "C-invite-1440.png"
+  ],
+  "checks": {
+    "admin0": {
+      "url": "https://develop.medyarco.com/wp-admin/",
+      "user": "M.Mehdi Diaromidi",
+      "login": false
+    },
+    "doctors_rows": [
+      {
+        "text": "مهدی تست‌پزشک\t09336315689\tقلب و عروق\tآتش بیگ\tتأییدشده\t۴.۷\t1\tبله\tDR-W998B\tمشاهده",
+        "href": "https://develop.medyarco.com/wp-admin/admin.php?page=mhc-doctors&doctor=1",
+        "code": "DR-W998B"
+      },
+      {
+        "text": "پزشک دیگر\t—\tعمومی\t1\tتأییدشده\t—\t0\tبله\tp6os3FZl\tمشاهده",
+        "href": "https://develop.medyarco.com/wp-admin/admin.php?page=mhc-doctors&doctor=8",
+        "code": ""
+      }
+    ],
+    "patient_search": {
+      "href": "",
+      "uid": 0,
+      "text": ""
+    },
+    "doctor_search": {
+      "href": "",
+      "uid": 0,
+      "text": ""
+    },
+    "uids": {
+      "patient": 79,
+      "doctor": 0
+    },
+    "demo_page": {
+      "ok": true,
+      "title": "داده‌های نمایشی ‹ محیط توسعه مدیار — وردپرس",
+      "text": "داده‌های نمایشی باشگاه فشار خون\n\nافزونه درگاه پرداخت هوشمند گیت لند: ۴۱ درگاه مستقیم و غیرمستقیم + درگاه‌های اعتباری، فقط در یک افزونه. \n\nرد کردن این اخطار\n\nخطا در بارگذاری ماژول‌های بک‌اند MNS\n\nماژول orders — ParseError — Unclosed '(' — class-mns-admin-stats.php:1061 — 1405-09-02 03:55:42\nماژول nur"
+    },
+    "course_map": {
+      "awaiting_doctor": 43,
+      "intake": 44
+    },
+    "page_L-01": {
+      "url": "https://develop.medyarco.com/blood-pressure-club/",
+      "title": "پایش فشار خون در منزل با نظارت پزشک متخصص | باشگاه فشار خون مدیار",
+      "hscroll": false,
+      "bad": []
+    },
+    "page_P-01": {
+      "url": "https://develop.medyarco.com/bp-club/",
+      "title": "باشگاه فشار خون - محیط توسعه مدیار",
+      "hscroll": false,
+      "bad": []
+    },
+    "page_P-02": {
+      "url": "https://develop.medyarco.com/bp/DR-W998B/",
+      "title": "مجله سلامت - محیط توسعه مدیار",
+      "hscroll": false,
+      "bad": []
+    },
+    "switch_79": {
+      "ok": false,
+      "err": "no switch link",
+      "uid": 79
+    },
+    "page_P-03": {
+      "url": "https://develop.medyarco.com/bp-club/?mhc_panel=patient&mhc_page=course&course=44",
+      "title": "باشگاه فشار خون - محیط توسعه مدیار",
+      "hscroll": false,
+      "bad": []
+    },
+    "page_P-03b": {
+      "url": "https://develop.medyarco.com/bp-club-rules/",
+      "title": "قوانین باشگاه فشار خون - محیط توسعه مدیار",
+      "hscroll": false,
+      "bad": []
+    },
+    "page_P-10": {
+      "url": "https://develop.medyarco.com/bp-club/?mhc_panel=patient&mhc_page=courses",
+      "title": "باشگاه فشار خون - محیط توسعه مدیار",
+      "hscroll": false,
+      "bad": []
+    },
+    "page_P-12": {
+      "url": "https://develop.medyarco.com/bp-club/?mhc_panel=patient&mhc_page=dashboard",
+      "title": "باشگاه فشار خون - محیط توسعه مدیار",
+      "hscroll": false,
+      "bad": []
+    },
+    "page_D-01": {
+      "url": "https://develop.medyarco.com/bp-club/?mhc_panel=doctor&mhc_page=dashboard",
+      "title": "باشگاه فشار خون - محیط توسعه مدیار",
+      "hscroll": false,
+      "bad": []
+    },
+    "switch_0": {
+      "ok": false,
+      "err": "no switch link",
+      "uid": 0
+    },
+    "page_D-03": {
+      "url": "https://develop.medyarco.com/bp-club/?mhc_panel=doctor&mhc_page=dashboard",
+      "title": "باشگاه فشار خون - محیط توسعه مدیار",
+      "hscroll": false,
+      "bad": []
+    },
+    "page_D-04": {
+      "url": "https://develop.medyarco.com/bp-club/?mhc_panel=doctor&mhc_page=patients",
+      "title": "باشگاه فشار خون - محیط توسعه مدیار",
+      "hscroll": false,
+      "bad": []
+    },
+    "page_D-07": {
+      "url": "https://develop.medyarco.com/bp-club/?mhc_panel=doctor&mhc_page=invite",
+      "title": "باشگاه فشار خون - محیط توسعه مدیار",
+      "hscroll": false,
+      "bad": []
+    },
+    "page_D-08": {
+      "url": "https://develop.medyarco.com/bp-club/?mhc_panel=doctor&mhc_page=ratings",
+      "title": "باشگاه فشار خون - محیط توسعه مدیار",
+      "hscroll": false,
+      "bad": []
+    },
+    "page_D-09": {
+      "url": "https://develop.medyarco.com/bp-club/?mhc_panel=doctor&mhc_page=finance",
+      "title": "باشگاه فشار خون - محیط توسعه مدیار",
+      "hscroll": false,
+      "bad": []
+    },
+    "page_P-04b": {
+      "url": "https://develop.medyarco.com/bp-club/?mhc_panel=patient&mhc_page=course&course=43",
+      "title": "باشگاه فشار خون - محیط توسعه مدیار",
+      "hscroll": false,
+      "bad": []
+    },
+    "page_P-05": {
+      "url": "https://develop.medyarco.com/bp-club/?mhc_panel=patient&mhc_page=course&course=44",
+      "title": "باشگاه فشار خون - محیط توسعه مدیار",
+      "hscroll": false,
+      "bad": []
+    },
+    "page_D-02": {
+      "url": "https://develop.medyarco.com/bp-club/?mhc_panel=doctor&mhc_page=dashboard",
+      "title": "باشگاه فشار خون - محیط توسعه مدیار",
+      "hscroll": false,
+      "bad": []
+    },
+    "sec_guest": {
+      "status": 401,
+      "t": "<!DOCTYPE html>\n<html lang=\"en\" dir=\"ltr\">\n\n<head>\n    <meta charset=\"UTF-8\">\n    <meta name=\"viewport\" content=\"width=device-width, initial-scale=1.0\">\n    <link rel=\"apple-touch-icon\" sizes=\"180x180"
+    },
+    "switch_83": {
+      "ok": true,
+      "uid": 83,
+      "bar": "",
+      "url": "https://develop.medyarco.com/my-account/"
+    },
+    "sec_other_patient": {
+      "_ex": "{'exceptionId': 7, 'text': 'Uncaught (in promise) TypeError: (document.querySelector(...) || {}).getAttribute is not a function', 'lineNumber': 2, 'columnNumber': 116, 'scriptId': '10597', 'stackTrace': {'callFrames': [{'functionName': '', 'scriptId': '10597', 'url': '', 'lineNumber': 1, 'columnNumber': 115}, {'functionName': '', 'scriptId': '10597', 'url': '', 'lineNumber': 8, 'columnNumber': 2}]}, 'exception': {'type': 'object', 'subtype': 'error', 'className': 'TypeError', 'description': 'TypeError: (document.querySelector(...) || {}).getAttribute is not a function\\n    at <anonymous>:2:116"
+    },
+    "c_open_link": "",
+    "c_signup_body": "صفحه اصلی\nمجله سلامت\nمتخصصان\nمعرفی آزمایشگاه\nمدیــار\n0857***0901\nدرخواست نوبت\nپنل کاربر\n0857***0901\n۰۹۰۱ ۳۲۷ ۰۸۵۷\nموجودی شما:\n0 تومان\nداشبورد\nثبت سفارش\nسفارش‌های من\nبیماران من\nفاکتورها و پرداخت‌ها\nخدمات دوره‌ای\nکارت وفاداری و تخفیف\nپرسشنامه‌ها\nکیف پول من\nپنل مدیار\nخروج از حساب\nثبت درخواست پرستار\n\nخد",
+    "c_signup_submit": {
+      "ok": true,
+      "url": "https://develop.medyarco.com/bp-club/?mhc_panel=patient&mhc_page=signup",
+      "text": "صفحه اصلی\nمجله سلامت\nمتخصصان\nمعرفی آزمایشگاه\nمدیــار\n0857***0901\nدرخواست نوبت\nباشگاه فشار خون\n0857***0901\n۰۹۰۱ ۳۲۷ ۰۸۵۷\nداشبورد\nدورهٔ فعلی\nدوره‌های من\nپنل مدیار\nخروج از حساب\nعضویت در باشگاه فشار خون\n\nمشخصات خود را یک بار وارد کنید. بعد از ثبت، صفحهٔ "
+    },
+    "c_pending_url": "",
+    "sms_tab": null,
+    "a_new": {
+      "status": 403,
+      "body": "<!DOCTYPE html>\n<html lang=\"en\" dir=\"ltr\">\n\n<head>\n    <meta charset=\"UTF-8\">\n    <meta name=\"viewport\" content=\"width=device-width, initial-scale=1.0\">\n    <link rel=\"apple-touch-icon\" sizes=\"180x180\" href=\"https://develop.medyarco.com/favicon.png\">\n    <link rel=\"icon\" href=\"https://develop.medyarco.com/favicon.png\">\n    <title>Upstream Error - Forbidden</title>\n    <script>\n        function cop"
+    },
+    "a11y_p03": {
+      "count": 133,
+      "ariaLive": false,
+      "labels": 12
+    }
+  },
+  "sms": [
+    null
+  ],
+  "sec": [
+    {
+      "guest_slots": {
+        "status": 401,
+        "t": "<!DOCTYPE html>\n<html lang=\"en\" dir=\"ltr\">\n\n<head>\n    <meta charset=\"UTF-8\">\n    <meta name=\"viewport\" content=\"width=device-width, initial-scale=1.0\">\n    <link rel=\"apple-touch-icon\" sizes=\"180x180"
+      }
+    },
+    {
+      "other_patient_slots": {
+        "_ex": "{'exceptionId': 7, 'text': 'Uncaught (in promise) TypeError: (document.querySelector(...) || {}).getAttribute is not a function', 'lineNumber': 2, 'columnNumber': 116, 'scriptId': '10597', 'stackTrace': {'callFrames': [{'functionName': '', 'scriptId': '10597', 'url': '', 'lineNumber': 1, 'columnNumber': 115}, {'functionName': '', 'scriptId': '10597', 'url': '', 'lineNumber': 8, 'columnNumber': 2}]}, 'exception': {'type': 'object', 'subtype': 'error', 'className': 'TypeError', 'description': 'TypeError: (document.querySelector(...) || {}).getAttribute is not a function\\n    at <anonymous>:2:116"
+      },
+      "cid": 12
+    }
+  ],
+  "scenarios": {
+    "C": {},
+    "A": {
+      "course_id": 0
+    },
+    "B": {
+      "course_id": null
+    }
+  }
+}

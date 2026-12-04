@@ -36,7 +36,10 @@ class MHC_Doctor_Decisions {
 		if ( ! isset( $map[ $decision ] ) ) {
 			return new WP_Error( 'mhc_decision', 'گزینهٔ تصمیم نامعتبر است.' );
 		}
-		if ( ! empty( $course['decision'] ) || ! empty( $course['decided_at'] ) ) {
+		// After a completed "repeat" monitoring round the course returns to review;
+		// the doctor must be able to decide again (rx / another repeat / in_person).
+		$prev_decision = (string) ( $course['decision'] ?? '' );
+		if ( ( ! empty( $course['decision'] ) || ! empty( $course['decided_at'] ) ) && 'repeat' !== $prev_decision ) {
 			return new WP_Error( 'mhc_decision', 'تصمیم این دوره قبلاً ثبت شده است.' );
 		}
 		$to  = $map[ $decision ];
@@ -122,7 +125,7 @@ class MHC_Doctor_Decisions {
 			$doc = MHC_Access::doctor_row( $doctor_user_id );
 		}
 		if ( ! is_array( $doc ) && ! current_user_can( 'manage_options' ) ) {
-			return new WP_Error( 'mhc_course', 'اجازهٔ این کار را ندارید.' );
+			return new WP_Error( 'mhc_course', 'اجازهٔ این کار را ندارید.', array( 'status' => 403 ) );
 		}
 		global $wpdb;
 		$ct = MHC_DB::table( 'courses' );
@@ -135,7 +138,7 @@ class MHC_Doctor_Decisions {
 		}
 		$did = (int) ( $doc['id'] ?? 0 );
 		if ( ! current_user_can( 'manage_options' ) && (int) ( $row['doctor_id'] ?? 0 ) !== $did ) {
-			return new WP_Error( 'mhc_course', 'اجازهٔ این کار را ندارید.' );
+			return new WP_Error( 'mhc_course', 'اجازهٔ این کار را ندارید.', array( 'status' => 403 ) );
 		}
 		return $row;
 	}

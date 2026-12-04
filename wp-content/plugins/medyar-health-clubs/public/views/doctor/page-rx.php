@@ -196,7 +196,7 @@ if ( class_exists( 'MNS_Format' ) && is_callable( array( 'MNS_Format', 'g2j' ) )
 				<button type="button" class="mns-submit-btn" data-mhc-rx-submit style="width:auto;min-width:260px"><span><?php echo esc_html__( 'ثبت نسخه و ارسال پیامک', 'medyar-health-clubs' ); ?></span></button>
 			</div>
 		</div>
-		<p class="bp-small" data-mhc-rx-err hidden style="color:#b32d2e;margin-top:10px" role="alert"></p>
+		<p class="bp-small" data-mhc-rx-err hidden style="color:#b32d2e;margin-top:10px" role="alert" aria-live="polite"></p>
 		<div data-mhc-rx-confirm hidden style="margin-top:14px;padding:12px 14px;border:1px solid var(--mns-border);border-radius:12px;background:#fafcfe">
 			<p style="margin:0 0 10px"><?php echo esc_html__( 'بعد از ثبت قابل ویرایش نیست و پیامک برای بیمار می‌رود. تأیید می‌کنید؟', 'medyar-health-clubs' ); ?></p>
 			<div style="display:flex;gap:10px;flex-wrap:wrap">

@@ -168,7 +168,7 @@ class MHC_REST_Doctor {
 		}
 		$result = MHC_Doctor_Decisions::decide( $id, get_current_user_id(), is_array( $params ) ? $params : array() );
 		if ( is_wp_error( $result ) ) {
-			return MHC_REST::fail( $result->get_error_message(), 400, $result->get_error_code() );
+			return MHC_REST::fail( $result->get_error_message(), self::error_status( $result ), $result->get_error_code() );
 		}
 		$status   = (string) ( $result['status'] ?? '' );
 		$redirect = MHC_Pages::panel_url( 'doctor', 'patients' );
@@ -190,7 +190,7 @@ class MHC_REST_Doctor {
 		$id     = (int) $request['id'];
 		$result = MHC_Doctor_Decisions::mark_seen( $id, get_current_user_id() );
 		if ( is_wp_error( $result ) ) {
-			return MHC_REST::fail( $result->get_error_message(), 400, $result->get_error_code() );
+			return MHC_REST::fail( $result->get_error_message(), self::error_status( $result ), $result->get_error_code() );
 		}
 		return MHC_REST::success(
 			array(
@@ -213,7 +213,7 @@ class MHC_REST_Doctor {
 		}
 		$result = MHC_Prescriptions::create( $id, get_current_user_id(), is_array( $params ) ? $params : array() );
 		if ( is_wp_error( $result ) ) {
-			return MHC_REST::fail( $result->get_error_message(), 400, $result->get_error_code() );
+			return MHC_REST::fail( $result->get_error_message(), self::error_status( $result ), $result->get_error_code() );
 		}
 		$rx = $result['prescription'] ?? null;
 		return MHC_REST::success(
@@ -224,5 +224,16 @@ class MHC_REST_Doctor {
 				'redirect'  => MHC_Pages::panel_url( 'doctor', 'patients' ),
 			)
 		);
+	}
+
+	/**
+	 * Respect WP_Error HTTP status when available.
+	 */
+	private static function error_status( WP_Error $error ): int {
+		$data = $error->get_error_data();
+		if ( is_array( $data ) && isset( $data['status'] ) ) {
+			return max( 100, (int) $data['status'] );
+		}
+		return 400;
 	}
 }

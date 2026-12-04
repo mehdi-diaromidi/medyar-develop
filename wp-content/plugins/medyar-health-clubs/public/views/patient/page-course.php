@@ -283,6 +283,7 @@ $av_doc = $doctor_name ? ( function_exists( 'mb_substr' ) ? mb_substr( $doctor_n
 			<div class="bp-now__text">
 				<div class="bp-now__title"><?php echo esc_html__( 'در حال انتخاب پزشک برای شما هستیم', 'medyar-health-clubs' ); ?></div>
 				<p class="bp-muted" style="margin:8px 0 0"><?php echo esc_html__( 'پرداخت شما ثبت شد. به‌زودی پزشک دوره مشخص می‌شود و پیامک می‌گیرید.', 'medyar-health-clubs' ); ?></p>
+				<?php echo MHC_UI::picture( 'waiting-doctor', 400, 300, __( 'در انتظار تخصیص پزشک', 'medyar-health-clubs' ) ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>
 			</div>
 			<span class="bp-badge bp-badge--ok"><?php echo esc_html__( 'پرداخت شد', 'medyar-health-clubs' ); ?></span>
 		</div>

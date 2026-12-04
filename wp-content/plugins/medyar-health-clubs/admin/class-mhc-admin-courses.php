@@ -11,6 +11,12 @@ class MHC_Admin_Courses {
 
 	public const SLUG = 'mhc-courses';
 
+	/** @var array<int,array<string,mixed>> */
+	private static $slot_cache = array();
+
+	/** @var array<int,string> */
+	private static $actor_names = array();
+
 	public static function boot(): void {
 		add_action( 'load-mhc-clubs_page_' . self::SLUG, array( __CLASS__, 'load_list_screen' ) );
 		add_action( 'admin_post_mhc_close_course', array( __CLASS__, 'handle_close' ) );
@@ -214,6 +220,7 @@ class MHC_Admin_Courses {
 		$status  = (string) ( $row['status'] ?? '' );
 		$earn    = MHC_Earnings::for_course( $course_id );
 		$events  = self::timeline( $course_id );
+		self::warm_detail_caches( $slots, $events );
 		$reassign_allowed = array( 'pending_payment', 'awaiting_doctor', 'intake', 'scheduling' );
 		$detail_base = admin_url( 'admin.php?page=' . self::SLUG . '&course=' . $course_id );
 
@@ -687,8 +694,62 @@ class MHC_Admin_Courses {
 		return $map[ $action ] ?? __( 'رویداد سیستم', 'medyar-health-clubs' );
 	}
 
+	/**
+	 * Prefetch slot rows + actor display names for timeline rendering (avoid N+1).
+	 *
+	 * @param array<int,array<string,mixed>> $slots Slots.
+	 * @param array<int,array<string,mixed>> $events Audit rows.
+	 */
+	private static function warm_detail_caches( array $slots, array $events ): void {
+		self::$slot_cache = array();
+		foreach ( $slots as $s ) {
+			if ( ! is_array( $s ) ) {
+				continue;
+			}
+			$sid = (int) ( $s['id'] ?? 0 );
+			if ( $sid > 0 ) {
+				self::$slot_cache[ $sid ] = $s;
+			}
+		}
+		$actor_ids = array();
+		foreach ( $events as $ev ) {
+			if ( ! is_array( $ev ) ) {
+				continue;
+			}
+			$actor = (int) ( $ev['actor_id'] ?? 0 );
+			if ( $actor < 1 ) {
+				$after = json_decode( (string) ( $ev['after_json'] ?? '' ), true );
+				if ( is_array( $after ) ) {
+					$actor = (int) ( $after['actor'] ?? $after['user_id'] ?? 0 );
+				}
+			}
+			if ( $actor > 0 ) {
+				$actor_ids[ $actor ] = $actor;
+			}
+		}
+		self::$actor_names = array();
+		if ( $actor_ids ) {
+			$users = get_users(
+				array(
+					'include' => array_values( $actor_ids ),
+					'fields'  => array( 'ID', 'display_name' ),
+					'number'  => count( $actor_ids ),
+				)
+			);
+			foreach ( $users as $u ) {
+				self::$actor_names[ (int) $u->ID ] = (string) $u->display_name;
+			}
+		}
+	}
+
 	private static function slot_ordinal_label( int $slot_id ): string {
-		$slot = class_exists( 'MHC_Slots' ) ? MHC_Slots::get( $slot_id ) : null;
+		$slot = self::$slot_cache[ $slot_id ] ?? null;
+		if ( ! is_array( $slot ) && class_exists( 'MHC_Slots' ) ) {
+			$slot = MHC_Slots::get( $slot_id );
+			if ( is_array( $slot ) ) {
+				self::$slot_cache[ $slot_id ] = $slot;
+			}
+		}
 		if ( ! is_array( $slot ) ) {
 			return '';
 		}
@@ -747,8 +808,12 @@ class MHC_Admin_Courses {
 			$actor = (int) ( $after['actor'] ?? $after['user_id'] ?? 0 );
 		}
 		if ( $actor > 0 ) {
-			$u = get_userdata( $actor );
-			$parts[] = $u ? $u->display_name : ( '#' . $actor );
+			if ( isset( self::$actor_names[ $actor ] ) ) {
+				$parts[] = self::$actor_names[ $actor ];
+			} else {
+				$u = get_userdata( $actor );
+				$parts[] = $u ? $u->display_name : ( '#' . $actor );
+			}
 		}
 		return implode( ' · ', array_filter( $parts ) );
 	}

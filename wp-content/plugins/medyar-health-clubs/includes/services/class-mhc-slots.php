@@ -834,7 +834,7 @@ class MHC_Slots {
 			ARRAY_A
 		);
 		if ( ! is_array( $row ) || (int) ( $row['patient_user_id'] ?? 0 ) !== $user_id ) {
-			return new WP_Error( 'mhc_course', 'اجازهٔ این کار را ندارید.' );
+			return new WP_Error( 'mhc_course', 'اجازهٔ این کار را ندارید.', array( 'status' => 403 ) );
 		}
 		return $row;
 	}

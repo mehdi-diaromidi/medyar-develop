@@ -50,7 +50,7 @@ class MHC_Ratings {
 			ARRAY_A
 		);
 		if ( ! is_array( $course ) || (int) ( $course['patient_user_id'] ?? 0 ) !== $patient_user_id ) {
-			return new WP_Error( 'mhc_rate', 'اجازه ندارید.' );
+			return new WP_Error( 'mhc_rate', 'اجازه ندارید.', array( 'status' => 403 ) );
 		}
 		if ( 'closed' !== (string) ( $course['status'] ?? '' ) ) {
 			return new WP_Error( 'mhc_rate', 'فقط بعد از بستن دوره می‌توان امتیاز داد.' );

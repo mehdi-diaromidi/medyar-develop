@@ -1,0 +1,20 @@
+{
+  "checks": {
+    "who": {
+      "url": "https://develop.medyarco.com/my-account/",
+      "login": false,
+      "user": "",
+      "switchBack": ""
+    },
+    "courses_as": {
+      "url": "https://develop.medyarco.com/wp-admin/admin.php?page=mhc-courses",
+      "login": false,
+      "user": "",
+      "wrap": ""
+    },
+    "admin_ok": false
+  },
+  "shots": [],
+  "scenarios": {},
+  "sec": []
+}
