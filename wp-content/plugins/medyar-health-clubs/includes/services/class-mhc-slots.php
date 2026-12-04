@@ -10,12 +10,26 @@ if ( ! defined( 'ABSPATH' ) ) {
 class MHC_Slots {
 
 	public const STATES = array(
-		'rest'     => 'استراحت',
-		'after_sleep' => 'بعد از خواب',
+		'rest'           => 'استراحت',
+		'after_sleep'    => 'بعد از خواب',
 		'after_activity' => 'بعد از فعالیت',
-		'stress'   => 'استرس',
-		'after_meal' => 'بعد از غذا یا قهوه',
+		'stress'         => 'استرس',
+		'after_meal'     => 'بعد از غذا یا قهوه',
+		'med_taken'      => 'داروی فشارم را امروز خورده‌ام',
 	);
+
+	/**
+	 * States for a given round (med_taken only on round 2).
+	 *
+	 * @return array<string,string>
+	 */
+	public static function states_for_round( string $round ): array {
+		$all = self::STATES;
+		if ( '2' !== $round ) {
+			unset( $all['med_taken'] );
+		}
+		return $all;
+	}
 
 	public const SYMPTOMS = array(
 		'none'        => 'بدون علامت',
@@ -249,6 +263,245 @@ class MHC_Slots {
 	}
 
 	/**
+	 * Start phase-2 monitoring (round=2, 10 slots from round2_pattern).
+	 *
+	 * @return array<string,mixed>|\WP_Error
+	 */
+	public static function start_phase2( int $course_id, int $user_id ) {
+		return self::start_followup( $course_id, $user_id, 'prescribed', '2', self::round2_pattern() );
+	}
+
+	/**
+	 * Start repeat monitoring (round=rN, 8 slots like round 1).
+	 *
+	 * @return array<string,mixed>|\WP_Error
+	 */
+	public static function start_repeat( int $course_id, int $user_id ) {
+		$course = self::owned_course( $course_id, $user_id );
+		if ( is_wp_error( $course ) ) {
+			return $course;
+		}
+		$round = self::next_repeat_round( $course_id );
+		$pattern = array(
+			array( 0, 1, 2, 3 ),
+			array( 0, 1, 2, 3 ),
+		);
+		return self::start_followup( $course_id, $user_id, 'repeat_pending', $round, $pattern );
+	}
+
+	/**
+	 * @return array<int,array<int,int>>
+	 */
+	public static function round2_pattern(): array {
+		$raw = MHC_Settings::get( 'round2_pattern' );
+		if ( ! is_array( $raw ) || ! $raw ) {
+			return array(
+				array( 0, 1, 2, 3 ),
+				array( 0, 2, 3 ),
+				array( 0, 3 ),
+				array( 0 ),
+			);
+		}
+		$out = array();
+		foreach ( $raw as $day ) {
+			if ( ! is_array( $day ) ) {
+				continue;
+			}
+			$row = array();
+			foreach ( $day as $idx ) {
+				$row[] = (int) $idx;
+			}
+			$out[] = $row;
+		}
+		return $out ?: array(
+			array( 0, 1, 2, 3 ),
+			array( 0, 2, 3 ),
+			array( 0, 3 ),
+			array( 0 ),
+		);
+	}
+
+	/**
+	 * Next unused repeat round key: r1, r2, …
+	 */
+	public static function next_repeat_round( int $course_id ): string {
+		global $wpdb;
+		$t = MHC_DB::table( 'slots' );
+		$rounds = $wpdb->get_col(
+			$wpdb->prepare(
+				"SELECT DISTINCT round FROM {$t} WHERE course_id = %d AND round LIKE 'r%%'", // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+				$course_id
+			)
+		);
+		$n = 1;
+		foreach ( (array) $rounds as $r ) {
+			if ( preg_match( '/^r(\d+)$/', (string) $r, $m ) ) {
+				$n = max( $n, ( (int) $m[1] ) + 1 );
+			}
+		}
+		return 'r' . $n;
+	}
+
+	/**
+	 * Active monitoring round for a course (highest non-finished follow-up, else 1).
+	 */
+	public static function active_round( array $course ): string {
+		$status = (string) ( $course['status'] ?? '' );
+		$cid    = (int) ( $course['id'] ?? 0 );
+		if ( $cid < 1 ) {
+			return '1';
+		}
+		if ( in_array( $status, array( 'review_after', 'prescribed', 'awaiting_result' ), true ) ) {
+			$r2 = self::for_course( $cid, '2' );
+			if ( $r2 ) {
+				return '2';
+			}
+		}
+		if ( 'monitoring' === $status ) {
+			global $wpdb;
+			$t = MHC_DB::table( 'slots' );
+			$round = $wpdb->get_var(
+				$wpdb->prepare(
+					"SELECT round FROM {$t} WHERE course_id = %d ORDER BY id DESC LIMIT 1", // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+					$cid
+				)
+			);
+			if ( is_string( $round ) && '' !== $round ) {
+				return $round;
+			}
+		}
+		return '1';
+	}
+
+	/**
+	 * @param array<int,array<int,int>> $pattern Day => list of offset indexes.
+	 * @return array<string,mixed>|\WP_Error
+	 */
+	private static function start_followup( int $course_id, int $user_id, string $need_status, string $round, array $pattern ) {
+		$course = self::owned_course( $course_id, $user_id );
+		if ( is_wp_error( $course ) ) {
+			return $course;
+		}
+		if ( $need_status !== (string) ( $course['status'] ?? '' ) ) {
+			return new WP_Error( 'mhc_schedule', 'در این وضعیت نمی‌توان این پایش را شروع کرد.' );
+		}
+		if ( self::for_course( $course_id, $round ) ) {
+			return new WP_Error( 'mhc_schedule', 'برنامهٔ این پایش قبلاً ساخته شده است.' );
+		}
+
+		$start_hhmm = self::normalize_hhmm( (string) ( $course['start_hour'] ?? '' ) );
+		if ( '' === $start_hhmm ) {
+			$opts = self::start_hour_options();
+			$start_hhmm = $opts[0] ?? '08:00';
+		}
+		$offsets = self::offsets();
+		$start_ymd = self::first_open_start_ymd( $start_hhmm );
+		$preview   = self::preview_pattern( $start_ymd, $start_hhmm, $pattern, $offsets );
+		if ( ! $preview ) {
+			return new WP_Error( 'mhc_schedule', 'ساخت برنامه ممکن نشد.' );
+		}
+
+		$now = MHC_Clock::now_utc();
+		global $wpdb;
+		$table = MHC_DB::table( 'slots' );
+
+		try {
+			MHC_DB::tx(
+				static function () use ( $wpdb, $table, $course_id, $preview, $now, $round ) {
+					foreach ( $preview as $p ) {
+						$due_utc    = self::local_to_utc( (string) $p['due_local'] );
+						$closes_utc = self::local_to_utc( (string) $p['closes_local'] );
+						$ok = $wpdb->insert(
+							$table,
+							array(
+								'club'       => 'bp',
+								'course_id'  => $course_id,
+								'round'      => $round,
+								'day'        => (int) $p['day'],
+								'idx'        => (int) $p['idx'],
+								'due_at'     => $due_utc,
+								'closes_at'  => $closes_utc,
+								'status'     => 'waiting',
+								'created_at' => $now,
+								'updated_at' => $now,
+							),
+							array( '%s', '%d', '%s', '%d', '%d', '%s', '%s', '%s', '%s', '%s' )
+						);
+						if ( ! $ok ) {
+							throw new RuntimeException( 'slot_insert' );
+						}
+					}
+				}
+			);
+		} catch ( \Throwable $e ) {
+			return new WP_Error( 'mhc_schedule', 'ذخیرهٔ نوبت‌ها ممکن نشد.' );
+		}
+
+		$updated = MHC_Course_Machine::transition( $course_id, 'monitoring' );
+		if ( is_wp_error( $updated ) ) {
+			return $updated;
+		}
+		MHC_Audit::log(
+			'followup_started',
+			'course',
+			$course_id,
+			null,
+			array(
+				'round'      => $round,
+				'start_ymd'  => $start_ymd,
+				'start_hour' => $start_hhmm,
+				'slots'      => count( $preview ),
+			)
+		);
+		return $updated;
+	}
+
+	/**
+	 * First day (today or tomorrow) where start hour is still in the future.
+	 */
+	public static function first_open_start_ymd( string $start_hhmm ): string {
+		$start_hhmm = self::normalize_hhmm( $start_hhmm );
+		$today = self::tehran_today_ymd();
+		$now   = self::tehran_now();
+		$due   = self::tehran_datetime( $today, $start_hhmm );
+		if ( $due && $due > $now ) {
+			return $today;
+		}
+		return self::tehran_ymd_plus( $today, 1 );
+	}
+
+	/**
+	 * @param array<int,array<int,int>> $pattern Pattern.
+	 * @param array<int,int>            $offsets Hour offsets by idx.
+	 * @return array<int,array{day:int,idx:int,due_local:string,closes_local:string}>
+	 */
+	public static function preview_pattern( string $start_ymd, string $start_hhmm, array $pattern, array $offsets ): array {
+		$base = self::tehran_datetime( $start_ymd, $start_hhmm );
+		if ( ! $base ) {
+			return array();
+		}
+		$win = self::window_minutes();
+		$out = array();
+		foreach ( $pattern as $day_i => $idxs ) {
+			$day = (int) $day_i + 1;
+			$day_base = $base->modify( '+' . ( $day - 1 ) . ' day' );
+			foreach ( (array) $idxs as $idx ) {
+				$idx = (int) $idx;
+				$hours = isset( $offsets[ $idx ] ) ? (int) $offsets[ $idx ] : $idx;
+				$due    = $day_base->modify( '+' . $hours . ' hours' );
+				$closes = $due->modify( '+' . $win . ' minutes' );
+				$out[]  = array(
+					'day'          => $day,
+					'idx'          => $idx,
+					'due_local'    => $due->format( 'Y-m-d H:i:s' ),
+					'closes_local' => $closes->format( 'Y-m-d H:i:s' ),
+				);
+			}
+		}
+		return $out;
+	}
+
+	/**
 	 * Record a reading inside the open window.
 	 *
 	 * @param array<string,mixed> $input Payload.
@@ -402,29 +655,54 @@ class MHC_Slots {
 		$st = MHC_DB::table( 'slots' );
 		$courses = $wpdb->get_results(
 			$wpdb->prepare(
-				"SELECT c.id, c.patient_user_id, c.doctor_id FROM {$ct} c
+				"SELECT c.id, c.patient_user_id, c.doctor_id, c.decision,
+					(SELECT s.round FROM {$st} s WHERE s.course_id = c.id ORDER BY s.id DESC LIMIT 1) AS active_round
+				FROM {$ct} c
 				WHERE c.club = %s AND c.status = %s
-				AND NOT EXISTS (
-					SELECT 1 FROM {$st} s WHERE s.course_id = c.id AND s.round = '1' AND s.closes_at > %s
-				)
-				AND EXISTS (SELECT 1 FROM {$st} s2 WHERE s2.course_id = c.id AND s2.round = '1')
-				LIMIT 20", // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+				LIMIT 40", // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
 				'bp',
-				'monitoring',
-				$now
+				'monitoring'
 			),
 			ARRAY_A
 		);
 		foreach ( (array) $courses as $c ) {
-			$cid = (int) ( $c['id'] ?? 0 );
-			if ( $cid < 1 ) {
+			$cid   = (int) ( $c['id'] ?? 0 );
+			$round = (string) ( $c['active_round'] ?? '1' );
+			if ( $cid < 1 || '' === $round ) {
 				continue;
 			}
-			$r = MHC_Course_Machine::transition( $cid, 'review' );
+			$open = (int) $wpdb->get_var(
+				$wpdb->prepare(
+					"SELECT COUNT(1) FROM {$st} WHERE course_id = %d AND round = %s AND closes_at > %s", // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+					$cid,
+					$round,
+					$now
+				)
+			);
+			$total = (int) $wpdb->get_var(
+				$wpdb->prepare(
+					"SELECT COUNT(1) FROM {$st} WHERE course_id = %d AND round = %s", // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+					$cid,
+					$round
+				)
+			);
+			if ( $total < 1 || $open > 0 ) {
+				continue;
+			}
+			$to = 'review';
+			$sms_event = 'doctor_report_ready';
+			if ( '2' === $round ) {
+				$to = 'review_after';
+				$sms_event = 'doctor_report_phase2';
+			} elseif ( preg_match( '/^r\d+$/', $round ) ) {
+				$to = 'review';
+				$sms_event = 'doctor_report_ready';
+			}
+			$r = MHC_Course_Machine::transition( $cid, $to );
 			if ( is_wp_error( $r ) ) {
 				continue;
 			}
-			self::sms_monitoring_closed( $c );
+			self::sms_monitoring_closed( $c, $sms_event );
 		}
 	}
 
@@ -465,7 +743,7 @@ class MHC_Slots {
 	/**
 	 * @param array<string,mixed> $course Course row.
 	 */
-	private static function sms_monitoring_closed( array $course ): void {
+	private static function sms_monitoring_closed( array $course, string $doctor_event = 'doctor_report_ready' ): void {
 		$cid = (int) ( $course['id'] ?? 0 );
 		$uid = (int) ( $course['patient_user_id'] ?? 0 );
 		$name = trim( (string) get_user_meta( $uid, 'first_name', true ) );
@@ -480,7 +758,7 @@ class MHC_Slots {
 				'name' => $name,
 				'url'  => $url,
 			),
-			'mhc:monitor_closed_patient:' . $cid
+			'mhc:monitor_closed_patient:' . $cid . ':' . $doctor_event
 		);
 
 		$did = (int) ( $course['doctor_id'] ?? 0 );
@@ -495,10 +773,10 @@ class MHC_Slots {
 		}
 		$duid = (int) ( $doc['user_id'] ?? 0 );
 		MHC_Sms::send(
-			'doctor_report_ready',
+			$doctor_event,
 			self::user_phone( $duid ),
 			array(),
-			'mhc:monitor_closed_doctor:' . $cid
+			'mhc:monitor_closed_doctor:' . $cid . ':' . $doctor_event
 		);
 	}
 

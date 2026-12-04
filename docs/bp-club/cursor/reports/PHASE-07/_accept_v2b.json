@@ -1,0 +1,19 @@
+{
+  "restore": "clock_offset=0\nok\n",
+  "reset": "course=12\nstatus=review\npatient=79\ndoctor_id=1\nrx_count=0\nr1_slots=8\nok\n",
+  "create": "course=12\nstatus=review\npatient=79\ndoctor_id=1\nrx_count=0\nr1_slots=8\ncreate_ok=MDY-1405-00001\nstatus_after=prescribed\nok\n",
+  "double": "double_rx=REJECTED\ncode=mhc_rx\nmsg=فقط در وضعیت بررسی پزشک می‌توان نسخه نوشت.\nok\n",
+  "reset2": "course=12\nstatus=review\npatient=79\ndoctor_id=1\nrx_count=0\nr1_slots=8\nok\n",
+  "d06": {
+    "sub": "ع",
+    "bmi": true,
+    "avgs": [
+      "۱۴۰/۹۰",
+      "۱۲۸/۸۳"
+    ],
+    "suggestOpts": 0,
+    "suggestVals": []
+  },
+  "acl": "acl_uid=83\nacl_rx=DENIED\npatient_uid=79\ndoctor_uid=79\nok\n",
+  "sms_mode": "clock_offset=0\nok\n"
+}

@@ -19,8 +19,36 @@ if ( is_wp_error( $course ) ) {
 
 $status  = (string) ( $course['status'] ?? '' );
 $round_q = isset( $_GET['round'] ) ? sanitize_key( wp_unslash( (string) $_GET['round'] ) ) : ''; // phpcs:ignore WordPress.Security.NonceVerification.Recommended
-$round   = in_array( $round_q, array( '1', '2' ), true ) ? $round_q : ( 'review_after' === $status ? '2' : '1' );
+$repeat_rounds = array();
+global $wpdb;
+$st_table = MHC_DB::table( 'slots' );
+$rep_raw  = $wpdb->get_col(
+	$wpdb->prepare(
+		"SELECT DISTINCT round FROM {$st_table} WHERE course_id = %d AND round LIKE 'r%%' ORDER BY round ASC", // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+		$cid
+	)
+);
+foreach ( (array) $rep_raw as $rr ) {
+	if ( is_string( $rr ) && preg_match( '/^r\d+$/', $rr ) ) {
+		$repeat_rounds[] = $rr;
+	}
+}
+$latest_repeat = $repeat_rounds ? $repeat_rounds[ count( $repeat_rounds ) - 1 ] : '';
+$allowed_rounds = array_merge( array( '1', '2' ), $repeat_rounds );
+if ( in_array( $round_q, $allowed_rounds, true ) ) {
+	$round = $round_q;
+} elseif ( 'review_after' === $status ) {
+	$round = '2';
+} elseif ( 'review' === $status && '' !== $latest_repeat ) {
+	$round = $latest_repeat;
+} else {
+	$round = '1';
+}
 $next_rx = isset( $_GET['mhc_next'] ) && 'rx' === sanitize_key( wp_unslash( (string) $_GET['mhc_next'] ) ); // phpcs:ignore WordPress.Security.NonceVerification.Recommended
+if ( $next_rx && 'review' === $status ) {
+	wp_safe_redirect( add_query_arg( 'course', $cid, MHC_Pages::panel_url( 'doctor', 'rx' ) ) );
+	exit;
+}
 
 $uid  = (int) ( $course['patient_user_id'] ?? 0 );
 $name = trim( (string) get_user_meta( $uid, 'first_name', true ) . ' ' . (string) get_user_meta( $uid, 'last_name', true ) );
@@ -70,8 +98,17 @@ if ( preg_match( '/^\d{4}-\d{2}-\d{2}$/', $birth ) ) {
 		$age = '—';
 	}
 }
-$round_title = ( '2' === $round ) ? 'گزارش پایش بعد از دارو' : 'گزارش پایش اولیه';
-$miss_n      = (int) ( $report['missed_n'] ?? 0 );
+if ( '2' === $round ) {
+	$round_title = 'گزارش پایش بعد از دارو';
+} elseif ( preg_match( '/^r\d+$/', $round ) ) {
+	$round_title = 'گزارش پایش تکراری';
+} else {
+	$round_title = 'گزارش پایش اولیه';
+}
+$miss_n = (int) ( $report['missed_n'] ?? 0 );
+$show_round_switch = in_array( $status, array( 'review_after', 'prescribed', 'awaiting_result', 'closed' ), true )
+	|| count( MHC_Slots::for_course( $cid, '2' ) ) > 0
+	|| $repeat_rounds;
 ?>
 <header class="mns-page-header">
 	<div class="arp-refs__head mns-page-header__row">
@@ -102,14 +139,15 @@ $miss_n      = (int) ( $report['missed_n'] ?? 0 );
 	</div>
 </header>
 
-<?php if ( $next_rx ) : ?>
-	<div class="bp-note bp-note--info" style="margin-bottom:16px"><?php echo esc_html__( 'نوشتن نسخه در فاز بعد (D-06) پیاده‌سازی می‌شود. وضعیت دوره هنوز «آماده بررسی پزشک» است و پیامکی ارسال نشده.', 'medyar-health-clubs' ); ?></div>
-<?php endif; ?>
-
-<?php if ( in_array( $status, array( 'review_after', 'prescribed', 'awaiting_result', 'closed' ), true ) || count( MHC_Slots::for_course( $cid, '2' ) ) > 0 ) : ?>
+<?php if ( $show_round_switch ) : ?>
 	<div class="bp-chips" style="margin-bottom:16px">
 		<a class="bp-chip<?php echo ( '1' === $round ) ? ' is-on' : ''; ?>" href="<?php echo esc_url( add_query_arg( array( 'course' => $cid, 'round' => '1' ), MHC_Pages::panel_url( 'doctor', 'course' ) ) ); ?>"><?php echo esc_html__( 'پایش اولیه', 'medyar-health-clubs' ); ?></a>
-		<a class="bp-chip<?php echo ( '2' === $round ) ? ' is-on' : ''; ?>" href="<?php echo esc_url( add_query_arg( array( 'course' => $cid, 'round' => '2' ), MHC_Pages::panel_url( 'doctor', 'course' ) ) ); ?>"><?php echo esc_html__( 'بعد از دارو', 'medyar-health-clubs' ); ?></a>
+		<?php foreach ( $repeat_rounds as $rr ) : ?>
+			<a class="bp-chip<?php echo ( $rr === $round ) ? ' is-on' : ''; ?>" href="<?php echo esc_url( add_query_arg( array( 'course' => $cid, 'round' => $rr ), MHC_Pages::panel_url( 'doctor', 'course' ) ) ); ?>"><?php echo esc_html__( 'تکرار', 'medyar-health-clubs' ); ?><?php echo count( $repeat_rounds ) > 1 ? ' ' . esc_html( $rr ) : ''; ?></a>
+		<?php endforeach; ?>
+		<?php if ( count( MHC_Slots::for_course( $cid, '2' ) ) > 0 || in_array( $status, array( 'review_after', 'prescribed', 'awaiting_result', 'closed' ), true ) ) : ?>
+			<a class="bp-chip<?php echo ( '2' === $round ) ? ' is-on' : ''; ?>" href="<?php echo esc_url( add_query_arg( array( 'course' => $cid, 'round' => '2' ), MHC_Pages::panel_url( 'doctor', 'course' ) ) ); ?>"><?php echo esc_html__( 'بعد از دارو', 'medyar-health-clubs' ); ?></a>
+		<?php endif; ?>
 	</div>
 <?php endif; ?>
 
@@ -127,7 +165,7 @@ $miss_n      = (int) ( $report['missed_n'] ?? 0 );
 	data-mhc-rest-url="<?php echo esc_attr( $rest ); ?>"
 	data-mhc-rest-nonce="<?php echo esc_attr( $nonce ); ?>"
 	data-mhc-chart="<?php echo esc_attr( is_string( $chart_json ) ? $chart_json : '{}' ); ?>"
-	data-mhc-rx-url="<?php echo esc_attr( add_query_arg( array( 'course' => $cid, 'mhc_next' => 'rx' ), MHC_Pages::panel_url( 'doctor', 'course' ) ) ); ?>">
+	data-mhc-rx-url="<?php echo esc_attr( add_query_arg( 'course', $cid, MHC_Pages::panel_url( 'doctor', 'rx' ) ) ); ?>">
 	<div class="bp-card__head">
 		<h2 class="bp-card__title"><?php echo mhc_icon( 'chart-trend' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?> <?php echo esc_html( $round_title ); ?></h2>
 		<a class="bp-btn bp-btn--sm bp-btn--quiet" href="<?php echo esc_url( $print_url ); ?>" target="_blank" rel="noopener"><?php echo esc_html__( 'دانلود PDF گزارش', 'medyar-health-clubs' ); ?></a>

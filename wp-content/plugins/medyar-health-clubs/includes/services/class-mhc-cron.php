@@ -66,8 +66,70 @@ class MHC_Cron {
 			self::sweep_auto_assign();
 			MHC_Slots::tick();
 			MHC_Doctor_Decisions::tick_auto_seen();
+			self::phase2_reminders();
 		} finally {
 			delete_transient( $lock );
+		}
+	}
+
+	/** One SMS when prescribed too long without starting phase-2. */
+	private static function phase2_reminders(): void {
+		if ( ! MHC_Migrations::tables_ready() ) {
+			return;
+		}
+		$days = (int) MHC_Settings::get( 'phase2_reminder_days' );
+		if ( $days < 1 ) {
+			$days = 7;
+		}
+		$cutoff = gmdate( 'Y-m-d H:i:s', MHC_Clock::now() - ( $days * DAY_IN_SECONDS ) );
+		global $wpdb;
+		$ct = MHC_DB::table( 'courses' );
+		$rows = $wpdb->get_results(
+			$wpdb->prepare(
+				"SELECT id, patient_user_id FROM {$ct}
+				WHERE club = %s AND status = %s AND phase2_reminded_at IS NULL
+				AND decided_at IS NOT NULL AND decided_at <= %s
+				LIMIT 30", // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+				'bp',
+				'prescribed',
+				$cutoff
+			),
+			ARRAY_A
+		);
+		$now = MHC_Clock::now_utc();
+		foreach ( (array) $rows as $row ) {
+			$cid = (int) ( $row['id'] ?? 0 );
+			$uid = (int) ( $row['patient_user_id'] ?? 0 );
+			if ( $cid < 1 ) {
+				continue;
+			}
+			$name = trim( (string) get_user_meta( $uid, 'first_name', true ) );
+			if ( '' === $name ) {
+				$name = 'بیمار';
+			}
+			$phone = '';
+			if ( $uid > 0 && class_exists( '\DrPlus\Utils\User' ) && is_callable( array( '\DrPlus\Utils\User', 'get_phone' ) ) ) {
+				$phone = (string) \DrPlus\Utils\User::get_phone( $uid );
+			}
+			MHC_Sms::send(
+				'patient_phase2_reminder',
+				$phone,
+				array(
+					'name' => $name,
+					'url'  => MHC_Pages::panel_url( 'patient', 'course' ) . '&course=' . $cid,
+				),
+				'mhc:phase2_remind:' . $cid
+			);
+			$wpdb->update(
+				$ct,
+				array(
+					'phase2_reminded_at' => $now,
+					'updated_at'         => $now,
+				),
+				array( 'id' => $cid ),
+				array( '%s', '%s' ),
+				array( '%d' )
+			);
 		}
 	}
 

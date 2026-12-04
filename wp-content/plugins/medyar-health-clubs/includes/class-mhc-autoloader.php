@@ -40,6 +40,7 @@ class MHC_Autoloader {
 		'MHC_Reports'             => 'includes/services/class-mhc-reports.php',
 		'MHC_Doctor_Patients'     => 'includes/services/class-mhc-doctor-patients.php',
 		'MHC_Doctor_Decisions'    => 'includes/services/class-mhc-doctor-decisions.php',
+		'MHC_Prescriptions'       => 'includes/services/class-mhc-prescriptions.php',
 		'MHC_Print'               => 'includes/services/class-mhc-print.php',
 		'MHC_Doctor_Fields'       => 'includes/domain/class-mhc-doctor-fields.php',
 		'MHC_Doctor_Applications' => 'includes/services/class-mhc-doctor-applications.php',

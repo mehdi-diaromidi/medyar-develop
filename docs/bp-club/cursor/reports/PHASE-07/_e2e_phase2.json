@@ -1,0 +1,26 @@
+{
+  "create": "course=12\nstatus=review\npatient=79\ndoctor_id=1\nrx_count=0\nr1_slots=8\ncreate_ok=MDY-1405-00001\nstatus_after=prescribed\nok\n",
+  "p08": {
+    "badge": "نسخهٔ پزشک آماده است",
+    "start": true
+  },
+  "start": {
+    "status": 200,
+    "text": "{\"ok\":true,\"data\":{\"course_id\":12,\"status\":\"monitoring\",\"redirect\":\"https:\\/\\/develop.medyarco.com\\/bp-club\\/?mhc_panel=patient&mhc_page=course&course=12\"}}",
+    "json": {
+      "ok": true,
+      "data": {
+        "course_id": 12,
+        "status": "monitoring",
+        "redirect": "https://develop.medyarco.com/bp-club/?mhc_panel=patient&mhc_page=course&course=12"
+      }
+    }
+  },
+  "monitor": {
+    "badge": "پایش بعد از دارو · روز 1 از 4",
+    "med": [],
+    "monitor": true,
+    "chartReads": 10
+  },
+  "dump": "course=12\nstatus=monitoring\npatient=79\ndoctor_id=1\nrx_count=1\nr1_slots=8\nstatus_now=monitoring\nstart_hour=08:00\nr2_count=10\nslot day=1 idx=0 status=waiting due=2026-12-04 08:00\nslot day=1 idx=1 status=waiting due=2026-12-04 12:00\nslot day=1 idx=2 status=waiting due=2026-12-04 16:00\nslot day=1 idx=3 status=waiting due=2026-12-04 22:00\nslot day=2 idx=0 status=waiting due=2026-12-05 08:00\nslot day=2 idx=2 status=waiting due=2026-12-05 16:00\nslot day=2 idx=3 status=waiting due=2026-12-05 22:00\nslot day=3 idx=0 status=waiting due=2026-12-06 08:00\nslot day=3 idx=3 status=waiting due=2026-12-06 22:00\nslot day=4 idx=0 status=waiting due=2026-12-07 08:00\npattern={\"1\":[0,1,2,3],\"2\":[0,2,3],\"3\":[0,3],\"4\":[0]}\npattern_ok=1\nok\n"
+}

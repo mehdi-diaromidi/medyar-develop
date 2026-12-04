@@ -1,0 +1,192 @@
+{
+  "shots": [
+    "v2-D-06-1440",
+    "v2-D-06-375",
+    "v2-D-06-datalist-1440",
+    "v2-P-08-1440",
+    "v2-P-08-375",
+    "v2-P-09-1440",
+    "v2-P-09-375",
+    "v2-print-rx-1440",
+    "v2-P-07-fields-1440",
+    "v2-P-07-r2-1440",
+    "v2-P-07-r2-375",
+    "v2-D-05-review-after-1440",
+    "v2-awaiting-1440",
+    "v2-awaiting-375",
+    "v2-repeat-pending-1440",
+    "v2-D-05-repeat-1440"
+  ],
+  "checks": {
+    "d06_ui": {
+      "title": "نوشتن نسخه",
+      "drugs": 1,
+      "selects": 3,
+      "customSelects": 3,
+      "icons": 8,
+      "trashBg": "rgb(253, 232, 236)",
+      "avgs": [
+        "۱۴۰/۹۰",
+        "۱۴۰/۹۰",
+        "۱۲۸/۸۳",
+        "۱۲۸/۸۳"
+      ],
+      "hasJdate": true,
+      "validVal": "۱۴۰۵/۱۲/۱۳",
+      "nativeHidden": true,
+      "doubleText": [],
+      "bmi": false,
+      "suggest": "\n\t\t\t"
+    },
+    "fill": {
+      "drugs": 2,
+      "valid": "۱۴۰۵/۱۲/۱۳"
+    },
+    "after_rx": {
+      "_ex": "{'exceptionId': 49, 'text': 'Uncaught', 'lineNumber': 0, 'columnNumber': 41, 'scriptId': '24804', 'stackTrace': {'callFrames': [{'functionName': '', 'scriptId': '24804', 'url': '', 'lineNumber': 0, 'columnNumber': 41}]}, 'exception': {'type': 'object', 'subtype': 'error', 'className': 'TypeError', 'description': \"TypeError: Cannot read properties of null (reading 'innerText')\\n    at <anonymous>:1:42\", 'objectId': '-856187792938786359.1821.2'}}"
+    },
+    "write_rx_2": {
+      "note": "see rest_immutable"
+    },
+    "p08": {
+      "display": "flex",
+      "nowDisplay": "flex",
+      "title": "دکتر مهدی تست‌پزشک نسخهٔ شما را نوشت",
+      "titleNarrow": false,
+      "hasBtn": true,
+      "start": true,
+      "hasIllu": false
+    },
+    "p09": {
+      "sheet": true,
+      "number": "MDY-1405-00001",
+      "rows": 2
+    },
+    "print": {
+      "sheet": true,
+      "number": "MDY-1405-00001",
+      "digitsFa": true
+    },
+    "rest_immutable": {
+      "status": 400,
+      "text": "<!DOCTYPE html>\n<html lang=\"en\" dir=\"ltr\">\n\n<head>\n    <meta charset=\"UTF-8\">\n    <meta name=\"viewport\" content=\"width=device-width, initial-scale=1.0\">\n    <link rel=\"apple-touch-icon\" sizes=\"180x180\" href=\"https://develop.medyarco.com/favicon.png\">\n    <link rel=\"icon\" href=\"https://develop.medyarco.com/favicon.png\">\n    <title>Upstream Error - Bad Request</title>\n    <script>\n        function c",
+      "json": null
+    },
+    "start_before": {
+      "status": 200,
+      "json": {
+        "ok": true,
+        "data": {
+          "course_id": 12,
+          "status": "monitoring",
+          "redirect": "https://develop.medyarco.com/bp-club/?mhc_panel=patient&mhc_page=course&course=12"
+        }
+      },
+      "text": "{\"ok\":true,\"data\":{\"course_id\":12,\"status\":\"monitoring\",\"redirect\":\"https:\\/\\/develop.medyarco.com\\/bp-club\\/?mhc_panel=patient&mhc_page=course&course=12\"}}"
+    },
+    "start_after": {
+      "status": 200,
+      "json": {
+        "ok": true,
+        "data": {
+          "course_id": 12,
+          "status": "monitoring",
+          "redirect": "https://develop.medyarco.com/bp-club/?mhc_panel=patient&mhc_page=course&course=12"
+        }
+      },
+      "text": "{\"ok\":true,\"data\":{\"course_id\":12,\"status\":\"monitoring\",\"redirect\":\"https:\\/\\/develop.medyarco.com\\/bp-club\\/?mhc_panel=patient&mhc_page=course&course=12\"}}"
+    },
+    "p07": {
+      "placeholders": [
+        {
+          "f": "r_sys",
+          "ph": "۱۲۰"
+        },
+        {
+          "f": "r_dia",
+          "ph": "۸۰"
+        },
+        {
+          "f": "l_sys",
+          "ph": "۱۲۰"
+        },
+        {
+          "f": "l_dia",
+          "ph": "۸۰"
+        },
+        {
+          "f": "pulse",
+          "ph": "۷۵"
+        },
+        {
+          "f": "symptom_other",
+          "ph": null
+        },
+        {
+          "f": "note",
+          "ph": "اگر نکته‌ای هست بنویسید…"
+        }
+      ],
+      "med": true,
+      "badge": "پایش بعد از دارو · روز 1 از 4"
+    },
+    "d05_after": {
+      "statusText": "پنل پزشک باشگاه\nمهدی تست‌پزشک\n۰۹۳۳ ۶۳۱ ۵۶۸۹\n‹ بیماران من\nعلی آزمایشی\n\nدورهٔ شمارهٔ ۱۲ · ۳۵ سال · مرد · سپرده‌شده\n\nآماده بررسی شما\nپایش اولیه\nبعد از دارو\nپروندهٔ اولیه\nسن و جنسیت\n۳۵ سال · مرد\nقد و وزن\n۱۷۵ · ۸۶\nBMI\n۲۸٫۱\nبیمه\nتأمین اجتماعی\nسابقهٔ فشار خون\nتشخیص قبلی: بله · داروی فعلی فشار: بله · بستری: خیر\nسوابق بیماری\nدیابت، چربی خون\nداروهای فعلی\nلوزارتان (۵۰ · روزی ۱ بار · صبح)\nوضعیت فعلی\nسردرد\nتوض",
+      "switch": false,
+      "seen": false
+    },
+    "seen": {
+      "status": 200,
+      "json": {
+        "ok": true,
+        "data": {
+          "course_id": 12,
+          "status": "awaiting_result",
+          "redirect": "https://develop.medyarco.com/bp-club/?mhc_panel=doctor&mhc_page=patients"
+        }
+      },
+      "text": "{\"ok\":true,\"data\":{\"course_id\":12,\"status\":\"awaiting_result\",\"redirect\":\"https:\\/\\/develop.medyarco.com\\/bp-club\\/?mhc_panel=doctor&mhc_page=patients\"}}"
+    },
+    "awaiting": {
+      "text": true,
+      "body": "صفحه اصلی\nمجله سلامت\nمتخصصان\nمعرفی آزمایشگاه\nمدیــار\nM.Mehdi Diaromidi\nدرخواست نوبت\nباشگاه فشار خون\nعلی آزمایشی\n۰۹۳۳ ۶۳۱ ۵۶۸۹\nداشبورد\nدورهٔ فعلی\nدوره‌های من\nپنل مدیار\nخروج از حساب\nدر انتظار نتیجه\nدورهٔ پایش فشار خون\n\nدورهٔ شمارهٔ 12 · پزشک: دکتر مهدی تست‌پزشک\n\nثبت‌نام\nپرداخت\nپرونده\nپایش اولیه\nبررسی پزشک\nپایش بعد از دارو\n7\nپایان دوره\nپیگیری مدیار\n\nکارشناس ما نتیجهٔ دوره را بررسی می‌کند.\n\nدر انتظار نتیجه\n\nمشاهدهٔ نسخه\n\nدرباره ما\n\nبا پرونده پزشکی دیجیتال مدیار، همه اطلاعات سلامت شما یک‌جا، ایمن و ه"
+    },
+    "repeat_ui": {
+      "text": true,
+      "btn": true
+    },
+    "start_repeat": {
+      "status": 200,
+      "json": {
+        "ok": true,
+        "data": {
+          "course_id": 12,
+          "status": "monitoring",
+          "redirect": "https://develop.medyarco.com/bp-club/?mhc_panel=patient&mhc_page=course&course=12"
+        }
+      },
+      "text": "{\"ok\":true,\"data\":{\"course_id\":12,\"status\":\"monitoring\",\"redirect\":\"https:\\/\\/develop.medyarco.com\\/bp-club\\/?mhc_panel=patient&mhc_page=course&course=12\"}}"
+    },
+    "d05_repeat": {
+      "body": "صفحه اصلی\nمجله سلامت\nمتخصصان\nمعرفی آزمایشگاه\nمدیــار\nM.Mehdi Diaromidi\nدرخواست نوبت\nپنل پزشک باشگاه\nمهدی تست‌پزشک\n۰۹۳۳ ۶۳۱ ۵۶۸۹\nداشبورد\nبیماران من\nمعرفی بیمار\nامتیازهای من\nمالی\nپروفایل\nپنل مدیار\nخروج از حساب\n‹ بیماران من\nعلی آزمایشی\n\nدورهٔ شمارهٔ ۱۲ · ۳۵ سال · مرد · سپرده‌شده\n\nآماده بررسی شما\nپایش اولیه\nبعد از دارو\nپروندهٔ اولیه\nسن و جنسیت\n۳۵ سال · مرد\nقد و وزن\n۱۷۵ · ۸۶\nBMI\n۲۸٫۱\nبیمه\nتأمین اجتماعی\nسابقهٔ فشار خون\nتشخیص قبلی: بله · داروی فعلی فشار: بله · بستری: خیر\nسوابق بیماری\nدیابت، چربی خون\nدا",
+      "hasTable": true
+    },
+    "sms_mode": {
+      "logOnly": true,
+      "title": "تنظیمات ‹ محیط توسعه مدیار — وردپرس"
+    }
+  },
+  "reset": "course=12\nstatus=review\npatient=79\ndoctor_id=1\nrx_count=0\nr1_slots=8\nok\n",
+  "due_before": "clock_mode=before\nclock_target=2026-12-04 07:30:00\nclock_offset=-1599\nmhc_now=2026-12-04 04:00:00 UTC\nok\n",
+  "dump_before": "course=12\nstatus=monitoring\npatient=79\ndoctor_id=1\nrx_count=1\nr1_slots=8\nstatus_now=monitoring\nstart_hour=08:00\nround=2\nslot_count=10\nslot day=1 idx=0 status=waiting due=2026-12-04 08:00\nslot day=1 idx=1 status=waiting due=2026-12-04 12:00\nslot day=1 idx=2 status=waiting due=2026-12-04 16:00\nslot day=1 idx=3 status=waiting due=2026-12-04 22:00\nslot day=2 idx=0 status=waiting due=2026-12-05 08:00\nslot day=2 idx=2 status=waiting due=2026-12-05 16:00\nslot day=2 idx=3 status=waiting due=2026-12-05 22:00\nslot day=3 idx=0 status=waiting due=2026-12-06 08:00\nslot day=3 idx=3 status=waiting due=2026-12-06 22:00\nslot day=4 idx=0 status=waiting due=2026-12-07 08:00\npattern={\"1\":[0,1,2,3],\"2\":[0,2,3],\"3\":[0,3],\"4\":[0]}\npattern_ok=1\nok\n",
+  "dump_after": "course=12\nstatus=monitoring\npatient=79\ndoctor_id=1\nrx_count=1\nr1_slots=8\nstatus_now=monitoring\nstart_hour=08:00\nround=2\nslot_count=10\nslot day=1 idx=0 status=waiting due=2026-12-05 08:00\nslot day=1 idx=1 status=waiting due=2026-12-05 12:00\nslot day=1 idx=2 status=waiting due=2026-12-05 16:00\nslot day=1 idx=3 status=waiting due=2026-12-05 22:00\nslot day=2 idx=0 status=waiting due=2026-12-06 08:00\nslot day=2 idx=2 status=waiting due=2026-12-06 16:00\nslot day=2 idx=3 status=waiting due=2026-12-06 22:00\nslot day=3 idx=0 status=waiting due=2026-12-07 08:00\nslot day=3 idx=3 status=waiting due=2026-12-07 22:00\nslot day=4 idx=0 status=waiting due=2026-12-08 08:00\npattern={\"1\":[0,1,2,3],\"2\":[0,2,3],\"3\":[0,3],\"4\":[0]}\npattern_ok=1\nok\n",
+  "close_r2": "status_after_tick=review_after\nok\n",
+  "sms_decision": "--- event=patient_decision_ready ---\nعلی عزیز، نتیجهٔ بررسی پزشک آماده است.\nhttps://develop.medyarco.com/bp-club/?mhc_panel=patient&mhc_page=course&course=12\n--- event=patient_decision_ready ---\nعلی عزیز، نتیجهٔ بررسی پزشک آماده است.\nhttps://develop.medyarco.com/bp-club/?mhc_panel=patient&mhc_page=course&course=12\n--- event=patient_decision_ready ---\nعلی عزیز، نتیجهٔ بررسی پزشک آماده است.\nhttps://develop.medyarco.com/bp-club/?mhc_panel=patient&mhc_page=course&course=12\n--- event=patient_decision_ready ---\nعلی عزیز، نتیجهٔ بررسی پزشک آماده است.\nhttps://develop.medyarco.com/bp-club/?mhc_panel=patient&mhc_page=course&course=12\n--- event=patient_decision_ready ---\nعلی عزیز، نتیجهٔ بررسی پزشک آماده است.\nhttps://develop.medyarco.com/bp-club/?mhc_panel=patient&mhc_page=course&course=12\n--- event=patient_decision_ready ---\nعلی عزیز، نتیجهٔ بررسی پزشک آماده است.\nhttps://develop.medyarco.com/bp-club/?mhc_panel=patient&mhc_page=course&course=12\n--- event=patient_decision_ready ---\nعلی عزیز، نتیجهٔ بررسی پزشک آماده است.\nhttps://develop.medyarco.com/bp-club/?mhc_panel=patient&mhc_page=course&course=12\n--- event=patient_decision_ready ---\nعلی عزیز، نتیجهٔ بررسی پزشک آماده است.\nhttps://develop.medyarco.com/bp-club/?mhc_panel=patient&mhc_page=course&course=12\nsms_rows=8\nsms_mode=log_only\nok\n",
+  "sms_phase2": "--- event=doctor_report_phase2 ---\nپزشک گرامی، گزارش پایش بعد از دارو یکی از بیماران شما آماده بررسی است. برای مشاهده گزارش وارد پنل پزشکان مدیار شوید.\nsms_rows=1\nsms_mode=log_only\nok\n",
+  "sms_remind": "phase2_reminded_at=2026-12-04 05:01:03\nstatus=prescribed\nok\n",
+  "sms_remind_text": "--- event=patient_phase2_reminder ---\nعلی عزیز، پایش بعد از دارو را از پنل باشگاه شروع کنید.\nhttps://develop.medyarco.com/bp-club/?mhc_panel=patient&mhc_page=course&course=12\nsms_rows=1\nsms_mode=log_only\nok\n",
+  "dump_r1": "course=12\nstatus=monitoring\npatient=79\ndoctor_id=1\nrx_count=1\nr1_slots=8\nstatus_now=monitoring\nstart_hour=08:00\nround=r1\nslot_count=8\nslot day=1 idx=0 status=waiting due=2026-12-04 08:00\nslot day=1 idx=1 status=waiting due=2026-12-04 12:00\nslot day=1 idx=2 status=waiting due=2026-12-04 16:00\nslot day=1 idx=3 status=waiting due=2026-12-04 22:00\nslot day=2 idx=0 status=waiting due=2026-12-05 08:00\nslot day=2 idx=1 status=waiting due=2026-12-05 12:00\nslot day=2 idx=2 status=waiting due=2026-12-05 16:00\nslot day=2 idx=3 status=waiting due=2026-12-05 22:00\npattern={\"1\":[0,1,2,3],\"2\":[0,1,2,3]}\nok\n",
+  "close_repeat": "status_after_tick=review\nok\n",
+  "acl": "acl_uid=83\nacl_rx=DENIED\npatient_uid=79\ndoctor_uid=79\nok\n",
+  "restore": "clock_offset=0\nok\n"
+}

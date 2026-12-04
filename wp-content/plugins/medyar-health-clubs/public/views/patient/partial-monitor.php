@@ -15,13 +15,15 @@ if ( ! defined( 'ABSPATH' ) ) {
 }
 
 $cid   = (int) ( $course['id'] ?? 0 );
-$slots = MHC_Slots::for_course( $cid, '1' );
+$round = isset( $mhc_monitor_round ) ? (string) $mhc_monitor_round : MHC_Slots::active_round( $course );
+$slots = MHC_Slots::for_course( $cid, $round );
 $open  = MHC_Slots::current_open( $slots );
 $next  = $open ? null : MHC_Slots::next_waiting( $slots );
 $chart = MHC_Slots::chart_payload( $slots );
 $rest  = esc_url_raw( rest_url( MHC_REST::NS . '/' ) );
 $nonce = wp_create_nonce( 'wp_rest' );
 $lead_doc = $doctor_name ? ( 'دکتر ' . $doctor_name ) : __( 'هنوز مشخص نشده', 'medyar-health-clubs' );
+$states_list = MHC_Slots::states_for_round( $round );
 
 $recorded_n = 0;
 $max_day    = 1;
@@ -39,12 +41,28 @@ if ( $open ) {
 } else {
 	$cur_day = $max_day;
 }
-$badge = sprintf(
-	/* translators: 1: current day, 2: total days */
-	__( 'پایش اولیه · روز %1$d از %2$d', 'medyar-health-clubs' ),
-	$cur_day,
-	$max_day
-);
+if ( '2' === $round ) {
+	$badge = sprintf(
+		/* translators: 1: current day, 2: total days */
+		__( 'پایش بعد از دارو · روز %1$d از %2$d', 'medyar-health-clubs' ),
+		$cur_day,
+		$max_day
+	);
+} elseif ( preg_match( '/^r\d+$/', $round ) ) {
+	$badge = sprintf(
+		/* translators: 1: current day, 2: total days */
+		__( 'پایش دوباره · روز %1$d از %2$d', 'medyar-health-clubs' ),
+		$cur_day,
+		$max_day
+	);
+} else {
+	$badge = sprintf(
+		/* translators: 1: current day, 2: total days */
+		__( 'پایش اولیه · روز %1$d از %2$d', 'medyar-health-clubs' ),
+		$cur_day,
+		$max_day
+	);
+}
 
 $fa = static function ( $n ) {
 	$s = (string) $n;
@@ -124,20 +142,20 @@ if ( ! $charts_only && ! $open && $next ) {
 			<div class="bp-arm">
 				<div class="bp-arm__head"><i style="background:var(--bp-right)"></i><?php echo esc_html__( 'فشار دست راست', 'medyar-health-clubs' ); ?></div>
 				<div class="mns-na__row" style="grid-template-columns:repeat(2,minmax(0,1fr))">
-					<label class="mns-field-block"><span class="mns-field-block__label"><?php echo esc_html__( 'بالا (سیستولیک)', 'medyar-health-clubs' ); ?></span><span class="arp-field-block__control"><span class="mhc-field-ico" aria-hidden="true"><?php echo mhc_icon( 'activity' ) ?: ''; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?></span><input type="text" inputmode="numeric" dir="ltr" data-mhc-f="r_sys" placeholder="مثلاً ۱۲۰"></span><span class="mns-na__err" data-mhc-err="r_sys"></span></label>
-					<label class="mns-field-block"><span class="mns-field-block__label"><?php echo esc_html__( 'پایین (دیاستولیک)', 'medyar-health-clubs' ); ?></span><span class="arp-field-block__control"><span class="mhc-field-ico" aria-hidden="true"><?php echo mhc_icon( 'activity' ) ?: ''; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?></span><input type="text" inputmode="numeric" dir="ltr" data-mhc-f="r_dia" placeholder="مثلاً ۸۰"></span><span class="mns-na__err" data-mhc-err="r_dia"></span></label>
+					<label class="mns-field-block"><span class="mns-field-block__label"><?php echo esc_html__( 'بالا (سیستولیک)', 'medyar-health-clubs' ); ?></span><span class="arp-field-block__control"><span class="mhc-field-ico" aria-hidden="true"><?php echo mhc_icon( 'activity' ) ?: ''; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?></span><input type="text" inputmode="numeric" dir="ltr" data-mhc-f="r_sys" placeholder="۱۲۰"></span><span class="mns-na__err" data-mhc-err="r_sys"></span></label>
+					<label class="mns-field-block"><span class="mns-field-block__label"><?php echo esc_html__( 'پایین (دیاستولیک)', 'medyar-health-clubs' ); ?></span><span class="arp-field-block__control"><span class="mhc-field-ico" aria-hidden="true"><?php echo mhc_icon( 'activity' ) ?: ''; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?></span><input type="text" inputmode="numeric" dir="ltr" data-mhc-f="r_dia" placeholder="۸۰"></span><span class="mns-na__err" data-mhc-err="r_dia"></span></label>
 				</div>
 			</div>
 			<div class="bp-arm">
 				<div class="bp-arm__head"><i style="background:var(--bp-left)"></i><?php echo esc_html__( 'فشار دست چپ', 'medyar-health-clubs' ); ?></div>
 				<div class="mns-na__row" style="grid-template-columns:repeat(2,minmax(0,1fr))">
-					<label class="mns-field-block"><span class="mns-field-block__label"><?php echo esc_html__( 'بالا (سیستولیک)', 'medyar-health-clubs' ); ?></span><span class="arp-field-block__control"><span class="mhc-field-ico" aria-hidden="true"><?php echo mhc_icon( 'activity' ) ?: ''; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?></span><input type="text" inputmode="numeric" dir="ltr" data-mhc-f="l_sys" placeholder="مثلاً ۱۲۰"></span><span class="mns-na__err" data-mhc-err="l_sys"></span></label>
-					<label class="mns-field-block"><span class="mns-field-block__label"><?php echo esc_html__( 'پایین (دیاستولیک)', 'medyar-health-clubs' ); ?></span><span class="arp-field-block__control"><span class="mhc-field-ico" aria-hidden="true"><?php echo mhc_icon( 'activity' ) ?: ''; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?></span><input type="text" inputmode="numeric" dir="ltr" data-mhc-f="l_dia" placeholder="مثلاً ۸۰"></span><span class="mns-na__err" data-mhc-err="l_dia"></span></label>
+					<label class="mns-field-block"><span class="mns-field-block__label"><?php echo esc_html__( 'بالا (سیستولیک)', 'medyar-health-clubs' ); ?></span><span class="arp-field-block__control"><span class="mhc-field-ico" aria-hidden="true"><?php echo mhc_icon( 'activity' ) ?: ''; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?></span><input type="text" inputmode="numeric" dir="ltr" data-mhc-f="l_sys" placeholder="۱۲۰"></span><span class="mns-na__err" data-mhc-err="l_sys"></span></label>
+					<label class="mns-field-block"><span class="mns-field-block__label"><?php echo esc_html__( 'پایین (دیاستولیک)', 'medyar-health-clubs' ); ?></span><span class="arp-field-block__control"><span class="mhc-field-ico" aria-hidden="true"><?php echo mhc_icon( 'activity' ) ?: ''; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?></span><input type="text" inputmode="numeric" dir="ltr" data-mhc-f="l_dia" placeholder="۸۰"></span><span class="mns-na__err" data-mhc-err="l_dia"></span></label>
 				</div>
 			</div>
 			<div class="bp-arm">
 				<div class="bp-arm__head"><?php echo mhc_icon( 'pulse-heart' ) ?: ''; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?> <?php echo esc_html__( 'ضربان قلب', 'medyar-health-clubs' ); ?></div>
-				<label class="mns-field-block"><span class="mns-field-block__label"><?php echo esc_html__( 'در دقیقه', 'medyar-health-clubs' ); ?></span><span class="arp-field-block__control"><span class="mhc-field-ico" aria-hidden="true"><?php echo mhc_icon( 'pulse-heart' ) ?: ''; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?></span><input type="text" inputmode="numeric" dir="ltr" data-mhc-f="pulse"></span><span class="mns-na__err" data-mhc-err="pulse"></span></label>
+				<label class="mns-field-block"><span class="mns-field-block__label"><?php echo esc_html__( 'در دقیقه', 'medyar-health-clubs' ); ?></span><span class="arp-field-block__control"><span class="mhc-field-ico" aria-hidden="true"><?php echo mhc_icon( 'pulse-heart' ) ?: ''; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?></span><input type="text" inputmode="numeric" dir="ltr" data-mhc-f="pulse" placeholder="۷۵"></span><span class="mns-na__err" data-mhc-err="pulse"></span></label>
 			</div>
 		</div>
 
@@ -145,7 +163,7 @@ if ( ! $charts_only && ! $open && $next ) {
 			<div>
 				<label class="bp-field-label"><?php echo esc_html__( 'در چه حالتی فشار گرفتید؟', 'medyar-health-clubs' ); ?> <small><?php echo esc_html__( 'چند انتخاب', 'medyar-health-clubs' ); ?></small></label>
 				<div class="bp-chips" data-mhc-chips="states">
-					<?php foreach ( MHC_Slots::STATES as $k => $lab ) : ?>
+					<?php foreach ( $states_list as $k => $lab ) : ?>
 						<button type="button" class="bp-chip" data-value="<?php echo esc_attr( $k ); ?>"><?php echo esc_html( $lab ); ?></button>
 					<?php endforeach; ?>
 				</div>

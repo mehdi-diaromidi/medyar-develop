@@ -1,0 +1,22 @@
+course=12
+status=monitoring
+patient=79
+doctor_id=1
+rx_count=1
+r1_slots=8
+status_now=monitoring
+start_hour=08:00
+r2_count=10
+slot day=1 idx=0 status=waiting due=2026-12-04 08:00
+slot day=1 idx=1 status=waiting due=2026-12-04 12:00
+slot day=1 idx=2 status=waiting due=2026-12-04 16:00
+slot day=1 idx=3 status=waiting due=2026-12-04 22:00
+slot day=2 idx=0 status=waiting due=2026-12-05 08:00
+slot day=2 idx=2 status=waiting due=2026-12-05 16:00
+slot day=2 idx=3 status=waiting due=2026-12-05 22:00
+slot day=3 idx=0 status=waiting due=2026-12-06 08:00
+slot day=3 idx=3 status=waiting due=2026-12-06 22:00
+slot day=4 idx=0 status=waiting due=2026-12-07 08:00
+pattern={"1":[0,1,2,3],"2":[0,2,3],"3":[0,3],"4":[0]}
+pattern_ok=1
+ok

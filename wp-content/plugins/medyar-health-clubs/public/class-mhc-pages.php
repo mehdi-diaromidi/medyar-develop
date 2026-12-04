@@ -167,14 +167,14 @@ class MHC_Pages {
 	 * @return string[]
 	 */
 	public static function patient_slugs(): array {
-		return array( 'dashboard', 'course', 'courses', 'signup', 'soon' );
+		return array( 'dashboard', 'course', 'courses', 'rx', 'signup', 'soon' );
 	}
 
 	/**
 	 * @return string[]
 	 */
 	public static function doctor_slugs(): array {
-		return array( 'dashboard', 'patients', 'course', 'invite', 'ratings', 'finance', 'profile', 'signup', 'soon' );
+		return array( 'dashboard', 'patients', 'course', 'rx', 'invite', 'ratings', 'finance', 'profile', 'signup', 'soon' );
 	}
 
 	public static function current_panel(): string {

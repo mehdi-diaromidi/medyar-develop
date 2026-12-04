@@ -1,0 +1,71 @@
+{
+  "shots": [
+    "D-06-1440",
+    "D-06-375",
+    "D-06-preview-1440",
+    "P-08-1440",
+    "P-08-375",
+    "P-09-1440",
+    "P-09-375",
+    "print-rx-1440",
+    "P-07-phase2-1440"
+  ],
+  "checks": {
+    "d06": {
+      "title": "نوشتن نسخه",
+      "form": true,
+      "drugs": 1,
+      "add": true,
+      "submit": true
+    },
+    "fill": {
+      "ok": true,
+      "drugs": 2,
+      "tracking": "48273",
+      "valid": "1405/12/14"
+    },
+    "after_rx": {
+      "url": "https://develop.medyarco.com/bp-club/?mhc_panel=doctor&mhc_page=rx&course=12",
+      "body": "صفحه اصلی\nمجله سلامت\nمتخصصان\nمعرفی آزمایشگاه\nمدیــار\nM.Mehdi Diaromidi\nدرخواست نوبت\nپنل پزشک باشگاه\nمهدی تست‌پزشک\n۰۹۳۳ ۶۳۱ ۵۶۸۹\nداشبورد\nبیماران من\nمعرفی بیمار\nامتیازهای من\nمالی\nپروفایل\nپنل مدیار\nخروج "
+    },
+    "p08": {
+      "badge": "نسخهٔ پزشک آماده است",
+      "title": "دکتر مهدی تست‌پزشک نسخهٔ شما را نوشت",
+      "viewRx": true,
+      "start": true,
+      "msg": true
+    },
+    "p09": {
+      "title": "دستور دارویی پزشک",
+      "sheet": true,
+      "number": "MDY-1405-00001",
+      "rows": 2,
+      "code": "۴۸۲۷۳",
+      "pdf": true
+    },
+    "print_rx": {
+      "sheet": true,
+      "number": "MDY-1405-00001",
+      "rows": 2
+    },
+    "phase2": {
+      "url": "https://develop.medyarco.com/bp-club/?mhc_panel=patient&mhc_page=course&course=12",
+      "badge": "نسخهٔ پزشک آماده است",
+      "medTaken": false,
+      "monitor": false
+    },
+    "slots_chart": {
+      "ok": false
+    },
+    "immutable": {
+      "form": false,
+      "msg": false
+    },
+    "sms_page": {
+      "title": "تنظیمات ‹ محیط توسعه مدیار — وردپرس",
+      "decision": true,
+      "logOnly": true
+    }
+  },
+  "seed": "course=12\nstatus=review\npatient=79\ndoctor_id=1\nrx_count=0\nr1_slots=8\nok\n"
+}

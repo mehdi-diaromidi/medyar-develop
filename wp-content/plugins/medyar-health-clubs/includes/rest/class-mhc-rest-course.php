@@ -55,6 +55,24 @@ class MHC_REST_Course {
 				'permission_callback' => array( __CLASS__, 'perm_patient' ),
 			)
 		);
+		register_rest_route(
+			MHC_REST::NS,
+			'/courses/(?P<id>\d+)/start-phase2',
+			array(
+				'methods'             => 'POST',
+				'callback'            => array( __CLASS__, 'post_start_phase2' ),
+				'permission_callback' => array( __CLASS__, 'perm_patient' ),
+			)
+		);
+		register_rest_route(
+			MHC_REST::NS,
+			'/courses/(?P<id>\d+)/start-repeat',
+			array(
+				'methods'             => 'POST',
+				'callback'            => array( __CLASS__, 'post_start_repeat' ),
+				'permission_callback' => array( __CLASS__, 'perm_patient' ),
+			)
+		);
 	}
 
 	/**
@@ -195,11 +213,56 @@ class MHC_REST_Course {
 		if ( ! is_array( $row ) || (int) ( $row['patient_user_id'] ?? 0 ) !== $uid ) {
 			return MHC_REST::fail( 'اجازهٔ این کار را ندارید.', 403, 'mhc_forbidden' );
 		}
-		$slots = MHC_Slots::for_course( $id, '1' );
+		$round = sanitize_key( (string) $request->get_param( 'round' ) );
+		if ( '' === $round ) {
+			$round = MHC_Slots::active_round( $row );
+		}
+		$slots = MHC_Slots::for_course( $id, $round );
 		return MHC_REST::success(
 			array(
+				'round' => $round,
 				'chart' => MHC_Slots::chart_payload( $slots ),
 				'slots' => array_map( array( __CLASS__, 'public_slot' ), $slots ),
+			)
+		);
+	}
+
+	/**
+	 * @param WP_REST_Request $request Request.
+	 * @return WP_REST_Response
+	 */
+	public static function post_start_phase2( $request ) {
+		$uid = get_current_user_id();
+		$id  = (int) $request['id'];
+		$result = MHC_Slots::start_phase2( $id, $uid );
+		if ( is_wp_error( $result ) ) {
+			return MHC_REST::fail( $result->get_error_message(), 400, $result->get_error_code() );
+		}
+		return MHC_REST::success(
+			array(
+				'course_id' => $id,
+				'status'    => (string) ( $result['status'] ?? 'monitoring' ),
+				'redirect'  => MHC_Pages::panel_url( 'patient', 'course' ) . '&course=' . $id,
+			)
+		);
+	}
+
+	/**
+	 * @param WP_REST_Request $request Request.
+	 * @return WP_REST_Response
+	 */
+	public static function post_start_repeat( $request ) {
+		$uid = get_current_user_id();
+		$id  = (int) $request['id'];
+		$result = MHC_Slots::start_repeat( $id, $uid );
+		if ( is_wp_error( $result ) ) {
+			return MHC_REST::fail( $result->get_error_message(), 400, $result->get_error_code() );
+		}
+		return MHC_REST::success(
+			array(
+				'course_id' => $id,
+				'status'    => (string) ( $result['status'] ?? 'monitoring' ),
+				'redirect'  => MHC_Pages::panel_url( 'patient', 'course' ) . '&course=' . $id,
 			)
 		);
 	}

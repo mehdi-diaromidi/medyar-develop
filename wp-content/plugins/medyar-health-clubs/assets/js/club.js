@@ -1383,6 +1383,203 @@
 		}
 	}
 
+	function initRxForm() {
+		var root = qs('[data-mhc-rx-form]');
+		if (!root) return;
+		var base = root.getAttribute('data-mhc-rest-url') || '';
+		var nonce = root.getAttribute('data-mhc-rest-nonce') || '';
+		var courseId = root.getAttribute('data-mhc-course-id') || '';
+		var drugs = qs('[data-mhc-rx-drugs]', root);
+		var tpl = qs('[data-mhc-rx-tpl]', root);
+		var err = qs('[data-mhc-rx-err]', root);
+		var confirmBox = qs('[data-mhc-rx-confirm]', root);
+		var dialog = qs('[data-mhc-rx-dialog]', root);
+		var previewBody = qs('[data-mhc-rx-preview-body]', root);
+
+		function renumber() {
+			qsa('[data-mhc-rx-drug]', drugs).forEach(function (card, i) {
+				var t = qs('[data-mhc-rx-title]', card) || qs('b', card);
+				if (t) t.textContent = 'داروی ' + (i + 1);
+			});
+		}
+
+		function collectItems() {
+			var items = [];
+			qsa('[data-mhc-rx-drug]', drugs).forEach(function (card) {
+				var get = function (f) {
+					var el = qs('[data-f="' + f + '"]', card);
+					return el ? String(el.value || '').trim() : '';
+				};
+				items.push({
+					name_en: get('name_en'),
+					name_fa: get('name_fa'),
+					dose: get('dose'),
+					route: get('route') || 'oral',
+					freq: get('freq') || '1d',
+					time: get('time') || 'morning',
+					duration: get('duration'),
+					note: get('note')
+				});
+			});
+			return items;
+		}
+
+		function payload() {
+			return {
+				items: collectItems(),
+				tracking_code: (qs('[data-mhc-rx-tracking]', root) || {}).value || '',
+				valid_until: (qs('[data-mhc-rx-valid]', root) || {}).value || '',
+				message: (qs('[data-mhc-rx-msg]', root) || {}).value || ''
+			};
+		}
+
+		root.addEventListener('click', function (e) {
+			var del = e.target.closest('[data-mhc-rx-del]');
+			if (del) {
+				var card = del.closest('[data-mhc-rx-drug]');
+				if (card && qsa('[data-mhc-rx-drug]', drugs).length > 1) {
+					card.parentNode.removeChild(card);
+					renumber();
+				}
+				return;
+			}
+			if (e.target.closest('[data-mhc-rx-add]') && tpl && drugs) {
+				var node = tpl.content.cloneNode(true);
+				drugs.appendChild(node);
+				renumber();
+				if (window.MnsPublic && typeof window.MnsPublic.enhanceSelects === 'function') {
+					window.MnsPublic.enhanceSelects(drugs);
+				} else if (typeof window.mnsEnhanceSelects === 'function') {
+					window.mnsEnhanceSelects(drugs);
+				}
+				return;
+			}
+			if (e.target.closest('[data-mhc-rx-preview]')) {
+				var items = collectItems();
+				var html = '<table class="bp-rx-preview-table"><thead><tr><th>#</th><th>دارو</th><th>دوز</th><th>مصرف</th><th>مدت</th></tr></thead><tbody>';
+				items.forEach(function (it, i) {
+					html +=
+						'<tr><td>' +
+						(i + 1) +
+						'</td><td><b dir="ltr">' +
+						(it.name_en || '—') +
+						'</b><br>' +
+						(it.name_fa || '') +
+						'</td><td dir="ltr">' +
+						(it.dose || '') +
+						'</td><td>' +
+						(it.freq || '') +
+						' / ' +
+						(it.time || '') +
+						'</td><td>' +
+						(it.duration || '') +
+						'</td></tr>';
+				});
+				html += '</tbody></table>';
+				html +=
+					'<p class="bp-small">کد پیگیری: <b dir="ltr">' +
+					((qs('[data-mhc-rx-tracking]', root) || {}).value || '—') +
+					'</b> · اعتبار: ' +
+					((qs('[data-mhc-rx-valid]', root) || {}).value || '—') +
+					'</p>';
+				if (previewBody) previewBody.innerHTML = html;
+				if (dialog && typeof dialog.showModal === 'function') dialog.showModal();
+				return;
+			}
+			if (e.target.closest('[data-mhc-rx-submit]')) {
+				if (confirmBox) confirmBox.hidden = false;
+				return;
+			}
+			if (e.target.closest('[data-mhc-rx-confirm-no]')) {
+				if (confirmBox) confirmBox.hidden = true;
+				return;
+			}
+			if (e.target.closest('[data-mhc-rx-confirm-yes]')) {
+				var btn = e.target.closest('[data-mhc-rx-confirm-yes]');
+				btn.classList.add('is-loading');
+				btn.disabled = true;
+				if (err) err.hidden = true;
+				restPost(base, nonce, 'doctor/courses/' + courseId + '/write-rx', payload())
+					.then(function (res) {
+						btn.classList.remove('is-loading');
+						btn.disabled = false;
+						if (!res.nonJson && res.body && res.body.ok) {
+							var redir = res.body.data && res.body.data.redirect;
+							window.location.href = redir || window.location.href;
+							return;
+						}
+						if (err) {
+							err.hidden = false;
+							err.textContent = res.nonJson
+								? 'ثبت نشد، دوباره تلاش کنید.'
+								: (res.body && res.body.error && res.body.error.message) || 'ثبت نشد، دوباره تلاش کنید.';
+						}
+					})
+					.catch(function () {
+						btn.classList.remove('is-loading');
+						btn.disabled = false;
+						if (err) {
+							err.hidden = false;
+							err.textContent = 'ثبت نشد، دوباره تلاش کنید.';
+						}
+					});
+			}
+		});
+		renumber();
+	}
+
+	function initPhase2() {
+		var root = qs('[data-mhc-phase2]');
+		if (!root) return;
+		var base = root.getAttribute('data-mhc-rest-url') || '';
+		var nonce = root.getAttribute('data-mhc-rest-nonce') || '';
+		var courseId = root.getAttribute('data-mhc-course-id') || '';
+		var mode = root.getAttribute('data-mhc-mode') || 'phase2';
+		var confirmBox = qs('[data-mhc-phase2-confirm]', root);
+		var err = qs('[data-mhc-phase2-err]', root);
+		var path = mode === 'repeat' ? 'courses/' + courseId + '/start-repeat' : 'courses/' + courseId + '/start-phase2';
+
+		root.addEventListener('click', function (e) {
+			if (e.target.closest('[data-mhc-phase2-start]')) {
+				if (confirmBox) confirmBox.hidden = false;
+				return;
+			}
+			if (e.target.closest('[data-mhc-phase2-no]')) {
+				if (confirmBox) confirmBox.hidden = true;
+				return;
+			}
+			var yes = e.target.closest('[data-mhc-phase2-yes]');
+			if (!yes) return;
+			yes.classList.add('is-loading');
+			yes.disabled = true;
+			if (err) err.hidden = true;
+			restPost(base, nonce, path, {})
+				.then(function (res) {
+					yes.classList.remove('is-loading');
+					yes.disabled = false;
+					if (!res.nonJson && res.body && res.body.ok) {
+						var redir = res.body.data && res.body.data.redirect;
+						window.location.href = redir || window.location.href;
+						return;
+					}
+					if (err) {
+						err.hidden = false;
+						err.textContent = res.nonJson
+							? 'شروع نشد، دوباره تلاش کنید.'
+							: (res.body && res.body.error && res.body.error.message) || 'شروع نشد، دوباره تلاش کنید.';
+					}
+				})
+				.catch(function () {
+					yes.classList.remove('is-loading');
+					yes.disabled = false;
+					if (err) {
+						err.hidden = false;
+						err.textContent = 'شروع نشد، دوباره تلاش کنید.';
+					}
+				});
+		});
+	}
+
 	initDoctorAccept();
 	initCopy();
 	initInviteSms();
@@ -1391,4 +1588,6 @@
 	initDoctorReview();
 	initSchedule();
 	initMonitor();
+	initRxForm();
+	initPhase2();
 })();

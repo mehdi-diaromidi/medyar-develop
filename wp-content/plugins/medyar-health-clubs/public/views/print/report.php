@@ -60,27 +60,15 @@ if ( $did > 0 ) {
 }
 $doc_name = is_array( $doc_row ) ? trim( (string) ( $doc_row['first_name'] ?? '' ) . ' ' . (string) ( $doc_row['last_name'] ?? '' ) ) : 'پزشک';
 $round_fa = ( '2' === (string) $round ) ? 'پایش بعد از دارو' : 'پایش اولیه';
-$logo_url = '';
-$custom_logo_id = (int) get_theme_mod( 'custom_logo' );
-if ( $custom_logo_id > 0 ) {
-	$logo_url = (string) wp_get_attachment_image_url( $custom_logo_id, 'medium' );
-}
-if ( '' === $logo_url ) {
-	$logo_url = (string) get_site_icon_url( 128 );
-}
 $club_js = MHC_PLUGIN_URL . 'assets/js/club.js?ver=' . rawurlencode( (string) MHC_VERSION );
-$club_css = MHC_PLUGIN_URL . 'assets/css/club.css?ver=' . rawurlencode( (string) MHC_VERSION );
-$slots = MHC_Slots::for_course( $cid, $round );
+$slots   = MHC_Slots::for_course( $cid, $round );
+$print_title = 'گزارش پایش · ' . $name;
 ?><!DOCTYPE html>
 <html lang="fa" dir="rtl">
 <head>
-	<meta charset="utf-8">
-	<meta name="viewport" content="width=device-width, initial-scale=1">
-	<title><?php echo esc_html( 'گزارش پایش · ' . $name ); ?></title>
-	<link rel="stylesheet" href="<?php echo esc_url( $club_css ); ?>">
+	<?php include MHC_PLUGIN_DIR . 'public/views/print/partial-print-head.php'; ?>
 	<style>
-		body{font-family:Tahoma,Arial,sans-serif;color:#1f2937;margin:0;background:#fff}
-		.wrap{max-width:800px;margin:0 auto;padding:24px}
+		.wrap{max-width:800px;margin:0 auto}
 		h1{font-size:1.25rem;margin:0 0 4px;color:#114b5f}
 		h2{font-size:1rem;margin:18px 0 10px;color:#114b5f}
 		.muted{color:#64748b;font-size:.875rem}
@@ -90,28 +78,23 @@ $slots = MHC_Slots::for_course( $cid, $round );
 		.bp-intake-sum__tiles{display:grid!important;grid-template-columns:repeat(4,minmax(0,1fr))!important;gap:10px!important;margin:0 0 14px!important}
 		.bp-intake-sum__tile{border:1px solid #e5e7eb;border-radius:10px;padding:10px 12px;background:#fafafa}
 		.bp-intake-sum__dl > div{display:grid;grid-template-columns:140px 1fr;gap:10px;padding:6px 0;border-bottom:1px solid #e5e7eb}
-		/* club.css may collapse tiles under 900px; keep print compact 4-col regardless of viewport */
 		body .bp-intake-sum__tiles{grid-template-columns:repeat(4,minmax(0,1fr))!important}
 		table{width:100%;border-collapse:collapse;font-size:.8125rem;margin-top:12px}
 		th,td{border:1px solid #e5e7eb;padding:8px;text-align:right}
 		th{background:#f8fafc}
 		.brand{display:flex;justify-content:space-between;align-items:flex-start;gap:16px;border-bottom:2px solid #114b5f;padding-bottom:12px;margin-bottom:16px}
 		.brand__mark{display:flex;align-items:center;gap:12px}
-		.brand__mark img{height:48px;width:auto;object-fit:contain}
 		.bp-legend{display:flex;flex-wrap:wrap;gap:10px 14px;font-size:.75rem;color:#64748b;margin:8px 0 12px}
 		.bp-legend i{display:inline-block;width:18px;height:3px;vertical-align:middle;margin-left:6px;background:#d60043}
 		.bp-legend .l i{background:#16a34a}
 		.bp-legend .ref i{background:#b7791f}
 		.bp-legend .dash{border-top:2px dashed currentColor;height:0;background:transparent!important}
 		.bp-legend .miss-dot{width:8px;height:8px;border-radius:50%;border:2px solid #c4c4c4;background:#fff}
-		@media print{
-			body{-webkit-print-color-adjust:exact;print-color-adjust:exact}
-			.no-print{display:none!important}
-			.wrap{padding:0;max-width:none}
-		}
+		@media print{.wrap{padding:0;max-width:none}}
 	</style>
 </head>
 <body>
+<?php $logo_url = (string) ( $GLOBALS['mhc_print_logo'] ?? '' ); ?>
 <div class="wrap" data-mhc-print-report data-mhc-chart="<?php echo esc_attr( wp_json_encode( $chart ) ?: '{}' ); ?>">
 	<div class="brand">
 		<div class="brand__mark">

@@ -46,6 +46,15 @@ class MHC_REST_Doctor {
 				'permission_callback' => array( __CLASS__, 'perm_approved_doctor' ),
 			)
 		);
+		register_rest_route(
+			MHC_REST::NS,
+			'/doctor/courses/(?P<id>\d+)/write-rx',
+			array(
+				'methods'             => 'POST',
+				'callback'            => array( __CLASS__, 'post_prescription' ),
+				'permission_callback' => array( __CLASS__, 'perm_approved_doctor' ),
+			)
+		);
 	}
 
 	/**
@@ -187,6 +196,31 @@ class MHC_REST_Doctor {
 			array(
 				'course_id' => $id,
 				'status'    => (string) ( $result['status'] ?? '' ),
+				'redirect'  => MHC_Pages::panel_url( 'doctor', 'patients' ),
+			)
+		);
+	}
+
+	/**
+	 * @param WP_REST_Request $request Request.
+	 * @return WP_REST_Response
+	 */
+	public static function post_prescription( $request ) {
+		$id     = (int) $request['id'];
+		$params = $request->get_json_params();
+		if ( ! is_array( $params ) ) {
+			$params = $request->get_params();
+		}
+		$result = MHC_Prescriptions::create( $id, get_current_user_id(), is_array( $params ) ? $params : array() );
+		if ( is_wp_error( $result ) ) {
+			return MHC_REST::fail( $result->get_error_message(), 400, $result->get_error_code() );
+		}
+		$rx = $result['prescription'] ?? null;
+		return MHC_REST::success(
+			array(
+				'course_id' => $id,
+				'status'    => (string) ( ( $result['course']['status'] ?? 'prescribed' ) ),
+				'number'    => is_array( $rx ) ? (string) ( $rx['number'] ?? '' ) : '',
 				'redirect'  => MHC_Pages::panel_url( 'doctor', 'patients' ),
 			)
 		);
