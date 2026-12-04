@@ -1,0 +1,42 @@
+{
+  "probe-dashboard.png": {
+    "found": {
+      "پیشخوان باشگاه": true,
+      "دوره‌های فعال": true,
+      "mhc-kpi": false
+    },
+    "fatal": false,
+    "php_fatal": false,
+    "h1": "پیشخوان باشگاه فشار خون"
+  },
+  "probe-courses.png": {
+    "found": {
+      "دوره‌ها": true,
+      "خروجی CSV": true,
+      "wp-list-table": false,
+      "subsubsub": false
+    },
+    "fatal": false,
+    "php_fatal": false,
+    "h1": "دوره‌ها"
+  },
+  "probe-settings.png": {
+    "found": {
+      "عمومی و قیمت": true,
+      "زمان‌بندی": true,
+      "سلامت": true
+    },
+    "fatal": false,
+    "php_fatal": false,
+    "h1": "تنظیمات باشگاه‌های سلامت"
+  },
+  "probe-doctors.png": {
+    "found": {
+      "پزشکان": true,
+      "در دسترس": true
+    },
+    "fatal": false,
+    "php_fatal": false,
+    "h1": "پزشکان"
+  }
+}

@@ -1,0 +1,32 @@
+{
+  "change_doctor": {
+    "status": 403,
+    "title": "Upstream Error - Forbidden",
+    "msg": "Forbidden",
+    "snip": "<!DOCTYPE html> <html lang=\"en\" dir=\"ltr\">  <head>     <meta charset=\"UTF-8\">     <meta name=\"viewport\" content=\"width=device-width, initial-scale=1.0\">     <link rel=\"apple-touch-"
+  },
+  "retry": {
+    "status": 403,
+    "title": "Upstream Error - Forbidden",
+    "msg": "Forbidden",
+    "snip": "<!DOCTYPE html> <html lang=\"en\" dir=\"ltr\">  <head>     <meta charset=\"UTF-8\">     <meta name=\"viewport\" content=\"width=device-width, initial-scale=1.0\">     <link rel=\"apple-touch-"
+  },
+  "close": {
+    "status": 403,
+    "title": "Upstream Error - Forbidden",
+    "msg": "Forbidden",
+    "snip": "<!DOCTYPE html> <html lang=\"en\" dir=\"ltr\">  <head>     <meta charset=\"UTF-8\">     <meta name=\"viewport\" content=\"width=device-width, initial-scale=1.0\">     <link rel=\"apple-touch-"
+  },
+  "doctor_save": {
+    "status": 403,
+    "title": "Upstream Error - Forbidden",
+    "msg": "Forbidden",
+    "snip": "<!DOCTYPE html> <html lang=\"en\" dir=\"ltr\">  <head>     <meta charset=\"UTF-8\">     <meta name=\"viewport\" content=\"width=device-width, initial-scale=1.0\">     <link rel=\"apple-touch-"
+  },
+  "csv": {
+    "status": 403,
+    "title": "Upstream Error - Forbidden",
+    "snip": "<!DOCTYPE html> <html lang=\"en\" dir=\"ltr\">  <head>     <meta charset=\"UTF-8\">     <meta name=\"viewport\" content=\"width=device-width, initial-scale=1.0\">     <link rel=\"apple-touch-",
+    "msg": "Upstream"
+  }
+}

@@ -1,0 +1,78 @@
+course_id=44
+doctor_before=8
+sms_mode=log_only
+== patient_uid83_valid_nonce ==
+change_doctor: rejected code=403 msg=اجازه ندارید.
+csv: rejected code=403 msg=اجازه ندارید.
+doctor_save: rejected code=403 msg=اجازه ندارید.
+retry: rejected code=403 msg=اجازه ندارید.
+close: rejected code=403 msg=اجازه ندارید.
+doctor_after=8
+doctor_unchanged=1
+== admin_no_nonce ==
+change_doctor: rejected code=403 msg=پیوندی که شما دنبال می‌کردید منقضی شده است.
+csv: rejected code=403 msg=پیوندی که شما دنبال می‌کردید منقضی شده است.
+doctor_save: rejected code=403 msg=پیوندی که شما دنبال می‌کردید منقضی شده است.
+retry: rejected code=403 msg=پیوندی که شما دنبال می‌کردید منقضی شده است.
+close: rejected code=403 msg=پیوندی که شما دنبال می‌کردید منقضی شده است.
+doctor_after_admin_tests=8
+doctor_still_unchanged=1
+== jalali_bounds_now ==
+{"from":"2026-11-22 00:00:00","to":"2026-12-21 23:59:59","j_from":"1405\/09\/01","j_to":"1405\/09\/30","jy":1405,"jm":9}
+== jalali_checks ==
+azar1405={"j_to":"1405\/09\/30","to":"2026-12-21 23:59:59"}
+esfand1403_leap={"j_to":"1403\/12\/30","to":"2025-03-20 23:59:59"}
+esfand1404={"j_to":"1404\/12\/29","to":"2026-03-20 23:59:59"}
+DONE
+		<style>
+			#query-monitor {
+				position: absolute;
+				margin: 4em 0 1em -2em;
+				border: 1px solid #ccd0d4;
+				box-shadow: 0 1px 1px rgb( 0 0 0 / 4% );
+				background: #fff;
+				padding-top: 1em;
+				max-width: 700px;
+				z-index: -1;
+			}
+
+			#query-monitor h2 {
+				font-size: 12px;
+				font-weight: normal;
+				padding: 7px;
+				background: #f3f3f3;
+				margin: 0;
+				border-top: 1px solid #ddd;
+			}
+
+			#query-monitor ol,
+			#query-monitor p {
+				font-size: 12px;
+				padding: 0;
+				margin: 1em 2.5em;
+			}
+
+			#query-monitor ol {
+				padding: 0 0 1em 0;
+			}
+
+			#query-monitor li {
+				margin: 0 0 0.7em;
+				list-style: none;
+			}
+
+			#query-monitor .qm-info {
+				color: #666;
+			}
+
+			#query-monitor a.qm-edit-link svg {
+				display: none !important;
+			}
+
+		</style>
+		<div id="query-monitor"><p>This message was triggered by <b>medyar-health-clubs</b>.</p><p>Call stack:</p><ol><li><code>wp_die()</code></li>
+<li><code>wp_nonce_ays()</code><br><span class="qm-info qm-supplemental">wp-includes/functions.php:3764</span></li>
+<li><code>check_admin_referer()</code><br><span class="qm-info qm-supplemental">wp-includes/pluggable.php:1395</span></li>
+<li><code>MHC_Admin_Courses::handle_close()</code><br><span class="qm-info qm-supplemental">wp-content/plugins/medyar-health-clubs/admin/class-mhc-admin-courses.php:47</span></li>
+<li><code>Closure on line 179 of mhc-p9-sec.php</code><br><span class="qm-info qm-supplemental">mhc-p9-sec.php:179</span></li>
+<li><code>mhc_p9_run()</code><br><span class="qm-info qm-supplemental">mhc-p9-sec.php:47</span></li></ol><h2>Query Monitor</h2></div>

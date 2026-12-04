@@ -1,0 +1,266 @@
+{
+  "has_seed_btn": false,
+  "kpi": [
+    {
+      "n": "۴",
+      "l": "دوره‌های فعال",
+      "sub": "",
+      "href": "https://develop.medyarco.com/wp-admin/admin.php?page=mhc-courses&mhc_st=active"
+    },
+    {
+      "n": "۰",
+      "l": "آماده بررسی پزشک",
+      "sub": "",
+      "href": "https://develop.medyarco.com/wp-admin/admin.php?page=mhc-courses&mhc_st=review"
+    },
+    {
+      "n": "۰",
+      "l": "در انتظار نتیجه",
+      "sub": "",
+      "href": "https://develop.medyarco.com/wp-admin/admin.php?page=mhc-courses&mhc_st=awaiting_result"
+    },
+    {
+      "n": "۴",
+      "l": "بی‌پزشک در صف",
+      "sub": "",
+      "href": "https://develop.medyarco.com/wp-admin/admin.php?page=mhc-assign"
+    },
+    {
+      "n": "۱۲,۲۰۰,۰۰۰",
+      "l": "درآمد این ماه (تومان)",
+      "sub": "سهم پزشکان: ۷۵,۰۰۰ تومان",
+      "href": "https://develop.medyarco.com/wp-admin/admin.php?page=mhc-courses&mhc_paid_from=1405/09/01&mhc_paid_to=1405/09/31"
+    }
+  ],
+  "kpi_hint": "شاخص‌ها به فهرست دوره‌ها با فیلتر مرتبط لینک می‌شوند. درآمد = جمع مبلغ پرداخت‌شدهٔ دوره‌ها در ماه شمسی جاری. بازهٔ محاسبه‌شده: 1405/09/01 تا 1405/09/31 (2026-11-22 … 2026-12-22). ساعت باشگاه: 2026-12-04 20:54:28.",
+  "health_sql": [
+    "کران بعدی (mhc_tick) ۱۴۰۵/۰۹/۱۲ · ۲۳:۱۸",
+    "ساعت باشگاه (UTC) 2026-12-04 20:54:49",
+    "بازهٔ ماه شمسی KPI 1405/09/01 … 1405/09/31 2026-11-22 00:00:00 → 2026-12-22 23:59:59",
+    "SQL مستقیم SUM(paid_amount) همین بازه 12200000"
+  ],
+  "has_tick_btn": false,
+  "list_all": {
+    "rows": [
+      "۴۴ ۹,۳۶۰ علی آزمایشی ۰۹۳۳۶۳۱۵۶۸۹ — در حال انتخاب پزشک ۰ تومان ۱۴۰۵/۰۹/۱۳ · ۰۴:۴۷ جزئیات",
+      "۴۳ ۹,۳۵۹ علی آزمایشی ۰۹۳۳۶۳۱۵۶۸۹ — در حال انتخاب پزشک ۰ تومان ۱۴۰۵/۰۹/۱۳ · ۰۴:۴۷ جزئیات",
+      "۴۲ ۹,۳۳۶ علی آزمایشی ۰۹۳۳۶۳۱۵۶۸۹ — در حال انتخاب پزشک ۱۰۰,۰۰۰ تومان ۱۴۰۵/۰۹/۱۳ · ۰۳:۳۱ جزئیات",
+      "۴۱ ۹,۲۴۷ علی آزمایشی ۰۹۳۳۶۳۱۵۶۸۹ — در حال انتخاب پزشک ۱۰۰,۰۰۰ تومان ۱۴۰۵/۰۹/۱۳ · ۰۳:۳۱ جزئیات",
+      "۴۰ ۹,۱۶۲ علی آزمایشی ۰۹۳۳۶۳۱۵۶۸۹ مهدی تست‌پزشک منقضی‌شده ۱۰۰,۰۰۰ تومان ۱۴۰۵/۰۹/۱۳ · ۰۳:۳۱ جزئیات",
+      "۳۹ ۹,۲۸۱ علی آزمایشی ۰۹۳۳۶۳۱۵۶۸۹ مهدی تست‌پزشک منقضی‌شده ۱۰۰,۰۰۰ تومان ۱۴۰۵/۰۹/۱۳ · ۰۳:۳۱ جزئیات",
+      "۳۸ ۹,۰۲۳ علی آزمایشی ۰۹۳۳۶۳۱۵۶۸۹ مهدی تست‌پزشک منقضی‌شده ۱۰۰,۰۰۰ تومان ۱۴۰۵/۰۹/۱۳ · ۰۳:۳۱ جزئیات",
+      "۳۷ ۹,۰۹۱ علی آزمایشی ۰۹۳۳۶۳۱۵۶۸۹ مهدی تست‌پزشک منقضی‌شده ۱۰۰,۰۰۰ تومان ۱۴۰۵/۰۹/۱۳ · ۰۳:۳۱ جزئیات"
+    ],
+    "rowCount": 20,
+    "links": [
+      "https://develop.medyarco.com/wp-admin/admin.php?page=mhc-courses&course=44",
+      "https://develop.medyarco.com/wp-admin/admin.php?page=mhc-courses&course=44",
+      "https://develop.medyarco.com/wp-admin/admin.php?page=mhc-courses&course=43",
+      "https://develop.medyarco.com/wp-admin/admin.php?page=mhc-courses&course=43",
+      "https://develop.medyarco.com/wp-admin/admin.php?page=mhc-courses&course=42"
+    ],
+    "pagination": "43 مورد",
+    "filters": [
+      "LABEL:پزشک",
+      "SELECT:همهٔ پزشکان مهدی تست‌پزشک پزشک دیگر",
+      "LABEL:بازهٔ ثبت",
+      "INPUT:از ۱۴۰۵/۰۱/۰۱",
+      "LABEL:ثبت تا",
+      "INPUT:تا ۱۴۰۵/۱۲/۲۹",
+      "LABEL:بازهٔ پرداخت",
+      "INPUT:از ۱۴۰۵/۰۱/۰۱",
+      "LABEL:پرداخت تا",
+      "INPUT:تا ۱۴۰۵/۱۲/۲۹",
+      "INPUT:فیلتر"
+    ],
+    "csv": "https://develop.medyarco.com/wp-admin/admin-post.php?action=mhc_courses_csv&_wpnonce=d5e24ebcda",
+    "reset": false
+  },
+  "list_azar": {
+    "rows": [
+      "۴۲ ۹,۳۳۶ علی آزمایشی ۰۹۳۳۶۳۱۵۶۸۹ — در حال انتخاب پزشک ۱۰۰,۰۰۰ تومان ۱۴۰۵/۰۹/۱۳ · ۰۳:۳۱ جزئیات",
+      "۱۲ ۱۲ علی آزمایشی ۰۹۳۳۶۳۱۵۶۸۹ مهدی تست‌پزشک پایان دوره ۱,۵۰۰,۰۰۰ تومان ۱۴۰۵/۰۹/۱۳ · ۰۰:۵۱ جزئیات",
+      "۱۱ ۱۱ علی آزمایشی ۰۹۳۳۶۳۱۵۶۸۹ مهدی تست‌پزشک پایان دوره ۱,۵۰۰,۰۰۰ تومان ۱۴۰۵/۰۹/۱۳ · ۰۰:۱۸ جزئیات",
+      "۹ ۹ علی آزمایشی ۰۹۳۳۶۳۱۵۶۸۹ — پایان دوره ۱,۵۰۰,۰۰۰ تومان ۱۴۰۵/۰۹/۱۳ · ۰۰:۰۵ جزئیات",
+      "۸ ۸ علی آزمایشی ۰۹۳۳۶۳۱۵۶۸۹ #6 منقضی‌شده ۱,۵۰۰,۰۰۰ تومان ۱۴۰۵/۰۹/۱۳ · ۰۰:۰۴ جزئیات",
+      "۷ ۷ علی آزمایشی ۰۹۳۳۶۳۱۵۶۸۹ #5 منقضی‌شده ۱,۵۰۰,۰۰۰ تومان ۱۴۰۵/۰۹/۱۳ · ۰۰:۰۳ جزئیات",
+      "۶ ۶ علی آزمایشی ۰۹۳۳۶۳۱۵۶۸۹ — پایان دوره ۱۰۰,۰۰۰ تومان ۱۴۰۵/۰۹/۱۳ · ۰۰:۰۲ جزئیات",
+      "۴ ۴ علی آزمایشی ۰۹۳۳۶۳۱۵۶۸۹ #2 منقضی‌شده ۱,۵۰۰,۰۰۰ تومان ۱۴۰۵/۰۹/۱۲ · ۲۳:۵۴ جزئیات",
+      "۲ ۲ علی آزمایشی ۰۹۳۳۶۳۱۵۶۸۹ مهدی تست‌پزشک پایان دوره ۱,۵۰۰,۰۰۰ تومان ۱۴۰۵/۰۹/۱۲ · ۲۳:۴۰ جزئیات",
+      "۱ ۱ علی آزمایشی ۰۹۳۳۶۳۱۵۶۸۹ مهدی تست‌پزشک پایان دوره ۱,۵۰۰,۰۰۰ تومان ۱۴۰۵/۰۹/۱۲ · ۲۳:۳۱ جزئیات"
+    ],
+    "rowCount": 10,
+    "pagination": "10 مورد",
+    "paidFrom": "1405/09/01",
+    "paidTo": "1405/09/30",
+    "reset": true,
+    "csv": "https://develop.medyarco.com/wp-admin/admin-post.php?action=mhc_courses_csv&mhc_paid_from=2026-11-22&mhc_paid_to=2026-12-21&_wpnonce=d5e24ebcda",
+    "filterLayout": "flex"
+  },
+  "csv": {
+    "status": 200,
+    "bom": [
+      239,
+      187,
+      191
+    ],
+    "lines_head": [
+      "﻿شناسه,\"شماره دوره\",بیمار,موبایل,پزشک,وضعیت,\"مبلغ پرداخت‌شده\",\"تاریخ ثبت\"",
+      "42,9336,\"علی آزمایشی\",09336315689,,\"در حال انتخاب پزشک\",100000,\"۱۴۰۵/۰۹/۱۳ · ۰۳:۳۱\"",
+      "12,12,\"علی آزمایشی\",09336315689,\"مهدی تست‌پزشک\",\"پایان دوره\",1500000,\"۱۴۰۵/۰۹/۱۳ · ۰۰:۵۱\"",
+      "11,11,\"علی آزمایشی\",09336315689,\"مهدی تست‌پزشک\",\"پایان دوره\",1500000,\"۱۴۰۵/۰۹/۱۳ · ۰۰:۱۸\"",
+      "9,9,\"علی آزمایشی\",09336315689,,\"پایان دوره\",1500000,\"۱۴۰۵/۰۹/۱۳ · ۰۰:۰۵\"",
+      "8,8,\"علی آزمایشی\",09336315689,#6,منقضی‌شده,1500000,\"۱۴۰۵/۰۹/۱۳ · ۰۰:۰۴\""
+    ],
+    "rows": 10,
+    "url": "https://develop.medyarco.com/wp-admin/admin-post.php?action=mhc_courses_csv&mhc_paid_from=2026-11-22&mhc_paid_to=2026-12-21&_wpnonce=d5e24ebcda"
+  },
+  "course12": {
+    "hasChart": true,
+    "hasTimeline": true,
+    "hasRxCompact": true,
+    "hasArray": false,
+    "hasRawThr": false,
+    "doctorDisabled": true,
+    "cards": 10,
+    "timeline": [
+      "تغییر وضعیت: تکمیل پرونده ← انتخاب زمان شروع ۱۴۰۵/۰۹/۱۳ · ۰۰:۵۱",
+      "ثبت پرونده ۱۴۰۵/۰۹/۱۳ · ۰۰:۵۱",
+      "تغییر وضعیت: انتخاب زمان شروع ← در حال پایش ۱۴۰۵/۰۹/۱۳ · ۰۰:۵۱",
+      "رویداد ثبت‌شده ۱۴۰۵/۰۹/۱۳ · ۰۰:۵۱",
+      "تغییر وضعیت: در حال پایش ← آماده بررسی پزشک ۱۴۰۵/۰۹/۱۵ · ۱۹:۴۳",
+      "تغییر وضعیت: در حال پایش ← آماده بررسی پزشک ۱۴۰۵/۰۹/۱۵ · ۱۹:۴۳",
+      "تغییر وضعیت: در حال پایش ← آماده بررسی پزشک ۱۴۰۵/۰۹/۱۵ · ۱۹:۴۳",
+      "تغییر وضعیت: آماده بررسی پزشک ← در انتظار پایش دوباره ۱۴۰۵/۰۹/۱۳ · ۰۳:۰۸",
+      "تغییر وضعیت: آماده بررسی پزشک ← در انتظار پایش دوباره ۱۴۰۵/۰۹/۱۳ · ۰۴:۰۹",
+      "تغییر وضعیت: آماده بررسی پزشک ← نسخه آماده است ۱۴۰۵/۰۹/۱۳ · ۰۴:۱۰"
+    ]
+  },
+  "sms_mode": "log_only",
+  "mns_parse": {
+    "lines": [
+      "ماژول orders — ParseError — Unclosed '(' — class-mns-admin-stats.php:1061 — 1405-09-02 03:55:42",
+      "ماژول nurses — ParseError — Unclosed '{' on line 78 — class-mns-care-landing.php:266 — 1405-09-03 01:19:01",
+      "ماژول files — ParseError — Unclosed '(' — class-mns-files.php:48 — 1405-09-04 21:00:00",
+      "ماژول orders — ParseError — Unclosed '(' — class-mns-execution.php:360 — 1405-09-05 19:43:35",
+      "ماژول domain — ParseError — Unclosed '{' on line 29 — class-mns-availability.php:44 — 1405-09-05 20:00:26",
+      "ماژول orders — ParseError — Unclosed '(' — class-mns-patient-orders-api.php:226 — 1405-09-05 21:06:32",
+      "ماژول settings — ParseError — Unterminated comment starting line 366 — class-mns-admin-settings.php:366 — 1405-09-06 01:19:50",
+      "ماژول selftest — Error — Failed opening required '/home/h425288/public_html/wp-content/plugins/medyar-nursing-services/includes/backend/class-mns-backend-selftest.php' (include_path='.:/opt/alt/php81/usr/share/pear:/opt/alt/p… — class-mns-backend.php:215 — 1405-09-06 22:48:06",
+      "ماژول settings — ParseError — Unclosed '{' on line 269 — class-mns-admin-settings.php:271 — 1405-09-07 05:04:38",
+      "ماژول settings — ParseError — syntax error, unexpected string content \"<p class=\"mns-sms-copy\"><butto...\" — class-mns-admin-settings.php:1061 — 1405-09-07 05:13:00",
+      "ماژول nurses — ParseError — Unclosed '(' on line 464 — class-mns-sms.php:498 — 1405-09-07 22:39:19",
+      "ماژول nurses — ParseError — Unclosed '(' — class-mns-demo.php:147 — 1405-09-07 22:39:25"
+    ],
+    "count": 12
+  },
+  "security_admin_no_nonce": {
+    "change_doctor": {
+      "status": 403,
+      "text": "<!DOCTYPE html>\n<html lang=\"en\" dir=\"ltr\">\n\n<head>\n    <meta charset=\"UTF-8\">\n    <meta name=\"viewport\" content=\"width=device-width, initial-scale=1.0\">\n    <link rel=\"apple-touch-icon\" sizes=\"180x180\" href=\"https://develop.medyarco.com/favicon.png\">\n    <link rel=\"icon\" href=\"https://develop.medyarco.com/favicon.png\">\n    <title>Upstream Error - F"
+    },
+    "csv": {
+      "status": 403,
+      "text": "<!DOCTYPE html>\n<html lang=\"en\" dir=\"ltr\">\n\n<head>\n    <meta charset=\"UTF-8\">\n    <meta name=\"viewport\" content=\"width=device-width, initial-scale=1.0\">\n    <link rel=\"apple-touch-icon\" sizes=\"180x180\" href=\"https://develop.medyarco.com/favicon.png\">\n    <link rel=\"icon\" href=\"https://develop.medyarco.com/favicon.png\">\n    <title>Upstream Error - F"
+    },
+    "doctor_save": {
+      "status": 403,
+      "text": "<!DOCTYPE html>\n<html lang=\"en\" dir=\"ltr\">\n\n<head>\n    <meta charset=\"UTF-8\">\n    <meta name=\"viewport\" content=\"width=device-width, initial-scale=1.0\">\n    <link rel=\"apple-touch-icon\" sizes=\"180x180\" href=\"https://develop.medyarco.com/favicon.png\">\n    <link rel=\"icon\" href=\"https://develop.medyarco.com/favicon.png\">\n    <title>Upstream Error - F"
+    },
+    "retry": {
+      "status": 403,
+      "text": "<!DOCTYPE html>\n<html lang=\"en\" dir=\"ltr\">\n\n<head>\n    <meta charset=\"UTF-8\">\n    <meta name=\"viewport\" content=\"width=device-width, initial-scale=1.0\">\n    <link rel=\"apple-touch-icon\" sizes=\"180x180\" href=\"https://develop.medyarco.com/favicon.png\">\n    <link rel=\"icon\" href=\"https://develop.medyarco.com/favicon.png\">\n    <title>Upstream Error - F"
+    },
+    "close": {
+      "status": 403,
+      "text": "<!DOCTYPE html>\n<html lang=\"en\" dir=\"ltr\">\n\n<head>\n    <meta charset=\"UTF-8\">\n    <meta name=\"viewport\" content=\"width=device-width, initial-scale=1.0\">\n    <link rel=\"apple-touch-icon\" sizes=\"180x180\" href=\"https://develop.medyarco.com/favicon.png\">\n    <link rel=\"icon\" href=\"https://develop.medyarco.com/favicon.png\">\n    <title>Upstream Error - F"
+    }
+  },
+  "switch_link": "https://develop.medyarco.com/medlogin/?action=switch_to_user&user_id=83&nr=1&_wpnonce=c16add2293",
+  "patient_who": "حساب کاربری من - محیط توسعه مدیار",
+  "security_patient": {
+    "change_doctor": {
+      "status": 500,
+      "title": "Upstream Error - Internal Server Error",
+      "text": "<!DOCTYPE html>\n<html lang=\"en\" dir=\"ltr\">\n\n<head>\n    <meta charset=\"UTF-8\">\n    <meta name=\"viewport\" content=\"width=device-width, initial-scale=1.0\">\n    <link rel=\"apple-touch-icon\" sizes=\"180x180\" href=\"https://develop.medyarco.com/favicon.png\">\n    <link rel=\"icon\" href=\"https://develop.medyar"
+    },
+    "csv": {
+      "status": 500,
+      "title": "Upstream Error - Internal Server Error",
+      "text": "<!DOCTYPE html>\n<html lang=\"en\" dir=\"ltr\">\n\n<head>\n    <meta charset=\"UTF-8\">\n    <meta name=\"viewport\" content=\"width=device-width, initial-scale=1.0\">\n    <link rel=\"apple-touch-icon\" sizes=\"180x180\" href=\"https://develop.medyarco.com/favicon.png\">\n    <link rel=\"icon\" href=\"https://develop.medyar"
+    },
+    "doctor_save": {
+      "status": 500,
+      "title": "Upstream Error - Internal Server Error",
+      "text": "<!DOCTYPE html>\n<html lang=\"en\" dir=\"ltr\">\n\n<head>\n    <meta charset=\"UTF-8\">\n    <meta name=\"viewport\" content=\"width=device-width, initial-scale=1.0\">\n    <link rel=\"apple-touch-icon\" sizes=\"180x180\" href=\"https://develop.medyarco.com/favicon.png\">\n    <link rel=\"icon\" href=\"https://develop.medyar"
+    },
+    "retry": {
+      "status": 500,
+      "title": "Upstream Error - Internal Server Error",
+      "text": "<!DOCTYPE html>\n<html lang=\"en\" dir=\"ltr\">\n\n<head>\n    <meta charset=\"UTF-8\">\n    <meta name=\"viewport\" content=\"width=device-width, initial-scale=1.0\">\n    <link rel=\"apple-touch-icon\" sizes=\"180x180\" href=\"https://develop.medyarco.com/favicon.png\">\n    <link rel=\"icon\" href=\"https://develop.medyar"
+    },
+    "close": {
+      "status": 500,
+      "title": "Upstream Error - Internal Server Error",
+      "text": "<!DOCTYPE html>\n<html lang=\"en\" dir=\"ltr\">\n\n<head>\n    <meta charset=\"UTF-8\">\n    <meta name=\"viewport\" content=\"width=device-width, initial-scale=1.0\">\n    <link rel=\"apple-touch-icon\" sizes=\"180x180\" href=\"https://develop.medyarco.com/favicon.png\">\n    <link rel=\"icon\" href=\"https://develop.medyar"
+    }
+  },
+  "reassign": {
+    "ok": true,
+    "status": 200,
+    "url": "https://develop.medyarco.com/wp-admin/admin.php?page=mhc-courses&course=44&mhc_doc_ok=1",
+    "before": "",
+    "after": "8",
+    "label": "پزشک دیگر — عمومی (فعال: ۰)"
+  },
+  "reassign_timeline": [
+    "تغییر وضعیت: منقضی‌شده ← در حال انتخاب پزشک ۱۴۰۵/۰۹/۱۳ · ۰۶:۰۷",
+    "تغییر وضعیت: در حال انتخاب پزشک ← تکمیل پرونده ۱۴۰۵/۰۹/۱۳ · ۲۰:۵۹",
+    "تخصیص پزشک ۱۴۰۵/۰۹/۱۳ · ۲۰:۵۹ پزشک #0 ⇒ #8 · M.Mehdi Diaromidi"
+  ],
+  "reassign_audit": [
+    "تایم‌لاین وضعیت و audit رویداد ثبت‌شده ۱۴۰۵/۰۹/۱۳ · ۰۴:۴۷ تغییر وضعیت: منقضی‌شده ← در حال انتخاب پزشک ۱۴۰۵/۰۹/۱۳ · ۰۶:۰۷ تغییر وضعیت: در حال انتخاب پزشک ← تکمیل پرونده ۱۴۰۵/۰۹/۱۳ · ۲۰:۵۹ تخصیص پزشک ۱۴۰۵/۰۹/۱۳ · ۲۰:۵۹ پزشک #0 ⇒ #8 · M.Mehdi Diaromidi",
+    "تغییر وضعیت: منقضی‌شده ← در حال انتخاب پزشک ۱۴۰۵/۰۹/۱۳ · ۰۶:۰۷",
+    "تغییر وضعیت: در حال انتخاب پزشک ← تکمیل پرونده ۱۴۰۵/۰۹/۱۳ · ۲۰:۵۹",
+    "تخصیص پزشک ۱۴۰۵/۰۹/۱۳ · ۲۰:۵۹ پزشک #0 ⇒ #8 · M.Mehdi Diaromidi",
+    "تغییر پزشک انتخاب پزشک… پزشک دیگر — عمومی (فعال: ۱) مهدی تست‌پزشک — قلب و عروق (فعال: ۰)",
+    "پزشک پزشک دیگر عمومی · تهران"
+  ],
+  "sms_log": [
+    "doctor_assigned\t\tپزشک گرامی، یک دورهٔ پایش فشار خون به شما سپرده شد.",
+    "patient_doctor_assigned\t09336315689\tعلی عزیز، پزشک دورهٔ شما در باشگاه فشار خون مشخص شد."
+  ],
+  "sms_mode_label": "صف پیامک (MSQ آماده) ⚠️",
+  "security_patient_v2": {
+    "change_doctor": {
+      "status": 403,
+      "title": "Upstream Error - Forbidden",
+      "msg": "Forbidden",
+      "snip": "<!DOCTYPE html> <html lang=\"en\" dir=\"ltr\">  <head>     <meta charset=\"UTF-8\">     <meta name=\"viewport\" content=\"width=device-width, initial-scale=1.0\">     <link rel=\"apple-touch-"
+    },
+    "retry": {
+      "status": 403,
+      "title": "Upstream Error - Forbidden",
+      "msg": "Forbidden",
+      "snip": "<!DOCTYPE html> <html lang=\"en\" dir=\"ltr\">  <head>     <meta charset=\"UTF-8\">     <meta name=\"viewport\" content=\"width=device-width, initial-scale=1.0\">     <link rel=\"apple-touch-"
+    },
+    "close": {
+      "status": 403,
+      "title": "Upstream Error - Forbidden",
+      "msg": "Forbidden",
+      "snip": "<!DOCTYPE html> <html lang=\"en\" dir=\"ltr\">  <head>     <meta charset=\"UTF-8\">     <meta name=\"viewport\" content=\"width=device-width, initial-scale=1.0\">     <link rel=\"apple-touch-"
+    },
+    "doctor_save": {
+      "status": 403,
+      "title": "Upstream Error - Forbidden",
+      "msg": "Forbidden",
+      "snip": "<!DOCTYPE html> <html lang=\"en\" dir=\"ltr\">  <head>     <meta charset=\"UTF-8\">     <meta name=\"viewport\" content=\"width=device-width, initial-scale=1.0\">     <link rel=\"apple-touch-"
+    },
+    "csv": {
+      "status": 403,
+      "title": "Upstream Error - Forbidden",
+      "snip": "<!DOCTYPE html> <html lang=\"en\" dir=\"ltr\">  <head>     <meta charset=\"UTF-8\">     <meta name=\"viewport\" content=\"width=device-width, initial-scale=1.0\">     <link rel=\"apple-touch-",
+      "msg": "Upstream"
+    }
+  }
+}

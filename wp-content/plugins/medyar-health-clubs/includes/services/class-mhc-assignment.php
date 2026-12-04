@@ -47,6 +47,69 @@ class MHC_Assignment {
 	}
 
 	/**
+	 * Change/assign doctor before monitoring (A-09-3).
+	 * Allowed: pending_payment, awaiting_doctor, intake, scheduling.
+	 *
+	 * @return array<string,mixed>|\WP_Error Updated course.
+	 */
+	public static function reassign( int $course_id, int $doctor_id, int $actor = 0 ) {
+		if ( $course_id < 1 || $doctor_id < 1 ) {
+			return new WP_Error( 'mhc_bad', 'شناسه نامعتبر است.' );
+		}
+		$course = self::course( $course_id );
+		if ( ! $course ) {
+			return new WP_Error( 'mhc_course', 'دوره یافت نشد.' );
+		}
+		$status = (string) ( $course['status'] ?? '' );
+		$allowed = array( 'pending_payment', 'awaiting_doctor', 'intake', 'scheduling' );
+		if ( ! in_array( $status, $allowed, true ) ) {
+			return new WP_Error( 'mhc_locked', 'بعد از شروع پایش پزشک قابل تغییر نیست.' );
+		}
+		$doc = self::doctor_eligible( $doctor_id );
+		if ( ! $doc ) {
+			return new WP_Error( 'mhc_doctor', 'این پزشک برای تخصیص در دسترس نیست.' );
+		}
+		$prev = (int) ( $course['doctor_id'] ?? 0 );
+		if ( $prev === $doctor_id && 'awaiting_doctor' !== $status ) {
+			return $course;
+		}
+		if ( 'awaiting_doctor' === $status ) {
+			return self::assign( $course_id, $doctor_id, $actor );
+		}
+		global $wpdb;
+		$t = MHC_DB::table( 'courses' );
+		$ok = $wpdb->update(
+			$t,
+			array(
+				'doctor_id'  => $doctor_id,
+				'updated_at' => gmdate( 'Y-m-d H:i:s' ),
+			),
+			array( 'id' => $course_id ),
+			array( '%d', '%s' ),
+			array( '%d' )
+		);
+		if ( false === $ok ) {
+			return new WP_Error( 'mhc_db', 'ذخیرهٔ پزشک انجام نشد.' );
+		}
+		$updated = self::course( $course_id );
+		if ( ! $updated ) {
+			return new WP_Error( 'mhc_course', 'دوره یافت نشد.' );
+		}
+		self::notify_assigned( $updated, $doc );
+		MHC_Audit::log(
+			'course_doctor_changed',
+			'course',
+			$course_id,
+			array( 'doctor_id' => $prev ?: null ),
+			array(
+				'doctor_id' => $doctor_id,
+				'actor'     => $actor,
+			)
+		);
+		return $updated;
+	}
+
+	/**
 	 * Auto-assign one course if mode=auto. Returns true if assigned.
 	 */
 	public static function auto_assign_course( int $course_id ): bool {

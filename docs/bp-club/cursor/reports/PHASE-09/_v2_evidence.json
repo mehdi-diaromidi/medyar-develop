@@ -1,0 +1,116 @@
+{
+  "after_seed_kpi": [
+    {
+      "n": "۲",
+      "l": "دوره‌های فعال",
+      "sub": "",
+      "href": "https://develop.medyarco.com/wp-admin/admin.php?page=mhc-courses&mhc_st=active"
+    },
+    {
+      "n": "۰",
+      "l": "آماده بررسی پزشک",
+      "sub": "",
+      "href": "https://develop.medyarco.com/wp-admin/admin.php?page=mhc-courses&mhc_st=review"
+    },
+    {
+      "n": "۰",
+      "l": "در انتظار نتیجه",
+      "sub": "",
+      "href": "https://develop.medyarco.com/wp-admin/admin.php?page=mhc-courses&mhc_st=awaiting_result"
+    },
+    {
+      "n": "۲",
+      "l": "بی‌پزشک در صف",
+      "sub": "",
+      "href": "https://develop.medyarco.com/wp-admin/admin.php?page=mhc-assign"
+    },
+    {
+      "n": "۱۲,۲۰۰,۰۰۰",
+      "l": "درآمد این ماه (تومان)",
+      "sub": "سهم پزشکان: ۷۵,۰۰۰ تومان",
+      "href": "https://develop.medyarco.com/wp-admin/admin.php?page=mhc-courses&mhc_paid_from=1405/09/01&mhc_paid_to=1405/09/31"
+    }
+  ],
+  "kpi_hint": "شاخص‌ها به فهرست دوره‌ها با فیلتر مرتبط لینک می‌شوند. درآمد = جمع مبلغ پرداخت‌شدهٔ دوره‌ها در ماه شمسی جاری. بازهٔ محاسبه‌شده: 1405/09/01 تا 1405/09/31 (2026-11-22 … 2026-12-22). ساعت باشگاه: 2026-12-04 06:10:08.",
+  "course12": {
+    "hasChart": true,
+    "hasTimeline": true,
+    "hasRxCompact": true,
+    "hasArray": false,
+    "hasRawThr": false,
+    "doctorDisabled": true,
+    "cards": 10
+  },
+  "csv_url": "https://develop.medyarco.com/wp-admin/admin-post.php?action=mhc_courses_csv&status=closed&_wpnonce=9c97b90d32",
+  "csv": {
+    "status": 200,
+    "bom": [
+      239,
+      187,
+      191
+    ],
+    "lines": [
+      "﻿شناسه,\"شماره دوره\",بیمار,موبایل,پزشک,وضعیت,\"مبلغ پرداخت‌شده\",\"تاریخ ثبت\"",
+      "12,12,\"علی آزمایشی\",09336315689,\"مهدی تست‌پزشک\",\"پایان دوره\",1500000,\"۱۴۰۵/۰۹/۱۳ · ۰۰:۵۱\"",
+      "11,11,\"علی آزمایشی\",09336315689,\"مهدی تست‌پزشک\",\"پایان دوره\",1500000,\"۱۴۰۵/۰۹/۱۳ · ۰۰:۱۸\"",
+      "10,10,\"علی آزمایشی\",09336315689,,\"پایان دوره\",0,\"۱۴۰۵/۰۹/۱۳ · ۰۰:۰۷\"",
+      "9,9,\"علی آزمایشی\",09336315689,,\"پایان دوره\",1500000,\"۱۴۰۵/۰۹/۱۳ · ۰۰:۰۵\"",
+      "6,6,\"علی آزمایشی\",09336315689,,\"پایان دوره\",100000,\"۱۴۰۵/۰۹/۱۳ · ۰۰:۰۲\""
+    ],
+    "rows": 8
+  },
+  "security_admin": {
+    "change_doctor": {
+      "status": 403,
+      "loc": ""
+    },
+    "csv": {
+      "status": 403,
+      "loc": ""
+    },
+    "doctor_save": {
+      "status": 403,
+      "loc": ""
+    },
+    "retry": {
+      "status": 403,
+      "loc": ""
+    },
+    "close": {
+      "status": 403,
+      "loc": ""
+    }
+  },
+  "security_guest": {
+    "change_doctor": {
+      "status": 400,
+      "loc": ""
+    },
+    "csv": {
+      "status": 400,
+      "loc": ""
+    },
+    "doctor_save": {
+      "status": 400,
+      "loc": ""
+    }
+  },
+  "switch_link": "https://develop.medyarco.com/medlogin/?action=switch_to_user&user_id=83&nr=1&_wpnonce=a6ea518cc0",
+  "security_patient": {
+    "change_doctor": {
+      "status": 500,
+      "loc": "",
+      "text": "<!DOCTYPE html>\n<html lang=\"en\" dir=\"ltr\">\n\n<head>\n    <meta charset=\"UTF-8\">\n    <meta name=\"viewport\" content=\"width=device-width, initial-scale=1.0\">\n    <link rel=\"apple-touch-"
+    },
+    "csv": {
+      "status": 500,
+      "loc": "",
+      "text": "<!DOCTYPE html>\n<html lang=\"en\" dir=\"ltr\">\n\n<head>\n    <meta charset=\"UTF-8\">\n    <meta name=\"viewport\" content=\"width=device-width, initial-scale=1.0\">\n    <link rel=\"apple-touch-"
+    },
+    "doctor_save": {
+      "status": 500,
+      "loc": "",
+      "text": "<!DOCTYPE html>\n<html lang=\"en\" dir=\"ltr\">\n\n<head>\n    <meta charset=\"UTF-8\">\n    <meta name=\"viewport\" content=\"width=device-width, initial-scale=1.0\">\n    <link rel=\"apple-touch-"
+    }
+  }
+}

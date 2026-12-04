@@ -1,0 +1,115 @@
+{
+  "ok": true,
+  "checks": [
+    {
+      "landing_title": "پایش فشار خون در منزل با نظارت پزشک متخصص | باشگاه فشار خون مدیار"
+    },
+    {
+      "jsonld_types": [
+        null,
+        "FAQPage",
+        "MedicalWebPage"
+      ]
+    },
+    {
+      "landing_ctas": [
+        {
+          "t": "عضویت در باشگاه فشار خون",
+          "href": "https://develop.medyarco.com/bp-club/?mhc_panel=patient&mhc_page=signup"
+        },
+        {
+          "t": "پزشک هستم",
+          "href": "https://develop.medyarco.com/bp-club/?mhc_panel=doctor&mhc_page=signup"
+        },
+        {
+          "t": "عضویت و پرداخت",
+          "href": "https://develop.medyarco.com/bp-club/?mhc_panel=patient&mhc_page=signup"
+        },
+        {
+          "t": "عضویت پزشک در باشگاه",
+          "href": "https://develop.medyarco.com/bp-club/?mhc_panel=doctor&mhc_page=signup"
+        },
+        {
+          "t": "عضویت در باشگاه فشار خون",
+          "href": "https://develop.medyarco.com/bp-club/?mhc_panel=patient&mhc_page=signup"
+        }
+      ]
+    },
+    {
+      "admin-dashboard-1280.png": {
+        "critical": false,
+        "login": false,
+        "snippet": "پرش به محتوای اصلی\nفهرست\nمحیط توسعه مدیار\nدکمه کنترل + K\nباز کردن پالت فرمان\nتازه\nWP Rocket\nسلام M.Mehdi Diaromidi\nبرای اینکه سایت خود را تا حد امکان ایمن کنید، چند لحظه به بهینه سازی فایروال Wordfence اختصاص دهید:  برای"
+      }
+    },
+    {
+      "admin-dashboard-782.png": {
+        "critical": false,
+        "login": false,
+        "snippet": "پرش به محتوای اصلی\nرفتن به نوار ابزار\n\n\nپیشخوان\nخانه\nبه‌روزرسانی‌ها 16\n\n\nWP Activity Log\nنمایشگر گزارش\nویژگی‌های پریمیوم \nاعلان‌ها\nتنظیمات\nفعال/غیرفعال کردن رویدادها\nراهنما و تماس با ما\nUpgrade to Premium\n\n\nالمنتور\nHome\n"
+      }
+    },
+    {
+      "admin-courses-1280.png": {
+        "critical": false,
+        "login": false,
+        "snippet": "پرش به محتوای اصلی\nفهرست\nدرباره وردپرس\nمحیط توسعه مدیار\n17\n17 به‌روزرسانی دردسترس\nدکمه کنترل + K\nباز کردن پالت فرمان\n0\n0 دیدگاه در حالت رسیدگی\nتازه\nWP Rocket\nسلام M.Mehdi Diaromidi\nبرای اینکه سایت خود را تا حد امکان ایمن"
+      }
+    },
+    {
+      "admin-courses-782.png": {
+        "critical": false,
+        "login": false,
+        "snippet": "پرش به محتوای اصلی\nرفتن به نوار ابزار\n\n\nپیشخوان\nخانه\nبه‌روزرسانی‌ها 16\n\n\nWP Activity Log\nنمایشگر گزارش\nویژگی‌های پریمیوم \nاعلان‌ها\nتنظیمات\nفعال/غیرفعال کردن رویدادها\nراهنما و تماس با ما\nUpgrade to Premium\n\n\nالمنتور\nHome\n"
+      }
+    },
+    {
+      "admin-courses-active-1280.png": {
+        "critical": false,
+        "login": false,
+        "snippet": "پرش به محتوای اصلی\nفهرست\nدرباره وردپرس\nمحیط توسعه مدیار\n17\n17 به‌روزرسانی دردسترس\nدکمه کنترل + K\nباز کردن پالت فرمان\n0\n0 دیدگاه در حالت رسیدگی\nتازه\nWP Rocket\nسلام M.Mehdi Diaromidi\nبرای اینکه سایت خود را تا حد امکان ایمن"
+      }
+    },
+    {
+      "admin-settings-1280.png": {
+        "critical": false,
+        "login": false,
+        "snippet": "پرش به محتوای اصلی\nرفتن به نوار ابزار\n\n\nپیشخوان\nخانه\nبه‌روزرسانی‌ها 16\n\n\nWP Activity Log\nنمایشگر گزارش\nویژگی‌های پریمیوم \nاعلان‌ها\nتنظیمات\nفعال/غیرفعال کردن رویدادها\nراهنما و تماس با ما\nUpgrade to Premium\n\n\nالمنتور\nHome\n"
+      }
+    },
+    {
+      "admin-settings-schedule-1280.png": {
+        "critical": false,
+        "login": false,
+        "snippet": "پرش به محتوای اصلی\nرفتن به نوار ابزار\n\n\nپیشخوان\nخانه\nبه‌روزرسانی‌ها 16\n\n\nWP Activity Log\nنمایشگر گزارش\nویژگی‌های پریمیوم \nاعلان‌ها\nتنظیمات\nفعال/غیرفعال کردن رویدادها\nراهنما و تماس با ما\nUpgrade to Premium\n\n\nالمنتور\nHome\n"
+      }
+    },
+    {
+      "admin-settings-health-1280.png": {
+        "critical": false,
+        "login": false,
+        "snippet": "پرش به محتوای اصلی\nرفتن به نوار ابزار\n\n\nپیشخوان\nخانه\nبه‌روزرسانی‌ها 16\n\n\nWP Activity Log\nنمایشگر گزارش\nویژگی‌های پریمیوم \nاعلان‌ها\nتنظیمات\nفعال/غیرفعال کردن رویدادها\nراهنما و تماس با ما\nUpgrade to Premium\n\n\nالمنتور\nHome\n"
+      }
+    },
+    {
+      "admin-doctors-1280.png": {
+        "critical": false,
+        "login": false,
+        "snippet": "پرش به محتوای اصلی\nرفتن به نوار ابزار\n\n\nپیشخوان\nخانه\nبه‌روزرسانی‌ها 16\n\n\nWP Activity Log\nنمایشگر گزارش\nویژگی‌های پریمیوم \nاعلان‌ها\nتنظیمات\nفعال/غیرفعال کردن رویدادها\nراهنما و تماس با ما\nUpgrade to Premium\n\n\nالمنتور\nHome\n"
+      }
+    },
+    {
+      "admin-doctors-782.png": {
+        "critical": false,
+        "login": false,
+        "snippet": "پرش به محتوای اصلی\nرفتن به نوار ابزار\n\n\nپیشخوان\nخانه\nبه‌روزرسانی‌ها 16\n\n\nWP Activity Log\nنمایشگر گزارش\nویژگی‌های پریمیوم \nاعلان‌ها\nتنظیمات\nفعال/غیرفعال کردن رویدادها\nراهنما و تماس با ما\nUpgrade to Premium\n\n\nالمنتور\nHome\n"
+      }
+    },
+    {
+      "csv_button": true
+    },
+    {
+      "list_views": false
+    }
+  ]
+}

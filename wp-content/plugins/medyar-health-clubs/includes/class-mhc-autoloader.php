@@ -64,6 +64,7 @@ class MHC_Autoloader {
 		'MHC_Admin_Doctors'       => 'admin/class-mhc-admin-doctors.php',
 		'MHC_Admin_Assign'        => 'admin/class-mhc-admin-assign.php',
 		'MHC_Admin_Courses'       => 'admin/class-mhc-admin-courses.php',
+		'MHC_Courses_Table'       => 'admin/list-tables/class-mhc-courses-table.php',
 		'MHC_Rules'               => 'includes/services/class-mhc-rules.php',
 		'MHC_Doctor_Signup'       => 'public/class-mhc-doctor-signup.php',
 		'MHC_Patient_Signup'      => 'public/class-mhc-patient-signup.php',

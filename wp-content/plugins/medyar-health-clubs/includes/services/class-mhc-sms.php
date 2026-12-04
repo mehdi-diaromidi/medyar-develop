@@ -445,9 +445,14 @@ class MHC_Sms {
 		if ( ! $test && empty( $cfg['enabled'] ) ) {
 			return false;
 		}
+		$phone   = self::normalize_phone( $phone );
 		$body    = self::fill( $cfg['text'], $vars );
 		$pattern = trim( $cfg['pattern'] );
-		$mode    = (string) MHC_Settings::get( 'sms_mode' );
+		if ( '' === $phone ) {
+			self::append_log( $event, '', $body, $pattern, $vars, $test, 'بدون شماره' );
+			return false;
+		}
+		$mode = (string) MHC_Settings::get( 'sms_mode' );
 		if ( 'live' !== $mode ) {
 			$mode = 'log_only';
 		}
@@ -455,7 +460,7 @@ class MHC_Sms {
 		if ( 'log_only' === $mode ) {
 			return true;
 		}
-		if ( '' === $phone || ( '' === trim( $body ) && '' === $pattern ) ) {
+		if ( '' === trim( $body ) && '' === $pattern ) {
 			return false;
 		}
 		if ( ! class_exists( 'MSQ_Client' ) || ! is_callable( array( 'MSQ_Client', 'is_ready' ) ) || ! MSQ_Client::is_ready() ) {

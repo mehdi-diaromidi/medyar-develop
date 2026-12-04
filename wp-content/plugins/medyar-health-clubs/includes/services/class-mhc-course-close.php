@@ -75,8 +75,10 @@ class MHC_Course_Close {
 		}
 
 		$uid  = (int) ( $updated['patient_user_id'] ?? 0 );
-		$user = get_userdata( $uid );
-		$name = $user ? (string) $user->display_name : 'بیمار';
+		$name = trim( (string) get_user_meta( $uid, 'first_name', true ) );
+		if ( '' === $name ) {
+			$name = 'بیمار';
+		}
 		$url  = add_query_arg(
 			array(
 				'mhc_panel' => 'patient',
@@ -85,10 +87,7 @@ class MHC_Course_Close {
 			),
 			MHC_Pages::club_url()
 		);
-		$phone = (string) get_user_meta( $uid, 'billing_phone', true );
-		if ( '' === $phone ) {
-			$phone = (string) get_user_meta( $uid, 'phone', true );
-		}
+		$phone = MHC_Sms::user_phone( $uid );
 		MHC_Sms::send(
 			'patient_course_closed',
 			$phone,

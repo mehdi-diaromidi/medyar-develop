@@ -1,0 +1,83 @@
+{
+  "kpi": [
+    {
+      "n": "۰",
+      "l": "دوره‌های فعال",
+      "sub": "",
+      "href": "https://develop.medyarco.com/wp-admin/admin.php?page=mhc-courses&mhc_st=active"
+    },
+    {
+      "n": "۰",
+      "l": "آماده بررسی پزشک",
+      "sub": "",
+      "href": "https://develop.medyarco.com/wp-admin/admin.php?page=mhc-courses&mhc_st=review"
+    },
+    {
+      "n": "۰",
+      "l": "در انتظار نتیجه",
+      "sub": "",
+      "href": "https://develop.medyarco.com/wp-admin/admin.php?page=mhc-courses&mhc_st=awaiting_result"
+    },
+    {
+      "n": "۰",
+      "l": "بی‌پزشک در صف",
+      "sub": "",
+      "href": "https://develop.medyarco.com/wp-admin/admin.php?page=mhc-assign"
+    },
+    {
+      "n": "۰",
+      "l": "درآمد این ماه (تومان)",
+      "sub": "سهم پزشکان: ۰ تومان",
+      "href": "https://develop.medyarco.com/wp-admin/admin.php?page=mhc-courses&mhc_paid_from=-۰۰۱/۱۱/۲۹&mhc_paid_to=-۰۰۱/۱۲/۲۹"
+    }
+  ],
+  "forms": [
+    {
+      "action": "mns_backend_clear_errors",
+      "nonce": "94ebf623c3"
+    },
+    {
+      "action": "mhc_set_nurse",
+      "nonce": "752e9795b5",
+      "course": "12"
+    },
+    {
+      "action": "mhc_set_nurse",
+      "nonce": "752e9795b5",
+      "course": "12"
+    },
+    {
+      "action": "mns_test_clock",
+      "nonce": "c0e1ee0695"
+    }
+  ],
+  "security": {
+    "as_admin_no_nonce": {
+      "change_doctor_no_nonce": {
+        "status": 403,
+        "type": "basic",
+        "loc": ""
+      },
+      "csv_no_nonce": {
+        "status": 403,
+        "type": "basic",
+        "loc": ""
+      },
+      "doctor_save_no_nonce": {
+        "status": 403,
+        "type": "basic",
+        "loc": ""
+      },
+      "retry_no_nonce": {
+        "status": 403,
+        "type": "basic",
+        "loc": ""
+      },
+      "close_no_nonce": {
+        "status": 403,
+        "type": "basic",
+        "loc": ""
+      }
+    }
+  }
+}

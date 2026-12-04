@@ -399,15 +399,73 @@ class MHC_Doctor_Applications {
 	 * @return array<string,mixed>
 	 * @throws MNS_Error When the row is not approved.
 	 */
-	public static function suspend( int $doctor_id, int $admin_id ): array {
-		$row  = self::set_status( $doctor_id, 'suspended', $admin_id, '', array( 'approved' ) );
+	public static function suspend( int $doctor_id, int $admin_id, string $note = '' ): array {
+		$note = trim( $note );
+		if ( '' === $note ) {
+			throw MNS_Error::validation( 'دلیل تعلیق الزامی است.', 'suspend_note' );
+		}
+		$row  = self::set_status( $doctor_id, 'suspended', $admin_id, $note, array( 'approved' ) );
 		$user = new WP_User( (int) $row['user_id'] );
 		if ( $user->exists() ) {
 			$user->remove_role( MHC_Roles::ROLE_DOCTOR );
 		}
-		MHC_Audit::log( 'doctor_suspend', 'doctor', (int) $row['id'], null, array( 'status' => 'suspended' ) );
+		MHC_Audit::log( 'doctor_suspend', 'doctor', (int) $row['id'], null, array( 'status' => 'suspended', 'note' => $note ) );
 		do_action( 'mhc_doctor_suspended', $row, $admin_id );
 		return $row;
+	}
+
+	/**
+	 * Admin update of an approved/suspended doctor profile (scalars + availability).
+	 *
+	 * @param array<string,mixed> $data Posted scalars (no files).
+	 * @return array<string,mixed>
+	 * @throws MNS_Error On validation failure.
+	 */
+	public static function admin_update( int $doctor_id, int $admin_id, array $data, ?int $available = null ): array {
+		$row = self::get( $doctor_id );
+		if ( ! $row || ! in_array( (string) $row['status'], array( 'approved', 'suspended' ), true ) ) {
+			throw MNS_Error::bad_state( 'ویرایش فقط برای پزشک تأییدشده یا تعلیق‌شده ممکن است.' );
+		}
+		$clean   = self::validate_scalars( $data, $row, false );
+		$user_id = (int) $row['user_id'];
+		self::assert_unique_identity( $user_id, $clean['national_id'], $clean['mc_number'] );
+		$before = self::audit_slice( $row );
+		$patch  = array(
+			'first_name'  => $clean['first_name'],
+			'last_name'   => $clean['last_name'],
+			'national_id' => $clean['national_id'],
+			'mc_number'   => $clean['mc_number'],
+			'specialty'   => $clean['specialty'],
+			'province'    => $clean['province'],
+			'city_id'     => $clean['city_id'],
+			'address'     => $clean['address'],
+			'updated_at'  => MHC_Clock::now_utc(),
+		);
+		$formats = array( '%s', '%s', '%s', '%s', '%s', '%s', '%s', '%s', '%s' );
+		if ( null !== $available ) {
+			$patch['available'] = $available ? 1 : 0;
+			$formats[]          = '%d';
+		}
+		global $wpdb;
+		$ok = $wpdb->update(
+			MHC_DB::table( 'doctors' ),
+			$patch,
+			array( 'id' => $doctor_id ),
+			$formats,
+			array( '%d' )
+		);
+		if ( false === $ok ) {
+			throw MNS_Error::server( 'ذخیرهٔ پزشک ممکن نشد.' );
+		}
+		$fresh = self::get( $doctor_id );
+		if ( ! $fresh ) {
+			throw MNS_Error::server( 'ذخیرهٔ پزشک ممکن نشد.' );
+		}
+		self::publish_name( $user_id, $clean['first_name'], $clean['last_name'] );
+		$after = self::audit_slice( $fresh );
+		$after['admin_id'] = $admin_id;
+		MHC_Audit::log( 'doctor_admin_save', 'doctor', $doctor_id, $before, $after );
+		return $fresh;
 	}
 
 	/**

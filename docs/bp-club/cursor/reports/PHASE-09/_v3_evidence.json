@@ -1,0 +1,182 @@
+{
+  "kpi": [
+    {
+      "n": "۴",
+      "l": "دوره‌های فعال",
+      "href": "https://develop.medyarco.com/wp-admin/admin.php?page=mhc-courses&mhc_st=active"
+    },
+    {
+      "n": "۰",
+      "l": "آماده بررسی پزشک",
+      "href": "https://develop.medyarco.com/wp-admin/admin.php?page=mhc-courses&mhc_st=review"
+    },
+    {
+      "n": "۰",
+      "l": "در انتظار نتیجه",
+      "href": "https://develop.medyarco.com/wp-admin/admin.php?page=mhc-courses&mhc_st=awaiting_result"
+    },
+    {
+      "n": "۳",
+      "l": "بی‌پزشک در صف",
+      "href": "https://develop.medyarco.com/wp-admin/admin.php?page=mhc-assign"
+    },
+    {
+      "n": "۱۲,۲۰۰,۰۰۰",
+      "l": "درآمد این ماه (تومان)",
+      "href": "https://develop.medyarco.com/wp-admin/admin.php?page=mhc-courses&mhc_paid_from=1405/09/01&mhc_paid_to=1405/09/30"
+    }
+  ],
+  "kpi_hint": "شاخص‌ها به فهرست دوره‌ها با فیلتر مرتبط لینک می‌شوند. درآمد = جمع مبلغ پرداخت‌شدهٔ دوره‌ها در ماه شمسی جاری. بازهٔ محاسبه‌شده: 1405/09/01 تا 1405/09/30 (2026-11-22 … 2026-12-21). ساعت باشگاه: 2026-12-04 21:10:54.",
+  "health": [
+    "بازهٔ ماه شمسی KPI 1405/09/01 … 1405/09/30 2026-11-22 00:00:00 → 2026-12-21 23:59:59",
+    "SQL مستقیم SUM(paid_amount) همین بازه 12200000"
+  ],
+  "course12_r1": {
+    "rounds": [],
+    "rows": [
+      "شناسه ۱۲",
+      "شمارهٔ دوره ۱۲",
+      "وضعیت پایان دوره",
+      "منبع ثبت خودکار",
+      "مبلغ دوره ۱,۵۰۰,۰۰۰ تومان",
+      "پرداخت‌شده ۱,۵۰۰,۰۰۰ تومان",
+      "ثبت ۱۴۰۵/۰۹/۱۳ · ۰۰:۵۱",
+      "به‌روزرسانی ۱۴۰۵/۰۹/۱۳ · ۰۴:۴۷",
+      "۱ ۱۴۰۵/۰۹/۱۱ · ۰۴:۳۰ ثبت شد ۱۴۰/۹۰ · ۷۲",
+      "۲ ۱۴۰۵/۰۹/۱۱ · ۰۸:۳۰ ثبت شد ۱۵۰/۹۵ · ۸۰"
+    ],
+    "hasRecordedPill": true,
+    "hasRawRecorded": false,
+    "bpSample": [
+      "۱۲",
+      "۱۲",
+      "پایان دوره",
+      "ثبت خودکار",
+      "۱,۵۰۰,۰۰۰ تومان"
+    ]
+  },
+  "rx": "نسخه شماره MDY-1405-100000 تاریخ ۱۴۰۵/۰۹/۱۳ · ۰۴:۳۶ تعداد دارو ۲ کد پیگیری 48273 مشاهده / چاپ نسخه",
+  "timeline": [
+    "تغییر وضعیت: تکمیل پرونده ← انتخاب زمان شروع ۱۴۰۵/۰۹/۱۳ · ۰۰:۵۱ M.Mehdi Diaromidi",
+    "ثبت پرونده ۱۴۰۵/۰۹/۱۳ · ۰۰:۵۱ M.Mehdi Diaromidi",
+    "تغییر وضعیت: انتخاب زمان شروع ← در حال پایش ۱۴۰۵/۰۹/۱۳ · ۰۰:۵۱ M.Mehdi Diaromidi",
+    "شروع پایش ۱۴۰۵/۰۹/۱۳ · ۰۰:۵۱ M.Mehdi Diaromidi",
+    "نوبت ثبت شد ۱۴۰۵/۰۹/۱۴ · ۰۴:۵۸ M.Mehdi Diaromidi",
+    "نوبت ثبت شد ۱۴۰۵/۰۹/۱۴ · ۰۴:۳۵ M.Mehdi Diaromidi",
+    "نوبت ثبت شد ۱۴۰۵/۰۹/۱۴ · ۰۴:۳۵ M.Mehdi Diaromidi",
+    "نوبت ثبت شد ۱۴۰۵/۰۹/۱۴ · ۰۴:۳۵ M.Mehdi Diaromidi",
+    "نوبت ثبت شد ۱۴۰۵/۰۹/۱۴ · ۰۸:۳۶ M.Mehdi Diaromidi",
+    "نوبت ثبت شد ۱۴۰۵/۰۹/۱۴ · ۱۸:۳۸ M.Mehdi Diaromidi",
+    "نوبت ثبت شد ۱۴۰۵/۰۹/۱۵ · ۰۴:۴۰ M.Mehdi Diaromidi",
+    "نوبت ثبت شد ۱۴۰۵/۰۹/۱۵ · ۰۸:۴۱ M.Mehdi Diaromidi",
+    "نوبت ثبت شد ۱۴۰۵/۰۹/۱۵ · ۱۸:۴۳ M.Mehdi Diaromidi",
+    "تغییر وضعیت: در حال پایش ← آماده بررسی پزشک ۱۴۰۵/۰۹/۱۵ · ۱۹:۴۳ M.Mehdi Diaromidi",
+    "نوبت ثبت شد ۱۴۰۵/۰۹/۱۴ · ۰۴:۳۵ M.Mehdi Diaromidi"
+  ],
+  "list_heads": [],
+  "list_row": "",
+  "sec_probe_status": 200,
+  "sec_probe": "course_id=44\ndoctor_before=8\nsms_mode=log_only\n== patient_uid83_valid_nonce ==\nchange_doctor: rejected code=403 msg=اجازه ندارید.\ncsv: rejected code=403 msg=اجازه ندارید.\ndoctor_save: rejected code=403 msg=اجازه ندارید.\nretry: rejected code=403 msg=اجازه ندارید.\nclose: rejected code=403 msg=اجازه ندارید.\ndoctor_after=8\ndoctor_unchanged=1\n== admin_no_nonce ==\nchange_doctor: rejected code=403 msg=پیوندی که شما دنبال می‌کردید منقضی شده است.\ncsv: rejected code=403 msg=پیوندی که شما دنبال می‌کردید منقضی شده است.\ndoctor_save: rejected code=403 msg=پیوندی که شما دنبال می‌کردید منقضی شده است.\nretry: rejected code=403 msg=پیوندی که شما دنبال می‌کردید منقضی شده است.\nclose: rejected code=403 msg=پیوندی که شما دنبال می‌کردید منقضی شده است.\ndoctor_after_admin_tests=8\ndoctor_still_unchanged=1\n== jalali_bounds_now ==\n{\"from\":\"2026-11-22 00:00:00\",\"to\":\"2026-12-21 23:59:59\",\"j_from\":\"1405\\/09\\/01\",\"j_to\":\"1405\\/09\\/30\",\"jy\":1405,\"jm\":9}\n== jalali_checks ==\nazar1405={\"j_to\":\"1405\\/09\\/30\",\"to\":\"2026-12-21 23:59:59\"}\nesfand1403_leap={\"j_to\":\"1403\\/12\\/30\",\"to\":\"2025-03-20 23:59:59\"}\nesfand1404={\"j_to\":\"1404\\/12\\/29\",\"to\":\"2026-03-20 23:59:59\"}\nDONE\n\t\t<style>\n\t\t\t#query-monitor {\n\t\t\t\tposition: absolute;\n\t\t\t\tmargin: 4em 0 1em -2em;\n\t\t\t\tborder: 1px solid #ccd0d4;\n\t\t\t\tbox-shadow: 0 1px 1px rgb( 0 0 0 / 4% );\n\t\t\t\tbackground: #fff;\n\t\t\t\tpadding-top: 1em;\n\t\t\t\tmax-width: 700px;\n\t\t\t\tz-index: -1;\n\t\t\t}\n\n\t\t\t#query-monitor h2 {\n\t\t\t\tfont-size: 12px;\n\t\t\t\tfont-weight: normal;\n\t\t\t\tpadding: 7px;\n\t\t\t\tbackground: #f3f3f3;\n\t\t\t\tmargin: 0;\n\t\t\t\tborder-top: 1px solid #ddd;\n\t\t\t}\n\n\t\t\t#query-monitor ol,\n\t\t\t#query-monitor p {\n\t\t\t\tfont-size: 12px;\n\t\t\t\tpadding: 0;\n\t\t\t\tmargin: 1em 2.5em;\n\t\t\t}\n\n\t\t\t#query-monitor ol {\n\t\t\t\tpadding: 0 0 1em 0;\n\t\t\t}\n\n\t\t\t#query-monitor li {\n\t\t\t\tmargin: 0 0 0.7em;\n\t\t\t\tlist-style: none;\n\t\t\t}\n\n\t\t\t#query-monitor .qm-info {\n\t\t\t\tcolor: #666;\n\t\t\t}\n\n\t\t\t#query-monitor a.qm-edit-link svg {\n\t\t\t\tdisplay: none !important;\n\t\t\t}\n\n\t\t</style>\n\t\t<div id=\"query-monitor\"><p>This message was triggered by <b>medyar-health-clubs</b>.</p><p>Call stack:</p><ol><li><code>wp_die()</code></li>\n<li><code>wp_nonce_ays()</code><br><span class=\"qm-info qm-supplemental\">wp-includes/functions.php:3764</span></li>\n<li><code>check_admin_referer()</code><br><span class=\"qm-info qm-supplemental\">wp-includes/pluggable.php:1395</span></li>\n<li><code>MHC_Admin_Courses::handle_close()</code><br><span class=\"qm-info qm-supplemental\">wp-content/plugins/medyar-health-clubs/admin/class-mhc-admin-courses.php:47</span></li>\n<li><code>Closure on line 179 of mhc-p9-sec.php</code><br><span class=\"qm-info qm-supplemental\">mhc-p9-sec.php:179</span></li>\n<li><code>mhc_p9_run()</code><br><span class=\"qm-info qm-supplemental\">mhc-p9-sec.php:47</span></li></ol><h2>Query Monitor</h2></div>",
+  "sms_before_n": 30,
+  "reassign_ab": {
+    "ok": true,
+    "status": 200,
+    "url": "https://develop.medyarco.com/wp-admin/admin.php?page=mhc-courses&course=44&mhc_doc_ok=1",
+    "before": "8",
+    "beforeLabel": "پزشک دیگر — عمومی (فعال: ۱)",
+    "after": "1",
+    "afterLabel": "مهدی تست‌پزشک — قلب و عروق (فعال: ۰)"
+  },
+  "reassign_tl": [
+    "تغییر وضعیت: منقضی‌شده ← در حال انتخاب پزشک ۱۴۰۵/۰۹/۱۳ · ۰۶:۰۷ M.Mehdi Diaromidi",
+    "تغییر وضعیت: در حال انتخاب پزشک ← تکمیل پرونده ۱۴۰۵/۰۹/۱۳ · ۲۰:۵۹ M.Mehdi Diaromidi",
+    "تخصیص پزشک ۱۴۰۵/۰۹/۱۳ · ۲۰:۵۹ بدون پزشک ⇒ پزشک دیگر · M.Mehdi Diaromidi",
+    "تغییر پزشک ۱۴۰۵/۰۹/۱۳ · ۲۱:۱۲ پزشک دیگر ⇒ مهدی تست‌پزشک · M.Mehdi Diaromidi"
+  ],
+  "sms_after": [
+    {
+      "e": "doctor_assigned",
+      "p": "09336315689",
+      "b": "پزشک گرامی، یک دورهٔ پایش فشار خون به شما سپرده شد. https://develop.medyarco.com/bp-club/?mhc_panel=doctor&mhc_page=pati"
+    },
+    {
+      "e": "patient_doctor_assigned",
+      "p": "09336315689",
+      "b": "علی عزیز، پزشک دورهٔ شما در باشگاه فشار خون مشخص شد. https://develop.medyarco.com/bp-club/?mhc_panel=patient&mhc_page=co"
+    },
+    {
+      "e": "doctor_assigned",
+      "p": "",
+      "b": "پزشک گرامی، یک دورهٔ پایش فشار خون به شما سپرده شد. https://develop.medyarco.com/bp-club/?mhc_panel=doctor&mhc_page=pati"
+    },
+    {
+      "e": "patient_doctor_assigned",
+      "p": "09336315689",
+      "b": "علی عزیز، پزشک دورهٔ شما در باشگاه فشار خون مشخص شد. https://develop.medyarco.com/bp-club/?mhc_panel=patient&mhc_page=co"
+    },
+    {
+      "e": "doctor_patient_registered",
+      "p": "09336315689",
+      "b": "پزشک گرامی، بیماری با لینک شما در باشگاه فشار خون ثبت‌نام کرد. https://develop.medyarco.com/bp-club/?mhc_panel=doctor&mh"
+    },
+    {
+      "e": "patient_course_closed",
+      "p": "09336315689",
+      "b": "M.Mehdi Diaromidi عزیز، دورهٔ شما بسته شد. از پنل به پزشک امتیاز دهید. https://develop.medyarco.com/bp-club/?mhc_panel=p"
+    },
+    {
+      "e": "patient_decision_ready",
+      "p": "09336315689",
+      "b": "علی عزیز، نتیجهٔ بررسی پزشک آماده است. https://develop.medyarco.com/bp-club/?mhc_panel=patient&mhc_page=course&course=12"
+    },
+    {
+      "e": "doctor_report_ready",
+      "p": "09336315689",
+      "b": "پزشک گرامی، گزارش پایش اولیه فشار خون یکی از بیماران معرفی‌شده توسط شما آماده بررسی است. برای مشاهده گزارش وارد پنل پزشک"
+    }
+  ],
+  "sms_new": [
+    {
+      "e": "doctor_assigned",
+      "p": "09336315689",
+      "b": "پزشک گرامی، یک دورهٔ پایش فشار خون به شما سپرده شد. https://develop.medyarco.com/bp-club/?mhc_panel=doctor&mhc_page=pati"
+    },
+    {
+      "e": "patient_doctor_assigned",
+      "p": "09336315689",
+      "b": "علی عزیز، پزشک دورهٔ شما در باشگاه فشار خون مشخص شد. https://develop.medyarco.com/bp-club/?mhc_panel=patient&mhc_page=co"
+    },
+    {
+      "e": "doctor_assigned",
+      "p": "",
+      "b": "پزشک گرامی، یک دورهٔ پایش فشار خون به شما سپرده شد. https://develop.medyarco.com/bp-club/?mhc_panel=doctor&mhc_page=pati"
+    },
+    {
+      "e": "patient_doctor_assigned",
+      "p": "09336315689",
+      "b": "علی عزیز، پزشک دورهٔ شما در باشگاه فشار خون مشخص شد. https://develop.medyarco.com/bp-club/?mhc_panel=patient&mhc_page=co"
+    }
+  ],
+  "sms_events_tail": [
+    {
+      "e": "doctor_assigned",
+      "p": "09336315689",
+      "b": "پزشک گرامی، یک دورهٔ پایش فشار خون به شما سپرده شد. https://develop.medyarco.com/bp-club/?mhc_panel=doctor&mhc_page=pati"
+    },
+    {
+      "e": "patient_doctor_assigned",
+      "p": "09336315689",
+      "b": "علی عزیز، پزشک دورهٔ شما در باشگاه فشار خون مشخص شد. https://develop.medyarco.com/bp-club/?mhc_panel=patient&mhc_page=co"
+    },
+    {
+      "e": "doctor_assigned",
+      "p": "",
+      "b": "پزشک گرامی، یک دورهٔ پایش فشار خون به شما سپرده شد. https://develop.medyarco.com/bp-club/?mhc_panel=doctor&mhc_page=pati"
+    },
+    {
+      "e": "patient_doctor_assigned",
+      "p": "09336315689",
+      "b": "علی عزیز، پزشک دورهٔ شما در باشگاه فشار خون مشخص شد. https://develop.medyarco.com/bp-club/?mhc_panel=patient&mhc_page=co"
+    }
+  ]
+}
