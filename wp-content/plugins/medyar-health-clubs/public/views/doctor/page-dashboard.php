@@ -212,7 +212,7 @@ $patients_url = MHC_Pages::panel_url( 'doctor', 'patients' );
 					<?php endforeach; ?>
 				</ul>
 			<?php else : ?>
-				<p class="bp-muted" style="padding:20px 24px"><?php echo esc_html__( 'هنوز گزارشی برای بررسی آماده نیست. وقتی پایش بیمار تمام شود، اینجا دیده می‌شود.', 'medyar-health-clubs' ); ?></p>
+				<p class="bp-muted" style="padding:20px 24px;text-align:justify"><?php echo esc_html__( 'هنوز گزارشی برای بررسی آماده نیست. وقتی پایش بیمار تمام شود، اینجا دیده می‌شود.', 'medyar-health-clubs' ); ?></p>
 			<?php endif; ?>
 		</div>
 
@@ -239,7 +239,7 @@ $patients_url = MHC_Pages::panel_url( 'doctor', 'patients' );
 					<?php endforeach; ?>
 				</ul>
 			<?php else : ?>
-				<p class="bp-muted" style="padding:20px 24px"><?php echo esc_html__( 'هنوز بیماری ندارید. از «معرفی بیمار» لینک اختصاصی خود را بفرستید.', 'medyar-health-clubs' ); ?></p>
+				<p class="bp-muted" style="padding:20px 24px;text-align:justify"><?php echo esc_html__( 'هنوز بیماری ندارید. از «معرفی بیمار» لینک اختصاصی خود را بفرستید.', 'medyar-health-clubs' ); ?></p>
 			<?php endif; ?>
 		</div>
 	</div>
@@ -271,15 +271,13 @@ $patients_url = MHC_Pages::panel_url( 'doctor', 'patients' );
 					</span>
 					<span class="mns-ndash__switch" aria-hidden="true"></span>
 				</button>
-				<div class="mns-collapse mns-ndash__accept-more<?php echo $available ? '' : ' is-open'; ?>" data-mhc-accept-hint data-mns-accept-hint<?php echo $available ? ' inert' : ''; ?>>
+				<div class="mns-collapse mns-ndash__accept-more" data-mhc-accept-hint data-mns-accept-hint inert>
 					<div class="mns-collapse__inner">
-						<p class="mns-ndash__hint" data-mhc-accept-hint-text data-mns-accept-hint-text data-default="<?php echo esc_attr__( 'روی بیمارانی که بدون لینک می‌آیند اثر دارد؛ لینک خودتان همیشه کار می‌کند.', 'medyar-health-clubs' ); ?>">
-							<?php echo esc_html__( 'روی بیمارانی که بدون لینک می‌آیند اثر دارد؛ لینک خودتان همیشه کار می‌کند.', 'medyar-health-clubs' ); ?>
+						<p class="mns-ndash__hint" data-mhc-accept-hint-text data-mns-accept-hint-text data-default="">
 						</p>
 					</div>
 				</div>
 			</div>
-			<p class="bp-small" style="margin:12px 0 0"><?php echo esc_html__( 'روی بیمارانی که بدون لینک می‌آیند اثر دارد؛ لینک خودتان همیشه کار می‌کند.', 'medyar-health-clubs' ); ?></p>
 		</div>
 
 		<div class="bp-card">

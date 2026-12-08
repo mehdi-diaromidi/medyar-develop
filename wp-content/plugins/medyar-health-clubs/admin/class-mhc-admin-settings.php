@@ -769,6 +769,17 @@ class MHC_Admin_Settings {
 
 		self::form_open( 'sms' );
 		echo '<div class="notice notice-info inline"><p>برای ساخت پترن، دکمهٔ «کپی پترن فراز» زیر هر متن را بزنید و در پنل فراز جای‌گذاری کنید؛ سپس کد پترن را در همان ردیف وارد کنید. در حالت «فقط لاگ» پیامک واقعی نمی‌رود و متن کامل در لاگ پایین همین صفحه می‌ماند.</p></div>';
+		$missing = MHC_Faraz_Patterns::unavailable_reason();
+		$host    = (string) wp_parse_url( home_url(), PHP_URL_HOST );
+		echo '<div class="mns-set-card mns-sms-bulk" data-mhc-pattern-box data-nonce="' . esc_attr( wp_create_nonce( 'mhc_sms_pattern' ) ) . '" data-host="' . esc_attr( $host ) . '" data-ajax="' . esc_url( admin_url( 'admin-ajax.php' ) ) . '">';
+		echo '<h2 class="title">ساخت خودکار پترن در فراز</h2>';
+		if ( '' !== $missing ) {
+			echo '<p class="mns-sms-bulk__warn">' . esc_html( $missing ) . '</p>';
+		} else {
+			echo '<p class="mns-set-card__lead">پترن‌ها در حساب فراز ساخته می‌شوند و کدشان خودکار در همین صفحه ذخیره می‌شود. آدرس داخل متن‌ها <strong dir="ltr">' . esc_html( $host ) . '</strong> است.</p>';
+		}
+		echo '<p class="mns-sms-bulk__row"><button type="button" class="button button-primary" data-mhc-make-all' . ( '' !== $missing ? ' disabled' : '' ) . '>ساخت همهٔ پترن‌های خالی</button> <button type="button" class="button" data-mhc-make-all="again"' . ( '' !== $missing ? ' disabled' : '' ) . '>ساخت دوبارهٔ همه</button> <span data-mhc-make-progress aria-live="polite"></span></p>';
+		echo '<ul class="mns-sms-bulk__errors" data-mhc-make-errors></ul></div>';
 
 		foreach ( $groups as $gid => $gmeta ) {
 			self::card_start( $gmeta['title'], $gmeta['lead'] );
@@ -788,7 +799,7 @@ class MHC_Admin_Settings {
 						}
 						$uid      = (int) $admin_user->ID;
 						$display  = $admin_user->display_name ? $admin_user->display_name : $admin_user->user_login;
-						$mobile   = MHC_Sms::user_phone( $uid );
+						$mobile   = MHC_Sms::admin_user_phone( $uid );
 						$input_id = 'mhc_sms_admin_' . $uid;
 						echo '<label class="mns-admin-picker__item" for="' . esc_attr( $input_id ) . '">';
 						echo '<input type="checkbox" name="mhc_admin_ids[]" id="' . esc_attr( $input_id ) . '" value="' . esc_attr( (string) $uid ) . '" ' . checked( in_array( $uid, $admin_ids, true ), true, false ) . ' />';
@@ -800,7 +811,7 @@ class MHC_Admin_Settings {
 					}
 					echo '</div>';
 				}
-				echo '<p class="description">شماره از فیلد موبایل حساب خوانده می‌شود.</p></td></tr>';
+				echo '<p class="description">شماره از فیلد Billing phone (تلفن صورتحساب) خوانده می‌شود؛ ادمین بدون این فیلد پیامک نمی‌گیرد.</p></td></tr>';
 				echo '<tr><th scope="row"><label for="mhc_admin_extra">شماره‌های اضافه</label></th>';
 				echo '<td><textarea name="mhc_admin_extra" id="mhc_admin_extra" class="large-text" rows="3" dir="ltr">' . esc_textarea( implode( "\n", $extra_lines ) ) . '</textarea>';
 				echo '<p class="description">هر شماره در یک خط.</p></td></tr>';
@@ -845,7 +856,12 @@ class MHC_Admin_Settings {
 			echo implode( '، ', $parts ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
 			echo '</p>';
 		}
-		echo '<p class="mns-sms-copy"><button type="button" class="button" data-mhc-copy="' . esc_attr( $tkey ) . '"><span class="dashicons dashicons-admin-page" aria-hidden="true"></span> کپی پترن فراز</button> <span class="mns-sms-copy__msg" data-mhc-copy-msg></span></p>';
+		echo '<p class="mns-sms-copy"><button type="button" class="button" data-mhc-copy="' . esc_attr( $tkey ) . '"><span class="dashicons dashicons-admin-page" aria-hidden="true"></span> کپی پترن فراز</button>';
+		echo ' <button type="button" class="button button-secondary" data-mhc-make-pattern="' . esc_attr( $event ) . '"' . ( '' !== MHC_Faraz_Patterns::unavailable_reason() ? ' disabled' : '' ) . '><span class="dashicons dashicons-cloud-upload" aria-hidden="true"></span><span data-mhc-make-label>ساخت پترن در فراز</span></button>';
+		echo ' <span class="mns-sms-copy__msg" data-mhc-copy-msg data-mhc-make-msg aria-live="polite"></span></p>';
+		if ( 'admin' === ( $meta['group'] ?? '' ) ) {
+			echo '<p class="description">دو خط «' . esc_html( MHC_Sms::ADMIN_TITLE ) . '» و «' . esc_html( MHC_Sms::ADMIN_GREETING ) . '» همیشه بالای این پیامک می‌آید.</p>';
+		}
 		echo '</td></tr>';
 		echo '<tr><th scope="row"><label for="' . esc_attr( $pkey ) . '">کد پترن فراز</label></th><td>';
 		echo '<input type="text" name="mhc_sms[' . esc_attr( $event ) . '][pattern]" id="' . esc_attr( $pkey ) . '" class="regular-text" dir="ltr" autocomplete="off" value="' . esc_attr( $cfg['pattern'] ) . '" placeholder="خالی = ارسال متن آزاد" />';

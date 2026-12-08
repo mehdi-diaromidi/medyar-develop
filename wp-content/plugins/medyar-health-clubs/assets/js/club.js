@@ -431,7 +431,7 @@
 					? accept.getAttribute('data-fail-text') || ''
 					: hintText.getAttribute('data-default') || '';
 			}
-			setCollapse(hint, !on || !!failed);
+			setCollapse(hint, !!failed); // only an error is shown under the switch
 		}
 
 		var SYNC_KEY = 'mhcDoctorAvailable';

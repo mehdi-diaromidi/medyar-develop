@@ -1,6 +1,6 @@
 <?php
 /**
- * Develop-only demo data: 5 doctors and 20 patients with courses at every stage, real-looking blood-pressure
+ * Demo data: 5 doctors, 40 patients and 100 courses (every stage, plus earlier closed courses), real-looking blood-pressure
  * readings (so the charts and reports have something to show), intake files, prescriptions, ratings, doctor
  * earnings and a course history. Everything is written straight to the tables: no SMS, no payment, no wallet.
  */
@@ -24,8 +24,9 @@ class MHC_Demo {
 		add_action( 'admin_post_' . self::RUN, array( __CLASS__, 'handle_run' ) );
 	}
 
+	/** Open on every site for now (the owner wants it on the main site too); admins only. */
 	public static function host_allowed(): bool {
-		return class_exists( 'MNS_Test_Clock', true ) && MNS_Test_Clock::host_allowed();
+		return true;
 	}
 
 	public static function menu(): void {
@@ -44,7 +45,7 @@ class MHC_Demo {
 
 	private static function guard(): void {
 		if ( ! self::host_allowed() || ! current_user_can( MHC_Roles::CAP_MANAGE ) ) {
-			wp_die( esc_html( 'این صفحه فقط برای مدیر سایت توسعه است.' ), '', array( 'response' => 403 ) );
+			wp_die( esc_html( 'این صفحه فقط برای مدیر سایت است.' ), '', array( 'response' => 403 ) );
 		}
 	}
 
@@ -105,7 +106,7 @@ class MHC_Demo {
 			echo '<div class="notice notice-success"><p>داده‌های نمایشی حذف شد.</p></div>';
 		}
 		echo '<p>حساب نمایشی: <b>' . esc_html( $fa( count( $store['users'] ) ) ) . '</b> · پزشک: <b>' . esc_html( $fa( count( $store['doctor_ids'] ) ) ) . '</b> · دوره: <b>' . esc_html( $fa( count( $store['courses'] ) ) ) . '</b></p>';
-		echo '<p class="description">فقط روی develop. ۵ پزشک (۴ تأییدشده، ۱ در انتظار بررسی) و ۲۰ بیمار با دوره در همهٔ مرحله‌ها، نوبت‌های پایش با فشار واقعی‌نما برای نمودارها، پروندهٔ اولیه، نسخه، امتیاز و سهم پزشک. شماره‌ها ساختگی (۰۹۹۸…) است و هیچ پیامک یا پرداختی انجام نمی‌شود.</p>';
+		echo '<p class="description">۵ پزشک (۴ تأییدشده، ۱ در انتظار بررسی)، ۴۰ بیمار و ۱۰۰ دوره در همهٔ مرحله‌ها (همراه دوره‌های بسته‌شدهٔ قبلی)، نوبت‌های پایش با فشار واقعی‌نما برای نمودارها، پروندهٔ اولیه، نسخه، امتیاز و سهم پزشک. شماره‌ها ساختگی (۰۹۹۸…) است و هیچ پیامک یا پرداختی انجام نمی‌شود. با «حذف داده‌های نمایشی» همهٔ این حساب‌ها و دوره‌ها پاک می‌شوند.</p>';
 		$url = static function ( string $op ): string {
 			return wp_nonce_url( admin_url( 'admin-post.php?action=' . self::RUN . '&op=' . $op ), self::RUN . $op );
 		};
@@ -196,7 +197,7 @@ class MHC_Demo {
 	}
 
 	/**
-	 * 20 patients; each with the stage of their current course, the doctor index, and the BP profile.
+	 * 40 patients; each with the stage of their current course, the doctor index, and the BP profile.
 	 *
 	 * @return array<int,array<string,mixed>>
 	 */
@@ -222,6 +223,26 @@ class MHC_Demo {
 			array( 'اعظم', 'رستمی', 'female', '1963-04-01', 'اصفهان', 'اصفهان', 'سلامت ایران (خدمات درمانی)', 'closed', 1, 154, 96, 'controlled' ),
 			array( 'یوسف', 'خلیلی', 'male', '1956-11-16', 'تهران', 'تهران', 'تأمین اجتماعی', 'closed', 0, 161, 99, 'not_controlled' ),
 			array( 'منیژه', 'سلیمانی', 'female', '1971-08-22', 'خراسان رضوی', 'مشهد', 'سلامت ایران (خدمات درمانی)', 'closed', 3, 149, 93, 'controlled' ),
+			array( 'محسن', 'عسگری', 'male', '1967-02-19', 'تهران', 'تهران', 'تأمین اجتماعی', 'pending_payment', 0, 150, 93 ),
+			array( 'فرشته', 'امینی', 'female', '1974-05-07', 'فارس', 'شیراز', 'سلامت ایران (خدمات درمانی)', 'awaiting_doctor', -1, 147, 91 ),
+			array( 'داوود', 'حیدری', 'male', '1954-10-13', 'اصفهان', 'اصفهان', 'صنعت نفت', 'intake', 1, 162, 99 ),
+			array( 'ناهید', 'پورمحمدی', 'female', '1965-12-24', 'تهران', 'تهران', 'تأمین اجتماعی', 'scheduling', 0, 153, 94 ),
+			array( 'عباس', 'مرادی', 'male', '1960-03-03', 'خراسان رضوی', 'مشهد', 'تأمین اجتماعی', 'monitoring', 3, 158, 97 ),
+			array( 'سیمین', 'فتحی', 'female', '1969-07-15', 'فارس', 'شیراز', 'سایر', 'monitoring', 2, 146, 92 ),
+			array( 'هادی', 'نصیری', 'male', '1978-01-28', 'تهران', 'تهران', 'نیروهای مسلح', 'monitoring', 0, 143, 92 ),
+			array( 'گلناز', 'رضوی', 'female', '1972-09-09', 'اصفهان', 'اصفهان', 'سلامت ایران (خدمات درمانی)', 'review', 1, 152, 95 ),
+			array( 'منصور', 'کرمی', 'male', '1957-06-21', 'تهران', 'تهران', 'تأمین اجتماعی', 'review', 0, 165, 100 ),
+			array( 'طاهره', 'بهرامی', 'female', '1961-11-02', 'فارس', 'شیراز', 'سلامت ایران (خدمات درمانی)', 'prescribed', 2, 156, 96 ),
+			array( 'کیوان', 'شجاعی', 'male', '1970-04-26', 'خراسان رضوی', 'مشهد', 'تأمین اجتماعی', 'prescribed', 3, 149, 94 ),
+			array( 'رویا', 'منصوری', 'female', '1977-08-11', 'تهران', 'تهران', 'سایر', 'prescribed', 0, 144, 90 ),
+			array( 'غلامرضا', 'اسدی', 'male', '1953-12-18', 'اصفهان', 'اصفهان', 'کمیته امداد امام خمینی', 'review_after', 1, 160, 98 ),
+			array( 'مینا', 'جلالی', 'female', '1966-02-05', 'تهران', 'تهران', 'تأمین اجتماعی', 'review_after', 0, 151, 93 ),
+			array( 'اکبر', 'نیک‌نام', 'male', '1958-05-30', 'فارس', 'شیراز', 'تأمین اجتماعی', 'awaiting_result', 2, 167, 103 ),
+			array( 'شهلا', 'قربانی', 'female', '1962-10-20', 'خراسان رضوی', 'مشهد', 'سلامت ایران (خدمات درمانی)', 'closed', 3, 155, 95, 'controlled' ),
+			array( 'بهزاد', 'افشار', 'male', '1973-03-12', 'تهران', 'تهران', 'تأمین اجتماعی', 'closed', 0, 157, 97, 'not_controlled' ),
+			array( 'ژیلا', 'وحیدی', 'female', '1968-07-04', 'اصفهان', 'اصفهان', 'سلامت ایران (خدمات درمانی)', 'closed', 1, 148, 92, 'controlled' ),
+			array( 'فریدون', 'صالحی', 'male', '1955-09-27', 'فارس', 'شیراز', 'تأمین اجتماعی', 'monitoring', 2, 161, 99 ),
+			array( 'معصومه', 'کیانی', 'female', '1979-01-09', 'تهران', 'تهران', 'سایر', 'pending_payment', 0, 142, 90 ),
 		);
 	}
 
@@ -321,10 +342,13 @@ class MHC_Demo {
 			$doctor_uid = $di >= 0 ? $doc_uid[ $di ] : 0;
 			$number     = 1;
 
-			// Two patients already finished an earlier course: history on the patient page and doctor profile.
-			if ( in_array( $n, array( 13, 18 ), true ) && $doctor_id > 0 ) {
-				$courses[] = self::make_course( $uid, $doctor_id, $doctor_uid, 1, 'closed', $sys + 6, $dia + 3, 'controlled', 40, $price, $share, $rxn );
-				$number    = 2;
+			// Earlier closed courses (1, 2, 3, 0 by turns → 60 in all, 100 with the current ones): history on the
+			// patient page, the doctor profile and the reports.
+			$hist = array( 1, 2, 3, 0 )[ ( $n - 1 ) % 4 ];
+			$hdi  = ( $di >= 0 && 'approved' === self::doctors()[ $di ]['status'] ) ? $di : $n % 4;
+			for ( $k = $hist; $k >= 1; $k-- ) {
+				$courses[] = self::make_course( $uid, $doc_ids[ $hdi ], $doc_uid[ $hdi ], $number, 'closed', $sys + 4 * $k, $dia + 2 * $k, 0 === ( $n + $k ) % 3 ? 'not_controlled' : 'controlled', 30 + 38 * $k + ( $n % 5 ), $price, $share, $rxn );
+				++$number;
 			}
 			$courses[] = self::make_course( $uid, $doctor_id, $doctor_uid, $number, $stage, $sys, $dia, $result, self::stage_age( $stage, $n ), $price, $share, $rxn );
 		}
@@ -741,7 +765,7 @@ class MHC_Demo {
 		for ( $i = 1; $i <= 5; $i++ ) {
 			$out[] = 'mhc_demo_d' . $i;
 		}
-		for ( $i = 1; $i <= 20; $i++ ) {
+		for ( $i = 1; $i <= 40; $i++ ) {
 			$out[] = 'mhc_demo_p' . $i;
 		}
 		return $out;

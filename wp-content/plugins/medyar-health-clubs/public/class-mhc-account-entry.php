@@ -98,7 +98,7 @@ class MHC_Account_Entry {
 		if ( ! is_user_logged_in() ) {
 			return;
 		}
-		$svg  = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="#000" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12h3l2-5 3 10 2-5h6"/><path d="M20.8 8.7a5 5 0 0 0-8.8-3.3"/></svg>';
+		$svg  = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="#000" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z"/><path d="M3.22 12H9.5l.5-1 2 4.5 2-7 1.5 3.5h5.27"/></svg>';
 		$mask = 'url("data:image/svg+xml;base64,' . base64_encode( $svg ) . '")'; // phpcs:ignore WordPress.PHP.DiscouragedPHPFunctions.obfuscation_base64_encode
 		$sel  = '.drplus-icon-mhc-bp::before,.woocommerce-MyAccount-navigation-link--' . self::MENU_KEY . ' a > i:first-child::before';
 		$css  = $sel . '{content:"";display:block;width:1em;height:1em;background:currentColor;-webkit-mask:' . $mask . ' center/contain no-repeat;mask:' . $mask . ' center/contain no-repeat}';

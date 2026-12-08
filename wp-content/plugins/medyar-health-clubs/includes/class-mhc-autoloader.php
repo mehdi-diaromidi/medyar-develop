@@ -47,6 +47,7 @@ class MHC_Autoloader {
 		'MHC_Ratings'             => 'includes/services/class-mhc-ratings.php',
 		'MHC_Course_Close'        => 'includes/services/class-mhc-course-close.php',
 		'MHC_Demo'                => 'includes/services/class-mhc-demo.php',
+		'MHC_Faraz_Patterns'      => 'includes/services/class-mhc-faraz-patterns.php',
 		'MHC_Course_Reset'        => 'includes/services/class-mhc-course-reset.php',
 		'MHC_Doctor_Fields'       => 'includes/domain/class-mhc-doctor-fields.php',
 		'MHC_Doctor_Applications' => 'includes/services/class-mhc-doctor-applications.php',

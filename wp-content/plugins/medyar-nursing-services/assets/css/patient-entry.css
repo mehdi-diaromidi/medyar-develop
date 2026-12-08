@@ -112,23 +112,48 @@
 	.mns-home-cats__grid::-webkit-scrollbar { display: none; }
 	.mns-home-cats .mns-home-cat { flex: 0 0 210px; scroll-snap-align: start; }
 }
+/* Mobile: same look as the home «دنبال چه تخصصی هستی» section — one frame, three rows of
+   cards that slide sideways, the button centred under them. */
 @media (max-width: 767px) {
-	.mns-home-cats__more { display: none !important; }
-	.mns-home-cats__head { margin-bottom: 16px; }
-	/* two rows that slide sideways together */
+	/* The Elementor box around the shortcode must not add a second frame/inset. */
+	.e-con:has(> .elementor-widget-shortcode .mns-home-cats--framed),
+	.e-con:has(> .e-con-inner > .elementor-widget-shortcode .mns-home-cats--framed) {
+		--padding-top: 0px; --padding-right: 0px; --padding-bottom: 0px; --padding-left: 0px;
+		padding: 0 !important;
+		border: 0 !important;
+	}
+	.mns-home-cats { display: flex; flex-direction: column; gap: 24px; }
+	.mns-home-cats--framed { padding: 16px; border-radius: 32px; }
+	.mns-home-cats__head { display: contents; }
+	.mns-home-cats .section-title-wrap { order: 1; }
 	.mns-home-cats__grid {
+		order: 2;
 		display: grid;
-		grid-template-rows: repeat(2, auto);
+		grid-template-rows: repeat(3, auto);
 		grid-template-columns: none;
 		grid-auto-flow: column;
-		grid-auto-columns: 196px;
-		gap: 12px;
-		scroll-padding-inline: 16px;
+		grid-auto-columns: 228px;
+		gap: 16px;
+		margin-inline: 0;
+		padding-inline: 0;
+		scroll-padding-inline: 0;
 	}
-	.mns-home-cats .mns-home-cat { padding: 12px; border-radius: 16px; }
-	.mns-home-cats .proicon-img-wrap { width: 32px; height: 32px; }
-	.mns-home-cats .proicon-title { font-size: 13px; }
-	.mns-home-cats .proicon-btn { font-size: 18px; }
+	.mns-home-cats .mns-home-cat { flex: none; min-width: 0; min-height: 86px; padding: 16px; border-radius: 20px; }
+	.mns-home-cats .proicon-title { font-size: 14px; line-height: 1.7; }
+	.mns-home-cats__more {
+		order: 3;
+		align-self: center;
+		margin: 0 !important;
+		padding: 6px 12px !important;
+		gap: 4px;
+		border: .667px solid #f7f7f7 !important;
+		border-radius: 12px !important;
+		background: #f7f7f7 !important;
+		color: #0272b1 !important;
+		font-size: 12.25px;
+		font-weight: 600;
+		line-height: 24.5px;
+	}
 }
 
 /* =========================================================

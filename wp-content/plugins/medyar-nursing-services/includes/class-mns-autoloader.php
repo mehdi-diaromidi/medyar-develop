@@ -137,6 +137,7 @@ class MNS_Autoloader {
 		'MNS_Admin_Settings'   => 'admin/class-mns-admin-settings.php',
 		'MNS_Public'           => 'public/class-mns-public.php',
 		'MNS_Assets'           => 'public/class-mns-assets.php',
+		'MNS_Elementor_Services' => 'includes/integrations/class-mns-elementor-services.php',
 		'MNS_Rewrite'          => 'public/class-mns-rewrite.php',
 		'MNS_Pages'            => 'public/class-mns-pages.php',
 		'MNS_Page_Templates'   => 'public/class-mns-page-templates.php',

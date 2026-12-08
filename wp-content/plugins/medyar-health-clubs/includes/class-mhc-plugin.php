@@ -64,6 +64,7 @@ class MHC_Plugin {
 		MHC_Admin_Menu::boot();
 		MHC_Admin_Settings::boot();
 		MHC_Demo::boot();
+		MHC_Faraz_Patterns::boot();
 
 		add_action( 'admin_init', array( $this, 'maybe_migrate' ) );
 		add_action( 'admin_init', array( $this, 'maybe_ensure_pages' ) );

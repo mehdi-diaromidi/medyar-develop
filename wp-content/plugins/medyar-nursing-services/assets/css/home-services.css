@@ -1,0 +1,138 @@
+/* Elementor widget «خدمات مدیار» (mns_home_services). */
+.mns-hs {
+	display: grid;
+	grid-template-columns: repeat(5, minmax(0, 1fr));
+	gap: 16px;
+	width: 100%;
+	margin: 0;
+	padding: 0;
+}
+
+.mns-hs-card {
+	box-sizing: border-box;
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	justify-content: center;
+	gap: 14px;
+	min-width: 0;
+	min-height: 150px;
+	padding: 20px;
+	background: #fff;
+	border: 1px solid #f0f0f0;
+	border-radius: 20px;
+	text-align: center;
+	text-decoration: none;
+	transition: border-color .2s ease-in-out;
+}
+
+.mns-hs-icon {
+	box-sizing: border-box;
+	flex: 0 0 auto;
+	display: grid;
+	place-items: center;
+	width: 56px;
+	height: 56px;
+	border-radius: 16px;
+	background: #eef6fb;
+	color: var(--primary-100, #0272b1);
+	transition: background-color .2s, color .2s;
+}
+
+.mns-hs-icon svg {
+	display: block;
+	width: 26px;
+	height: 26px;
+	fill: currentColor;
+}
+
+.mns-hs-texts {
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	gap: 4px;
+	min-width: 0;
+	width: 100%;
+}
+
+.mns-hs-title {
+	font-size: 1.125rem;
+	font-weight: 800;
+	line-height: 1.45;
+	color: var(--primary-100, #0272b1);
+}
+
+.mns-hs-sub {
+	font-size: .75rem;
+	font-weight: 500;
+	line-height: 1.6;
+	color: #a6a6a6;
+}
+
+.mns-hs-card:hover,
+.mns-hs-card:focus-visible {
+	border-color: var(--primary-100, #0272b1);
+}
+
+.mns-hs-card:hover .mns-hs-icon,
+.mns-hs-card:focus-visible .mns-hs-icon {
+	background: var(--primary-100, #0272b1);
+	color: #fff;
+}
+
+.mns-hs-card:focus-visible {
+	outline: none;
+	box-shadow: 0 0 0 3px rgba(2, 114, 177, .2);
+}
+
+html[data-theme="dark"] .mns-hs-card {
+	background: transparent;
+	border-color: rgba(255, 255, 255, .12);
+}
+
+html[data-theme="dark"] .mns-hs-icon {
+	background: rgba(255, 255, 255, .08);
+}
+
+@media (max-width: 1200px) {
+	.mns-hs {
+		grid-template-columns: repeat(3, minmax(0, 1fr));
+	}
+}
+
+@media (max-width: 782px) {
+	.mns-hs {
+		grid-template-columns: repeat(2, minmax(0, 1fr));
+		gap: 10px;
+	}
+
+	.mns-hs-card:last-child:nth-child(odd) {
+		grid-column: 1 / -1;
+	}
+
+	.mns-hs-card {
+		min-height: 0;
+		padding: 14px;
+		gap: 10px;
+		border-radius: 16px;
+	}
+
+	.mns-hs-icon {
+		width: 44px;
+		height: 44px;
+		border-radius: 12px;
+	}
+
+	.mns-hs-icon svg {
+		width: 22px;
+		height: 22px;
+	}
+
+	.mns-hs-title {
+		font-size: .9375rem;
+	}
+
+	.mns-hs-sub {
+		font-size: .6875rem;
+	}
+}

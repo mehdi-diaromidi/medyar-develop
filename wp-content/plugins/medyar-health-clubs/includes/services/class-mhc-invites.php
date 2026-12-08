@@ -191,6 +191,8 @@ class MHC_Invites {
 			$phone,
 			array(
 				'doctor' => $doctor_nm,
+				'code'   => strtoupper( preg_replace( '/[^A-Za-z0-9\-]/', '', (string) ( $doctor['invite_code'] ?? '' ) ) ?? '' ),
+				'invite' => (string) $invite_id,
 				'url'    => $url,
 			),
 			'mhc:patient_invited:' . $invite_id

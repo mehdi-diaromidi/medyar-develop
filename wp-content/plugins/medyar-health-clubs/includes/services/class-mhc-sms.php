@@ -54,8 +54,30 @@ class MHC_Sms {
 	 *
 	 * @return array<string,array{title:string,group:string,hint:string,vars:array<int,string>,text:string,enabled:int}>
 	 */
+	/** Every message to an admin opens with these two lines (like the nursing plugin's admin messages). */
+	public const ADMIN_TITLE    = 'پروژه باشگاه سلامت';
+	public const ADMIN_GREETING = 'سلام مدیر';
+
+	/** A text without whatever heading it already opens with. */
+	public static function without_admin_head( string $text ): string {
+		$text = trim( str_replace( "\r\n", "\n", $text ) );
+		do {
+			$before = $text;
+			foreach ( array( self::ADMIN_TITLE, self::ADMIN_GREETING ) as $line ) {
+				if ( 0 === strpos( $text, $line ) ) {
+					$text = ltrim( substr( $text, strlen( $line ) ) );
+				}
+			}
+		} while ( $before !== $text );
+		return $text;
+	}
+
+	public static function with_admin_head( string $text ): string {
+		return self::ADMIN_TITLE . "\n" . self::ADMIN_GREETING . "\n" . self::without_admin_head( $text );
+	}
+
 	public static function events(): array {
-		return array(
+		return self::static_links( array(
 			'admin_doctor_applied'          => array(
 				'title'   => 'درخواست پزشک جدید',
 				'group'   => 'admin',
@@ -216,7 +238,61 @@ class MHC_Sms {
 				'text'    => "دکتر {doctor} شما را به باشگاه فشار خون مدیار دعوت کرده است. ثبت‌نام: {url}",
 				'enabled' => 1,
 			),
+		) );
+	}
+
+	/**
+	 * Fixed address of each message. SMS links are plain text, never a {url} variable;
+	 * only the record code at the end stays a variable ({doctor_id}, {course}, {code}, {invite}).
+	 *
+	 * @return array<string,string>
+	 */
+	public static function links(): array {
+		$doctors = admin_url( 'admin.php?page=' . MHC_Admin_Menu::SLUG_DOCTORS ) . '&doctor={doctor_id}';
+		$course  = MHC_Pages::panel_url( 'patient', 'course' ) . '&course={course}';
+		return array(
+			'admin_doctor_applied'         => $doctors,
+			'admin_patient_unassigned'     => admin_url( 'admin.php?page=mhc-assign' ),
+			'admin_doctor_profile_changed' => $doctors,
+			'doctor_approved'              => MHC_Pages::panel_url( 'doctor', 'dashboard' ),
+			'doctor_rejected'              => MHC_Pages::panel_url( 'doctor', 'signup' ),
+			'doctor_patient_registered'    => MHC_Pages::panel_url( 'doctor', 'patients' ),
+			'doctor_assigned'              => MHC_Pages::panel_url( 'doctor', 'patients' ),
+			'patient_paid'                 => $course,
+			'patient_doctor_assigned'      => $course,
+			'patient_slot_reminder'        => $course,
+			'patient_monitoring_closed'    => $course,
+			'patient_decision_ready'       => $course,
+			'patient_phase2_reminder'      => $course,
+			'patient_link_expired'         => MHC_Pages::club_url(),
+			'patient_course_closed'        => $course,
+			'patient_invited'              => home_url( '/bp/' ) . '{code}/?' . MHC_Invites::QV_INVITE . '={invite}',
 		);
+	}
+
+	/** A text with any old {url} turned into the event's fixed address. */
+	public static function static_text( string $event, string $text ): string {
+		if ( false === strpos( $text, '{url}' ) ) {
+			return $text;
+		}
+		return str_replace( '{url}', self::links()[ $event ] ?? MHC_Pages::club_url(), $text );
+	}
+
+	/**
+	 * @param array<string,array<string,mixed>> $events Catalog written with {url}.
+	 * @return array<string,array<string,mixed>>
+	 */
+	private static function static_links( array $events ): array {
+		foreach ( $events as $key => $meta ) {
+			$events[ $key ]['text'] = self::static_text( $key, (string) $meta['text'] );
+			$vars                   = array_values( array_diff( (array) $meta['vars'], array( 'url' ) ) );
+			// The codes inside the fixed address are this message's variables too.
+			if ( preg_match_all( '/\{([a-z_]+)\}/', self::links()[ $key ] ?? '', $m ) ) {
+				$vars = array_values( array_unique( array_merge( $vars, $m[1] ) ) );
+			}
+			$events[ $key ]['vars'] = $vars;
+		}
+		return $events;
 	}
 
 	/**
@@ -238,25 +314,39 @@ class MHC_Sms {
 		$base['text']    = (string) $catalog[ $event ]['text'];
 		$saved           = MHC_Settings::get( 'sms' );
 		if ( ! is_array( $saved ) || ! isset( $saved[ $event ] ) || ! is_array( $saved[ $event ] ) ) {
-			return $base;
+			return self::headed( $event, $base );
 		}
 		$row = $saved[ $event ];
 		if ( array_key_exists( 'enabled', $row ) ) {
 			$base['enabled'] = ! empty( $row['enabled'] ) ? 1 : 0;
 		}
 		if ( isset( $row['text'] ) && '' !== trim( (string) $row['text'] ) ) {
-			$base['text'] = (string) $row['text'];
+			$base['text'] = self::static_text( $event, (string) $row['text'] );
 		}
 		if ( isset( $row['pattern'] ) ) {
 			$base['pattern'] = sanitize_text_field( (string) $row['pattern'] );
 		}
-		return $base;
+		return self::headed( $event, $base );
+	}
+
+	/**
+	 * Admin texts always carry the two heading lines, saved or default.
+	 *
+	 * @param array{enabled:int,text:string,pattern:string} $cfg Config.
+	 * @return array{enabled:int,text:string,pattern:string}
+	 */
+	private static function headed( string $event, array $cfg ): array {
+		if ( 'admin' === ( self::events()[ $event ]['group'] ?? '' ) && '' !== trim( $cfg['text'] ) ) {
+			$cfg['text'] = self::with_admin_head( $cfg['text'] );
+		}
+		return $cfg;
 	}
 
 	/**
 	 * @param array<string,string> $vars Replacement values.
 	 */
 	public static function send( string $event, string $phone, array $vars, string $dedupe_key, int $priority = 20 ): bool {
+		$vars = self::codes_from_url( $vars );
 		return self::dispatch( $event, $phone, $vars, $dedupe_key, $priority, false );
 	}
 
@@ -414,13 +504,30 @@ class MHC_Sms {
 			}
 			$uid = absint( $raw );
 			if ( $uid > 0 ) {
-				$p = self::user_phone( $uid );
+				$p = self::admin_user_phone( $uid );
 				if ( '' !== $p ) {
 					$phones[] = $p;
 				}
 			}
 		}
 		return array_values( array_unique( $phones ) );
+	}
+
+	/**
+	 * Admin recipient number, read like the nursing plugin's SMS settings:
+	 * Billing phone first, then drplus_mobile, then mobile.
+	 */
+	public static function admin_user_phone( int $user_id ): string {
+		foreach ( array( 'billing_phone', 'drplus_mobile', 'mobile' ) as $key ) {
+			$v = get_user_meta( $user_id, $key, true );
+			if ( is_string( $v ) && '' !== trim( $v ) ) {
+				$n = self::normalize_phone( $v );
+				if ( '' !== $n ) {
+					return $n;
+				}
+			}
+		}
+		return '';
 	}
 
 	/**
@@ -473,13 +580,48 @@ class MHC_Sms {
 				'phone'      => $phone,
 				'body'       => $body,
 				'pattern'    => $pattern,
-				'vars'       => $vars,
+				'vars'       => '' !== $pattern && class_exists( 'MNS_Faraz_Patterns' ) ? MNS_Faraz_Patterns::send_vars( self::vars_in_text( $cfg['text'], $vars ) ) : $vars,
 				'priority'   => $priority,
 				'dedupe_key' => $dedupe_key,
 				'dedupe'     => 'skip',
 			)
 		);
 		return $id > 0;
+	}
+
+	/**
+	 * Record codes for the fixed links, read from the page address the caller passed:
+	 * «…&course=12» gives {course}, «…&doctor=3» gives {doctor_id}.
+	 *
+	 * @param array<string,string> $vars Vars.
+	 * @return array<string,string>
+	 */
+	private static function codes_from_url( array $vars ): array {
+		$query = (string) wp_parse_url( (string) ( $vars['url'] ?? '' ), PHP_URL_QUERY );
+		parse_str( $query, $q );
+		if ( ! isset( $vars['course'] ) && ! empty( $q['course'] ) ) {
+			$vars['course'] = (string) absint( $q['course'] );
+		}
+		if ( ! isset( $vars['doctor_id'] ) && ! empty( $q['doctor'] ) ) {
+			$vars['doctor_id'] = (string) absint( $q['doctor'] );
+		}
+		return $vars;
+	}
+
+	/**
+	 * Only the variables the text really uses (a pattern is built from the text).
+	 *
+	 * @param array<string,string> $vars Vars.
+	 * @return array<string,string>
+	 */
+	private static function vars_in_text( string $text, array $vars ): array {
+		$out = array();
+		foreach ( $vars as $key => $value ) {
+			if ( false !== strpos( $text, '{' . $key . '}' ) ) {
+				$out[ $key ] = $value;
+			}
+		}
+		return $out;
 	}
 
 	/**
@@ -509,8 +651,12 @@ class MHC_Sms {
 				$vars[ $key ] = 'مدارک ناخوانا یا ناقص است.';
 			} elseif ( 'mc_number' === $key ) {
 				$vars[ $key ] = '123456';
-			} elseif ( 'url' === $key ) {
-				$vars[ $key ] = home_url( '/bp-club/' );
+			} elseif ( 'course' === $key || 'doctor_id' === $key ) {
+				$vars[ $key ] = '12';
+			} elseif ( 'code' === $key ) {
+				$vars[ $key ] = 'DR1234';
+			} elseif ( 'invite' === $key ) {
+				$vars[ $key ] = '1';
 			} else {
 				$vars[ $key ] = 'نمونه';
 			}
@@ -576,6 +722,8 @@ class MHC_Sms {
 	}
 
 	public static function normalize_phone( string $raw ): string {
+		// Persian and Arabic digits (profiles often hold «۰۹۱۲…») become Latin first.
+		$raw    = strtr( $raw, array_combine( array( '۰', '۱', '۲', '۳', '۴', '۵', '۶', '۷', '۸', '۹', '٠', '١', '٢', '٣', '٤', '٥', '٦', '٧', '٨', '٩' ), array( '0', '1', '2', '3', '4', '5', '6', '7', '8', '9', '0', '1', '2', '3', '4', '5', '6', '7', '8', '9' ) ) );
 		$digits = preg_replace( '/\D+/', '', $raw );
 		if ( ! is_string( $digits ) || '' === $digits ) {
 			return '';

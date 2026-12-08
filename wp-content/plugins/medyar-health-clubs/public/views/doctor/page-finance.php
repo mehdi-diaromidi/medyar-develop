@@ -36,12 +36,10 @@ $wallet_url  = class_exists( 'MTW_MyAccount_UI' )
 $base_url = MHC_Pages::panel_url( 'doctor', 'finance' );
 $page_url = static function ( int $n ) use ( $base_url, $f ): string {
 	$args = array(
-		'mns_from' => $f['from_j'],
-		'mns_to'   => $f['to_j'],
+		'mns_from' => $f['from_ui'],
+		'mns_to'   => $f['to_ui'],
 	);
-	if ( '' !== $f['state'] ) {
-		$args['mns_state'] = $f['state'];
-	}
+	$args = array_filter( $args, 'strlen' );
 	if ( $n > 1 ) {
 		$args['mns_p'] = $n;
 	}
@@ -88,13 +86,7 @@ $area = '' !== $path ? $path . ' L' . $coords[ $n_pts - 1 ][0] . ' 40 L' . $coor
 
 $mid_i = (int) floor( ( $n_pts - 1 ) / 2 );
 
-$state_opts = array(
-	''        => __( 'همه وضعیت‌ها', 'medyar-health-clubs' ),
-	'paid'    => __( 'واریز شده', 'medyar-health-clubs' ),
-	'pending' => __( 'بعد از پایان دوره', 'medyar-health-clubs' ),
-);
-$chevron_svg = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m6 9 6 6 6-6"/></svg>';
-$has_filters = '' !== $f['state'];
+$has_filters = '' !== $f['from_ui'] || '' !== $f['to_ui'];
 ?>
 <section class="mns-fin" dir="rtl">
 
@@ -218,21 +210,9 @@ $has_filters = '' !== $f['state'];
 		<label class="arp-field-block">
 			<span class="arp-field-block__label"><?php echo esc_html__( 'تاریخ', 'medyar-health-clubs' ); ?></span>
 			<span class="arp-field-block__control arp-field-block__control--range">
-				<input type="text" name="mns_from" value="<?php echo esc_attr( $f['from_j'] ); ?>" readonly autocomplete="off" data-arp-jdate aria-label="<?php echo esc_attr__( 'از تاریخ', 'medyar-health-clubs' ); ?>" />
+				<input type="text" name="mns_from" value="<?php echo esc_attr( $f['from_ui'] ); ?>" placeholder="<?php echo esc_attr__( 'از تاریخ', 'medyar-health-clubs' ); ?>" readonly autocomplete="off" data-arp-jdate aria-label="<?php echo esc_attr__( 'از تاریخ', 'medyar-health-clubs' ); ?>" />
 				<span class="arp-field-block__sep"><?php echo esc_html__( 'تا', 'medyar-health-clubs' ); ?></span>
-				<input type="text" name="mns_to" value="<?php echo esc_attr( $f['to_j'] ); ?>" readonly autocomplete="off" data-arp-jdate aria-label="<?php echo esc_attr__( 'تا تاریخ', 'medyar-health-clubs' ); ?>" />
-			</span>
-		</label>
-
-		<label class="arp-field-block">
-			<span class="arp-field-block__label"><?php echo esc_html__( 'وضعیت پرداخت', 'medyar-health-clubs' ); ?></span>
-			<span class="arp-field-block__control arp-field-block__control--select">
-				<select name="mns_state" class="arp-select-native" data-mns-select data-mns-autosubmit>
-					<?php foreach ( $state_opts as $key => $label ) : ?>
-						<option value="<?php echo esc_attr( (string) $key ); ?>"<?php selected( $f['state'], (string) $key ); ?>><?php echo esc_html( $label ); ?></option>
-					<?php endforeach; ?>
-				</select>
-				<span class="arp-field-block__chevron" aria-hidden="true"><?php echo $chevron_svg; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?></span>
+				<input type="text" name="mns_to" value="<?php echo esc_attr( $f['to_ui'] ); ?>" placeholder="<?php echo esc_attr__( 'تا تاریخ', 'medyar-health-clubs' ); ?>" readonly autocomplete="off" data-arp-jdate aria-label="<?php echo esc_attr__( 'تا تاریخ', 'medyar-health-clubs' ); ?>" />
 			</span>
 		</label>
 

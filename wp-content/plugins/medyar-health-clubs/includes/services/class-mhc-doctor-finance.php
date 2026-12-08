@@ -20,9 +20,12 @@ final class MHC_Doctor_Finance {
 	 */
 	public static function filters_from_request(): array {
 		$f = MNS_Nurse_Finance::filters_from_request();
+		$f['state'] = ''; // The page filters by date only.
+		// The boxes stay empty until the doctor picks a date; the default range is still used for the totals.
 		// phpcs:ignore WordPress.Security.NonceVerification.Recommended
-		$state      = isset( $_GET['mns_state'] ) ? sanitize_key( wp_unslash( (string) $_GET['mns_state'] ) ) : '';
-		$f['state'] = in_array( $state, array( 'paid', 'pending' ), true ) ? $state : '';
+		$f['from_ui'] = ! empty( $_GET['mns_from'] ) ? (string) $f['from_j'] : '';
+		// phpcs:ignore WordPress.Security.NonceVerification.Recommended
+		$f['to_ui']   = ! empty( $_GET['mns_to'] ) ? (string) $f['to_j'] : '';
 		return $f;
 	}
 
