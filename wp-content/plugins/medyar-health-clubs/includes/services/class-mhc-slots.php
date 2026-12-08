@@ -603,6 +603,7 @@ class MHC_Slots {
 		}
 
 		MHC_Audit::log( 'slot_recorded', 'slot', $slot_id, null, array( 'course_id' => (int) $slot['course_id'] ) );
+		self::maybe_close( (int) $slot['course_id'] );
 		$fresh = self::get( $slot_id );
 		return array(
 			'slot'   => $fresh,
@@ -696,44 +697,80 @@ class MHC_Slots {
 			ARRAY_A
 		);
 		foreach ( (array) $courses as $c ) {
-			$cid   = (int) ( $c['id'] ?? 0 );
-			$round = (string) ( $c['active_round'] ?? '1' );
-			if ( $cid < 1 || '' === $round ) {
-				continue;
-			}
-			$open = (int) $wpdb->get_var(
-				$wpdb->prepare(
-					"SELECT COUNT(1) FROM {$st} WHERE course_id = %d AND round = %s AND closes_at > %s", // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
-					$cid,
-					$round,
-					$now
-				)
-			);
-			$total = (int) $wpdb->get_var(
-				$wpdb->prepare(
-					"SELECT COUNT(1) FROM {$st} WHERE course_id = %d AND round = %s", // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
-					$cid,
-					$round
-				)
-			);
-			if ( $total < 1 || $open > 0 ) {
-				continue;
-			}
-			$to = 'review';
-			$sms_event = 'doctor_report_ready';
-			if ( '2' === $round ) {
-				$to = 'review_after';
-				$sms_event = 'doctor_report_phase2';
-			} elseif ( preg_match( '/^r\d+$/', $round ) ) {
-				$to = 'review';
-				$sms_event = 'doctor_report_ready';
-			}
-			$r = MHC_Course_Machine::transition( $cid, $to );
-			if ( is_wp_error( $r ) ) {
-				continue;
-			}
-			self::sms_monitoring_closed( $c, $sms_event );
+			self::close_if_done( $c, $now );
 		}
+	}
+
+	/**
+	 * Close one monitoring course right away when its active round needs nothing more
+	 * (every slot recorded, or its window already passed). Called after each record too,
+	 * so the report reaches the doctor at once instead of waiting for the last window to end.
+	 */
+	public static function maybe_close( int $course_id ): bool {
+		if ( $course_id < 1 ) {
+			return false;
+		}
+		global $wpdb;
+		$ct = MHC_DB::table( 'courses' );
+		$st = MHC_DB::table( 'slots' );
+		$c  = $wpdb->get_row(
+			$wpdb->prepare(
+				"SELECT c.id, c.patient_user_id, c.doctor_id, c.decision,
+					(SELECT s.round FROM {$st} s WHERE s.course_id = c.id ORDER BY s.id DESC LIMIT 1) AS active_round
+				FROM {$ct} c
+				WHERE c.id = %d AND c.club = %s AND c.status = %s
+				LIMIT 1", // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+				$course_id,
+				'bp',
+				'monitoring'
+			),
+			ARRAY_A
+		);
+		return is_array( $c ) ? self::close_if_done( $c, MHC_Clock::now_utc() ) : false;
+	}
+
+	/**
+	 * @param array<string,mixed> $c Course row (id, patient_user_id, doctor_id, decision, active_round).
+	 */
+	private static function close_if_done( array $c, string $now ): bool {
+		global $wpdb;
+		$st    = MHC_DB::table( 'slots' );
+		$cid   = (int) ( $c['id'] ?? 0 );
+		$round = (string) ( $c['active_round'] ?? '1' );
+		if ( $cid < 1 || '' === $round ) {
+			return false;
+		}
+		// Still to come: not recorded/missed and its window not over yet.
+		$pending = (int) $wpdb->get_var(
+			$wpdb->prepare(
+				"SELECT COUNT(1) FROM {$st} WHERE course_id = %d AND round = %s AND status IN ('waiting','open') AND closes_at > %s", // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+				$cid,
+				$round,
+				$now
+			)
+		);
+		$total = (int) $wpdb->get_var(
+			$wpdb->prepare(
+				"SELECT COUNT(1) FROM {$st} WHERE course_id = %d AND round = %s", // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+				$cid,
+				$round
+			)
+		);
+		if ( $total < 1 || $pending > 0 ) {
+			return false;
+		}
+		$to        = 'review';
+		$sms_event = 'doctor_report_ready';
+		if ( '2' === $round ) {
+			$to        = 'review_after';
+			$sms_event = 'doctor_report_phase2';
+		}
+		$r = MHC_Course_Machine::transition( $cid, $to );
+		if ( is_wp_error( $r ) ) {
+			return false;
+		}
+		self::sms_monitoring_closed( $c, $sms_event );
+		return true;
 	}
 
 	/**
@@ -1057,10 +1094,27 @@ class MHC_Slots {
 					$disabled = true;
 				}
 			}
+			$long = '';
+			if ( class_exists( 'MNS_Format' ) && is_callable( array( 'MNS_Format', 'jdate' ) ) ) {
+				$long = MNS_Format::jdate( $dt->getTimestamp(), false ); // «سه‌شنبه ۱۷ آذر»
+			}
+			$past = array();
+			if ( 0 === $i ) {
+				foreach ( self::start_hour_options() as $hh ) {
+					$due = self::tehran_datetime( $ymd, $hh );
+					if ( $due && $due <= $now ) {
+						$past[] = $hh;
+					}
+				}
+			}
 			$out[] = array(
-				'ymd'      => $ymd,
-				'label'    => $label,
-				'disabled' => $disabled,
+				'ymd'        => $ymd,
+				'label'      => $label,
+				'disabled'   => $disabled,
+				'rel'        => 0 === $i ? 'امروز' : ( 1 === $i ? 'فردا' : ( 2 === $i ? 'پس‌فردا' : 'سه روز بعد' ) ),
+				'weekday'    => $names[ $w ] ?? '',
+				'date'       => '' !== $long ? trim( (string) preg_replace( '/^\S+\s+/u', '', $long ) ) : $j,
+				'past_hours' => $past,
 			);
 			unset( $today );
 		}

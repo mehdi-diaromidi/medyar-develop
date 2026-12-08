@@ -61,6 +61,9 @@ $since_map = array(
 	'3-5' => '۳ تا ۵ سال',
 	'>5'  => 'بیش از ۵ سال',
 );
+if ( ! defined( 'MHC_MED_ROWS_MAX' ) ) {
+	define( 'MHC_MED_ROWS_MAX', 8 );
+}
 $freq_opts = array( 'روزی ۱ بار', 'روزی ۲ بار', 'روزی ۳ بار', 'هر شب', 'هفته‌ای چند بار' );
 $when_opts = array( 'صبح', 'ظهر', 'عصر', 'شب', 'هنگام نیاز' );
 $rest      = esc_url_raw( rest_url( MHC_REST::NS . '/' ) );
@@ -99,35 +102,45 @@ $yn = static function ( string $name, $val, bool $ro ) {
 >
 	<div class="bp-sec">
 		<div class="bp-sec__head"><span class="bp-sec__n">۱</span><h2 class="bp-sec__title"><?php echo esc_html__( 'اطلاعات فردی', 'medyar-health-clubs' ); ?></h2></div>
-		<div class="mns-na__row" style="grid-template-columns:repeat(4,minmax(0,1fr))">
+		<div class="mns-na__row bp-info-row">
 			<label class="mns-field-block"><span class="mns-field-block__label"><?php echo esc_html__( 'سن', 'medyar-health-clubs' ); ?></span><span class="arp-field-block__control"><input type="text" value="<?php echo esc_attr( $age_label ); ?>" disabled data-mhc-age></span></label>
 			<label class="mns-field-block"><span class="mns-field-block__label"><?php echo esc_html__( 'جنسیت', 'medyar-health-clubs' ); ?></span><span class="arp-field-block__control"><input type="text" value="<?php echo esc_attr( $gender_label ); ?>" disabled></span></label>
 			<label class="mns-field-block"><span class="mns-field-block__label"><?php echo esc_html__( 'قد (سانتی‌متر)', 'medyar-health-clubs' ); ?><span class="mns-req" aria-hidden="true">*</span></span><span class="arp-field-block__control"><input type="text" name="height_cm" inputmode="decimal" dir="ltr" value="<?php echo esc_attr( $h ); ?>" required<?php echo $dis; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?> data-mhc-height></span></label>
 			<label class="mns-field-block"><span class="mns-field-block__label"><?php echo esc_html__( 'وزن (کیلوگرم)', 'medyar-health-clubs' ); ?><span class="mns-req" aria-hidden="true">*</span></span><span class="arp-field-block__control"><input type="text" name="weight_kg" inputmode="decimal" dir="ltr" value="<?php echo esc_attr( $w ); ?>" required<?php echo $dis; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?> data-mhc-weight></span></label>
 		</div>
-		<p class="bp-small" style="margin:0"><?php echo esc_html__( 'شاخص تودهٔ بدن:', 'medyar-health-clubs' ); ?> <span data-mhc-bmi><?php echo esc_html( $bmi ); ?></span> <span class="bp-muted"><?php echo esc_html__( '(خودکار حساب می‌شود)', 'medyar-health-clubs' ); ?></span></p>
+		<?php $bmi_on = '' !== $h && '' !== $w && '—' !== $bmi && '' !== $bmi; ?>
+		<div class="bp-fold bp-fold--bmi<?php echo $bmi_on ? ' is-open' : ''; ?>" data-mhc-bmi-wrap aria-live="polite">
+			<div class="bp-fold__in"><p class="bp-bmi"><?php echo esc_html__( 'شاخص تودهٔ بدن:', 'medyar-health-clubs' ); ?> <b data-mhc-bmi><?php echo esc_html( $bmi ); ?></b></p></div>
+		</div>
 	</div>
 
 	<div class="bp-sec">
 		<div class="bp-sec__head"><span class="bp-sec__n">۲</span><h2 class="bp-sec__title"><?php echo esc_html__( 'سابقهٔ فشار خون', 'medyar-health-clubs' ); ?></h2></div>
-		<div class="bp-q"><p><?php echo esc_html__( 'قبلاً تشخیص فشار خون بالا داشته‌اید؟', 'medyar-health-clubs' ); ?></p><div style="width:220px"><?php $yn( 'hx_diagnosed', $data['hx_diagnosed'] ?? 0, $readonly ); ?></div></div>
-		<div class="bp-q" data-mhc-hx-since-wrap>
+		<div class="bp-qs">
+		<div class="bp-q"><p><?php echo esc_html__( 'قبلاً تشخیص فشار خون بالا داشته‌اید؟', 'medyar-health-clubs' ); ?></p><div class="bp-q__ctl"><?php $yn( 'hx_diagnosed', $data['hx_diagnosed'] ?? 0, $readonly ); ?></div></div>
+		<?php $hx_yes = ! empty( $data['hx_diagnosed'] ); ?>
+		<div class="bp-fold<?php echo $hx_yes ? ' is-open' : ''; ?>" data-mhc-hx-since-wrap<?php echo $hx_yes ? '' : ' inert'; ?>>
+		<div class="bp-fold__in">
+		<div class="bp-q bp-q--sub">
 			<p><?php echo esc_html__( 'از چه زمانی؟', 'medyar-health-clubs' ); ?></p>
-			<div style="width:220px">
+			<div class="bp-q__ctl bp-q__ctl--select">
 				<label class="mns-field-block">
 					<span class="arp-field-block__control arp-field-block__control--select">
-						<select name="hx_since"<?php echo $dis; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>>
+						<select name="hx_since" class="arp-select-native" data-mns-select aria-label="<?php echo esc_attr__( 'از چه زمانی؟', 'medyar-health-clubs' ); ?>"<?php echo $dis; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>>
 							<option value=""><?php echo esc_html__( 'انتخاب کنید', 'medyar-health-clubs' ); ?></option>
 							<?php foreach ( $since_map as $k => $lab ) : ?>
 								<option value="<?php echo esc_attr( $k ); ?>" <?php selected( (string) ( $data['hx_since'] ?? '' ), $k ); ?>><?php echo esc_html( $lab ); ?></option>
 							<?php endforeach; ?>
-						</select>
+						</select><span class="arp-field-block__chevron" aria-hidden="true"><?php echo mhc_icon( 'chevron-down' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?></span>
 					</span>
 				</label>
 			</div>
 		</div>
-		<div class="bp-q"><p><?php echo esc_html__( 'الان داروی فشار خون مصرف می‌کنید؟', 'medyar-health-clubs' ); ?></p><div style="width:220px"><?php $yn( 'hx_on_meds', $data['hx_on_meds'] ?? 0, $readonly ); ?></div></div>
-		<div class="bp-q"><p><?php echo esc_html__( 'تا حالا به خاطر فشار خون بستری شده‌اید؟', 'medyar-health-clubs' ); ?></p><div style="width:220px"><?php $yn( 'hx_hospitalized', $data['hx_hospitalized'] ?? 0, $readonly ); ?></div></div>
+		</div>
+		</div>
+		<div class="bp-q"><p><?php echo esc_html__( 'الان داروی فشار خون مصرف می‌کنید؟', 'medyar-health-clubs' ); ?></p><div class="bp-q__ctl"><?php $yn( 'hx_on_meds', $data['hx_on_meds'] ?? 0, $readonly ); ?></div></div>
+		<div class="bp-q"><p><?php echo esc_html__( 'تا حالا به خاطر فشار خون بستری شده‌اید؟', 'medyar-health-clubs' ); ?></p><div class="bp-q__ctl"><?php $yn( 'hx_hospitalized', $data['hx_hospitalized'] ?? 0, $readonly ); ?></div></div>
+		</div>
 	</div>
 
 	<div class="bp-sec">
@@ -141,15 +154,23 @@ $yn = static function ( string $name, $val, bool $ro ) {
 
 	<div class="bp-sec">
 		<div class="bp-sec__head"><span class="bp-sec__n">۴</span><h2 class="bp-sec__title"><?php echo esc_html__( 'داروهای مصرفی', 'medyar-health-clubs' ); ?></h2></div>
-		<div data-mhc-meds>
-			<?php foreach ( $meds as $mi => $med ) : ?>
-				<div class="mns-na__row" style="grid-template-columns:2fr 1fr 1fr 1fr 40px;align-items:end" data-mhc-med-row>
-					<label class="mns-field-block"><span class="mns-field-block__label"><?php echo esc_html__( 'نام دارو', 'medyar-health-clubs' ); ?></span><span class="arp-field-block__control"><input type="text" name="med_name[]" value="<?php echo esc_attr( (string) ( $med['name'] ?? '' ) ); ?>"<?php echo $dis; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>></span></label>
-					<label class="mns-field-block"><span class="mns-field-block__label"><?php echo esc_html__( 'مقدار', 'medyar-health-clubs' ); ?></span><span class="arp-field-block__control"><input type="text" name="med_dose[]" value="<?php echo esc_attr( (string) ( $med['dose'] ?? '' ) ); ?>"<?php echo $dis; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>></span></label>
-					<label class="mns-field-block"><span class="mns-field-block__label"><?php echo esc_html__( 'دفعات در روز', 'medyar-health-clubs' ); ?></span><span class="arp-field-block__control arp-field-block__control--select"><select name="med_freq[]"<?php echo $dis; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>><option value="">—</option><?php foreach ( $freq_opts as $fo ) : ?><option value="<?php echo esc_attr( $fo ); ?>" <?php selected( (string) ( $med['freq'] ?? '' ), $fo ); ?>><?php echo esc_html( $fo ); ?></option><?php endforeach; ?></select></span></label>
-					<label class="mns-field-block"><span class="mns-field-block__label"><?php echo esc_html__( 'زمان مصرف', 'medyar-health-clubs' ); ?></span><span class="arp-field-block__control arp-field-block__control--select"><select name="med_when[]"<?php echo $dis; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>><option value="">—</option><?php foreach ( $when_opts as $wo ) : ?><option value="<?php echo esc_attr( $wo ); ?>" <?php selected( (string) ( $med['when'] ?? '' ), $wo ); ?>><?php echo esc_html( $wo ); ?></option><?php endforeach; ?></select></span></label>
-					<?php if ( ! $readonly ) : ?>
-						<button type="button" class="bp-trash" data-mhc-med-del aria-label="<?php echo esc_attr__( 'حذف دارو', 'medyar-health-clubs' ); ?>" style="margin-bottom:5px;border:0;cursor:pointer"><?php echo mhc_icon( 'trash' ) ?: '×'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?></button>
+		<?php
+		$med_rows  = $readonly ? $meds : array_pad( array_values( $meds ), MHC_MED_ROWS_MAX, array() );
+		$med_shown = max( 1, count( $meds ) );
+		?>
+		<div class="bp-meds" data-mhc-meds>
+			<?php foreach ( $med_rows as $mi => $med ) : ?>
+				<?php
+				$med_hidden = $mi >= $med_shown;
+				$med_dis    = ( $readonly || $med_hidden ) ? ' disabled' : '';
+				?>
+				<div class="mns-na__row bp-med-row" data-mhc-med-row<?php echo $med_hidden ? ' hidden' : ''; ?>>
+					<label class="mns-field-block"><span class="mns-field-block__label"><?php echo esc_html__( 'نام دارو', 'medyar-health-clubs' ); ?></span><span class="arp-field-block__control"><input type="text" name="med_name[]" maxlength="120" autocomplete="off" placeholder="<?php echo esc_attr__( 'مثلاً لوزارتان', 'medyar-health-clubs' ); ?>" value="<?php echo esc_attr( (string) ( $med['name'] ?? '' ) ); ?>"<?php echo $med_dis; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>></span></label>
+					<label class="mns-field-block"><span class="mns-field-block__label"><?php echo esc_html__( 'مقدار', 'medyar-health-clubs' ); ?></span><span class="arp-field-block__control"><input type="text" name="med_dose[]" maxlength="60" autocomplete="off" placeholder="<?php echo esc_attr__( 'مثلاً ۵۰ میلی‌گرم', 'medyar-health-clubs' ); ?>" value="<?php echo esc_attr( (string) ( $med['dose'] ?? '' ) ); ?>"<?php echo $med_dis; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>></span></label>
+					<label class="mns-field-block"><span class="mns-field-block__label"><?php echo esc_html__( 'دفعات در روز', 'medyar-health-clubs' ); ?></span><span class="arp-field-block__control arp-field-block__control--select"><select name="med_freq[]" class="arp-select-native" data-mns-select aria-label="<?php echo esc_attr__( 'دفعات در روز', 'medyar-health-clubs' ); ?>"<?php echo $med_dis; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>><option value=""><?php echo esc_html__( 'انتخاب کنید', 'medyar-health-clubs' ); ?></option><?php foreach ( $freq_opts as $fo ) : ?><option value="<?php echo esc_attr( $fo ); ?>" <?php selected( (string) ( $med['freq'] ?? '' ), $fo ); ?>><?php echo esc_html( $fo ); ?></option><?php endforeach; ?></select><span class="arp-field-block__chevron" aria-hidden="true"><?php echo mhc_icon( 'chevron-down' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?></span></span></label>
+					<label class="mns-field-block"><span class="mns-field-block__label"><?php echo esc_html__( 'زمان مصرف', 'medyar-health-clubs' ); ?></span><span class="arp-field-block__control arp-field-block__control--select"><select name="med_when[]" class="arp-select-native" data-mns-select aria-label="<?php echo esc_attr__( 'زمان مصرف', 'medyar-health-clubs' ); ?>"<?php echo $med_dis; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>><option value=""><?php echo esc_html__( 'انتخاب کنید', 'medyar-health-clubs' ); ?></option><?php foreach ( $when_opts as $wo ) : ?><option value="<?php echo esc_attr( $wo ); ?>" <?php selected( (string) ( $med['when'] ?? '' ), $wo ); ?>><?php echo esc_html( $wo ); ?></option><?php endforeach; ?></select><span class="arp-field-block__chevron" aria-hidden="true"><?php echo mhc_icon( 'chevron-down' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?></span></span></label>
+					<?php if ( ! $readonly && $mi > 0 ) : ?>
+						<button type="button" class="bp-trash bp-med-row__del" data-mhc-med-del aria-label="<?php echo esc_attr__( 'حذف دارو', 'medyar-health-clubs' ); ?>"><?php echo mhc_icon( 'trash' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?></button>
 					<?php else : ?>
 						<span></span>
 					<?php endif; ?>
@@ -157,7 +178,10 @@ $yn = static function ( string $name, $val, bool $ro ) {
 			<?php endforeach; ?>
 		</div>
 		<?php if ( ! $readonly ) : ?>
-			<button type="button" class="bp-add" data-mhc-med-add style="border:0;background:transparent;cursor:pointer;margin-top:8px"><?php echo mhc_icon( 'plus' ) ?: '+'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?> <?php echo esc_html__( 'افزودن دارو', 'medyar-health-clubs' ); ?></button>
+			<button type="button" class="mns-btn-outline bp-med-add" data-mhc-med-add<?php echo $med_shown >= MHC_MED_ROWS_MAX ? ' hidden' : ''; ?>>
+				<span aria-hidden="true"><?php echo mhc_icon( 'plus' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?></span>
+				<span><?php echo esc_html__( 'افزودن دارو', 'medyar-health-clubs' ); ?></span>
+			</button>
 		<?php endif; ?>
 	</div>
 
@@ -192,12 +216,3 @@ $yn = static function ( string $name, $val, bool $ro ) {
 		</div>
 	<?php endif; ?>
 </form>
-<template id="mhc-med-row-tpl">
-	<div class="mns-na__row" style="grid-template-columns:2fr 1fr 1fr 1fr 40px;align-items:end" data-mhc-med-row>
-		<label class="mns-field-block"><span class="mns-field-block__label">نام دارو</span><span class="arp-field-block__control"><input type="text" name="med_name[]"></span></label>
-		<label class="mns-field-block"><span class="mns-field-block__label">مقدار</span><span class="arp-field-block__control"><input type="text" name="med_dose[]"></span></label>
-		<label class="mns-field-block"><span class="mns-field-block__label">دفعات در روز</span><span class="arp-field-block__control arp-field-block__control--select"><select name="med_freq[]"><option value="">—</option><?php foreach ( $freq_opts as $fo ) : ?><option value="<?php echo esc_attr( $fo ); ?>"><?php echo esc_html( $fo ); ?></option><?php endforeach; ?></select></span></label>
-		<label class="mns-field-block"><span class="mns-field-block__label">زمان مصرف</span><span class="arp-field-block__control arp-field-block__control--select"><select name="med_when[]"><option value="">—</option><?php foreach ( $when_opts as $wo ) : ?><option value="<?php echo esc_attr( $wo ); ?>"><?php echo esc_html( $wo ); ?></option><?php endforeach; ?></select></span></label>
-		<button type="button" class="bp-trash" data-mhc-med-del aria-label="حذف دارو" style="margin-bottom:5px;border:0;cursor:pointer">×</button>
-	</div>
-</template>

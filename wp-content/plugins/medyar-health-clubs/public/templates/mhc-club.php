@@ -20,7 +20,7 @@ if ( '' === $panel ) {
 	$role = isset( $_GET['mhc_role'] ) ? sanitize_key( wp_unslash( (string) $_GET['mhc_role'] ) ) : ''; // phpcs:ignore WordPress.Security.NonceVerification.Recommended
 	if ( 'patient' === $role ) {
 		if ( MHC_Access::is_patient() ) {
-			wp_safe_redirect( MHC_Pages::panel_url( 'patient', 'dashboard' ) );
+			wp_safe_redirect( MHC_Pages::panel_url( 'patient', 'course' ) );
 			exit;
 		}
 		wp_safe_redirect( MHC_Pages::panel_url( 'patient', 'signup' ) );
@@ -50,6 +50,14 @@ if ( 'doctor' === $panel ) {
 		exit;
 	}
 	if ( ! $mhc_ok ) {
+		// Same page shell as the nurse application (/nurse-panel/): full width, grey edge-to-edge on phones.
+		add_filter(
+			'body_class',
+			static function ( array $classes ): array {
+				$classes[] = 'mns-nurse-apply-page';
+				return $classes;
+			}
+		);
 		get_header();
 		$user = $mhc_user;
 		require MHC_PLUGIN_DIR . 'public/views/doctor/page-signup.php';

@@ -72,6 +72,9 @@ class MHC_Doctor_Patients {
 			}
 		}
 		$q = trim( $q );
+		if ( '' !== $q && class_exists( 'MNS_Format', false ) ) {
+			$q = MNS_Format::to_latin_digits( $q ); // «۰۹۱۲» typed on a Persian keyboard.
+		}
 		$join_users = '';
 		if ( '' !== $q ) {
 			$like = '%' . $wpdb->esc_like( $q ) . '%';

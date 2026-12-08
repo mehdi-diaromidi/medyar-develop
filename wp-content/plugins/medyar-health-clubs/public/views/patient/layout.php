@@ -119,6 +119,30 @@ $show_bottom      = ! in_array( $page, array( 'signup' ), true );
 			$body = MHC_PLUGIN_DIR . 'public/views/patient/page-soon.php';
 		}
 		require $body;
+
+		// Test tool (develop + test payment mode + admin): put the shown course back to its first step.
+		if ( 'course' === $page && isset( $course ) && is_array( $course ) && ! empty( $course['id'] ) && MHC_Settings::payment_test_allowed() ) :
+			?>
+			<section class="bp-card bp-testreset" data-mhc-test-reset-box data-mhc-course-id="<?php echo (int) $course['id']; ?>" data-mhc-rest-url="<?php echo esc_url( rest_url( MHC_REST::NS . '/' ) ); ?>" data-mhc-rest-nonce="<?php echo esc_attr( wp_create_nonce( 'wp_rest' ) ); ?>">
+				<div class="bp-testreset__text">
+					<strong><?php echo esc_html__( 'ابزار آزمایشی', 'medyar-health-clubs' ); ?></strong>
+					<span><?php echo esc_html__( 'دوره به مرحلهٔ اول (پیش از پرداخت) برمی‌گردد و پرونده، نوبت‌ها، نسخه و امتیاز آن پاک می‌شود.', 'medyar-health-clubs' ); ?></span>
+					<?php if ( 'monitoring' === (string) ( $course['status'] ?? '' ) ) : ?>
+						<span><?php echo esc_html__( 'پر کردن نمودارها: نوبت‌های ثبت‌نشدهٔ همین گردش با عددهای ساختگی پر می‌شوند.', 'medyar-health-clubs' ); ?></span>
+					<?php endif; ?>
+					<span class="bp-testreset__err" data-mhc-test-reset-err role="alert" hidden></span>
+				</div>
+				<?php if ( 'monitoring' === (string) ( $course['status'] ?? '' ) ) : ?>
+					<button type="button" class="mns-btn-outline bp-testreset__btn" data-mhc-test-fill>
+						<span><?php echo esc_html__( 'پر کردن نمودارها با دادهٔ تصادفی', 'medyar-health-clubs' ); ?></span>
+					</button>
+				<?php endif; ?>
+				<button type="button" class="mns-btn-outline bp-testreset__btn" data-mhc-test-reset data-mhc-confirm-label="<?php echo esc_attr__( 'مطمئنید؟ دوباره بزنید', 'medyar-health-clubs' ); ?>">
+					<span><?php echo esc_html__( 'بازنشانی دوره', 'medyar-health-clubs' ); ?></span>
+				</button>
+			</section>
+			<?php
+		endif;
 		?>
 	</main>
 	<?php if ( $show_bottom ) : ?>

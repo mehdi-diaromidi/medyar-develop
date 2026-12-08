@@ -79,7 +79,7 @@ $place = MHC_Doctor_Fields::place_labels( $saved_prov, $saved_city );
 	<div class="mns-pf-card mns-pf-hero">
 		<div class="mns-pf-hero__info">
 			<h2 class="mns-pf-hero__name"><?php echo esc_html( $name ); ?></h2>
-			<span class="mns-pf-hero__status"><?php echo esc_html__( 'تأییدشده', 'medyar-health-clubs' ); ?></span>
+			<span class="mns-pf-hero__status"><span aria-hidden="true"><?php echo $ico( 'check-circle' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?></span><?php echo esc_html__( 'تأییدشده', 'medyar-health-clubs' ); ?></span>
 			<ul class="mns-pf-hero__meta">
 				<li>
 					<span class="mns-pf-hero__icon" aria-hidden="true"><?php echo $ico( 'phone' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?></span>
@@ -89,11 +89,40 @@ $place = MHC_Doctor_Fields::place_labels( $saved_prov, $saved_city );
 					<span class="mns-pf-hero__icon" aria-hidden="true"><?php echo $ico( 'cap' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?></span>
 					<span><?php echo esc_html( $current_spec ); ?></span>
 				</li>
-				<li>
-					<span class="mns-pf-hero__icon" aria-hidden="true"><?php echo $ico( 'map-pin' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?></span>
-					<span><?php echo esc_html( trim( $place[0] . '، ' . $place[1], '، ' ) ); ?></span>
-				</li>
+				<?php $place_txt = implode( '، ', array_filter( array( trim( (string) ( $place[0] ?? '' ) ), trim( (string) ( $place[1] ?? '' ) ) ), 'strlen' ) ); ?>
+				<?php if ( '' !== $place_txt ) : ?>
+					<li>
+						<span class="mns-pf-hero__icon" aria-hidden="true"><?php echo $ico( 'map-pin' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?></span>
+						<span><?php echo esc_html( $place_txt ); ?></span>
+					</li>
+				<?php endif; ?>
 			</ul>
+		</div>
+
+		<div class="mns-pf-hero__side">
+			<?php
+			// Own profile: the photo waiting for approval if there is one, else the approved one, else the default.
+			$photo_pending  = MHC_Doctor_Photo::has_pending( $uid );
+			$photo_rejected = ! $photo_pending && MHC_Doctor_Photo::was_rejected( $uid );
+			$has_photo      = $photo_pending || '' !== MHC_Doctor_Photo::live_rel( $uid );
+			$pf_svg         = array(
+				'camera' => '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>',
+				'trash'  => '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18"/><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6M14 11v6"/></svg>',
+			);
+			?>
+			<div class="mns-pf-hero__avatar" data-mhc-pf-avatar data-url="<?php echo esc_url( admin_url( 'admin-ajax.php' ) ); ?>" data-nonce="<?php echo esc_attr( wp_create_nonce( 'mhc_doctor_photo' ) ); ?>">
+				<img class="mns-pf-hero__avatar-img" src="<?php echo esc_url( MHC_Doctor_Photo::own_url( $uid ) ); ?>" alt="<?php echo esc_attr( $name ); ?>" width="128" height="128" />
+				<label class="mns-pf-hero__camera" for="mhc-pf-avatar-input" aria-label="<?php echo esc_attr__( 'تغییر تصویر پروفایل', 'medyar-health-clubs' ); ?>" title="<?php echo esc_attr__( 'آپلود تصویر پروفایل', 'medyar-health-clubs' ); ?>"><?php echo $pf_svg['camera']; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?></label>
+				<span class="mns-pf-hero__badge" data-mhc-pf-photo-badge<?php echo $photo_pending ? '' : ' hidden'; ?>><?php echo esc_html__( 'در انتظار تأیید', 'medyar-health-clubs' ); ?></span>
+				<button type="button" class="mns-pf-hero__remove" data-mhc-pf-avatar-remove aria-label="<?php echo esc_attr__( 'حذف تصویر پروفایل', 'medyar-health-clubs' ); ?>" title="<?php echo esc_attr__( 'حذف تصویر پروفایل', 'medyar-health-clubs' ); ?>"<?php echo $has_photo ? '' : ' hidden'; ?>><?php echo $pf_svg['trash']; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?></button>
+				<input type="file" id="mhc-pf-avatar-input" class="mns-pf-avatar-input" accept="image/jpeg,image/png,image/webp,image/gif,.jpg,.jpeg,.png,.webp,.gif" hidden />
+			</div>
+			<p class="mns-pf-hero__msg" role="status" aria-live="polite" data-mhc-pf-photo-msg hidden></p>
+			<p class="mns-pf-hero__pending" data-mhc-pf-photo-pending<?php echo $photo_pending ? '' : ' hidden'; ?>><?php echo esc_html__( 'تصویر پروفایل شما بعد از تأیید نمایش داده خواهد شد. تا آن زمان تصویر قبلی شما نمایش داده می‌شود.', 'medyar-health-clubs' ); ?></p>
+			<?php if ( $photo_rejected ) : ?>
+				<p class="mns-pf-hero__pending is-rejected" data-mhc-pf-photo-rejected><?php echo esc_html__( 'تصویر جدید شما تأیید نشد. می‌توانید تصویر دیگری بارگذاری کنید.', 'medyar-health-clubs' ); ?></p>
+			<?php endif; ?>
+			<a class="mns-pf-hero__edit" href="#mhc-doctor-profile"><span aria-hidden="true"><?php echo $ico( 'edit' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?></span><?php echo esc_html__( 'ویرایش پروفایل', 'medyar-health-clubs' ); ?></a>
 		</div>
 	</div>
 
@@ -137,7 +166,7 @@ $place = MHC_Doctor_Fields::place_labels( $saved_prov, $saved_city );
 					<span class="mns-field-block__label">
 						<?php echo esc_html( $label ); ?>
 						<?php if ( $required ) : ?><span class="mns-req" aria-hidden="true">*</span><?php endif; ?>
-						<?php if ( ! empty( $def['search'] ) ) : ?><span class="mns-field-block__opt"><?php echo esc_html__( 'جستجو کنید', 'medyar-health-clubs' ); ?></span><?php endif; ?>
+						
 					</span>
 					<?php if ( 'locked' === $input ) : ?>
 						<span class="arp-field-block__control">
@@ -153,8 +182,19 @@ $place = MHC_Doctor_Fields::place_labels( $saved_prov, $saved_city );
 									<option value="<?php echo esc_attr( $spec ); ?>" <?php selected( $current_spec, $spec ); ?>><?php echo esc_html( $spec ); ?></option>
 								<?php endforeach; ?>
 							</select>
-							<span class="arp-field-block__chevron" aria-hidden="true"><?php echo $ico( 'chevron-down' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?></span>
+							<span class="arp-field-block__chevron" aria-hidden="true"><?php echo mhc_icon( 'chevron-down' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?></span>
 						</span>
+					<?php elseif ( 'gender' === $input ) : ?>
+					<?php $g_cur = isset( $typed['gender'] ) ? (string) $typed['gender'] : (string) get_user_meta( get_current_user_id(), 'gender', true ); ?>
+					<span class="arp-field-block__control arp-field-block__control--select<?php echo '' !== $g_cur ? ' is-filled' : ''; ?>">
+						<span class="arp-field-block__icon" aria-hidden="true"><?php echo $ico( $icon ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?></span>
+						<select class="arp-select-native" name="gender" data-mns-select required>
+							<option value=""><?php echo esc_html__( 'انتخاب کنید', 'medyar-health-clubs' ); ?></option>
+							<option value="male" <?php selected( $g_cur, 'male' ); ?>><?php echo esc_html__( 'آقا', 'medyar-health-clubs' ); ?></option>
+							<option value="female" <?php selected( $g_cur, 'female' ); ?>><?php echo esc_html__( 'خانم', 'medyar-health-clubs' ); ?></option>
+						</select>
+						<span class="arp-field-block__chevron" aria-hidden="true"><?php echo mhc_icon( 'chevron-down' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?></span>
+					</span>
 					<?php elseif ( 'province' === $input ) : ?>
 						<span class="arp-field-block__control arp-field-block__control--select is-filled">
 							<span class="arp-field-block__icon" aria-hidden="true"><?php echo $ico( $icon ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?></span>
@@ -164,7 +204,7 @@ $place = MHC_Doctor_Fields::place_labels( $saved_prov, $saved_city );
 									<option value="<?php echo esc_attr( $p['code'] ); ?>" <?php selected( $saved_prov, $p['code'] ); ?>><?php echo esc_html( $p['name'] ); ?></option>
 								<?php endforeach; ?>
 							</select>
-							<span class="arp-field-block__chevron" aria-hidden="true"><?php echo $ico( 'chevron-down' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?></span>
+							<span class="arp-field-block__chevron" aria-hidden="true"><?php echo mhc_icon( 'chevron-down' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?></span>
 						</span>
 					<?php elseif ( 'city' === $input ) : ?>
 						<span class="arp-field-block__control arp-field-block__control--select">
@@ -175,7 +215,7 @@ $place = MHC_Doctor_Fields::place_labels( $saved_prov, $saved_city );
 									<option value="<?php echo esc_attr( $saved_city ); ?>" selected><?php echo esc_html( '' !== $place[1] ? $place[1] : $saved_city ); ?></option>
 								<?php endif; ?>
 							</select>
-							<span class="arp-field-block__chevron" aria-hidden="true"><?php echo $ico( 'chevron-down' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?></span>
+							<span class="arp-field-block__chevron" aria-hidden="true"><?php echo mhc_icon( 'chevron-down' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?></span>
 						</span>
 					<?php else : ?>
 						<span class="arp-field-block__control">
@@ -212,7 +252,7 @@ $place = MHC_Doctor_Fields::place_labels( $saved_prov, $saved_city );
 							<span class="mns-na__file-btn"><?php echo esc_html__( 'انتخاب فایل', 'medyar-health-clubs' ); ?></span>
 							<input type="file" name="<?php echo esc_attr( $kind ); ?>" accept=".jpg,.jpeg,.png,.webp,.pdf,image/jpeg,image/png,image/webp,application/pdf" />
 						</label>
-						<button type="button" class="mns-na__file-remove" data-mhc-file-remove aria-label="<?php echo esc_attr__( 'حذف فایل', 'medyar-health-clubs' ); ?>"<?php echo $filled ? '' : ' hidden'; ?>>&times;</button>
+						<button type="button" class="mns-na__file-remove" data-mhc-file-remove aria-label="<?php echo esc_attr__( 'حذف فایل', 'medyar-health-clubs' ); ?>"<?php echo $filled ? '' : ' hidden'; ?>><?php echo mhc_icon( 'trash' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?></button>
 						<input type="hidden" name="mhc_clear_file[<?php echo esc_attr( $kind ); ?>]" value="1" data-mhc-clear-flag <?php echo ( $cleared && ! $temp ) ? '' : 'disabled'; ?> />
 						<?php if ( '' !== $url ) : ?>
 							<p class="mns-na__hint"><a href="<?php echo esc_url( $url ); ?>" target="_blank" rel="noopener"><?php echo esc_html__( 'مشاهدهٔ فایل فعلی', 'medyar-health-clubs' ); ?></a></p>

@@ -182,14 +182,14 @@ class MHC_Courses_Table extends WP_List_Table {
 
 	public function get_columns(): array {
 		return array(
-			'id'          => 'شناسه',
 			'patient'     => 'بیمار',
-			'phone'       => 'موبایل',
+			'number'      => 'دوره',
 			'doctor'      => 'پزشک',
 			'status'      => 'وضعیت',
-			'paid_amount' => 'مبلغ پرداخت‌شده',
-			'created_at'  => 'تاریخ ثبت',
-			'detail'      => '',
+			'progress'    => 'پایش',
+			'paid_amount' => 'پرداخت',
+			'created_at'  => 'ثبت',
+			'pdf'         => 'PDF',
 		);
 	}
 
@@ -314,7 +314,7 @@ class MHC_Courses_Table extends WP_List_Table {
 		$f    = $this->filters;
 		$base = admin_url( 'admin.php?page=' . MHC_Admin_Courses::SLUG );
 
-		echo '<div class="alignleft actions mhc-filters">';
+		echo '<div class="alignleft actions mns-filters">';
 		if ( 'all' !== $f['view'] ) {
 			if ( '' !== $f['mhc_st'] && $f['mhc_st'] === $f['view'] ) {
 				printf( '<input type="hidden" name="mhc_st" value="%s" />', esc_attr( $f['view'] ) );
@@ -324,38 +324,36 @@ class MHC_Courses_Table extends WP_List_Table {
 				printf( '<input type="hidden" name="status" value="%s" />', esc_attr( $f['view'] ) );
 			}
 		}
-		echo '<label class="screen-reader-text" for="mhc-filter-doctor">' . esc_html__( 'پزشک', 'medyar-health-clubs' ) . '</label>';
-		echo '<select name="doctor_id" id="mhc-filter-doctor">';
-		echo '<option value="0">' . esc_html__( 'همهٔ پزشکان', 'medyar-health-clubs' ) . '</option>';
+		// Searchable picker, the same component as the nurse filter on the MNS orders list (MNS admin.js).
+		$doc_rows = array();
+		$doc_name = '';
 		foreach ( self::doctor_options() as $doc ) {
+			$doc_rows[] = array(
+				'id'   => (int) $doc['id'],
+				'name' => (string) $doc['label'],
+			);
+			if ( (int) $doc['id'] === (int) $f['doctor_id'] ) {
+				$doc_name = (string) $doc['label'];
+			}
+		}
+		echo '<span class="mns-nurse-picker" data-mns-nurse-picker data-nurses="' . esc_attr( (string) wp_json_encode( $doc_rows ) ) . '">';
+		echo '<input type="hidden" name="doctor_id" value="' . esc_attr( (string) (int) $f['doctor_id'] ) . '" />';
+		printf( '<label class="screen-reader-text" for="mhc-filter-doctor">پزشک</label><input type="search" id="mhc-filter-doctor" data-mns-picker-input placeholder="پزشک…" value="%s" autocomplete="off" />', esc_attr( $doc_name ) );
+		echo '<div class="mns-picker-list" data-mns-picker-list hidden></div></span> ';
+		$dates = array(
+			'date_from'     => array( 'date_from_j', 'ثبت از' ),
+			'date_to'       => array( 'date_to_j', 'ثبت تا' ),
+			'mhc_paid_from' => array( 'mhc_paid_from_j', 'پرداخت از' ),
+			'mhc_paid_to'   => array( 'mhc_paid_to_j', 'پرداخت تا' ),
+		);
+		foreach ( $dates as $name => $d ) {
 			printf(
-				'<option value="%d"%s>%s</option>',
-				(int) $doc['id'],
-				selected( (int) $f['doctor_id'], (int) $doc['id'], false ),
-				esc_html( $doc['label'] )
+				'<label class="screen-reader-text" for="mhc-f-%1$s">%2$s</label><input type="text" class="mns-date-input" id="mhc-f-%1$s" name="%1$s" dir="ltr" value="%3$s" placeholder="%2$s" autocomplete="off" /> ',
+				esc_attr( $name ),
+				esc_attr( $d[1] ),
+				esc_attr( (string) ( $f[ $d[0] ] ?? '' ) )
 			);
 		}
-		echo '</select>';
-		printf(
-			'<label class="mhc-filters__date">%s <input class="mhc-date-input" type="text" name="date_from" value="%s" dir="ltr" readonly autocomplete="off" data-mns-jdate="date_from" placeholder="از ۱۴۰۵/۰۱/۰۱" /></label>',
-			esc_html__( 'بازهٔ ثبت', 'medyar-health-clubs' ),
-			esc_attr( (string) ( $f['date_from_j'] ?? '' ) )
-		);
-		printf(
-			'<label class="mhc-filters__date"><span class="screen-reader-text">%s</span> <input class="mhc-date-input" type="text" name="date_to" value="%s" dir="ltr" readonly autocomplete="off" data-mns-jdate="date_to" placeholder="تا ۱۴۰۵/۱۲/۲۹" /></label>',
-			esc_html__( 'ثبت تا', 'medyar-health-clubs' ),
-			esc_attr( (string) ( $f['date_to_j'] ?? '' ) )
-		);
-		printf(
-			'<label class="mhc-filters__date">%s <input class="mhc-date-input" type="text" name="mhc_paid_from" value="%s" dir="ltr" readonly autocomplete="off" data-mns-jdate="mhc_paid_from" placeholder="از ۱۴۰۵/۰۱/۰۱" /></label>',
-			esc_html__( 'بازهٔ پرداخت', 'medyar-health-clubs' ),
-			esc_attr( (string) ( $f['mhc_paid_from_j'] ?? '' ) )
-		);
-		printf(
-			'<label class="mhc-filters__date"><span class="screen-reader-text">%s</span> <input class="mhc-date-input" type="text" name="mhc_paid_to" value="%s" dir="ltr" readonly autocomplete="off" data-mns-jdate="mhc_paid_to" placeholder="تا ۱۴۰۵/۱۲/۲۹" /></label>',
-			esc_html__( 'پرداخت تا', 'medyar-health-clubs' ),
-			esc_attr( (string) ( $f['mhc_paid_to_j'] ?? '' ) )
-		);
 		submit_button( __( 'فیلتر', 'medyar-health-clubs' ), '', 'filter_action', false );
 		if ( $this->has_extra_filters() ) {
 			$view_args = array();
@@ -367,7 +365,7 @@ class MHC_Courses_Table extends WP_List_Table {
 				}
 			}
 			printf(
-				' <a class="button button-link" href="%s">%s</a>',
+				' <a class="button" href="%s">%s</a>',
 				esc_url( add_query_arg( $view_args, $base ) ),
 				esc_html__( 'حذف همه فیلترها', 'medyar-health-clubs' )
 			);
@@ -406,40 +404,106 @@ class MHC_Courses_Table extends WP_List_Table {
 		esc_html_e( 'دوره‌ای با این مشخصات پیدا نشد.', 'medyar-health-clubs' );
 	}
 
-	/**
-	 * @param array<string,mixed> $item Row.
-	 */
-	protected function column_id( $item ): string {
-		return esc_html( self::fa_count( (int) ( $item['id'] ?? 0 ) ) );
-	}
+	/** @var array<int,array<string,mixed>>|null Slot stats of the rows on this page (one query). */
+	private $slot_map = null;
 
 	/**
-	 * @param array<string,mixed> $item Row.
+	 * @return array<string,mixed> total, recorded, missed, last (sys/dia text).
 	 */
+	private function slot_stats( int $course_id ): array {
+		if ( null === $this->slot_map ) {
+			$this->slot_map = array();
+			$ids            = array_filter( array_map( static fn( $r ) => (int) ( $r['id'] ?? 0 ), (array) $this->items ) );
+			if ( $ids && MHC_Migrations::tables_ready() ) {
+				global $wpdb;
+				$t    = MHC_DB::table( 'slots' );
+				$list = implode( ',', array_map( 'intval', $ids ) );
+				$rows = $wpdb->get_results( "SELECT course_id, COUNT(*) AS total, SUM(status = 'recorded') AS rec, SUM(status = 'missed') AS mis FROM {$t} WHERE course_id IN ({$list}) GROUP BY course_id", ARRAY_A ); // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+				foreach ( (array) $rows as $r ) {
+					$this->slot_map[ (int) $r['course_id'] ] = array(
+						'total'    => (int) $r['total'],
+						'recorded' => (int) $r['rec'],
+						'missed'   => (int) $r['mis'],
+						'last'     => '',
+					);
+				}
+				$last = $wpdb->get_results( "SELECT course_id, r_sys, r_dia, l_sys, l_dia FROM {$t} WHERE id IN (SELECT MAX(id) FROM {$t} WHERE course_id IN ({$list}) AND status = 'recorded' GROUP BY course_id)", ARRAY_A ); // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+				foreach ( (array) $last as $r ) {
+					$sys = max( (int) $r['r_sys'], (int) $r['l_sys'] );
+					$dia = max( (int) $r['r_dia'], (int) $r['l_dia'] );
+					if ( $sys > 0 && isset( $this->slot_map[ (int) $r['course_id'] ] ) ) {
+						$this->slot_map[ (int) $r['course_id'] ]['last'] = $sys . '/' . $dia;
+					}
+				}
+			}
+		}
+		return $this->slot_map[ $course_id ] ?? array( 'total' => 0, 'recorded' => 0, 'missed' => 0, 'last' => '' );
+	}
+
+	/** Colour of each course status badge (same badge as the nurse lists). */
+	public static function status_badge( string $st ): string {
+		$colors = array(
+			'pending_payment' => '#64748B',
+			'awaiting_doctor' => '#EA580C',
+			'intake'          => '#0EA5E9',
+			'scheduling'      => '#0EA5E9',
+			'monitoring'      => '#2271B1',
+			'review'          => '#9333EA',
+			'prescribed'      => '#16A34A',
+			'repeat_pending'  => '#0EA5E9',
+			'review_after'    => '#9333EA',
+			'awaiting_result' => '#CA8A04',
+			'closed'          => '#475569',
+			'expired'         => '#E11D48',
+		);
+		return sprintf(
+			'<span class="mns-badge" style="--mns-c:%1$s">%2$s</span>',
+			esc_attr( $colors[ $st ] ?? '#64748B' ),
+			esc_html( MHC_Admin_UI::label( 'course_status', $st ) )
+		);
+	}
+
+	private static function hours_since( string $mysql ): int {
+		$ts = '' !== $mysql ? strtotime( $mysql . ' UTC' ) : false;
+		return $ts ? (int) floor( ( time() - $ts ) / HOUR_IN_SECONDS ) : 0;
+	}
+
 	/**
 	 * @param array<string,mixed> $item Row.
 	 */
 	protected function column_patient( $item ): string {
-		$id   = (int) ( $item['id'] ?? 0 );
-		$name = self::patient_name( $item );
-		$url  = admin_url( 'admin.php?page=' . MHC_Admin_Courses::SLUG . '&course=' . $id );
-		return sprintf(
-			'<strong><a class="row-title" href="%1$s">%2$s</a></strong>',
-			esc_url( $url ),
-			esc_html( $name )
-		);
+		$id    = (int) ( $item['id'] ?? 0 );
+		$url   = admin_url( 'admin.php?page=' . MHC_Admin_Courses::SLUG . '&course=' . $id );
+		$phone = MHC_Sms::user_phone( (int) ( $item['patient_user_id'] ?? 0 ) );
+		$st    = (string) ( $item['status'] ?? '' );
+		$chips = '';
+		if ( 'awaiting_doctor' === $st && self::hours_since( (string) ( $item['paid_at'] ?? $item['updated_at'] ?? '' ) ) >= 24 ) {
+			$chips .= '<span class="mns-chip mns-chip--danger">منتظر پزشک &gt; ۲۴س</span>';
+		}
+		if ( in_array( $st, array( 'review', 'review_after' ), true ) && self::hours_since( (string) ( $item['updated_at'] ?? '' ) ) >= 24 ) {
+			$chips .= '<span class="mns-chip mns-chip--warn">بررسی پزشک &gt; ۲۴س</span>';
+		}
+		$stats = $this->slot_stats( $id );
+		if ( $stats['missed'] > 0 && in_array( $st, array( 'monitoring', 'review', 'repeat_pending', 'review_after' ), true ) ) {
+			$chips .= '<span class="mns-chip mns-chip--warn">' . esc_html( self::fa_count( (int) $stats['missed'] ) ) . ' نوبت جاافتاده</span>';
+		}
+		$out  = '<span class="mns-nurse-cell__body">';
+		$out .= '<a class="row-title" href="' . esc_url( $url ) . '"><strong>' . esc_html( self::patient_name( $item ) ) . '</strong></a>';
+		if ( '' !== $phone ) {
+			$out .= '<span class="mns-nurse-cell__phone" dir="ltr">' . esc_html( self::fa_digits( $phone ) ) . '</span>';
+		}
+		if ( '' !== $chips ) {
+			$out .= '<span class="mns-nurse-cell__chips">' . $chips . '</span>';
+		}
+		$out .= '</span>';
+		return $out . $this->row_actions( array( 'view' => '<a href="' . esc_url( $url ) . '">جزئیات</a>' ) );
 	}
 
 	/**
 	 * @param array<string,mixed> $item Row.
 	 */
-	protected function column_phone( $item ): string {
-		$uid = (int) ( $item['patient_user_id'] ?? 0 );
-		$p   = MHC_Sms::user_phone( $uid );
-		if ( '' === $p ) {
-			return '<span class="mhc-muted">—</span>';
-		}
-		return esc_html( self::fa_digits( $p ) );
+	protected function column_number( $item ): string {
+		return '<span class="mhc-muted">#' . esc_html( self::fa_count( (int) ( $item['id'] ?? 0 ) ) ) . '</span><br />' . esc_html( 'دورهٔ ' . self::fa_count( (int) ( $item['number'] ?? 0 ) ) );
 	}
 
 	/**
@@ -447,15 +511,37 @@ class MHC_Courses_Table extends WP_List_Table {
 	 */
 	protected function column_doctor( $item ): string {
 		$name = self::doctor_name( $item );
-		return esc_html( $name !== '' ? $name : '—' );
+		if ( '' === $name ) {
+			return 'awaiting_doctor' === (string) ( $item['status'] ?? '' )
+				? '<a href="' . esc_url( admin_url( 'admin.php?page=' . MHC_Admin_Assign::SLUG . '&cid=' . (int) $item['id'] ) ) . '">تخصیص پزشک</a>'
+				: '<span class="mhc-muted">—</span>';
+		}
+		$did = (int) ( $item['doctor_id'] ?? 0 );
+		return $did > 0 ? '<a href="' . esc_url( MHC_Admin_Doctors::detail_url( $did ) ) . '">' . esc_html( $name ) . '</a>' : esc_html( $name );
 	}
 
 	/**
 	 * @param array<string,mixed> $item Row.
 	 */
 	protected function column_status( $item ): string {
-		$st = (string) ( $item['status'] ?? '' );
-		return esc_html( MHC_Admin_UI::label( 'course_status', $st ) );
+		return self::status_badge( (string) ( $item['status'] ?? '' ) );
+	}
+
+	/**
+	 * @param array<string,mixed> $item Row.
+	 */
+	protected function column_progress( $item ): string {
+		$s = $this->slot_stats( (int) ( $item['id'] ?? 0 ) );
+		if ( $s['total'] < 1 ) {
+			return '<span class="mhc-muted">—</span>';
+		}
+		$pct = (int) round( 100 * $s['recorded'] / max( 1, $s['total'] ) );
+		$out = '<span class="mhc-progress" title="' . esc_attr( $pct . '٪' ) . '"><span class="mhc-progress__bar" style="width:' . esc_attr( (string) $pct ) . '%"></span></span>';
+		$out .= '<span class="mhc-progress__row"><span class="mhc-progress__txt">' . esc_html( self::fa_count( (int) $s['recorded'] ) . ' از ' . self::fa_count( (int) $s['total'] ) ) . '</span>';
+		if ( '' !== $s['last'] ) {
+			$out .= '<bdi class="mhc-progress__last" dir="ltr" title="آخرین فشار ثبت‌شده">' . esc_html( self::fa_digits( (string) $s['last'] ) ) . '</bdi>';
+		}
+		return $out . '</span>';
 	}
 
 	/**
@@ -472,13 +558,28 @@ class MHC_Courses_Table extends WP_List_Table {
 		return esc_html( MHC_Admin_UI::jdate( (string) ( $item['created_at'] ?? '' ), true ) );
 	}
 
+	/** @var array<int,array<string,string>>|null PDF links of the rows on this page (one query). */
+	private $pdf_map = null;
+
 	/**
 	 * @param array<string,mixed> $item Row.
 	 */
-	protected function column_detail( $item ): string {
-		$id  = (int) ( $item['id'] ?? 0 );
-		$url = admin_url( 'admin.php?page=' . MHC_Admin_Courses::SLUG . '&course=' . $id );
-		return '<a href="' . esc_url( $url ) . '">' . esc_html__( 'جزئیات', 'medyar-health-clubs' ) . '</a>';
+	protected function column_pdf( $item ): string {
+		if ( null === $this->pdf_map ) {
+			$this->pdf_map = MHC_Print::pdf_links( (array) $this->items );
+		}
+		$links = $this->pdf_map[ (int) ( $item['id'] ?? 0 ) ] ?? array();
+		if ( ! $links ) {
+			return '<span aria-hidden="true">—</span>';
+		}
+		$out = array();
+		if ( ! empty( $links['report'] ) ) {
+			$out[] = '<a href="' . esc_url( $links['report'] ) . '" target="_blank" rel="noopener">' . esc_html__( 'گزارش', 'medyar-health-clubs' ) . '</a>';
+		}
+		if ( ! empty( $links['rx'] ) ) {
+			$out[] = '<a href="' . esc_url( $links['rx'] ) . '" target="_blank" rel="noopener">' . esc_html__( 'نسخه', 'medyar-health-clubs' ) . '</a>';
+		}
+		return implode( ' | ', $out );
 	}
 
 	/**

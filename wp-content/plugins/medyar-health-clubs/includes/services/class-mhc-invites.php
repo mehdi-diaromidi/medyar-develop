@@ -15,7 +15,10 @@ class MHC_Invites {
 	public const QV_CHANNEL  = 'mhc_ch';
 
 	public static function boot(): void {
-		// Reserved; click capture runs from MHC_Rewrite.
+		// Click capture runs from MHC_Rewrite; here the referral is tied to the account once the visitor logs in.
+		add_action( 'wp_login', array( __CLASS__, 'on_login' ), 20, 2 );
+		add_action( 'user_register', array( __CLASS__, 'attach_cookie_to_user' ), 20 );
+		add_action( 'template_redirect', array( __CLASS__, 'attach_current' ), 1 );
 	}
 
 	/**
@@ -394,6 +397,89 @@ class MHC_Invites {
 			'invite_id' => $invite_id,
 			'doctor_id' => $doctor_id,
 			'expires'   => $expires,
+		);
+	}
+
+	/*
+	 * Keeping the referring doctor (same idea as the affiliate plugin's inviter code): the signed cookie is set
+	 * when the invite link is opened; the moment the visitor is logged in (login, new account, or any later visit
+	 * with the cookie) it is also stored on the account. So a patient who browses first, signs up days later, or
+	 * comes back on another device still lands with the same doctor until the invite expires.
+	 */
+
+	/** Copy a valid referral cookie onto the logged-in account (and the invite row). */
+	public static function attach_cookie_to_user( int $user_id ): void {
+		if ( $user_id <= 0 ) {
+			return;
+		}
+		$ref = self::read_cookie();
+		if ( ! $ref || empty( $ref['doctor_id'] ) ) {
+			return;
+		}
+		$have = get_user_meta( $user_id, self::META_KEY, true );
+		if ( is_array( $have ) && (int) ( $have['doctor_id'] ?? 0 ) === (int) $ref['doctor_id'] && (int) ( $have['invite_id'] ?? 0 ) === (int) $ref['invite_id'] ) {
+			return;
+		}
+		update_user_meta(
+			$user_id,
+			self::META_KEY,
+			array(
+				'code'       => (string) $ref['code'],
+				'doctor_id'  => (int) $ref['doctor_id'],
+				'invite_id'  => (int) $ref['invite_id'],
+				'clicked_at' => MHC_Clock::now_utc(),
+				'expires_at' => gmdate( 'Y-m-d H:i:s', (int) $ref['expires'] ),
+			)
+		);
+		if ( (int) $ref['invite_id'] > 0 && MHC_Migrations::tables_ready() ) {
+			global $wpdb;
+			$t = MHC_DB::table( 'invites' );
+			$wpdb->query( $wpdb->prepare( "UPDATE {$t} SET user_id = %d, updated_at = %s WHERE id = %d AND (user_id IS NULL OR user_id = 0)", $user_id, MHC_Clock::now_utc(), (int) $ref['invite_id'] ) ); // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+		}
+	}
+
+	/** @param string $login Login. @param WP_User $user User. */
+	public static function on_login( $login, $user ): void {
+		if ( $user instanceof WP_User ) {
+			self::attach_cookie_to_user( (int) $user->ID );
+		}
+	}
+
+	/** Every front-end request of a logged-in visitor who carries the cookie (covers OTP logins without wp_login). */
+	public static function attach_current(): void {
+		if ( empty( $_COOKIE[ self::COOKIE_NAME ] ) || ! is_user_logged_in() || wp_doing_ajax() ) {
+			return;
+		}
+		self::attach_cookie_to_user( get_current_user_id() );
+	}
+
+	/**
+	 * The referral that applies now: the cookie, else the one saved on the account while it is still valid.
+	 *
+	 * @return array{code:string,invite_id:int,doctor_id:int,expires:int}|null
+	 */
+	public static function current_ref( int $user_id = 0 ): ?array {
+		$ref = self::read_cookie();
+		if ( $ref ) {
+			return $ref;
+		}
+		$user_id = $user_id > 0 ? $user_id : get_current_user_id();
+		if ( $user_id <= 0 ) {
+			return null;
+		}
+		$m = get_user_meta( $user_id, self::META_KEY, true );
+		if ( ! is_array( $m ) || empty( $m['doctor_id'] ) ) {
+			return null;
+		}
+		$exp = (int) strtotime( (string) ( $m['expires_at'] ?? '' ) . ' UTC' );
+		if ( $exp <= 0 || $exp < MHC_Clock::now() ) {
+			return null;
+		}
+		return array(
+			'code'      => strtoupper( (string) ( $m['code'] ?? '' ) ),
+			'invite_id' => (int) ( $m['invite_id'] ?? 0 ),
+			'doctor_id' => (int) $m['doctor_id'],
+			'expires'   => $exp,
 		);
 	}
 

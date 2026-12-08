@@ -56,7 +56,7 @@ $show_bottom      = ! in_array( $page, array( 'signup' ), true );
 			</button>
 			<span class="mns-dash__role-badge"><?php echo esc_html__( 'پنل پزشک باشگاه', 'medyar-health-clubs' ); ?></span>
 			<div class="mns-dash__user-avatar" data-mns-avatar="side">
-				<span class="mns-dash__user-avatar-fallback" aria-hidden="true"><?php echo mhc_icon( 'stethoscope' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?></span>
+				<img src="<?php echo esc_url( MHC_Doctor_Photo::own_url( get_current_user_id() ) ); ?>" alt="<?php echo esc_attr( $display ); ?>" width="64" height="64" loading="lazy" decoding="async" />
 			</div>
 			<div class="mns-dash__user-name"><?php echo esc_html( $display ); ?></div>
 			<?php if ( '' !== $phone_ui ) : ?>
@@ -111,7 +111,7 @@ $show_bottom      = ! in_array( $page, array( 'signup' ), true );
 		<section class="mns-mobile-profile" aria-label="<?php echo esc_attr__( 'پروفایل', 'medyar-health-clubs' ); ?>">
 			<span class="mns-mobile-profile__badge"><?php echo esc_html__( 'پنل پزشک باشگاه', 'medyar-health-clubs' ); ?></span>
 			<div class="mns-mobile-profile__row">
-				<span class="mns-mobile-profile__avatar" aria-hidden="true"><?php echo mhc_icon( 'stethoscope' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?></span>
+				<span class="mns-mobile-profile__avatar mhc-mobile-photo" aria-hidden="true"><img src="<?php echo esc_url( MHC_Doctor_Photo::own_url( get_current_user_id() ) ); ?>" alt="" width="40" height="40" loading="lazy" decoding="async" /></span>
 				<div class="mns-mobile-profile__text">
 					<strong class="mns-mobile-profile__name"><?php echo esc_html( $display ); ?></strong>
 					<?php if ( '' !== $phone_ui ) : ?>

@@ -152,20 +152,16 @@ class MHC_Admin_Courses {
 		$table = new MHC_Courses_Table();
 		$table->prepare_items();
 
-		echo '<div class="wrap" dir="rtl"><h1 class="wp-heading-inline">' . esc_html__( 'دوره‌ها', 'medyar-health-clubs' ) . '</h1>';
-		printf(
-			'<a class="page-title-action" href="%s"><span class="dashicons dashicons-download" aria-hidden="true" style="vertical-align:middle;margin-inline-end:4px"></span>%s</a>',
-			esc_url( $table->csv_url() ),
-			esc_html__( 'خروجی CSV', 'medyar-health-clubs' )
-		);
-		echo MHC_Admin_UI::hint( 'جست‌وجو بر اساس نام، موبایل یا کد ملی بیمار. فیلترها روی خروجی CSV هم اعمال می‌شوند.' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
+		MHC_Admin_Doctors::header( 'دوره‌ها', array( array( 'label' => 'خروجی CSV', 'url' => $table->csv_url() ), array( 'label' => 'صف تخصیص', 'url' => admin_url( 'admin.php?page=' . MHC_Admin_Assign::SLUG ) ) ) );
+		echo '<p class="mns-lead">جست‌وجو با نام، موبایل یا کد ملی بیمار. فیلترها روی خروجی CSV هم اعمال می‌شوند.</p>';
 
 		echo '<form method="get">';
 		echo '<input type="hidden" name="page" value="' . esc_attr( self::SLUG ) . '" />';
 		$table->views();
 		$table->search_box( __( 'جست‌وجوی دوره', 'medyar-health-clubs' ), 'mhc-course-search' );
 		$table->display();
-		echo '</form></div>';
+		echo '</form>';
+		MHC_Admin_Doctors::footer();
 	}
 
 	public static function render_page(): void {
@@ -181,18 +177,14 @@ class MHC_Admin_Courses {
 		if ( ! current_user_can( MHC_Roles::CAP_MANAGE ) ) {
 			wp_die( esc_html__( 'شما اجازهٔ این صفحه را ندارید.', 'medyar-health-clubs' ) );
 		}
-		$row = self::course( $course_id );
-		echo '<div class="wrap" dir="rtl"><h1>' . esc_html__( 'جزئیات دوره', 'medyar-health-clubs' ) . '</h1>';
-		echo '<p><a href="' . esc_url( admin_url( 'admin.php?page=' . self::SLUG ) ) . '">&larr; ' . esc_html__( 'بازگشت به فهرست', 'medyar-health-clubs' ) . '</a></p>';
-		echo MHC_Admin_UI::hint( 'تغییر پزشک فقط قبل از شروع پایش امکان‌پذیر است. نمودار کامل از لینک چاپ گزارش در دسترس است.' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
-
+		$row      = self::course( $course_id );
+		$list_url = admin_url( 'admin.php?page=' . self::SLUG );
 		if ( ! $row ) {
+			MHC_Admin_Doctors::header( 'جزئیات دوره', array( array( 'label' => 'همهٔ دوره‌ها', 'url' => $list_url ) ) );
 			echo MHC_Admin_UI::empty_state( __( 'دوره یافت نشد.', 'medyar-health-clubs' ) ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
-			echo '</div>';
+			MHC_Admin_Doctors::footer();
 			return;
 		}
-
-		self::detail_notices();
 
 		$uid     = (int) ( $row['patient_user_id'] ?? 0 );
 		$user    = get_userdata( $uid );
@@ -223,237 +215,377 @@ class MHC_Admin_Courses {
 		self::warm_detail_caches( $slots, $events );
 		$reassign_allowed = array( 'pending_payment', 'awaiting_doctor', 'intake', 'scheduling' );
 		$detail_base = admin_url( 'admin.php?page=' . self::SLUG . '&course=' . $course_id );
+		$post_url    = admin_url( 'admin-post.php' );
+		$pat_name    = self::display_name( $pat, $user, $uid );
+		$pat_phone   = MHC_Sms::user_phone( $uid );
+		$fa          = array( 'MHC_Courses_Table', 'fa_count' );
+		$print_url   = $round_slots ? add_query_arg( 'round', $round, MHC_Print::report_url( $course_id ) ) : '';
 
-		echo '<div class="mhc-admin-grid">';
-		echo '<div>';
-
-		echo '<div class="mhc-admin-card"><h2>' . esc_html__( 'بیمار و دوره', 'medyar-health-clubs' ) . '</h2>';
-		echo '<table class="widefat striped"><tbody>';
-		self::detail_row( __( 'شناسه', 'medyar-health-clubs' ), MHC_Courses_Table::fa_count( $course_id ) );
-		self::detail_row( __( 'شمارهٔ دوره', 'medyar-health-clubs' ), MHC_Courses_Table::fa_count( (int) ( $row['number'] ?? 0 ) ) );
-		self::detail_row( __( 'وضعیت', 'medyar-health-clubs' ), MHC_Admin_UI::label( 'course_status', $status ) );
-		self::detail_row( __( 'منبع', 'medyar-health-clubs' ), self::source_label( (string) ( $row['source'] ?? '' ) ) );
-		self::detail_row( __( 'مبلغ دوره', 'medyar-health-clubs' ), MHC_Courses_Table::money( (int) ( $row['price'] ?? 0 ) ) );
-		self::detail_row( __( 'پرداخت‌شده', 'medyar-health-clubs' ), MHC_Courses_Table::money( (int) ( $row['paid_amount'] ?? 0 ) ) );
-		self::detail_row( __( 'ثبت', 'medyar-health-clubs' ), MHC_Admin_UI::jdate( (string) ( $row['created_at'] ?? '' ), true ) );
-		self::detail_row( __( 'به‌روزرسانی', 'medyar-health-clubs' ), MHC_Admin_UI::jdate( (string) ( $row['updated_at'] ?? '' ), true ) );
-		echo '</tbody></table></div>';
-
-		echo '<div class="mhc-admin-card"><h2>' . esc_html__( 'پروندهٔ اولیه', 'medyar-health-clubs' ) . '</h2>';
-		if ( $intake ) {
-			$patient_uid = $uid;
-			$partial     = MHC_PLUGIN_DIR . 'public/views/doctor/partial-intake-summary.php';
-			if ( is_readable( $partial ) ) {
-				include $partial;
-			} else {
-				echo '<p>' . esc_html__( 'پرونده ثبت شده است.', 'medyar-health-clubs' ) . '</p>';
+		/* Whole-course numbers for the stat cards. */
+		$tot = 0;
+		$rec = 0;
+		$mis = 0;
+		$sys = 0;
+		$dia = 0;
+		$bpn = 0;
+		foreach ( $slots as $s ) {
+			if ( ! is_array( $s ) ) {
+				continue;
 			}
-		} else {
-			echo '<p class="mhc-muted">' . esc_html__( 'پرونده هنوز تکمیل نشده است.', 'medyar-health-clubs' ) . '</p>';
+			++$tot;
+			$sst = (string) ( $s['status'] ?? '' );
+			if ( 'missed' === $sst ) {
+				++$mis;
+			}
+			if ( 'recorded' !== $sst ) {
+				continue;
+			}
+			++$rec;
+			$arms = 0;
+			$ss   = 0;
+			$dd   = 0;
+			foreach ( array( 'r', 'l' ) as $arm ) {
+				if ( (int) ( $s[ $arm . '_sys' ] ?? 0 ) > 0 ) {
+					$ss += (int) $s[ $arm . '_sys' ];
+					$dd += (int) ( $s[ $arm . '_dia' ] ?? 0 );
+					++$arms;
+				}
+			}
+			if ( $arms > 0 ) {
+				$sys += $ss / $arms;
+				$dia += $dd / $arms;
+				++$bpn;
+			}
 		}
-		echo '</div>';
 
-		echo '<div class="mhc-admin-card"><h2>' . esc_html__( 'نوبت‌های پایش', 'medyar-health-clubs' ) . '</h2>';
+		$actions = array( array( 'label' => 'همهٔ دوره‌ها', 'url' => $list_url ) );
+		if ( '' !== $print_url ) {
+			$actions[] = array( 'label' => 'چاپ گزارش و نمودار', 'url' => $print_url );
+		}
+		MHC_Admin_Doctors::header( 'دورهٔ ' . MHC_Courses_Table::fa_digits( (string) (int) ( $row['number'] ?? 0 ) ) . ' — ' . $pat_name, $actions );
+		self::detail_notices();
+		echo MHC_Admin_UI::hint( 'تغییر پزشک فقط قبل از شروع پایش امکان‌پذیر است. نمودار کامل از لینک چاپ گزارش در دسترس است.' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
+
+		echo '<div class="mns-n360 mhc-d360">';
+
+		/* Identity bar */
+		echo '<div class="mns-n360-id"><div class="mns-n360-id__who">';
+		echo '<span class="mhc-d360-avatar dashicons dashicons-heart" aria-hidden="true"></span>';
+		echo '<dl class="mns-n360-id__facts">';
+		echo '<div><dt>وضعیت</dt><dd>' . MHC_Courses_Table::status_badge( $status ) . '</dd></div>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
+		echo '<div><dt>بیمار</dt><dd>' . esc_html( $pat_name );
+		if ( '' !== $pat_phone ) {
+			echo ' · <a dir="ltr" href="tel:' . esc_attr( (string) preg_replace( '/\D+/', '', $pat_phone ) ) . '">' . esc_html( MHC_Courses_Table::fa_digits( $pat_phone ) ) . '</a>';
+		}
+		echo '</dd></div>';
+		echo '<div><dt>پزشک</dt><dd>';
+		if ( $doc ) {
+			$dname = trim( (string) ( $doc['first_name'] ?? '' ) . ' ' . (string) ( $doc['last_name'] ?? '' ) );
+			echo '<a href="' . esc_url( MHC_Admin_Doctors::detail_url( $did ) ) . '">' . esc_html( $dname ) . '</a>';
+		} elseif ( 'awaiting_doctor' === $status ) {
+			echo '<a href="' . esc_url( admin_url( 'admin.php?page=' . MHC_Admin_Assign::SLUG . '&cid=' . $course_id ) ) . '">تخصیص پزشک</a>';
+		} else {
+			echo '<span class="mns-muted">—</span>';
+		}
+		echo '</dd></div>';
+		echo '<div><dt>ثبت دوره</dt><dd>' . esc_html( MHC_Admin_UI::jdate( (string) ( $row['created_at'] ?? '' ), true ) ) . '</dd></div>';
+		echo '</dl></div></div>';
+
+		/* Stat cards */
+		if ( class_exists( 'MNS_Admin_Ui' ) && is_callable( array( 'MNS_Admin_Ui', 'stats' ) ) ) {
+			$cards = array(
+				array(
+					'label' => 'میانگین فشار',
+					'value' => $bpn > 0 ? MHC_Courses_Table::fa_digits( (int) round( $sys / $bpn ) . '/' . (int) round( $dia / $bpn ) ) : '—',
+					'unit'  => $bpn > 0 ? 'mmHg' : '',
+					'meta'  => $bpn > 0 ? 'از ' . call_user_func( $fa, $bpn ) . ' ثبت' : 'هنوز ثبتی نیست',
+				),
+				array(
+					'label' => 'نوبت ثبت‌شده',
+					'value' => call_user_func( $fa, $rec ),
+					'unit'  => 'از ' . call_user_func( $fa, $tot ),
+				),
+				array(
+					'label' => 'نوبت جاافتاده',
+					'value' => call_user_func( $fa, $mis ),
+					'tone'  => $mis > 0 ? 'danger' : '',
+				),
+				array(
+					'label' => 'پرداخت‌شده',
+					'value' => MHC_Courses_Table::fa_digits( number_format_i18n( (int) ( $row['paid_amount'] ?? 0 ) ) ),
+					'unit'  => 'تومان',
+					'meta'  => ! empty( $row['paid_at'] ) ? MHC_Admin_UI::jdate( (string) $row['paid_at'], false ) : 'پرداخت نشده',
+				),
+			);
+			MNS_Admin_Ui::stats( $cards );
+		}
+
+		echo '<div class="mns-two"><div class="mns-two__main">';
+
+		/* Summary */
+		self::box_open( 'خلاصهٔ دوره' );
+		echo '<table class="mns-details" role="presentation"><tbody>';
+		self::detail_row( 'شناسه', '#' . MHC_Courses_Table::fa_digits( (string) $course_id ) );
+		self::detail_row( 'شمارهٔ دوره', MHC_Courses_Table::fa_digits( (string) (int) ( $row['number'] ?? 0 ) ) );
+		self::detail_row( 'منبع', self::source_label( (string) ( $row['source'] ?? '' ) ) );
+		self::detail_row( 'مبلغ دوره', MHC_Courses_Table::money( (int) ( $row['price'] ?? 0 ) ) );
+		self::detail_row( 'پرداخت‌شده', MHC_Courses_Table::money( (int) ( $row['paid_amount'] ?? 0 ) ) );
+		if ( ! empty( $row['paid_at'] ) ) {
+			self::detail_row( 'زمان پرداخت', MHC_Admin_UI::jdate( (string) $row['paid_at'], true ) );
+		}
+		self::detail_row( 'ثبت', MHC_Admin_UI::jdate( (string) ( $row['created_at'] ?? '' ), true ) );
+		self::detail_row( 'به‌روزرسانی', MHC_Admin_UI::jdate( (string) ( $row['updated_at'] ?? '' ), true ) );
+		echo '</tbody></table>';
+		self::box_close();
+
+		/* Monitoring slots */
+		self::box_open( 'نوبت‌های پایش', '' !== $print_url ? array( 'چاپ گزارش و نمودار', $print_url ) : null );
 		if ( count( $rounds_avail ) > 1 ) {
-			echo '<p class="mhc-round-switch" style="display:flex;flex-wrap:wrap;gap:8px;margin:0 0 12px">';
+			echo '<p class="mhc-round-switch">';
 			foreach ( $rounds_avail as $rk => $lab ) {
-				$url = add_query_arg( 'mhc_round', $rk, $detail_base );
 				$cls = ( (string) $rk === (string) $round ) ? 'button button-primary' : 'button';
-				printf( '<a class="%s" href="%s">%s</a>', esc_attr( $cls ), esc_url( $url ), esc_html( $lab ) );
+				printf( '<a class="%s" href="%s">%s</a>', esc_attr( $cls ), esc_url( add_query_arg( 'mhc_round', $rk, $detail_base ) ), esc_html( $lab ) );
 			}
 			echo '</p>';
 		}
 		if ( $round_slots ) {
 			$chart = MHC_Slots::chart_payload( $round_slots );
 			if ( $report ) {
-				$round_lab = $rounds_avail[ $round ] ?? ( __( 'گردش', 'medyar-health-clubs' ) . ' ' . $round );
-				echo '<p><strong>' . esc_html( $round_lab ) . '</strong>';
-				echo ' · ' . esc_html__( 'ثبت‌شده', 'medyar-health-clubs' ) . ': <strong>' . esc_html( MHC_Courses_Table::fa_count( (int) ( $report['recorded_n'] ?? 0 ) ) ) . '</strong>';
-				echo ' · ' . esc_html__( 'از دست رفته', 'medyar-health-clubs' ) . ': <strong>' . esc_html( MHC_Courses_Table::fa_count( (int) ( $report['missed_n'] ?? 0 ) ) ) . '</strong></p>';
+				$round_lab = $rounds_avail[ $round ] ?? ( 'گردش ' . $round );
+				echo '<p class="mhc-round-meta"><strong>' . esc_html( $round_lab ) . '</strong>';
+				echo ' · ثبت‌شده: <strong>' . esc_html( call_user_func( $fa, (int) ( $report['recorded_n'] ?? 0 ) ) ) . '</strong>';
+				echo ' · جاافتاده: <strong>' . esc_html( call_user_func( $fa, (int) ( $report['missed_n'] ?? 0 ) ) ) . '</strong>';
+				if ( (int) ( $report['high_n'] ?? 0 ) > 0 ) {
+					echo ' · ' . MHC_Admin_Doctors::chip( 'فشار بالا: ' . call_user_func( $fa, (int) $report['high_n'] ), 'danger' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
+				}
+				echo '</p>';
 			}
 			echo '<div class="mhc-admin-chart" data-mhc-chart="' . esc_attr( wp_json_encode( $chart, JSON_UNESCAPED_UNICODE ) ?: '{}' ) . '">';
-			echo '<div data-mhc-chart-bp></div><div data-mhc-chart-hr style="margin-top:12px"></div>';
+			echo '<div data-mhc-chart-bp></div><div data-mhc-chart-hr class="mhc-chart-hr"></div>';
 			echo '</div>';
-			echo '<table class="widefat striped" style="margin-top:12px"><thead><tr>';
-			echo '<th>' . esc_html__( 'نوبت', 'medyar-health-clubs' ) . '</th><th>' . esc_html__( 'زمان', 'medyar-health-clubs' ) . '</th><th>' . esc_html__( 'وضعیت', 'medyar-health-clubs' ) . '</th><th>' . esc_html__( 'فشار / ضربان', 'medyar-health-clubs' ) . '</th>';
-			echo '</tr></thead><tbody>';
+			echo '<table class="widefat striped mhc-slots-table"><thead><tr><th>نوبت</th><th>زمان</th><th>وضعیت</th><th>فشار / ضربان</th></tr></thead><tbody>';
 			foreach ( $round_slots as $i => $sl ) {
 				if ( ! is_array( $sl ) ) {
 					continue;
 				}
-				$st = (string) ( $sl['status'] ?? '' );
-				$bp = self::slot_bp_text( $sl );
-				echo '<tr><td>' . esc_html( MHC_Courses_Table::fa_count( $i + 1 ) ) . '</td>';
+				echo '<tr><td>' . esc_html( call_user_func( $fa, $i + 1 ) ) . '</td>';
 				echo '<td>' . esc_html( MHC_Admin_UI::jdate( (string) ( $sl['due_at'] ?? $sl['opens_at'] ?? '' ), true ) ) . '</td>';
-				echo '<td>' . self::slot_status_html( $st ) . '</td>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
-				echo '<td dir="ltr"><bdi>' . esc_html( $bp ) . '</bdi></td></tr>';
+				echo '<td>' . self::slot_status_html( (string) ( $sl['status'] ?? '' ) ) . '</td>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
+				echo '<td dir="ltr"><bdi>' . esc_html( self::slot_bp_text( $sl ) ) . '</bdi></td></tr>';
 			}
 			echo '</tbody></table>';
-			$print_url = add_query_arg( 'round', $round, MHC_Print::report_url( $course_id ) );
-			echo '<p style="margin-top:10px"><a class="button" href="' . esc_url( $print_url ) . '" target="_blank" rel="noopener">' . esc_html__( 'چاپ گزارش و نمودار', 'medyar-health-clubs' ) . '</a></p>';
 			echo '<script>document.addEventListener("DOMContentLoaded",function(){var r=document.querySelector(".mhc-admin-chart");if(!r||!window.MhcChart)return;var d={};try{d=JSON.parse(r.getAttribute("data-mhc-chart")||"{}")||{};}catch(e){d={};}window.MhcChart.bp(r.querySelector("[data-mhc-chart-bp]"),d);window.MhcChart.hr(r.querySelector("[data-mhc-chart-hr]"),d);});</script>';
 		} else {
-			echo '<p class="mhc-muted">' . esc_html__( 'نوبتی ثبت نشده است.', 'medyar-health-clubs' ) . '</p>';
+			echo '<p class="mns-empty">نوبتی ثبت نشده است.</p>';
 		}
-		echo '</div>';
+		self::box_close();
 
-		echo '<div class="mhc-admin-card"><h2>' . esc_html__( 'نسخه', 'medyar-health-clubs' ) . '</h2>';
+		/* Intake */
+		self::box_open( 'پروندهٔ اولیه' );
+		if ( $intake ) {
+			$patient_uid = $uid;
+			$partial     = MHC_PLUGIN_DIR . 'public/views/doctor/partial-intake-summary.php';
+			if ( is_readable( $partial ) ) {
+				include $partial;
+			} else {
+				echo '<p>پرونده ثبت شده است.</p>';
+			}
+		} else {
+			echo '<p class="mns-empty">پرونده هنوز تکمیل نشده است.</p>';
+		}
+		self::box_close();
+
+		/* Prescription */
+		self::box_open( 'نسخه', $rx ? array( 'مشاهده / چاپ نسخه', MHC_Print::rx_url( $course_id ) ) : null );
 		if ( $rx ) {
 			$drugs = is_array( $rx['items'] ?? null ) ? $rx['items'] : array();
-			$rx_no = self::rx_number_latin( $rx );
 			$track = (string) ( $rx['tracking_code'] ?? '' );
 			if ( class_exists( 'MNS_Format' ) && is_callable( array( 'MNS_Format', 'to_latin_digits' ) ) ) {
 				$track = MNS_Format::to_latin_digits( $track );
 			}
-			echo '<table class="widefat striped"><tbody>';
-			echo '<tr><th>' . esc_html__( 'شماره', 'medyar-health-clubs' ) . '</th><td><bdi class="mhc-code" dir="ltr">' . esc_html( $rx_no ) . '</bdi></td></tr>';
-			echo '<tr><th>' . esc_html__( 'تاریخ', 'medyar-health-clubs' ) . '</th><td>' . esc_html( MHC_Admin_UI::jdate( (string) ( $rx['created_at'] ?? '' ), true ) ) . '</td></tr>';
-			echo '<tr><th>' . esc_html__( 'تعداد دارو', 'medyar-health-clubs' ) . '</th><td>' . esc_html( MHC_Courses_Table::fa_count( count( $drugs ) ) ) . '</td></tr>';
-			echo '<tr><th>' . esc_html__( 'کد پیگیری', 'medyar-health-clubs' ) . '</th><td><bdi class="mhc-code" dir="ltr">' . esc_html( $track !== '' ? $track : '—' ) . '</bdi></td></tr>';
+			echo '<table class="mns-details" role="presentation"><tbody>';
+			echo '<tr><th>شماره</th><td><bdi class="mhc-code" dir="ltr">' . esc_html( self::rx_number_latin( $rx ) ) . '</bdi></td></tr>';
+			echo '<tr><th>تاریخ</th><td>' . esc_html( MHC_Admin_UI::jdate( (string) ( $rx['created_at'] ?? '' ), true ) ) . '</td></tr>';
+			echo '<tr><th>تعداد دارو</th><td>' . esc_html( call_user_func( $fa, count( $drugs ) ) ) . '</td></tr>';
+			echo '<tr><th>کد پیگیری</th><td><bdi class="mhc-code" dir="ltr">' . esc_html( '' !== $track ? $track : '—' ) . '</bdi></td></tr>';
 			echo '</tbody></table>';
-			$rx_print = MHC_Print::rx_url( $course_id );
-			echo '<p style="margin-top:10px"><a class="button button-primary" href="' . esc_url( $rx_print ) . '" target="_blank" rel="noopener">' . esc_html__( 'مشاهده / چاپ نسخه', 'medyar-health-clubs' ) . '</a></p>';
 		} else {
-			echo '<p class="mhc-muted">' . esc_html__( 'نسخه‌ای ثبت نشده است.', 'medyar-health-clubs' ) . '</p>';
+			echo '<p class="mns-empty">نسخه‌ای ثبت نشده است.</p>';
 		}
-		echo '</div>';
+		self::box_close();
 
-		echo '<div class="mhc-admin-card"><h2>' . esc_html__( 'تایم‌لاین وضعیت و audit', 'medyar-health-clubs' ) . '</h2>';
+		/* Timeline */
+		self::box_open( 'تاریخچهٔ دوره' );
 		if ( ! $events ) {
-			echo '<p class="mhc-muted">' . esc_html__( 'رویدادی ثبت نشده است.', 'medyar-health-clubs' ) . '</p>';
+			echo '<p class="mns-empty">رویدادی ثبت نشده است.</p>';
 		} else {
-			echo '<ul class="mhc-admin-timeline" style="list-style:none;margin:0;padding:0;border-right:2px solid #dcdcde">';
+			echo '<ol class="mns-timeline">';
 			foreach ( $events as $ev ) {
-				echo '<li style="position:relative;padding:10px 16px 10px 0;margin:0">';
-				echo '<span style="position:absolute;right:-6px;top:14px;width:10px;height:10px;border-radius:50%;background:#2271b1"></span>';
-				echo '<div><strong>' . esc_html( self::audit_label( $ev ) ) . '</strong></div>';
-				echo '<div class="mhc-muted" style="font-size:12px">' . esc_html( MHC_Admin_UI::jdate( (string) ( $ev['created_at'] ?? '' ), true ) ) . '</div>';
+				echo '<li><div class="mns-timeline__head"><strong>' . esc_html( self::audit_label( $ev ) ) . '</strong> <span class="mns-muted">' . esc_html( MHC_Admin_UI::jdate( (string) ( $ev['created_at'] ?? '' ), true ) ) . '</span></div>';
 				$detail = self::audit_detail( $ev );
 				if ( '' !== $detail ) {
-					echo '<div style="margin-top:4px;font-size:13px">' . esc_html( $detail ) . '</div>';
+					echo '<div class="mns-timeline__note">' . esc_html( $detail ) . '</div>';
 				}
 				echo '</li>';
 			}
-			echo '</ul>';
+			echo '</ol>';
 		}
-		echo '</div>';
-		echo '</div>';
+		self::box_close();
 
-		echo '<div>';
-		echo '<div class="mhc-admin-card"><h2>' . esc_html__( 'تغییر پزشک', 'medyar-health-clubs' ) . '</h2>';
-		if ( in_array( $status, $reassign_allowed, true ) ) {
-			$ranked = MHC_Assignment::rank_doctors( $pat );
-			echo '<form method="post" action="' . esc_url( admin_url( 'admin-post.php' ) ) . '">';
-			wp_nonce_field( 'mhc_change_doctor' );
-			echo '<input type="hidden" name="action" value="mhc_change_doctor" />';
-			echo '<input type="hidden" name="course_id" value="' . esc_attr( (string) $course_id ) . '" />';
-			echo '<p><select name="doctor_id" class="widefat" required>';
-			echo '<option value="">' . esc_html__( 'انتخاب پزشک…', 'medyar-health-clubs' ) . '</option>';
-			foreach ( $ranked as $d ) {
-				$dn = trim( (string) ( $d['first_name'] ?? '' ) . ' ' . (string) ( $d['last_name'] ?? '' ) );
-				$spec = MHC_Admin_UI::specialty_text( $d['specialty'] ?? '' );
-				$label = $dn . ( '' !== $spec ? ' — ' . $spec : '' ) . ' (فعال: ' . MHC_Courses_Table::fa_count( (int) ( $d['active_courses'] ?? 0 ) ) . ')';
-				printf(
-					'<option value="%d"%s>%s</option>',
-					(int) $d['id'],
-					selected( $did, (int) $d['id'], false ),
-					esc_html( $label )
-				);
-			}
-			echo '</select></p>';
-			submit_button( __( 'ذخیرهٔ پزشک', 'medyar-health-clubs' ), 'primary', '', false );
-			echo '</form>';
-		} else {
-			echo '<p><button type="button" class="button" disabled>' . esc_html__( 'تغییر پزشک', 'medyar-health-clubs' ) . '</button></p>';
-			echo '<p class="description">' . esc_html__( 'بعد از شروع پایش پزشک قابل تغییر نیست.', 'medyar-health-clubs' ) . '</p>';
-		}
-		echo '</div>';
+		echo '</div><div class="mns-two__side">';
 
-		echo '<div class="mhc-admin-card"><h2>' . esc_html__( 'پرستار هماهنگ‌کننده', 'medyar-health-clubs' ) . '</h2>';
-		$nid = (int) ( $row['nurse_user_id'] ?? 0 );
-		if ( $nid > 0 ) {
-			$nu = get_userdata( $nid );
-			echo '<p>' . esc_html( $nu ? $nu->display_name : ( '#' . $nid ) ) . '</p>';
-			echo '<form method="post" action="' . esc_url( admin_url( 'admin-post.php' ) ) . '" style="margin-bottom:10px">';
-			wp_nonce_field( 'mhc_set_nurse' );
-			echo '<input type="hidden" name="action" value="mhc_set_nurse" /><input type="hidden" name="course_id" value="' . esc_attr( (string) $course_id ) . '" />';
-			echo '<input type="hidden" name="mhc_clear_nurse" value="1" />';
-			echo '<button class="button">' . esc_html__( 'حذف پرستار', 'medyar-health-clubs' ) . '</button></form>';
-		}
-		$nurses = MHC_Course_Close::search_nurses( '', 30 );
-		echo '<form method="post" action="' . esc_url( admin_url( 'admin-post.php' ) ) . '">';
-		wp_nonce_field( 'mhc_set_nurse' );
-		echo '<input type="hidden" name="action" value="mhc_set_nurse" /><input type="hidden" name="course_id" value="' . esc_attr( (string) $course_id ) . '" />';
-		echo '<select name="nurse_user_id" class="widefat"><option value="0">' . esc_html__( 'انتخاب پرستار…', 'medyar-health-clubs' ) . '</option>';
-		foreach ( $nurses as $n ) {
-			echo '<option value="' . esc_attr( (string) $n['id'] ) . '"' . selected( $nid, (int) $n['id'], false ) . '>' . esc_html( $n['name'] ) . '</option>';
-		}
-		echo '</select><p>';
-		submit_button( __( 'ذخیره پرستار', 'medyar-health-clubs' ), 'secondary', '', false );
-		echo '</p></form></div>';
-
+		/* Result first: it is the action that waits on the admin. */
 		if ( 'awaiting_result' === $status ) {
-			echo '<div class="mhc-admin-card"><h2>' . esc_html__( 'نتیجهٔ دوره', 'medyar-health-clubs' ) . '</h2>';
-			echo '<form method="post" action="' . esc_url( admin_url( 'admin-post.php' ) ) . '">';
+			self::box_open( 'ثبت نتیجه و بستن دوره' );
+			echo '<form method="post" action="' . esc_url( $post_url ) . '">';
 			wp_nonce_field( 'mhc_close_course' );
-			echo '<input type="hidden" name="action" value="mhc_close_course" />';
-			echo '<input type="hidden" name="course_id" value="' . esc_attr( (string) $course_id ) . '" />';
-			echo '<p><label>' . esc_html__( 'نتیجه', 'medyar-health-clubs' ) . '<br><select name="result" class="widefat" required>';
-			echo '<option value="">' . esc_html__( 'انتخاب کنید', 'medyar-health-clubs' ) . '</option>';
+			echo '<input type="hidden" name="action" value="mhc_close_course" /><input type="hidden" name="course_id" value="' . esc_attr( (string) $course_id ) . '" />';
+			echo '<p><label class="mns-label" for="mhc_result">نتیجه</label><select name="result" id="mhc_result" class="widefat" required><option value="">انتخاب کنید</option>';
 			foreach ( MHC_Course_Close::RESULTS as $k => $lab ) {
 				echo '<option value="' . esc_attr( $k ) . '">' . esc_html( $lab ) . '</option>';
 			}
-			echo '</select></label></p>';
-			echo '<p><label>' . esc_html__( 'توضیح (اختیاری)', 'medyar-health-clubs' ) . '<br><textarea name="result_note" rows="3" class="widefat"></textarea></label></p>';
-			echo '<p><button type="submit" class="button button-primary" onclick="return confirm(\'' . esc_js( __( 'دوره بسته شود و پیامک امتیاز برود؟', 'medyar-health-clubs' ) ) . '\')">' . esc_html__( 'ثبت نتیجه و بستن دوره', 'medyar-health-clubs' ) . '</button></p>';
-			echo '</form></div>';
+			echo '</select></p>';
+			echo '<p><label class="mns-label" for="mhc_result_note">توضیح (اختیاری)</label><textarea name="result_note" id="mhc_result_note" rows="3" class="widefat"></textarea></p>';
+			echo '<div class="mns-n360-actions"><button type="submit" class="button button-primary" data-mns-confirm="دوره بسته شود و پیامک امتیاز برود؟">ثبت نتیجه و بستن دوره</button></div>';
+			echo '</form>';
+			self::box_close();
 		} elseif ( 'closed' === $status ) {
-			echo '<div class="mhc-admin-card"><h2>' . esc_html__( 'نتیجهٔ ثبت‌شده', 'medyar-health-clubs' ) . '</h2>';
+			self::box_open( 'نتیجهٔ دوره' );
 			$rk = (string) ( $row['result'] ?? '' );
-			if ( '' === $rk ) {
-				echo '<p class="mhc-muted">' . esc_html__( 'ثبت نشده', 'medyar-health-clubs' ) . '</p>';
-			} else {
-				echo '<p><strong>' . esc_html( MHC_Admin_UI::label( 'result', $rk ) ) . '</strong></p>';
-			}
+			echo '' === $rk ? '<p class="mns-muted">ثبت نشده</p>' : '<p><strong>' . esc_html( MHC_Admin_UI::label( 'result', $rk ) ) . '</strong></p>';
 			if ( ! empty( $row['result_note'] ) ) {
 				echo '<p>' . esc_html( (string) $row['result_note'] ) . '</p>';
 			}
 			if ( $earn ) {
-				echo '<p>' . esc_html__( 'سهم پزشک', 'medyar-health-clubs' ) . ': ' . esc_html( MHC_Courses_Table::money( (int) ( $earn['amount'] ?? 0 ) ) );
-				echo ' — ' . esc_html( MHC_Admin_UI::label( 'earning_status', (string) ( $earn['status'] ?? '' ) ) ) . '</p>';
-				if ( 'pending' === (string) ( $earn['status'] ?? '' ) ) {
-					echo '<form method="post" action="' . esc_url( admin_url( 'admin-post.php' ) ) . '">';
+				$est = (string) ( $earn['status'] ?? '' );
+				echo '<p>سهم پزشک: <strong>' . esc_html( MHC_Courses_Table::money( (int) ( $earn['amount'] ?? 0 ) ) ) . '</strong> ' . MHC_Admin_Doctors::chip( MHC_Admin_UI::label( 'earning_status', $est ), 'pending' === $est ? 'warn' : 'ok' ) . '</p>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
+				if ( 'pending' === $est ) {
+					echo '<form method="post" action="' . esc_url( $post_url ) . '">';
 					wp_nonce_field( 'mhc_retry_earning' );
 					echo '<input type="hidden" name="action" value="mhc_retry_earning" /><input type="hidden" name="course_id" value="' . esc_attr( (string) $course_id ) . '" />';
-					echo '<button class="button">' . esc_html__( 'تلاش دوباره برای واریز', 'medyar-health-clubs' ) . '</button></form>';
+					echo '<button class="button">تلاش دوباره برای واریز</button></form>';
 				}
 			}
-			echo '</div>';
+			self::box_close();
 		}
 
-		$pat_place = is_array( $pat )
-			? MHC_Admin_UI::place_text( (string) ( $pat['province'] ?? '' ), $pat['city_id'] ?? 0 )
-			: '';
-		self::person_card(
-			__( 'بیمار', 'medyar-health-clubs' ),
-			self::display_name( $pat, $user, $uid ),
-			MHC_Sms::user_phone( $uid ),
-			$pat_place
-		);
-		if ( $doc ) {
-			$dname = trim( (string) ( $doc['first_name'] ?? '' ) . ' ' . (string) ( $doc['last_name'] ?? '' ) );
-			$city  = MHC_Admin_UI::place_text( (string) ( $doc['province'] ?? '' ), $doc['city_id'] ?? 0 );
-			$spec  = MHC_Admin_UI::specialty_text( $doc['specialty'] ?? '' );
-			$sub   = trim( $spec . ( '' !== $city ? ( '' !== $spec ? ' · ' : '' ) . $city : '' ) );
-			self::person_card(
-				__( 'پزشک', 'medyar-health-clubs' ),
-				$dname,
-				MHC_Sms::user_phone( (int) ( $doc['user_id'] ?? 0 ) ),
-				$sub
-			);
+		/* Patient */
+		self::box_open( 'بیمار' );
+		echo '<table class="mns-details" role="presentation"><tbody>';
+		self::detail_row( 'نام', $pat_name );
+		if ( '' !== $pat_phone ) {
+			echo '<tr><th>موبایل</th><td><a dir="ltr" href="tel:' . esc_attr( (string) preg_replace( '/\D+/', '', $pat_phone ) ) . '">' . esc_html( MHC_Courses_Table::fa_digits( $pat_phone ) ) . '</a></td></tr>';
 		}
+		$pat_place = MHC_Admin_UI::place_text( (string) ( $pat['province'] ?? '' ), $pat['city_id'] ?? 0 );
+		if ( '' !== $pat_place ) {
+			self::detail_row( 'شهر', $pat_place );
+		}
+		echo '</tbody></table>';
+		self::box_close();
+
+		/* Doctor */
+		self::box_open( 'پزشک', $doc ? array( 'پروفایل پزشک', MHC_Admin_Doctors::detail_url( $did ) ) : null );
+		if ( $doc ) {
+			$spec = MHC_Admin_UI::specialty_text( $doc['specialty'] ?? '' );
+			$city = MHC_Admin_UI::place_text( (string) ( $doc['province'] ?? '' ), $doc['city_id'] ?? 0 );
+			$dph  = MHC_Sms::user_phone( (int) ( $doc['user_id'] ?? 0 ) );
+			echo '<p class="mhc-doc-line">' . MHC_Doctor_Photo::img( (int) ( $doc['user_id'] ?? 0 ), 44, 'mhc-mini-photo' ) . '<span><strong>' . esc_html( trim( (string) ( $doc['first_name'] ?? '' ) . ' ' . (string) ( $doc['last_name'] ?? '' ) ) ) . '</strong>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
+			$sub = trim( $spec . ( '' !== $city ? ( '' !== $spec ? ' · ' : '' ) . $city : '' ) );
+			if ( '' !== $sub ) {
+				echo '<br><span class="mns-muted">' . esc_html( $sub ) . '</span>';
+			}
+			if ( '' !== $dph ) {
+				echo '<br><a dir="ltr" href="tel:' . esc_attr( (string) preg_replace( '/\D+/', '', $dph ) ) . '">' . esc_html( MHC_Courses_Table::fa_digits( $dph ) ) . '</a>';
+			}
+			echo '</span></p>';
+		} else {
+			echo '<p class="mns-muted">هنوز پزشکی تعیین نشده است.</p>';
+		}
+		if ( in_array( $status, $reassign_allowed, true ) ) {
+			$ranked = MHC_Assignment::rank_doctors( $pat );
+			echo '<form method="post" action="' . esc_url( $post_url ) . '">';
+			wp_nonce_field( 'mhc_change_doctor' );
+			echo '<input type="hidden" name="action" value="mhc_change_doctor" /><input type="hidden" name="course_id" value="' . esc_attr( (string) $course_id ) . '" />';
+			// Searchable picker (MNS admin.js), the same component as the nurse picker on the MNS orders page.
+			$doc_rows = array();
+			$cur_name = '';
+			foreach ( $ranked as $d ) {
+				$dn    = trim( (string) ( $d['first_name'] ?? '' ) . ' ' . (string) ( $d['last_name'] ?? '' ) );
+				$spec  = MHC_Admin_UI::specialty_text( $d['specialty'] ?? '' );
+				$label = $dn . ( '' !== $spec ? ' — ' . $spec : '' ) . ' · فعال: ' . call_user_func( $fa, (int) ( $d['active_courses'] ?? 0 ) );
+				$doc_rows[] = array(
+					'id'   => (int) $d['id'],
+					'name' => $label,
+				);
+				if ( (int) $d['id'] === $did ) {
+					$cur_name = $label;
+				}
+			}
+			echo '<div class="mhc-field"><label class="mns-label" for="mhc_doctor_id">' . esc_html( $doc ? 'تغییر پزشک' : 'انتخاب پزشک' ) . '</label>';
+			echo '<span class="mns-nurse-picker mhc-side-picker" data-mns-nurse-picker data-nurses="' . esc_attr( (string) wp_json_encode( $doc_rows ) ) . '">';
+			echo '<input type="hidden" name="doctor_id" value="' . esc_attr( (string) $did ) . '" />';
+			echo '<input type="search" id="mhc_doctor_id" class="widefat" data-mns-picker-input placeholder="جست‌وجوی پزشک…" value="' . esc_attr( $cur_name ) . '" autocomplete="off" />';
+			echo '<div class="mns-picker-list" data-mns-picker-list hidden></div></span></div>';
+			echo '<div class="mns-n360-actions"><button type="submit" class="button button-primary">ذخیرهٔ پزشک</button></div>';
+			echo '</form>';
+		} elseif ( $doc ) {
+			echo '<p class="description">بعد از شروع پایش پزشک قابل تغییر نیست.</p>';
+		}
+		self::box_close();
+
+		/* Coordinating nurse */
+		self::box_open( 'پرستار هماهنگ‌کننده' );
+		$nid = (int) ( $row['nurse_user_id'] ?? 0 );
+		if ( $nid > 0 ) {
+			$nu = get_userdata( $nid );
+			echo '<form method="post" action="' . esc_url( $post_url ) . '" class="mhc-nurse-now">';
+			wp_nonce_field( 'mhc_set_nurse' );
+			echo '<input type="hidden" name="action" value="mhc_set_nurse" /><input type="hidden" name="course_id" value="' . esc_attr( (string) $course_id ) . '" /><input type="hidden" name="mhc_clear_nurse" value="1" />';
+			echo '<strong>' . esc_html( $nu ? $nu->display_name : ( '#' . $nid ) ) . '</strong>';
+			echo '<button class="button-link mhc-link-danger" data-mns-confirm="پرستار از این دوره برداشته شود؟">حذف</button></form>';
+		} else {
+			echo '<p class="mns-muted">پرستاری تعیین نشده است.</p>';
+		}
+		$nurses = MHC_Course_Close::search_nurses( '', 30 );
+		echo '<form method="post" action="' . esc_url( $post_url ) . '">';
+		wp_nonce_field( 'mhc_set_nurse' );
+		echo '<input type="hidden" name="action" value="mhc_set_nurse" /><input type="hidden" name="course_id" value="' . esc_attr( (string) $course_id ) . '" />';
+		$nurse_rows = array();
+		$nurse_cur  = '';
+		foreach ( $nurses as $n ) {
+			$nurse_rows[] = array(
+				'id'   => (int) $n['id'],
+				'name' => (string) $n['name'],
+			);
+			if ( (int) $n['id'] === $nid ) {
+				$nurse_cur = (string) $n['name'];
+			}
+		}
+		echo '<div class="mhc-field"><label class="mns-label" for="mhc_nurse_id">' . esc_html( $nid > 0 ? 'تغییر پرستار' : 'انتخاب پرستار' ) . '</label>';
+		echo '<span class="mns-nurse-picker mhc-side-picker" data-mns-nurse-picker data-nurses="' . esc_attr( (string) wp_json_encode( $nurse_rows ) ) . '">';
+		echo '<input type="hidden" name="nurse_user_id" value="' . esc_attr( (string) $nid ) . '" />';
+		echo '<input type="search" id="mhc_nurse_id" class="widefat" data-mns-picker-input placeholder="جست‌وجوی پرستار…" value="' . esc_attr( $nurse_cur ) . '" autocomplete="off" />';
+		echo '<div class="mns-picker-list" data-mns-picker-list hidden></div></span></div>';
+		echo '<div class="mns-n360-actions"><button type="submit" class="button">ذخیرهٔ پرستار</button></div></form>';
+		self::box_close();
 
 		echo '</div></div></div>';
+		MHC_Admin_Doctors::footer();
+	}
+
+	/**
+	 * @param array{0:string,1:string}|null $link Header link: label, url.
+	 */
+	private static function box_open( string $title, ?array $link = null ): void {
+		echo '<div class="postbox mns-box"><div class="postbox-header"><h2>' . esc_html( $title ) . '</h2>';
+		if ( $link ) {
+			echo '<a class="mns-box__link" href="' . esc_url( $link[1] ) . '"' . ( false !== strpos( $link[1], 'admin.php' ) ? '' : ' target="_blank" rel="noopener"' ) . '>' . esc_html( $link[0] ) . '</a>';
+		}
+		echo '</div><div class="inside">';
+	}
+
+	private static function box_close(): void {
+		echo '</div></div>';
 	}
 
 	private static function detail_notices(): void {
@@ -484,19 +616,6 @@ class MHC_Admin_Courses {
 
 	private static function detail_row( string $label, string $value ): void {
 		echo '<tr><th scope="row">' . esc_html( $label ) . '</th><td>' . esc_html( $value ) . '</td></tr>';
-	}
-
-	private static function person_card( string $title, string $name, string $phone, string $sub = '' ): void {
-		echo '<div class="mhc-admin-card"><h2>' . esc_html( $title ) . '</h2>';
-		echo '<p><strong>' . esc_html( $name ) . '</strong></p>';
-		if ( '' !== $sub ) {
-			echo '<p class="mhc-muted" style="margin-top:4px">' . esc_html( $sub ) . '</p>';
-		}
-		if ( '' !== $phone ) {
-			$tel = preg_replace( '/\D+/', '', $phone );
-			echo '<p><a href="tel:' . esc_attr( $tel ) . '">' . esc_html( MHC_Courses_Table::fa_digits( $phone ) ) . '</a></p>';
-		}
-		echo '</div>';
 	}
 
 	/**

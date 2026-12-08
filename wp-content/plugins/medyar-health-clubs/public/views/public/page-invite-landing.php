@@ -50,21 +50,20 @@ $initial = function_exists( 'mb_substr' ) ? (string) mb_substr( $last !== '' ? $
 $price     = (int) MHC_Settings::get( 'price' );
 $price_txt = class_exists( 'MNS_Format', false ) ? MNS_Format::toman( $price ) : number_format( $price );
 
-$current   = MHC_Pages::invite_url( $code );
-$login_url = MHC_Access::login_url( $current );
-$start_url = is_user_logged_in()
-	? MHC_Pages::panel_url( 'patient', 'signup' )
-	: $login_url;
+// After login or a new account, go straight to the club's patient signup (not back to this page).
+// The referring doctor is already in the cookie and is tied to the account on login (MHC_Invites).
+$signup    = MHC_Pages::panel_url( 'patient', 'signup' );
+$start_url = is_user_logged_in() ? $signup : MHC_Access::login_url( $signup );
 ?>
-<div class="bp-public">
+<div class="bp-public bp-invite">
 	<div class="bp-hero">
 		<div class="bp-card bp-hero__main">
 			<span class="bp-badge bp-badge--navy"><?php echo esc_html__( 'معرفی از طرف پزشک شما', 'medyar-health-clubs' ); ?></span>
 			<h1 class="bp-hero__title"><?php echo esc_html__( 'شما از طرف پزشک خود به سامانهٔ پایش فشار خون مدیار معرفی شده‌اید.', 'medyar-health-clubs' ); ?></h1>
-			<p class="bp-muted" style="margin-bottom:24px"><?php echo esc_html__( 'فشار خون خود را دو روز در خانه ثبت می‌کنید، پزشکتان گزارش را می‌بیند و برایتان دستور دارویی می‌نویسد.', 'medyar-health-clubs' ); ?></p>
-			<div class="bp-card" style="padding:16px 18px;margin-bottom:24px;background:#fafcfe">
+			<p class="bp-muted bp-invite__lead"><?php echo esc_html__( 'فشار خون خود را دو روز در خانه ثبت می‌کنید، پزشکتان گزارش را می‌بیند و برایتان دستور دارویی می‌نویسد.', 'medyar-health-clubs' ); ?></p>
+			<div class="bp-card bp-invite__doc">
 				<div class="bp-doc">
-					<span class="bp-doc__av" aria-hidden="true"><?php echo esc_html( $initial ); ?></span>
+					<span class="bp-doc__av" aria-hidden="true"><?php echo MHC_Doctor_Photo::img( (int) ( $doctor['user_id'] ?? 0 ), 56 ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?></span>
 					<div>
 						<b><?php echo esc_html( $display ); ?></b>
 						<span><?php echo esc_html( $meta ); ?></span>
@@ -78,20 +77,15 @@ $start_url = is_user_logged_in()
 				</div>
 			</div>
 			<a class="mns-submit-btn" href="<?php echo esc_url( $start_url ); ?>"><?php echo esc_html__( 'شروع ثبت‌نام', 'medyar-health-clubs' ); ?></a>
-			<p class="bp-small" style="text-align:center;margin:12px 0 0">
-				<?php echo esc_html__( 'قبلاً در مدیار حساب دارید؟', 'medyar-health-clubs' ); ?>
-				<a href="<?php echo esc_url( $login_url ); ?>" style="color:var(--mns-primary)"><?php echo esc_html__( 'وارد شوید', 'medyar-health-clubs' ); ?></a>
-				<?php echo esc_html__( 'تا به همین پزشک وصل شوید.', 'medyar-health-clubs' ); ?>
-			</p>
 		</div>
-		<div class="bp-card" style="padding:28px">
+		<div class="bp-card bp-invite__side">
 			<?php
 			$pic = MHC_UI::picture( 'invite-hero', 960, 600, '' );
 			if ( $pic ) {
-				echo '<div class="bp-illu" style="height:190px">' . $pic . '</div>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
+				echo '<div class="bp-illu bp-invite__illu">' . $pic . '</div>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
 			}
 			?>
-			<h2 class="bp-card__title" style="margin-top:20px">
+			<h2 class="bp-card__title bp-invite__steps-title">
 				<?php echo function_exists( 'mns_icon' ) ? mns_icon( 'list' ) : mhc_icon( 'list' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>
 				<?php echo esc_html__( 'روند کار', 'medyar-health-clubs' ); ?>
 			</h2>

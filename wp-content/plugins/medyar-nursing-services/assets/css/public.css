@@ -9027,10 +9027,20 @@ html.mns-drawer-open .mns-bottom-nav {
 	cursor: not-allowed;
 }
 
+/* A month that fits in five rows: no empty sixth row above «هم اکنون». */
+.pdp-mns .days > div:not(:has(.day)) {
+	display: none;
+}
+
 .pdp-mns .pdp-footer {
 	height: auto !important;
 	margin-top: 8px;
 	text-align: center;
+}
+
+/* Birth-date pickers: no «هم اکنون». */
+.pdp-mns.pdp-no-today .pdp-footer {
+	display: none;
 }
 
 .pdp-mns .goToday {

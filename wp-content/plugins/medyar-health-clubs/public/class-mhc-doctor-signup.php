@@ -36,6 +36,7 @@ class MHC_Doctor_Signup {
 
 		try {
 			self::persist_clear_flags_from_post( $user_id );
+			self::save_gender( $user_id, (string) ( $data['gender'] ?? '' ) );
 			self::absorb_posted_files( $user_id );
 			$existing = MHC_Access::doctor_row( $user_id );
 			$files    = self::collect_files( $user_id, $existing ? MHC_Doctor_Applications::files_of( $existing ) : array() );
@@ -85,6 +86,7 @@ class MHC_Doctor_Signup {
 				throw MNS_Error::forbidden( 'ویرایش پروفایل فقط برای پزشک تأییدشده ممکن است.' );
 			}
 			self::persist_clear_flags_from_post( $user_id );
+			self::save_gender( $user_id, (string) ( $data['gender'] ?? '' ) );
 			self::absorb_posted_files( $user_id );
 			$existing = MHC_Access::doctor_row( $user_id );
 			$files    = self::collect_files( $user_id, $existing ? MHC_Doctor_Applications::files_of( $existing ) : array() );
@@ -218,8 +220,20 @@ class MHC_Doctor_Signup {
 	/**
 	 * @return array<string,mixed>
 	 */
+	/**
+	 * Gender goes to the site-wide user meta «gender» (it picks the doctor's default avatar).
+	 *
+	 * @throws MNS_Error When it is missing.
+	 */
+	private static function save_gender( int $user_id, string $gender ): void {
+		if ( ! in_array( $gender, array( 'male', 'female' ), true ) ) {
+			throw MNS_Error::validation( 'جنسیت را انتخاب کنید.', 'gender' );
+		}
+		update_user_meta( $user_id, 'gender', $gender );
+	}
+
 	private static function posted_scalars( bool $with_rules ): array {
-		$keys = array( 'first_name', 'last_name', 'national_id', 'mc_number', 'specialty', 'province', 'city_id', 'address' );
+		$keys = array( 'first_name', 'last_name', 'national_id', 'mc_number', 'specialty', 'province', 'city_id', 'gender', 'address' );
 		$out  = array();
 		foreach ( $keys as $key ) {
 			$out[ $key ] = isset( $_POST[ $key ] ) ? sanitize_text_field( wp_unslash( (string) $_POST[ $key ] ) ) : ''; // phpcs:ignore WordPress.Security.NonceVerification.Missing

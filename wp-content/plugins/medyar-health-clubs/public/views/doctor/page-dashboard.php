@@ -67,12 +67,49 @@ if ( $doctor_id > 0 ) {
 	}
 }
 
-if ( $ready_n > 0 ) {
-	$welcome_title = sprintf( 'سلام دکتر %1$s، %2$s گزارش منتظر بررسی شماست', $short_name, $fa( $ready_n ) );
-	$welcome_lead  = 'قدیمی‌ترین گزارش آماده است. بعد از نوشتن نسخه، به بیمار پیامک می‌رود.';
+// Oldest waiting report: the welcome card points straight at it.
+$oldest = null;
+if ( $doctor_id > 0 && $ready_n > 0 ) {
+	global $wpdb;
+	$ct_tbl = MHC_DB::table( 'courses' );
+	$oldest = $wpdb->get_row(
+		$wpdb->prepare(
+			"SELECT id, patient_user_id, status, updated_at FROM {$ct_tbl} WHERE doctor_id = %d AND club = 'bp' AND status IN ('review','review_after') ORDER BY updated_at ASC LIMIT 1", // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+			$doctor_id
+		),
+		ARRAY_A
+	);
+}
+$oldest_name = '';
+$oldest_url  = '';
+$oldest_sub  = '';
+if ( is_array( $oldest ) ) {
+	$o_uid       = (int) $oldest['patient_user_id'];
+	$oldest_name = trim( (string) get_user_meta( $o_uid, 'first_name', true ) . ' ' . (string) get_user_meta( $o_uid, 'last_name', true ) );
+	if ( '' === $oldest_name ) {
+		$o_user      = get_userdata( $o_uid );
+		$oldest_name = $o_user ? (string) $o_user->display_name : 'بیمار';
+	}
+	$oldest_url = MHC_Pages::panel_url( 'doctor', 'course' ) . '&course=' . (int) $oldest['id'];
+	$o_kind     = 'review_after' === (string) $oldest['status'] ? 'پایش بعد از دارو' : 'پایش اولیه';
+	$o_ts       = strtotime( (string) $oldest['updated_at'] . ' UTC' );
+	$o_when     = ( $o_ts && class_exists( 'MNS_Format', false ) ) ? MNS_Format::human( $o_ts ) : '';
+	$oldest_sub = '' !== $o_when ? sprintf( '%1$s · آماده از %2$s', $o_kind, $o_when ) : $o_kind;
+}
+
+$today_ts  = strtotime( MHC_Clock::now_utc() . ' UTC' );
+$today_lbl = class_exists( 'MNS_Format', false ) ? MNS_Format::jdate( $today_ts ) : '';
+$hello     = sprintf( 'سلام دکتر %s', $short_name );
+if ( '' !== $today_lbl ) {
+	$hello .= ' · ' . $today_lbl;
+}
+$todo = $ready_n > 0;
+if ( $todo ) {
+	$welcome_lead = 1 === $ready_n
+		? 'پایش این بیمار تمام شده و گزارشش منتظر تصمیم شماست. بعد از ثبت تصمیم، به بیمار پیامک می‌رود.'
+		: 'از قدیمی‌ترین گزارش شروع کنید. بعد از ثبت هر تصمیم، به بیمار پیامک می‌رود.';
 } else {
-	$welcome_title = sprintf( 'سلام دکتر %s، گزارشی منتظر شما نیست', $short_name );
-	$welcome_lead  = 'وقتی پایش بیمار تمام شود، گزارش اینجا برای بررسی و نسخه آماده می‌شود.';
+	$welcome_lead = 'همهٔ گزارش‌ها بررسی شده‌اند. وقتی پایش بیماری تمام شود، گزارشش همین‌جا نشان داده می‌شود.';
 }
 
 $invite_panel = MHC_Pages::panel_url( 'doctor', 'invite' );
@@ -90,29 +127,46 @@ $patients_url = MHC_Pages::panel_url( 'doctor', 'patients' );
 	</div>
 </header>
 
-<div class="bp-welcome">
-	<div>
-		<h2><?php echo esc_html( $welcome_title ); ?></h2>
-		<p><?php echo esc_html( $welcome_lead ); ?></p>
-		<?php if ( $ready_n > 0 ) : ?>
-			<a class="bp-btn bp-btn--primary" href="<?php echo esc_url( $patients_url ); ?>">
-				<?php echo function_exists( 'mns_icon' ) ? mns_icon( 'file-text' ) : ''; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>
-				<?php echo esc_html__( 'بررسی اولین گزارش', 'medyar-health-clubs' ); ?>
-			</a>
+<section class="bp-welcome <?php echo $todo ? 'bp-welcome--todo' : 'bp-welcome--calm'; ?>">
+	<div class="bp-welcome__body">
+		<p class="bp-welcome__hi"><?php echo esc_html( $hello ); ?></p>
+		<?php if ( $todo ) : ?>
+			<h2 class="bp-welcome__title"><span class="bp-welcome__num"><?php echo esc_html( $fa( $ready_n ) ); ?></span><?php echo esc_html__( 'گزارش منتظر بررسی شماست', 'medyar-health-clubs' ); ?></h2>
 		<?php else : ?>
-			<a class="bp-btn bp-btn--primary" href="<?php echo esc_url( $invite_panel ); ?>">
-				<?php echo mhc_icon( 'link-invite' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>
-				<?php echo esc_html__( 'معرفی بیمار', 'medyar-health-clubs' ); ?>
+			<h2 class="bp-welcome__title"><span class="bp-welcome__ok" aria-hidden="true"><?php echo function_exists( 'mns_icon' ) ? mns_icon( 'check-circle' ) : mhc_icon( 'check' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?></span><?php echo esc_html__( 'گزارشی منتظر شما نیست', 'medyar-health-clubs' ); ?></h2>
+		<?php endif; ?>
+		<p class="bp-welcome__lead"><?php echo esc_html( $welcome_lead ); ?></p>
+
+		<?php if ( $todo && '' !== $oldest_url ) : ?>
+			<a class="bp-welcome__next" href="<?php echo esc_url( $oldest_url ); ?>">
+				<span class="bp-welcome__next-ico" aria-hidden="true"><?php echo function_exists( 'mns_icon' ) ? mns_icon( 'file-text' ) : mhc_icon( 'file-text' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?></span>
+				<span class="bp-welcome__next-txt">
+					<small><?php echo esc_html( 1 === $ready_n ? 'گزارش آماده' : 'قدیمی‌ترین گزارش' ); ?></small>
+					<b><?php echo esc_html( $oldest_name ); ?></b>
+					<span><?php echo esc_html( $oldest_sub ); ?></span>
+				</span>
+				<span class="bp-btn bp-btn--primary bp-welcome__go"><?php echo esc_html__( 'بررسی گزارش', 'medyar-health-clubs' ); ?></span>
 			</a>
+			<?php if ( $ready_n > 1 ) : ?>
+				<a class="bp-welcome__more" href="<?php echo esc_url( add_query_arg( 'mhc_filter', 'review', $patients_url ) ); ?>"><?php echo esc_html( sprintf( 'دیدن همهٔ %s گزارش آماده', $fa( $ready_n ) ) ); ?></a>
+			<?php endif; ?>
+		<?php else : ?>
+			<div class="bp-welcome__acts">
+				<a class="bp-btn bp-btn--primary" href="<?php echo esc_url( $invite_panel ); ?>">
+					<?php echo mhc_icon( 'link-invite' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>
+					<?php echo esc_html__( 'معرفی بیمار', 'medyar-health-clubs' ); ?>
+				</a>
+				<a class="bp-btn bp-btn--quiet" href="<?php echo esc_url( $patients_url ); ?>"><?php echo esc_html__( 'دیدن بیماران', 'medyar-health-clubs' ); ?></a>
+			</div>
 		<?php endif; ?>
 	</div>
 	<?php
 	$pic = MHC_UI::picture( 'doctor-desk', 440, 300, '' );
 	if ( $pic ) {
-		echo '<div class="bp-illu">' . $pic . '</div>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
+		echo '<div class="bp-welcome__art">' . $pic . '</div>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
 	}
 	?>
-</div>
+</section>
 
 <div class="bp-stats" style="--n:4;margin-bottom:24px">
 	<div class="bp-stat bp-stat--navy">
@@ -234,10 +288,10 @@ $patients_url = MHC_Pages::panel_url( 'doctor', 'patients' );
 				<?php echo esc_html__( 'لینک معرفی بیمار', 'medyar-health-clubs' ); ?>
 			</h2>
 			<?php if ( '' !== $invite_disp ) : ?>
-				<div style="border:1px solid var(--mns-border);border-radius:12px;padding:12px 14px;text-align:center;margin-bottom:10px">
-					<bdi dir="ltr" style="font-weight:700;color:var(--mns-heading)"><?php echo esc_html( $invite_disp ); ?></bdi>
+				<div class="bp-linkbox" title="<?php echo esc_attr( $invite_url ); ?>">
+					<bdi dir="ltr"><?php echo esc_html( $invite_disp ); ?></bdi>
 				</div>
-				<button type="button" class="bp-btn bp-btn--primary" style="width:100%" data-mhc-copy="<?php echo esc_attr( $invite_url ); ?>" data-mhc-copy-done="<?php echo esc_attr__( 'کپی شد', 'medyar-health-clubs' ); ?>">
+				<button type="button" class="bp-btn bp-btn--primary bp-btn--block" data-mhc-copy="<?php echo esc_attr( $invite_url ); ?>" data-mhc-copy-done="<?php echo esc_attr__( 'کپی شد', 'medyar-health-clubs' ); ?>">
 					<?php echo function_exists( 'mns_icon' ) ? mns_icon( 'copy' ) : ''; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>
 					<span data-mhc-copy-label><?php echo esc_html__( 'کپی لینک', 'medyar-health-clubs' ); ?></span>
 				</button>

@@ -33,6 +33,68 @@ class MHC_Print {
 		);
 	}
 
+	/** Course statuses whose first-round report can be printed (monitoring is over). */
+	const REPORT_STATUSES = array( 'review', 'prescribed', 'repeat_pending', 'review_after', 'awaiting_result', 'closed' );
+
+	/**
+	 * PDF links for many courses at once (one query for prescriptions).
+	 *
+	 * Each row may carry the course id as `course_id` or `id`, and the status as `course_status` or `status`.
+	 *
+	 * @param array<int,array<string,mixed>> $rows Rows.
+	 * @return array<int,array{report?:string,rx?:string}>
+	 */
+	public static function pdf_links( array $rows ): array {
+		$status = array();
+		foreach ( $rows as $r ) {
+			$cid = (int) ( $r['course_id'] ?? ( $r['id'] ?? 0 ) );
+			if ( $cid > 0 ) {
+				$status[ $cid ] = (string) ( $r['course_status'] ?? ( $r['status'] ?? '' ) );
+			}
+		}
+		if ( ! $status || ! MHC_Migrations::tables_ready() ) {
+			return array();
+		}
+		global $wpdb;
+		$ids = array_map( 'intval', array_keys( $status ) );
+		$has = $wpdb->get_col(
+			'SELECT DISTINCT course_id FROM ' . MHC_DB::table( 'prescriptions' ) . ' WHERE course_id IN (' . implode( ',', $ids ) . ')' // phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared
+		);
+		$has = array_flip( array_map( 'intval', (array) $has ) );
+		$out = array();
+		foreach ( $status as $cid => $st ) {
+			$links = array();
+			if ( in_array( $st, self::REPORT_STATUSES, true ) ) {
+				$links['report'] = self::report_url( $cid );
+			}
+			if ( isset( $has[ $cid ] ) ) {
+				$links['rx'] = self::rx_url( $cid );
+			}
+			$out[ $cid ] = $links;
+		}
+		return $out;
+	}
+
+	/**
+	 * Table cell content: small "report / prescription" PDF links, or a dash.
+	 *
+	 * @param array{report?:string,rx?:string} $links Links.
+	 */
+	public static function pdf_cell( array $links ): string {
+		if ( ! $links ) {
+			return '<span class="arp-table__dash">–</span>';
+		}
+		$ico  = function_exists( 'mns_icon' ) ? mns_icon( 'download' ) : '';
+		$html = '<span class="bp-pdfs">';
+		if ( ! empty( $links['report'] ) ) {
+			$html .= '<a class="bp-pdf" href="' . esc_url( $links['report'] ) . '" target="_blank" rel="noopener" title="' . esc_attr__( 'دانلود PDF گزارش پایش', 'medyar-health-clubs' ) . '">' . $ico . esc_html__( 'گزارش', 'medyar-health-clubs' ) . '</a>';
+		}
+		if ( ! empty( $links['rx'] ) ) {
+			$html .= '<a class="bp-pdf bp-pdf--rx" href="' . esc_url( $links['rx'] ) . '" target="_blank" rel="noopener" title="' . esc_attr__( 'دانلود PDF نسخه', 'medyar-health-clubs' ) . '">' . $ico . esc_html__( 'نسخه', 'medyar-health-clubs' ) . '</a>';
+		}
+		return $html . '</span>';
+	}
+
 	public static function maybe_print(): void {
 		$kind = isset( $_GET['mhc_print'] ) ? sanitize_key( wp_unslash( (string) $_GET['mhc_print'] ) ) : ''; // phpcs:ignore WordPress.Security.NonceVerification.Recommended
 		if ( ! in_array( $kind, array( 'report', 'rx' ), true ) ) {

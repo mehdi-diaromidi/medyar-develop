@@ -39,15 +39,20 @@ class MHC_REST {
 	 * @return WP_REST_Response
 	 */
 	public static function fail( string $message, int $status = 400, string $code = 'ERR_MHC' ) {
+		// The CDN in front of the site swaps any 4xx body for its own HTML page, so the form could not show
+		// the reason. Plain validation errors (400) therefore go out as 200 with ok:false; access errors keep
+		// their real code.
+		$http = 400 === $status ? 200 : $status;
 		return new WP_REST_Response(
 			array(
 				'ok'    => false,
 				'error' => array(
 					'code'    => $code,
 					'message' => $message,
+					'status'  => $status,
 				),
 			),
-			$status
+			$http
 		);
 	}
 }

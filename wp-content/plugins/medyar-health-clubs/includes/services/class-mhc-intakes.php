@@ -103,16 +103,22 @@ class MHC_Intakes {
 	private static function sanitize( array $input, int $user_id ) {
 		$height = isset( $input['height_cm'] ) ? (float) $input['height_cm'] : 0;
 		$weight = isset( $input['weight_kg'] ) ? (float) $input['weight_kg'] : 0;
-		if ( $height < 100 || $height > 250 || $weight < 30 || $weight > 300 ) {
-			return new WP_Error( 'mhc_intake', 'قد یا وزن نامعتبر است.' );
+		if ( $height < 100 || $height > 250 ) {
+			return new WP_Error( 'mhc_intake', 'قد را بین ۱۰۰ تا ۲۵۰ سانتی‌متر بنویسید.', array( 'field' => 'height_cm' ) );
+		}
+		if ( $weight < 30 || $weight > 300 ) {
+			return new WP_Error( 'mhc_intake', 'وزن را بین ۳۰ تا ۳۰۰ کیلوگرم بنویسید.', array( 'field' => 'weight_kg' ) );
 		}
 		$bmi = round( $weight / pow( $height / 100, 2 ), 1 );
+		if ( $bmi < 10 || $bmi > 70 ) {
+			return new WP_Error( 'mhc_intake', 'قد و وزن با هم جور نیستند و شاخص تودهٔ بدن حساب نمی‌شود؛ هر دو را دوباره بررسی کنید.', array( 'field' => 'weight_kg' ) );
+		}
 
 		$hx_diag = ! empty( $input['hx_diagnosed'] );
 		$hx_since = sanitize_text_field( (string) ( $input['hx_since'] ?? '' ) );
 		$since_ok = array( '<1', '1-3', '3-5', '>5' );
 		if ( $hx_diag && ! in_array( $hx_since, $since_ok, true ) ) {
-			return new WP_Error( 'mhc_intake', 'مدت سابقه را انتخاب کنید.' );
+			return new WP_Error( 'mhc_intake', 'مشخص کنید از چه زمانی فشار خون بالا دارید.', array( 'field' => 'hx_since' ) );
 		}
 
 		$conds_allowed = array( 'heart', 'kidney', 'diabetes', 'lipid', 'stroke', 'other' );
@@ -125,7 +131,7 @@ class MHC_Intakes {
 		}
 
 		$meds = array();
-		foreach ( (array) ( $input['meds'] ?? array() ) as $row ) {
+		foreach ( array_values( (array) ( $input['meds'] ?? array() ) ) as $mi => $row ) {
 			if ( ! is_array( $row ) ) {
 				continue;
 			}
@@ -136,8 +142,16 @@ class MHC_Intakes {
 			if ( '' === $name && '' === $dose ) {
 				continue;
 			}
-			if ( '' === $name || '' === $dose || '' === $freq || '' === $when ) {
-				return new WP_Error( 'mhc_intake', 'ردیف دارو ناقص است.' );
+			$missing = array(
+				'med_name' => array( $name, 'نام دارو را بنویسید.' ),
+				'med_dose' => array( $dose, 'مقدار دارو را بنویسید.' ),
+				'med_freq' => array( $freq, 'دفعات مصرف در روز را انتخاب کنید.' ),
+				'med_when' => array( $when, 'زمان مصرف را انتخاب کنید.' ),
+			);
+			foreach ( $missing as $key => $pair ) {
+				if ( '' === $pair[0] ) {
+					return new WP_Error( 'mhc_intake', $pair[1], array( 'field' => $key, 'row' => (int) $mi ) );
+				}
 			}
 			$meds[] = array(
 				'name' => $name,

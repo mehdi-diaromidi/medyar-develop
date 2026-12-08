@@ -29,16 +29,30 @@ $ico = static function ( string $name ): string {
 
 if ( 'pending' === $stat ) :
 	?>
-<div class="bp-public bp-public--entry">
-	<section class="arp-submit arp-signup mns-na" dir="rtl">
-		<div class="bp-card bp-card--entry" style="text-align:center">
+<?php $just_sent = ! empty( $_GET['mhc_sent'] ); // phpcs:ignore WordPress.Security.NonceVerification.Recommended ?>
+<main class="arp-page-template arp-page-template--dashboard mns-nurse-apply mhc-doctor-apply"><div class="arp-page-template__inner">
+	<?php /* Same as the nurse application's pending state (header + notice), plus the illustration. */ ?>
+	<section class="arp-submit arp-signup arp-signup--pending mns-na" dir="rtl">
+		<header class="arp-refs__head">
+			<div class="arp-refs__intro">
+				<h1 class="arp-refs__title">
+					<span class="drplus-simple-icon-wrap icon-has-bg arp-refs__title-icon" aria-hidden="true">
+						<i class="drplus-icon-clock drplus-simple-icon"></i>
+					</span>
+					<span class="arp-refs__title-text"><?php echo esc_html__( 'درخواست در صف بررسی', 'medyar-health-clubs' ); ?></span>
+				</h1>
+				<p class="arp-refs__lead"><?php echo $just_sent
+					? esc_html__( 'درخواست شما ثبت شد و در صف بررسی قرار گرفت. نتیجه از طریق پیامک اطلاع‌رسانی می‌شود.', 'medyar-health-clubs' )
+					: esc_html__( 'درخواست شما برای عضویت پزشک در باشگاه فشار خون ثبت شده و در صف بررسی ادمین قرار دارد. نتیجه از طریق پیامک اطلاع‌رسانی می‌شود.', 'medyar-health-clubs' ); ?></p>
+			</div>
+		</header>
+		<div class="arp-notice" role="status"><?php echo esc_html__( 'لطفاً تا اعلام نتیجه صبور باشید. نیازی به ارسال مجدد درخواست نیست.', 'medyar-health-clubs' ); ?></div>
+		<div class="bp-pending-art">
 			<?php echo MHC_UI::picture( 'doctor-review', 480, 320, '' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>
-			<h1 class="bp-hero__title" style="font-size:1.375rem;margin-top:20px"><?php echo esc_html__( 'درخواست شما ثبت شد', 'medyar-health-clubs' ); ?></h1>
-			<p class="bp-muted" style="max-width:560px;margin:0 auto 20px"><?php echo esc_html__( 'اطلاعات و مدارک شما برای احراز هویت و تأیید صلاحیت حرفه‌ای بررسی خواهد شد. پس از تأیید، لینک اختصاصی معرفی بیماران برای شما فعال می‌شود و می‌توانید بیماران خود را به باشگاه فشار خون مدیار معرفی کنید.', 'medyar-health-clubs' ); ?></p>
-			<div class="arp-notice" role="status" style="text-align:start"><?php echo esc_html__( 'نتیجه با پیامک اطلاع داده می‌شود. نیازی به ارسال دوبارهٔ درخواست نیست.', 'medyar-health-clubs' ); ?></div>
+			<p><?php echo esc_html__( 'مدارک شما برای احراز هویت و صلاحیت حرفه‌ای بررسی می‌شود. پس از تأیید، لینک اختصاصی معرفی بیمار در پنل شما فعال می‌شود.', 'medyar-health-clubs' ); ?></p>
 		</div>
 	</section>
-</div>
+</div></main>
 	<?php
 	return;
 endif;
@@ -46,7 +60,7 @@ endif;
 if ( 'suspended' === $stat ) :
 	$support = ( class_exists( 'MNS_UI', false ) && is_callable( array( 'MNS_UI', 'support_tel_href' ) ) ) ? MNS_UI::support_tel_href() : '';
 	?>
-<div class="bp-public bp-public--entry">
+<main class="arp-page-template arp-page-template--dashboard mns-nurse-apply mhc-doctor-apply"><div class="arp-page-template__inner bp-entry-narrow">
 	<section class="arp-submit arp-signup arp-signup--rejected mns-na" dir="rtl">
 		<div class="bp-card bp-card--entry" style="text-align:center">
 			<h1 class="bp-hero__title" style="font-size:1.375rem"><?php echo esc_html__( 'حساب پزشک موقتاً تعلیق شده است', 'medyar-health-clubs' ); ?></h1>
@@ -56,7 +70,7 @@ if ( 'suspended' === $stat ) :
 			<?php endif; ?>
 		</div>
 	</section>
-</div>
+</div></main>
 	<?php
 	return;
 endif;
@@ -101,7 +115,8 @@ $err_text = static function ( string $key ) use ( $err_fld, $err_msg ): string {
 	return $err_fld === $key ? $err_msg : '';
 };
 ?>
-<div class="bp-public">
+<main class="arp-page-template arp-page-template--dashboard mns-nurse-apply mhc-doctor-apply">
+<div class="arp-page-template__inner">
 <section class="arp-submit arp-signup mns-na mhc-doctor-form" dir="rtl">
 	<header class="arp-refs__head">
 		<div class="arp-refs__intro">
@@ -126,7 +141,7 @@ $err_text = static function ( string $key ) use ( $err_fld, $err_msg ): string {
 		<div class="arp-notice arp-notice--error" role="alert"><?php echo esc_html( $err_msg ); ?></div>
 	<?php endif; ?>
 
-	<div class="bp-grid bp-grid--side">
+	<div class="arp-submit__grid">
 		<div class="arp-submit-card arp-submit-card--form">
 			<div class="arp-submit-card__head">
 				<h2 class="arp-submit-card__title"><?php echo esc_html__( 'اطلاعات و مدارک', 'medyar-health-clubs' ); ?></h2>
@@ -160,7 +175,7 @@ $err_text = static function ( string $key ) use ( $err_fld, $err_msg ): string {
 							<span class="mns-field-block__label">
 								<?php echo esc_html( $label ); ?>
 								<?php if ( $required ) : ?><span class="mns-req" aria-hidden="true">*</span><?php endif; ?>
-								<?php if ( ! empty( $def['search'] ) ) : ?><span class="mns-field-block__opt"><?php echo esc_html__( 'جستجو کنید', 'medyar-health-clubs' ); ?></span><?php endif; ?>
+								
 							</span>
 							<?php if ( 'locked' === $input ) : ?>
 								<span class="arp-field-block__control">
@@ -176,8 +191,19 @@ $err_text = static function ( string $key ) use ( $err_fld, $err_msg ): string {
 											<option value="<?php echo esc_attr( $spec ); ?>" <?php selected( $current_spec, $spec ); ?>><?php echo esc_html( $spec ); ?></option>
 										<?php endforeach; ?>
 									</select>
-									<span class="arp-field-block__chevron" aria-hidden="true"><?php echo $ico( 'chevron-down' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?></span>
+									<span class="arp-field-block__chevron" aria-hidden="true"><?php echo mhc_icon( 'chevron-down' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?></span>
 								</span>
+							<?php elseif ( 'gender' === $input ) : ?>
+							<?php $g_cur = isset( $typed['gender'] ) ? (string) $typed['gender'] : (string) get_user_meta( get_current_user_id(), 'gender', true ); ?>
+							<span class="arp-field-block__control arp-field-block__control--select<?php echo '' !== $g_cur ? ' is-filled' : ''; ?>">
+								<span class="arp-field-block__icon" aria-hidden="true"><?php echo $ico( $icon ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?></span>
+								<select class="arp-select-native" name="gender" data-mns-select required>
+									<option value=""><?php echo esc_html__( 'انتخاب کنید', 'medyar-health-clubs' ); ?></option>
+									<option value="male" <?php selected( $g_cur, 'male' ); ?>><?php echo esc_html__( 'آقا', 'medyar-health-clubs' ); ?></option>
+									<option value="female" <?php selected( $g_cur, 'female' ); ?>><?php echo esc_html__( 'خانم', 'medyar-health-clubs' ); ?></option>
+								</select>
+								<span class="arp-field-block__chevron" aria-hidden="true"><?php echo mhc_icon( 'chevron-down' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?></span>
+							</span>
 							<?php elseif ( 'province' === $input ) : ?>
 								<span class="arp-field-block__control arp-field-block__control--select<?php echo '' !== $saved_prov ? ' is-filled' : ''; ?>">
 									<span class="arp-field-block__icon" aria-hidden="true"><?php echo $ico( $icon ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?></span>
@@ -187,7 +213,7 @@ $err_text = static function ( string $key ) use ( $err_fld, $err_msg ): string {
 											<option value="<?php echo esc_attr( $p['code'] ); ?>" <?php selected( $saved_prov, $p['code'] ); ?>><?php echo esc_html( $p['name'] ); ?></option>
 										<?php endforeach; ?>
 									</select>
-									<span class="arp-field-block__chevron" aria-hidden="true"><?php echo $ico( 'chevron-down' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?></span>
+									<span class="arp-field-block__chevron" aria-hidden="true"><?php echo mhc_icon( 'chevron-down' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?></span>
 								</span>
 							<?php elseif ( 'city' === $input ) : ?>
 								<span class="arp-field-block__control arp-field-block__control--select">
@@ -198,7 +224,7 @@ $err_text = static function ( string $key ) use ( $err_fld, $err_msg ): string {
 											<option value="<?php echo esc_attr( $saved_city ); ?>" selected><?php echo esc_html( '' !== $place[1] ? $place[1] : $saved_city ); ?></option>
 										<?php endif; ?>
 									</select>
-									<span class="arp-field-block__chevron" aria-hidden="true"><?php echo $ico( 'chevron-down' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?></span>
+									<span class="arp-field-block__chevron" aria-hidden="true"><?php echo mhc_icon( 'chevron-down' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?></span>
 								</span>
 							<?php else : ?>
 								<span class="arp-field-block__control">
@@ -236,13 +262,13 @@ $err_text = static function ( string $key ) use ( $err_fld, $err_msg ): string {
 								<label class="mns-na__file<?php echo $filled ? ' is-filled' : ''; ?><?php echo '' !== $fmsg ? ' is-invalid' : ''; ?>">
 									<span class="mns-na__file-ico" aria-hidden="true"><?php echo $ico( (string) $def['icon'] ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?></span>
 									<span class="mns-na__file-text">
-										<b><?php echo esc_html( (string) $def['label'] ); ?><?php if ( ! empty( $def['required'] ) ) : ?><span class="mns-req" aria-hidden="true">*</span><?php endif; ?></b>
+										<b><?php echo esc_html( (string) $def['label'] ); ?><?php if ( ! empty( $def['required'] ) ) : ?><span class="mns-req" aria-hidden="true">*</span><?php else : ?><span class="bp-opt-badge"><?php echo esc_html__( 'اختیاری', 'medyar-health-clubs' ); ?></span><?php endif; ?></b>
 										<small data-mhc-file-name><?php echo esc_html( '' !== $fname ? $fname : __( 'فایلی انتخاب نشده', 'medyar-health-clubs' ) ); ?></small>
 									</span>
 									<span class="mns-na__file-btn"><?php echo esc_html__( 'انتخاب فایل', 'medyar-health-clubs' ); ?></span>
 									<input type="file" name="<?php echo esc_attr( $kind ); ?>" accept=".jpg,.jpeg,.png,.webp,.pdf,image/jpeg,image/png,image/webp,application/pdf" <?php echo ! empty( $def['required'] ) ? 'data-required' : ''; ?> />
 								</label>
-								<button type="button" class="mns-na__file-remove" data-mhc-file-remove aria-label="<?php echo esc_attr__( 'حذف فایل', 'medyar-health-clubs' ); ?>"<?php echo $filled ? '' : ' hidden'; ?>>&times;</button>
+								<button type="button" class="mns-na__file-remove" data-mhc-file-remove aria-label="<?php echo esc_attr__( 'حذف فایل', 'medyar-health-clubs' ); ?>"<?php echo $filled ? '' : ' hidden'; ?>><?php echo mhc_icon( 'trash' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?></button>
 								<input type="hidden" name="mhc_clear_file[<?php echo esc_attr( $kind ); ?>]" value="1" data-mhc-clear-flag <?php echo ( $cleared && ! $temp ) ? '' : 'disabled'; ?> />
 								<span class="mns-na__err" data-mhc-err="<?php echo esc_attr( $kind ); ?>" role="alert"><?php echo esc_html( $fmsg ); ?></span>
 							</div>
@@ -259,12 +285,12 @@ $err_text = static function ( string $key ) use ( $err_fld, $err_msg ): string {
 						<span class="mns-na__err" data-mhc-err="accept_rules" role="alert"><?php echo esc_html( $rules_msg ); ?></span>
 					</div>
 
-					<button type="submit" class="arp-submit-btn mns-submit-btn" data-mhc-submit><?php echo esc_html__( 'ثبت درخواست', 'medyar-health-clubs' ); ?></button>
+					<button type="submit" class="arp-submit-btn mns-submit-btn bp-join-submit" data-mhc-submit><?php echo esc_html__( 'ثبت درخواست', 'medyar-health-clubs' ); ?></button>
 				</form>
 			</div>
 		</div>
 
-		<div class="arp-submit-card">
+		<div class="arp-submit-card bp-join-aside">
 			<?php echo MHC_UI::picture( 'doctor-join', 600, 400, '' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>
 			<h2 class="bp-card__title" style="margin-top:20px">
 				<span aria-hidden="true"><?php echo $ico( 'info' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?></span>
@@ -279,3 +305,4 @@ $err_text = static function ( string $key ) use ( $err_fld, $err_msg ): string {
 	</div>
 </section>
 </div>
+</main>

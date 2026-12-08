@@ -142,7 +142,7 @@ class MHC_Access {
 		if ( $patient && ! $doctor ) {
 			return array(
 				'mode' => 'redirect',
-				'url'  => MHC_Pages::panel_url( 'patient', 'dashboard' ),
+				'url'  => MHC_Pages::panel_url( 'patient', 'course' ),
 			);
 		}
 		if ( $doctor && ! $patient ) {

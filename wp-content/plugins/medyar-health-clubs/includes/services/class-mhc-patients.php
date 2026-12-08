@@ -131,7 +131,7 @@ class MHC_Patients {
 		$consent  = ! empty( $input['consent'] );
 
 		if ( '' === $first || '' === $last ) {
-			return new WP_Error( 'mhc_validation', 'نام و نام خانوادگی الزامی است.' );
+			return new WP_Error( 'mhc_validation', 'نام و نام خانوادگی الزامی است.', array( 'field' => '' === $first ? 'first_name' : 'last_name' ) );
 		}
 		$nid_ok = false;
 		if ( class_exists( 'MNS_Nurse_Applications' ) && is_callable( array( 'MNS_Nurse_Applications', 'valid_national_id' ) ) ) {
@@ -140,25 +140,25 @@ class MHC_Patients {
 			$nid_ok = self::national_id_ok( $nid );
 		}
 		if ( ! $nid_ok ) {
-			return new WP_Error( 'mhc_validation', 'کد ملی نامعتبر است.' );
+			return new WP_Error( 'mhc_validation', 'کد ملی نامعتبر است.', array( 'field' => 'national_id' ) );
 		}
 		if ( ! in_array( $gender, array( 'male', 'female' ), true ) ) {
-			return new WP_Error( 'mhc_validation', 'جنسیت را انتخاب کنید.' );
+			return new WP_Error( 'mhc_validation', 'جنسیت را انتخاب کنید.', array( 'field' => 'gender' ) );
 		}
 		if ( '' === $province || '' === $city_id ) {
-			return new WP_Error( 'mhc_validation', 'استان و شهر الزامی است.' );
+			return new WP_Error( 'mhc_validation', 'استان و شهر الزامی است.', array( 'field' => '' === $province ? 'province' : 'city_id' ) );
 		}
 		if ( '' === $ins_base ) {
-			return new WP_Error( 'mhc_validation', 'بیمهٔ پایه الزامی است.' );
+			return new WP_Error( 'mhc_validation', 'بیمهٔ پایه الزامی است.', array( 'field' => 'insurance_base' ) );
 		}
 		if ( ! $consent ) {
-			return new WP_Error( 'mhc_validation', 'پذیرش قوانین الزامی است.' );
+			return new WP_Error( 'mhc_validation', 'پذیرش قوانین الزامی است.', array( 'field' => 'consent' ) );
 		}
 		if ( ! preg_match( '/^\d{4}-\d{2}-\d{2}$/', $birth ) ) {
-			return new WP_Error( 'mhc_validation', 'تاریخ تولد نامعتبر است.' );
+			return new WP_Error( 'mhc_validation', 'تاریخ تولد نامعتبر است.', array( 'field' => 'birth_date' ) );
 		}
 
-		$ref       = MHC_Invites::read_cookie();
+		$ref       = MHC_Invites::current_ref( $user_id );
 		$doctor_id = 0;
 		$invite_id = 0;
 		$source    = 'auto';
@@ -389,11 +389,11 @@ class MHC_Patients {
 			return new WP_Error( 'mhc_open', 'یک دورهٔ باز دارید؛ دورهٔ جدید ممکن نیست.' );
 		}
 		if ( empty( $input['consent'] ) ) {
-			return new WP_Error( 'mhc_validation', 'پذیرش قوانین الزامی است.' );
+			return new WP_Error( 'mhc_validation', 'پذیرش قوانین الزامی است.', array( 'field' => 'consent' ) );
 		}
 
 		$mode      = sanitize_key( (string) ( $input['mode'] ?? '' ) );
-		$ref       = MHC_Invites::read_cookie();
+		$ref       = MHC_Invites::current_ref( $user_id );
 		$doctor_id = 0;
 		$invite_id = 0;
 		$source    = 'auto';

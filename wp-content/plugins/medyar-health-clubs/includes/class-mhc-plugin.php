@@ -19,8 +19,12 @@ class MHC_Plugin {
 		return self::$instance;
 	}
 
+	/** Oldest nursing-plugin version whose shared parts (pickers, formats, gateways, nav groups) the club uses. */
+	public const MNS_MIN_VERSION = '0.9.4';
+
 	public static function mns_ready(): bool {
-		return defined( 'MNS_VERSION' ) && class_exists( 'MNS_Time', false );
+		return defined( 'MNS_VERSION' ) && class_exists( 'MNS_Time', false )
+			&& version_compare( (string) MNS_VERSION, self::MNS_MIN_VERSION, '>=' );
 	}
 
 	public static function mns_missing_notice(): void {
@@ -28,7 +32,7 @@ class MHC_Plugin {
 			return;
 		}
 		echo '<div class="notice notice-error"><p>';
-		echo esc_html__( 'افزونهٔ «باشگاه‌های سلامت مدیار» به «خدمات پرستاری مدیار» نیاز دارد. لطفاً آن را فعال کنید.', 'medyar-health-clubs' );
+		echo esc_html( sprintf( 'افزونهٔ «باشگاه‌های سلامت مدیار» به «خدمات پرستاری مدیار» نسخهٔ %1$s یا بالاتر نیاز دارد (نسخهٔ فعلی: %2$s). آن را فعال یا به‌روز کنید.', self::MNS_MIN_VERSION, defined( 'MNS_VERSION' ) ? (string) MNS_VERSION : 'نصب‌نشده' ) );
 		echo '</p></div>';
 	}
 
@@ -52,6 +56,7 @@ class MHC_Plugin {
 		MHC_Print::boot();
 		MHC_REST::boot();
 		MHC_Doctor_Signup::boot();
+		MHC_Doctor_Photo::boot();
 		MHC_Patient_Signup::boot();
 		MHC_Admin_Doctors::boot();
 		MHC_Admin_Assign::boot();

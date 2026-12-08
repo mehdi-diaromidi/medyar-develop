@@ -9,6 +9,15 @@ if ( ! defined( 'ABSPATH' ) ) {
 
 class MHC_Settings {
 
+	/** Medical specialties (Iranian residency fields + subspecialties that treat blood pressure). The first three names stay as before. */
+	const SPECIALTIES = array( 'قلب و عروق', 'داخلی', 'عمومی', 'نفرولوژی (کلیه)', 'غدد درون‌ریز و متابولیسم', 'طب سالمندان', 'مغز و اعصاب (نورولوژی)', 'کودکان', 'زنان و زایمان', 'طب اورژانس', 'طب خانواده', 'گوارش و کبد', 'ریه', 'روماتولوژی', 'خون و سرطان (هماتولوژی و انکولوژی)', 'بیماری‌های عفونی و گرمسیری', 'جراحی عمومی', 'جراحی قلب', 'جراحی مغز و اعصاب', 'ارتوپدی', 'اورولوژی', 'چشم‌پزشکی', 'گوش، حلق و بینی', 'پوست', 'روان‌پزشکی', 'بیهوشی', 'رادیولوژی', 'رادیوانکولوژی', 'پزشکی هسته‌ای', 'پاتولوژی', 'طب فیزیکی و توانبخشی', 'پزشکی ورزشی', 'پزشکی قانونی', 'پزشکی اجتماعی', 'طب کار', 'طب ایرانی', 'ژنتیک پزشکی' );
+
+	/** Iranian basic health insurers (بیمهٔ پایه). */
+	const BASE_INSURANCES = array( 'تأمین اجتماعی', 'سلامت ایران (خدمات درمانی)', 'نیروهای مسلح', 'کمیته امداد امام خمینی', 'صنعت نفت', 'بانک‌ها', 'سایر' );
+
+	/** Iranian supplementary health insurers (بیمهٔ تکمیلی). */
+	const EXTRA_INSURANCES = array( 'بیمه ایران', 'بیمه آسیا', 'بیمه البرز', 'بیمه دانا', 'بیمه پاسارگاد', 'بیمه ملت', 'بیمه معلم', 'بیمه سامان', 'بیمه رازی', 'بیمه سینا', 'بیمه دی', 'بیمه نوین', 'بیمه پارسیان', 'بیمه تعاون', 'بیمه کوثر', 'بیمه ما', 'بیمه میهن', 'بیمه کارآفرین', 'بیمه سرمد', 'بیمه حافظ', 'بیمه آرمان', 'بیمه تجارت نو', 'بیمه حکمت صبا', 'بیمه ایران معین', 'بیمه امید', 'سایر' );
+
 	public const OPTION = 'mhc_settings';
 
 	public static function boot(): void {
@@ -37,8 +46,9 @@ class MHC_Settings {
 			'phase2_reminder_days'    => 7,
 			'review_after_auto_days'  => 5,
 			'assignment_mode'         => 'manual',
-			'specialties'             => array( 'قلب و عروق', 'داخلی', 'عمومی' ),
-			'insurances'              => array( 'تأمین اجتماعی', 'خدمات درمانی', 'نیروهای مسلح', 'سایر' ),
+			'specialties'             => self::SPECIALTIES,
+			'insurances'              => self::BASE_INSURANCES,
+			'insurances_extra'        => self::EXTRA_INSURANCES,
 			'rules_text'              => '',
 			'rules_version'           => '1',
 			'doctor_rules_text'       => '',
@@ -122,6 +132,10 @@ class MHC_Settings {
 	 */
 	public static function specialties(): array {
 		$list = self::get( 'specialties' );
+		// The first short list was never edited by hand: replace it with the full list.
+		if ( array( 'قلب و عروق', 'داخلی', 'عمومی' ) === $list ) {
+			$list = self::SPECIALTIES;
+		}
 		if ( ! is_array( $list ) ) {
 			return array();
 		}
@@ -140,6 +154,24 @@ class MHC_Settings {
 	 */
 	public static function insurances(): array {
 		$list = self::get( 'insurances' );
+		// The first short list was never edited by hand: replace it with the full list.
+		if ( array( 'تأمین اجتماعی', 'خدمات درمانی', 'نیروهای مسلح', 'سایر' ) === $list ) {
+			$list = self::BASE_INSURANCES;
+		}
+		return self::clean_list( $list );
+	}
+
+	/** Supplementary (تکمیلی) insurers for the patient form. */
+	public static function insurances_extra(): array {
+		$list = self::get( 'insurances_extra' );
+		return self::clean_list( is_array( $list ) && $list ? $list : self::EXTRA_INSURANCES );
+	}
+
+	/**
+	 * @param mixed $list Saved list.
+	 * @return array<int,string>
+	 */
+	private static function clean_list( $list ): array {
 		if ( ! is_array( $list ) ) {
 			return array();
 		}

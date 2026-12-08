@@ -180,7 +180,12 @@
 @media (max-width:767px){
   .bp-table-wrap{margin-inline:-4px}
 }
-.bp-back{display:inline-block;margin-bottom:8px;color:var(--mns-primary);font-size:.875rem;font-weight:600;text-decoration:none}
+.mns-dash .bp-back{margin:0 0 10px;font-size:.8125rem}
+.mns-dash .bp-back a{display:inline-flex;align-items:center;gap:6px;line-height:1.6;font-weight:600}
+/* the chevron svg points left; in RTL "back" points right, and the icon box sits on the text line */
+.mns-dash .bp-back .mns-breadcrumb__icon{display:inline-flex;align-items:center;justify-content:center;width:16px;height:16px;flex:none}
+.mns-dash .bp-back .mns-breadcrumb__icon svg{display:block;width:16px;height:16px;transform:scaleX(-1)}
+.mns-dash .bp-back a:hover{color:var(--mns-primary)}
 .bp-intake-sum__tiles{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin-bottom:14px}
 .bp-intake-sum__tile{border:1px solid var(--mns-border);border-radius:12px;padding:12px 14px;background:#fafafa}
 .bp-intake-sum__tile span{display:block;font-size:.75rem;color:var(--mns-muted-strong)}
@@ -190,11 +195,21 @@
 .bp-intake-sum__dl dt{margin:0;font-size:.8125rem;font-weight:700;color:var(--mns-heading)}
 .bp-intake-sum__dl dd{margin:0;font-size:.875rem;color:var(--mns-text)}
 .bp-decide{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
-.bp-decide__card{display:flex;flex-direction:column;gap:8px;padding:16px;border:1px solid var(--mns-border);border-radius:14px;background:#fff;cursor:pointer}
-.bp-decide__card.is-on{border-color:var(--mns-primary);background:var(--mns-primary-soft,#eef6fb);box-shadow:0 0 0 1px var(--mns-primary)}
-.bp-decide__ico .mns-icon{width:22px;height:22px}
-.bp-decide__t{font-weight:700;color:var(--mns-heading);font-size:.9375rem}
-.bp-decide__d{font-size:.8125rem;color:var(--mns-muted-strong);line-height:1.7}
+.bp-decide__card{position:relative;display:flex;align-items:flex-start;gap:12px;padding:16px;padding-inline-end:40px;border:1px solid var(--mns-border);border-radius:14px;background:#fff;cursor:pointer;transition:border-color .15s,background-color .15s}
+.bp-decide__card:hover{border-color:#b9d6ea}
+.bp-decide__card:focus-within{outline:2px solid var(--mns-primary);outline-offset:2px}
+.bp-decide__ico{width:42px;height:42px;border-radius:12px;background:#f2f6fa;color:var(--mns-muted-strong);display:flex;align-items:center;justify-content:center;flex:none;transition:background-color .15s,color .15s}
+.bp-decide__ico svg{width:22px;height:22px}
+.bp-decide__txt{display:flex;flex-direction:column;gap:4px;min-width:0}
+.bp-decide__t{font-weight:800;color:var(--mns-heading);font-size:.875rem;line-height:1.6}
+.bp-decide__d{font-size:.75rem;color:var(--mns-muted-strong);line-height:1.8}
+.bp-decide__check{position:absolute;top:12px;inset-inline-end:12px;width:20px;height:20px;border-radius:50%;border:1.5px solid #cfd9e3;background:#fff;color:#fff;display:flex;align-items:center;justify-content:center}
+.bp-decide__check svg{width:12px;height:12px;opacity:0}
+.bp-decide__card.is-on{border-color:var(--mns-primary);background:#f3f9fd;box-shadow:inset 0 0 0 1px var(--mns-primary)}
+.bp-decide__card.is-on .bp-decide__ico{background:var(--mns-primary);color:#fff}
+.bp-decide__card.is-on .bp-decide__t{color:var(--mns-primary)}
+.bp-decide__card.is-on .bp-decide__check{background:var(--mns-primary);border-color:var(--mns-primary)}
+.bp-decide__card.is-on .bp-decide__check svg{opacity:1}
 @media (max-width:900px){
   .bp-intake-sum__tiles{grid-template-columns:repeat(2,minmax(0,1fr))}
   .bp-decide{grid-template-columns:1fr}
@@ -282,11 +297,12 @@
 .bp-rx{background:#fff;border:1px solid var(--mns-border);border-radius:var(--mns-radius);overflow:hidden}
 .bp-rx__top{display:flex;align-items:center;justify-content:space-between;padding:22px 24px;border-bottom:1px solid var(--mns-border)}
 .bp-rx__brand{display:flex;align-items:center;gap:12px}
-.bp-rx__logo{width:46px;height:46px;border-radius:12px;background:var(--mns-primary);color:#fff;display:flex;align-items:center;justify-content:center}
+.bp-rx__logo{height:46px;display:flex;align-items:center;justify-content:center;color:var(--mns-primary)}
+.bp-rx__logo img{display:block;height:46px;width:auto;max-width:160px;object-fit:contain}
 .bp-rx__logo .mns-icon{width:26px;height:26px}
 .bp-rx__brand b{display:block;font-size:1.0625rem;font-weight:800;color:var(--mns-primary)}
 .bp-rx__brand span{font-size:.75rem;color:var(--mns-muted-strong)}
-.bp-rx__kind{text-align:start}
+.bp-rx__kind{text-align:end}
 .bp-rx__kind b{display:block;font-size:1rem;font-weight:800;color:var(--mns-navy)}
 .bp-rx__meta{display:grid;grid-template-columns:repeat(4,1fr);margin:20px 24px;border:1px solid var(--mns-border);border-radius:12px;background:#fafcfe}
 .bp-rx__meta div{padding:12px 16px;text-align:center;border-inline-start:1px solid var(--mns-border)}
@@ -409,9 +425,42 @@ button.bp-choice{width:100%;text-align:right;font:inherit;cursor:pointer}
 .bp-facts .bp-facts__t{display:flex;flex-direction:column;gap:2px}
 
 /* welcome / hero card on dashboards: text + illustration, soft tinted band */
-.bp-welcome{display:grid;grid-template-columns:minmax(0,1fr) 220px;align-items:center;gap:24px;background:#f2f9fe;border:1px solid #dcebf7;border-radius:var(--mns-radius);padding:24px 28px;margin-bottom:24px}
-.bp-welcome h2{margin:0 0 6px;font-size:1.25rem;font-weight:800;color:var(--mns-heading)}
-.bp-welcome p{margin:0 0 16px;font-size:.875rem;color:var(--mns-muted-strong);line-height:1.9}
+.bp-welcome{position:relative;display:grid;grid-template-columns:minmax(0,1fr) 200px;align-items:center;gap:32px;background:#edf7fd;border:1px solid #d7e9f6;border-radius:var(--mns-radius);padding:26px 30px;margin-bottom:24px;overflow:hidden}
+/* .mns-dash resets section margins; the illustration's own background (#edf7fd) fills the card */
+.mns-dash .bp-welcome{margin-bottom:20px}
+.bp-welcome::before{content:"";position:absolute;inset-block:0;inset-inline-start:0;width:4px;background:var(--mns-navy)}
+.bp-welcome--calm::before{background:var(--mns-success)}
+.bp-welcome__body{min-width:0}
+.bp-welcome__hi{margin:0 0 8px;font-size:.8125rem;font-weight:600;color:var(--mns-muted)}
+.bp-welcome .bp-welcome__title{display:flex;align-items:center;gap:12px;margin:0 0 6px;font-size:1.25rem;font-weight:800;line-height:1.6;color:var(--mns-heading)}
+.bp-welcome__num{display:inline-flex;align-items:center;justify-content:center;min-width:40px;height:40px;padding:0 10px;border-radius:10px;background:var(--mns-navy);color:#fff;font-size:1.25rem;font-weight:800;flex:none}
+.bp-welcome__ok{display:inline-flex;align-items:center;justify-content:center;width:40px;height:40px;border-radius:10px;background:#ecf8f1;color:var(--mns-success);flex:none}
+.bp-welcome__ok .mns-icon,.bp-welcome__ok svg{width:22px;height:22px}
+.bp-welcome .bp-welcome__lead{margin:0 0 18px;font-size:.875rem;line-height:1.9;color:var(--mns-muted-strong)}
+.bp-welcome__next{display:flex;align-items:center;gap:14px;padding:12px 12px 12px 16px;border:1px solid #d7e9f6;border-radius:12px;background:#fff;text-decoration:none;color:inherit;transition:border-color .15s}
+.bp-welcome__next:hover,.bp-welcome__next:focus-visible{border-color:var(--mns-primary)}
+.bp-welcome__next-ico{width:44px;height:44px;border-radius:10px;background:#edf7fd;border:1px solid #d7e9f6;color:var(--mns-primary);display:flex;align-items:center;justify-content:center;flex:none}
+.bp-welcome__next-ico .mns-icon,.bp-welcome__next-ico svg{width:20px;height:20px}
+.bp-welcome__next-txt{flex:1;min-width:0;display:flex;flex-direction:column;gap:1px}
+.bp-welcome__next-txt small{font-size:.75rem;color:var(--mns-muted)}
+.bp-welcome__next-txt b{font-size:.9375rem;font-weight:800;color:var(--mns-heading);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.bp-welcome__next-txt span{font-size:.8125rem;color:var(--mns-muted-strong)}
+.bp-welcome__go{flex:none;pointer-events:none}
+.bp-welcome__more{display:inline-block;margin-top:12px;font-size:.8125rem;font-weight:700;color:var(--mns-primary);text-decoration:none}
+.bp-welcome__more:hover{text-decoration:underline}
+.bp-welcome__acts{display:flex;flex-wrap:wrap;gap:10px}
+.bp-welcome__art{display:flex;align-items:center;justify-content:center}
+.bp-welcome__art img{width:100%;height:auto;max-width:200px;display:block}
+@media (max-width:900px){.bp-welcome__art{display:none}}
+@media (max-width:600px){
+  .bp-welcome{padding:20px 18px 20px 20px}
+  .bp-welcome .bp-welcome__title{font-size:1.0625rem}
+  .bp-welcome__num,.bp-welcome__ok{min-width:36px;width:auto;height:36px;font-size:1.0625rem}
+  .bp-welcome__ok{width:36px}
+  .bp-welcome__next{flex-wrap:wrap;padding:12px}
+  .bp-welcome__go{width:100%;justify-content:center}
+  .bp-welcome__acts .bp-btn{flex:1;justify-content:center}
+}
 
 /* course card head: the step track sits on a soft band */
 .bp-track-card{background:#fff;border:1px solid var(--mns-border);border-radius:var(--mns-radius);padding:20px 24px 18px;margin-bottom:24px}
@@ -447,7 +496,6 @@ button.bp-choice{width:100%;text-align:right;font:inherit;cursor:pointer}
 .mhc-doctor-form .mhc-row-full{grid-template-columns:minmax(0,1fr)}
 @media (max-width:900px){
   .bp-grid--side,.bp-grid--course{grid-template-columns:minmax(0,1fr)}
-  .bp-invite-hero{grid-template-columns:minmax(0,1fr) !important}
   .bp-invite-grid{grid-template-columns:minmax(0,1fr) !important}
   .bp-hero{grid-template-columns:minmax(0,1fr)}
   .bp-stats{grid-template-columns:repeat(2,minmax(0,1fr))}
@@ -555,8 +603,24 @@ button.bp-choice{width:100%;text-align:right;font:inherit;cursor:pointer}
   .bp-now-card--rx .bp-illu{display:none}
   .bp-now-card--rx .bp-now{flex-wrap:wrap}
 }
-.bp-rx-dialog{border:1px solid var(--mns-border);border-radius:16px;padding:20px;max-width:min(920px,96vw);width:100%}
+.bp-rx-dialog{border:1px solid var(--mns-border);border-radius:16px;padding:0;max-width:min(920px,96vw);width:100%}
 .bp-rx-dialog::backdrop{background:rgba(15,23,42,.35)}
+.bp-rx-dialog__form{margin:0;padding:20px}
+.bp-rx-dialog__head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:0 0 14px}
+.bp-rx-dialog__head strong{font-size:1rem;font-weight:800;color:var(--mns-heading)}
+.mns-dash .bp-rx-dialog__close,.bp-rx-dialog__close{width:40px;height:40px;padding:0;border:1px solid #f6d3d0 !important;border-radius:12px !important;background:#fef3f2 !important;color:#d92d20 !important;display:inline-flex;align-items:center;justify-content:center;flex:none;cursor:pointer;transition:background-color .15s,border-color .15s}
+.bp-rx-dialog__close svg{width:18px;height:18px;stroke:currentColor}
+.mns-dash .bp-rx-dialog__close:hover,.mns-dash .bp-rx-dialog__close:focus-visible{background:#fee4e2 !important;border-color:#fda29b !important}
+/* open / close motion */
+.bp-rx-dialog[open]{animation:bp-dlg-in .22s cubic-bezier(.2,.8,.2,1)}
+.bp-rx-dialog[open]::backdrop{animation:bp-dlg-fade .22s ease}
+.bp-rx-dialog.is-closing{animation:bp-dlg-out .2s ease forwards}
+.bp-rx-dialog.is-closing::backdrop{animation:bp-dlg-fade-out .2s ease forwards}
+@keyframes bp-dlg-in{from{opacity:0;transform:translateY(12px) scale(.98)}to{opacity:1;transform:none}}
+@keyframes bp-dlg-out{from{opacity:1;transform:none}to{opacity:0;transform:translateY(12px) scale(.98)}}
+@keyframes bp-dlg-fade{from{opacity:0}to{opacity:1}}
+@keyframes bp-dlg-fade-out{from{opacity:1}to{opacity:0}}
+@media (prefers-reduced-motion:reduce){.bp-rx-dialog[open],.bp-rx-dialog[open]::backdrop{animation:none}}
 .bp-rx-preview-table{width:100%;border-collapse:collapse;font-size:.8125rem}
 .bp-rx-preview-table th,.bp-rx-preview-table td{border:1px solid var(--mns-border);padding:8px;text-align:center}
 .bp-rx-actions{gap:16px;flex-wrap:wrap}
@@ -568,3 +632,451 @@ button.bp-choice{width:100%;text-align:right;font:inherit;cursor:pointer}
   .bp-rx__foot{grid-template-columns:1fr}
   .bp-rx table{width:100%;margin:0;display:block;overflow-x:auto}
 }
+
+/* ——— Intake form polish (2026-12-07) ——— */
+/* Yes/no and gender options sit in the middle of their box. */
+.arp-field-block__control.mns-na__gender{display:flex;align-items:center;justify-content:center}
+
+/* «از چه زمانی؟» folds open right under the question. */
+.bp-fold{display:grid;grid-template-rows:0fr;opacity:0;transition:grid-template-rows 280ms cubic-bezier(.2,.7,.3,1),opacity 200ms ease}
+.bp-fold.is-open{grid-template-rows:1fr;opacity:1}
+.bp-fold__in{min-height:0;overflow:hidden}
+.bp-fold.is-open .bp-fold__in{animation:bp-fold-show 0s 300ms forwards}
+@keyframes bp-fold-show{to{overflow:visible}}
+.bp-fold .bp-q--sub{padding-inline-start:16px;border-top-style:dashed}
+@media (prefers-reduced-motion:reduce){.bp-fold{transition:none}}
+
+/* Chips: same hover as the nursing panel options. */
+.bp-chip{transition:border-color 150ms ease,background-color 150ms ease,color 150ms ease;cursor:pointer}
+.bp-chip:hover,.bp-chip:focus{border-color:#b9d3ea;background:#fff;color:var(--mns-text)}
+.bp-chip.is-on:hover,.bp-chip.is-on:focus{border-color:var(--mns-primary);background:var(--mns-primary-soft);color:var(--mns-primary)}
+.bp-chip--bad.is-on:hover{border-color:var(--mns-danger);background:var(--mns-danger-bg);color:var(--mns-danger)}
+.bp-chip:focus-visible{outline:none;box-shadow:var(--mns-focus-ring,0 0 0 3px rgba(2,114,177,.25))}
+.bp-chip[disabled]:hover{border-color:var(--mns-border);background:#fff}
+
+/* Delete button: red family, like the nursing panel trash. */
+.bp-trash{box-sizing:border-box;flex:none;width:40px;height:40px;padding:0;margin:0;border:1px solid #f6c9d6 !important;border-radius:10px;background:#fff;color:#d60043;cursor:pointer;transition:background-color 150ms ease,border-color 150ms ease,color 150ms ease}
+.bp-trash .mns-icon{width:18px;height:18px}
+.bp-trash:hover,.bp-trash:focus{background:#fdecf1;border-color:#d60043 !important;color:#b0003a}
+.bp-trash:focus-visible{outline:3px solid rgba(214,0,67,.3);outline-offset:2px}
+
+/* Medicine rows: one line on desktop; the first row never has a delete button. */
+.bp-sheet .bp-meds .mns-na__row.bp-med-row{display:grid;grid-template-columns:minmax(0,2fr) repeat(3,minmax(0,1fr)) 40px;align-items:start;gap:16px;margin-bottom:16px}
+.bp-sheet .bp-meds .bp-med-row[hidden]{display:none}
+.bp-sheet .bp-med-row > .bp-trash,.bp-sheet .bp-med-row > span:empty{align-self:start;margin-top:34px}
+.bp-med-add{gap:6px;min-height:44px;margin-top:4px}
+.bp-med-add > span:first-child{display:inline-flex}
+.bp-med-add .mns-icon{width:16px;height:16px}
+.bp-med-add:hover,.bp-med-add:focus-visible{background:var(--mns-primary-soft) !important}
+@media (max-width:782px){
+	.bp-sheet .bp-meds .mns-na__row.bp-med-row{grid-template-columns:minmax(0,1fr) minmax(0,1fr) 40px;grid-template-areas:"name name del" "dose freq freq" "when when when";gap:12px;padding-bottom:16px;border-bottom:1px dashed var(--mns-border)}
+	.bp-sheet .bp-med-row > :nth-child(1){grid-area:name}
+	.bp-sheet .bp-med-row > :nth-child(2){grid-area:dose}
+	.bp-sheet .bp-med-row > :nth-child(3){grid-area:freq}
+	.bp-sheet .bp-med-row > :nth-child(4){grid-area:when}
+	.bp-sheet .bp-med-row > :nth-child(5){grid-area:del}
+	.bp-sheet .bp-meds .bp-med-row:first-child{grid-template-areas:"name name name" "dose freq freq" "when when when"}
+	.bp-sheet .bp-meds .bp-med-row:first-child > span:empty{display:none}
+}
+
+/* Questions: half width on desktop, plain yes/no at the far end. */
+.bp-q__ctl{flex:none;display:flex;justify-content:flex-end}
+.bp-q__ctl--select{width:220px}
+.bp-q__ctl--select .mns-field-block{width:100%}
+.bp-q .arp-field-block__control.mns-na__gender{justify-content:flex-end;border:0 !important;background:transparent !important;box-shadow:none !important;padding:0;min-height:0}
+.bp-q p{text-align:start}
+.bp-fold .bp-q--sub{padding-inline-start:0}
+/* Desktop: questions two per row; «از چه زمانی؟» sits beside its question and fades in. */
+.bp-q__ctl--select{margin-inline-start:auto}
+@media (min-width:1200px){
+	.bp-qs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:40px}
+	.bp-qs > .bp-q,.bp-qs > .bp-fold .bp-q{min-height:64px}
+	.bp-qs > :nth-child(-n+2),.bp-qs > .bp-fold:nth-child(2) .bp-q{border-top:0}
+	.bp-qs > .bp-fold{grid-template-rows:1fr;transition:opacity 220ms ease}
+	.bp-qs > .bp-fold .bp-fold__in{overflow:visible;animation:none}
+}
+
+/* BMI line slides and fades in under height/weight. */
+.bp-fold--bmi .bp-fold__in > .bp-bmi{margin:14px 0 0;font-size:.875rem;color:var(--mns-muted-strong);transform:translateY(-8px);transition:transform 280ms cubic-bezier(.2,.7,.3,1)}
+.bp-fold--bmi.is-open .bp-fold__in > .bp-bmi{transform:none}
+.bp-bmi b{color:var(--mns-heading);font-weight:700}
+@media (prefers-reduced-motion:reduce){.bp-fold--bmi .bp-fold__in > .bp-bmi{transition:none}}
+
+/* Field errors, like the nursing order form. */
+.bp-sheet .mns-field-block.is-invalid .mns-field-block__label{color:var(--mns-danger,#d60043)}
+.bp-sheet .mns-field-block.is-invalid .arp-field-block__control{border-color:var(--mns-danger,#d60043) !important}
+.bp-sheet .mns-field-error{display:block;margin:6px 0 0;font-size:.75rem;font-weight:500;line-height:1.45;color:var(--mns-danger,#d60043)}
+
+/* Test tool: reset the course. */
+.bp-testreset{display:flex;align-items:center;justify-content:space-between;gap:16px;margin-top:24px;border-style:dashed}
+.bp-testreset__text{margin-inline-end:auto;display:flex;flex-direction:column;gap:4px;font-size:.8125rem;color:var(--mns-muted-strong)}
+.bp-testreset__text strong{font-size:.875rem;color:var(--mns-heading)}
+.bp-testreset__err{color:#b32d2e}
+.bp-testreset__btn{flex:none;min-width:160px}
+.bp-testreset__btn.is-armed{border-color:#d60043 !important;color:#d60043 !important;background:#fdecf1 !important}
+@media (max-width:782px){.bp-testreset{flex-direction:column;align-items:stretch}}
+
+/* Personal info: four fields on desktop, two per line on phones. */
+.bp-sheet .mns-na__row.bp-info-row{display:grid;grid-template-columns:repeat(4,minmax(0,1fr))}
+@media (max-width:782px){.bp-sheet .mns-na__row.bp-info-row{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}}
+
+/* ——— Step 4: choose the start (2026-12-07) ——— */
+.bp-sched{display:block}
+.bp-sched__head .bp-card__title{margin:0}
+.bp-sched__head p{margin:8px 0 0;font-size:.875rem;line-height:1.9;color:var(--mns-muted-strong)}
+.bp-sched__step{margin-top:22px;padding-top:20px;border-top:1px dashed var(--mns-border)}
+.bp-sched__label{display:flex;align-items:center;gap:10px;margin:0 0 14px;font-size:.9375rem;font-weight:700;color:var(--mns-heading)}
+.bp-sched__hint{margin:-6px 0 14px;font-size:.8125rem;line-height:1.8;color:var(--mns-muted-strong)}
+.bp-sched__hours{display:grid;grid-template-columns:repeat(auto-fit,minmax(84px,1fr));gap:8px}
+.bp-sched__days{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+.bp-dayopt,.bp-houropt{font:inherit;cursor:pointer;background:#fff;border:1px solid var(--mns-border);color:var(--mns-text);transition:border-color 150ms ease,background-color 150ms ease,color 150ms ease}
+.bp-dayopt{display:flex;width:100%;flex-direction:column;align-items:center;justify-content:center;gap:2px;min-height:92px;padding:12px 8px;border-radius:14px;text-align:center}
+.bp-dayopt small{font-size:.75rem;color:var(--mns-muted-strong)}
+.bp-dayopt b{font-size:1rem;font-weight:800;color:var(--mns-heading)}
+.bp-dayopt span{font-size:.75rem;color:var(--mns-muted-strong)}
+.bp-houropt{height:48px;border-radius:12px;font-size:1rem;font-weight:700}
+.bp-dayopt:hover,.bp-houropt:hover{border-color:#b9d3ea;background:#fff;color:var(--mns-text)}
+.bp-dayopt.is-on,.bp-dayopt.is-on:hover{border-color:var(--mns-primary);background:var(--mns-primary-soft);box-shadow:inset 0 0 0 1px var(--mns-primary)}
+.bp-dayopt.is-on b{color:var(--mns-heading)}
+.bp-dayopt.is-on small{color:var(--mns-primary)}
+.bp-houropt.is-on,.bp-houropt.is-on:hover{border-color:var(--mns-primary);background:var(--mns-primary);color:#fff}
+.bp-dayopt:disabled{cursor:not-allowed;background:#f7f9fb;border-color:var(--mns-border);opacity:.55;box-shadow:none}
+.bp-dayopt:focus-visible,.bp-houropt:focus-visible{outline:none;box-shadow:var(--mns-focus-ring,0 0 0 3px rgba(2,114,177,.25))}
+.bp-sched__build{display:flex;align-items:center;justify-content:flex-end;gap:16px;margin-top:24px;padding-top:20px;border-top:1px dashed var(--mns-border)}
+.bp-sched__build[hidden]{display:none}
+.bp-sched__build .bp-sched__err{flex:1;margin:0}
+.bp-sched .bp-sched__go{width:auto;min-width:190px;flex:none}
+.bp-sched__err{margin:10px 0 0;font-size:.8125rem;color:var(--mns-danger,#d60043)}
+.bp-sched__result-in{margin-top:24px;padding-top:20px;border-top:1px dashed var(--mns-border)}
+.bp-plan{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+.bp-plan__day{border:1px solid var(--mns-border);border-radius:14px;overflow:hidden}
+.bp-plan__head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:0;padding:12px 16px;background:#f5f9fc;border-bottom:1px solid var(--mns-border)}
+.bp-plan__head b{font-size:.9375rem;color:var(--mns-heading)}
+.bp-plan__head span{font-size:.8125rem;color:var(--mns-muted-strong)}
+.bp-plan__slots{margin:0;padding:0;list-style:none}
+.bp-plan__slots li{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:12px 16px;border-top:1px solid #eef2f6}
+.bp-plan__slots li:first-child{border-top:0}
+.bp-plan__slots span{font-size:.875rem;color:var(--mns-muted-strong)}
+.bp-plan__slots b{font-size:1.0625rem;font-weight:700;color:var(--mns-heading)}
+.bp-sched__go-row{display:flex;align-items:center;justify-content:space-between;gap:16px;margin-top:20px}
+.bp-sched__note{display:flex;align-items:center;gap:8px;margin:0;font-size:.8125rem;color:var(--mns-muted-strong)}
+.bp-sched__note .mns-icon{width:18px;height:18px;color:var(--mns-primary)}
+@media (max-width:782px){
+	.bp-sched__hours{grid-template-columns:repeat(auto-fill,minmax(70px,1fr))}
+	.bp-sched__days{grid-template-columns:repeat(2,minmax(0,1fr))}
+	.bp-dayopt{min-height:80px}
+	.bp-plan{grid-template-columns:minmax(0,1fr)}
+	.bp-sched__build,.bp-sched__go-row{flex-direction:column;align-items:stretch}
+	.bp-sched__build .bp-sched__err{order:2}
+	.bp-sched .bp-sched__go{width:100%}
+}
+
+
+/* Chart hover box — same look as the partner dashboard (Chart.js default tooltip). */
+.bp-chart-wrap{position:relative}
+.bp-chart__hit{cursor:pointer;pointer-events:all}
+.bp-chart__pt{transition:r 120ms ease}
+.bp-chart__pt.is-hot{r:5.5}
+.bp-ctip{position:absolute;z-index:5;min-width:120px;padding:6px 8px;border-radius:6px;background:rgba(0,0,0,.8);color:#fff;font-size:13px;line-height:1.6;white-space:nowrap;pointer-events:none;direction:rtl;text-align:right}
+.bp-ctip[hidden]{display:none}
+.bp-ctip::after{content:"";position:absolute;top:100%;left:var(--caret,50%);margin-left:-5px;border:5px solid transparent;border-top-color:rgba(0,0,0,.8)}
+.bp-ctip.is-below::after{top:auto;bottom:100%;border-top-color:transparent;border-bottom-color:rgba(0,0,0,.8)}
+.bp-ctip__title{margin:0 0 2px;font-weight:600}
+.bp-ctip__row{display:flex;align-items:center;gap:6px;margin:0;font-weight:500}
+.bp-ctip__row i{flex:none;width:11px;height:11px;border:1px solid #fff;border-radius:2px}
+
+/* ---------- Doctor panel tidy-up ---------- */
+.bp-card--flush > .arp-refs-pager{margin:0;padding:14px 20px}
+/* .mns-dash resets section margins, so the gap needs the panel scope */
+.mns-dash .bp-dsec,.mns-dash .bp-decide-card{margin-bottom:20px}
+.mns-dash .bp-decide-card:last-child{margin-bottom:0}
+.bp-card__head--stack{flex-direction:column;align-items:flex-start;justify-content:flex-start;gap:4px;min-height:0}
+.bp-card__head--stack .bp-small{margin:0}
+.bp-card__sub{font-size:1rem;margin:0 0 8px}
+.bp-legend--gap{margin:10px 0 18px}
+.bp-table-wrap--gap{margin-bottom:20px}
+.bp-miss-note{margin:0 0 14px}
+.bp-chips--gap{margin-bottom:20px}
+.bp-stats--report{margin-bottom:16px}
+.bp-decide__msg{margin-top:16px}
+.bp-decide__go{display:flex;margin-top:16px}
+.bp-decide__go .mns-submit-btn,.bp-decide__btn{width:auto;min-width:220px}
+.bp-decide__done{margin:0;font-size:.9375rem;font-weight:700;color:var(--mns-heading)}
+.bp-decide__note{margin:6px 0 0}
+.bp-form-err{margin:10px 0 0;font-size:.8125rem;color:var(--mns-danger,#d60043)}
+/* Readings table: fits the card on desktop, scrolls only on small screens. */
+.bp-slots--review{min-width:0}
+.bp-slots--review .bp-slot{grid-template-columns:60px 96px 84px 84px 52px minmax(0,1.4fr) minmax(0,1fr);gap:10px;padding-inline:20px}
+.bp-table-wrap{scrollbar-width:thin;scrollbar-color:#cfd8e3 transparent}
+.bp-table-wrap::-webkit-scrollbar{height:6px}
+.bp-table-wrap::-webkit-scrollbar-thumb{background:#cfd8e3;border-radius:6px}
+.bp-table-wrap::-webkit-scrollbar-track{background:transparent}
+@media (max-width:900px){.bp-slots--review{min-width:760px}}
+@media (max-width:782px){.bp-decide__go .mns-submit-btn,.bp-decide__btn{width:100%}}
+/* Prescription page */
+.bp-rx-head{margin-bottom:24px;padding:16px 20px}
+.bp-rx-drug{padding:18px 20px;margin-bottom:16px}
+.bp-rx-drug__head{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:40px;margin-bottom:12px}
+.bp-rx-drug__title{font-size:.9375rem;font-weight:800;color:var(--mns-heading)}
+.mns-na .mns-na__row.bp-rx-grid2{grid-template-columns:repeat(2,minmax(0,1fr))}
+.mns-na .mns-na__row.bp-rx-grid3{grid-template-columns:repeat(3,minmax(0,1fr))}
+.mns-na .mns-na__row.bp-rx-grid4{grid-template-columns:repeat(4,minmax(0,1fr))}
+/* add-drug: full width, dashed edge, sits close under the last drug card (stack gap is 24px) */
+.mns-dash .bp-stack > .bp-rx-add{display:flex;align-items:center;justify-content:center;width:100%;min-height:52px;margin:-28px 0 0;border:1.5px dashed #9cc5e0 !important;border-radius:14px !important;background:#f7fbfe !important;color:var(--mns-primary) !important;font-weight:700}
+.mns-dash .bp-stack > .bp-rx-add:hover,.mns-dash .bp-stack > .bp-rx-add:focus-visible{border-color:var(--mns-primary) !important;background:var(--mns-primary-soft) !important}
+.bp-rx-add[hidden]{display:none}
+.bp-rx-sec-title{margin-bottom:16px}
+.bp-rx-foot{margin-top:24px;padding:16px 20px}
+.bp-rx-btns{display:flex;flex-wrap:wrap;align-items:center;gap:10px}
+.bp-rx-submit{width:auto;min-width:260px}
+.bp-rx-yes{width:auto;min-width:160px}
+.bp-rx-confirm{margin-top:14px;padding:14px 16px;border:1px solid #f6d7a7;border-radius:12px;background:#fff8ec}
+.bp-rx-confirm p{margin:0 0 12px;font-size:.875rem;color:var(--mns-heading)}
+.bp-empty-card{display:flex;flex-direction:column;align-items:center;gap:12px;padding:40px 24px;text-align:center}
+.bp-empty-card p{margin:0;color:var(--mns-muted-strong)}
+.bp-empty-card__ico{display:grid;place-items:center;width:56px;height:56px;border-radius:16px;background:var(--mns-primary-soft);color:var(--mns-primary)}
+.bp-empty-card__ico .mns-icon{width:26px;height:26px}
+@media (max-width:782px){
+	.mns-na .mns-na__row.bp-rx-grid2,.mns-na .mns-na__row.bp-rx-grid3,.mns-na .mns-na__row.bp-rx-grid4{grid-template-columns:minmax(0,1fr)}
+	.bp-rx-submit,.bp-rx-yes{width:100%;min-width:0}
+	.bp-rx-btns > *{flex:1 1 100%}
+}
+/* Doctor documents: remove = red trash in its own slot, never over the «انتخاب فایل» button. */
+.mhc-doctor-form .mns-na__file-wrap[data-uploaded] .mns-na__file{padding-inline-end:64px}
+.mhc-doctor-form .mns-na__file-remove{inset-block-start:14px;inset-inline-end:12px;width:40px;height:40px;border:1px solid #f6c9d6;border-radius:12px;background:#fff;color:#d60043}
+.mhc-doctor-form .mns-na__file-remove .mns-icon{width:18px;height:18px}
+.mhc-doctor-form .mns-na__file-remove:hover,.mhc-doctor-form .mns-na__file-remove:focus-visible{border-color:#d60043;background:#fdecf1;color:#b0003a}
+/* Referral link on the doctor dashboard: one line, start of the link visible. */
+.bp-linkbox{display:flex;align-items:center;justify-content:center;min-height:48px;margin:14px 0 10px;padding:0 14px;border:1px solid var(--mns-border);border-radius:12px;background:#f7f9fb;overflow:hidden}
+.bp-linkbox bdi{display:block;max-width:100%;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;font-weight:700;font-size:.875rem;color:var(--mns-heading)}
+.bp-btn--block{width:100%;justify-content:center}
+
+/* ---- Doctor › my patients: nursing-style tabs, live search, coloured rows ---- */
+.bp-patients{--mo-line:#e5e9ef;--mo-head-bg:#f2f5f9;--mo-amber:#f59e0b}
+.bp-patients__card{padding:6px 20px 0}
+.bp-patients__card .mns-otools__bar{margin:16px 0}
+.bp-patients__list{margin:0 -20px;border-top:1px solid var(--mns-border);transition:opacity .15s}
+.bp-patients__list.is-loading,[data-mhc-swap].is-loading{opacity:.5;pointer-events:none}
+.bp-patients__list > .arp-refs-pager{padding:14px 20px;border-top:1px solid var(--mns-border)}
+.bp-ptable{min-width:800px}
+.bp-ptable thead th{background:#f8fafc}
+.bp-ptable th:first-child,.bp-ptable td:first-child{padding-inline-start:20px}
+.bp-ptable th:last-child,.bp-ptable td:last-child{padding-inline-end:20px;text-align:end}
+.bp-ptable tbody tr:last-child td{border-bottom:0}
+.bp-ptable__row{--tone:var(--mns-primary);--tone-bg:var(--mns-primary-soft)}
+.bp-ptable__row:hover td{background:#fbfcfe}
+.bp-ptable__row.is-due td{background:#f6f9fc}
+.bp-ptable__row.is-due td:first-child{box-shadow:inset -3px 0 0 var(--mns-navy)}
+.bp-tone--navy{--tone:var(--mns-navy);--tone-bg:rgba(17,75,95,.1)}
+.bp-tone--warn{--tone:var(--mns-warn);--tone-bg:var(--mns-warn-bg)}
+.bp-tone--ok{--tone:var(--mns-success);--tone-bg:var(--mns-success-bg)}
+.bp-tone--muted{--tone:#64748b;--tone-bg:#f1f5f9}
+.bp-ptable__who{display:flex;align-items:center;gap:12px;min-width:0}
+.bp-ptable__ini{width:38px;height:38px;border-radius:50%;display:flex;align-items:center;justify-content:center;flex:none;background:var(--tone-bg);color:var(--tone);font-weight:800;font-size:.9375rem}
+.bp-ptable__name{display:flex;flex-direction:column;gap:2px;min-width:0}
+.bp-ptable__name b{color:var(--mns-heading);font-weight:700;white-space:nowrap}
+.bp-ptable__name small{font-size:.75rem;color:var(--mns-muted)}
+.bp-ptable .bp-badge--dot{background:var(--tone-bg);color:var(--tone);font-weight:700}
+.bp-badge--dot i{width:7px;height:7px;border-radius:50%;background:currentColor;flex:none}
+.bp-ptable__when{white-space:nowrap}
+.bp-patients__empty{display:flex;flex-direction:column;align-items:center;gap:6px;padding:40px 20px;text-align:center;font-size:.8125rem;color:var(--mns-muted-strong)}
+.bp-patients__empty b{font-size:.9375rem;color:var(--mns-heading)}
+.bp-patients__empty-ico{width:52px;height:52px;border-radius:50%;background:var(--mns-primary-soft);color:var(--mns-primary);display:flex;align-items:center;justify-content:center;margin-bottom:6px}
+.bp-patients__empty-ico .mns-icon{width:24px;height:24px}
+@media (max-width:767px){
+  .bp-patients__card{padding:0;background:transparent;border:0}
+  .bp-patients__list{margin:0;border:1px solid var(--mns-border);border-radius:var(--mns-radius);background:#fff;overflow:hidden}
+  .bp-patients__card .mns-otools__bar{margin:12px 0}
+  /* rows become cards: name + status, details, date + action */
+  .bp-ptable{min-width:0}
+  .bp-ptable thead{display:none}
+  .bp-ptable,.bp-ptable tbody{display:block}
+  .bp-ptable tr.bp-ptable__row{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px 12px;align-items:center;padding:14px 16px;border-bottom:1px solid var(--mns-border)}
+  .bp-ptable tbody tr.bp-ptable__row:last-child{border-bottom:0}
+  .bp-ptable tr.bp-ptable__row td{display:block;padding:0;border:0;background:none;box-shadow:none;text-align:start}
+  .bp-ptable__row.is-due{background:#f6f9fc;box-shadow:inset -3px 0 0 var(--mns-navy)}
+  .bp-ptable__row td:nth-child(3),.bp-ptable__row td:nth-child(4){padding-inline-start:50px}
+  .bp-ptable__row td:nth-child(3){grid-column:1/-1}
+  .bp-ptable tr.bp-ptable__row td.bp-ptable__act{text-align:end}
+  .bp-ptable tr.bp-ptable__row td.bp-ptable__pdf{grid-column:1/-1;order:1;padding-inline-start:50px}
+  .bp-ptable tr.bp-ptable__row td.bp-ptable__pdf.is-empty{display:none}
+}
+
+/* ---- Doctor › invite: hero card takes the illustration's own background ---- */
+.mns-dash .bp-invite-hero{display:grid;grid-template-columns:minmax(0,1fr) 260px;align-items:center;gap:24px;margin-bottom:20px;padding:0;background:#eef8fe;border-color:#d7e9f6;overflow:hidden}
+.bp-invite-hero__body{padding:26px 28px;min-width:0}
+.bp-invite-hero .bp-invite-hero__title{display:flex;align-items:center;gap:10px;margin:0 0 6px;font-size:1.0625rem;font-weight:800;color:var(--mns-heading)}
+.bp-invite-hero__ico{width:36px;height:36px;border-radius:10px;background:#fff;border:1px solid #d7e9f6;color:var(--mns-primary);display:flex;align-items:center;justify-content:center;flex:none}
+.bp-invite-hero__ico svg{width:18px;height:18px}
+.bp-invite-hero .bp-invite-hero__lead{margin:0 0 16px;font-size:.875rem;line-height:1.9;color:var(--mns-muted-strong)}
+.bp-invite-hero__link{display:flex;align-items:center;gap:10px;padding:6px;padding-inline-start:16px;background:#fff;border:1px solid #d7e9f6;border-radius:12px;max-width:560px}
+.bp-invite-hero__link bdi{flex:1;min-width:0;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;font-weight:700;font-size:.875rem;color:var(--mns-heading);text-align:right}
+.bp-invite-hero__link .bp-btn{flex:none;min-height:42px}
+.bp-invite-hero .bp-invite-hero__note{display:flex;align-items:center;gap:6px;margin:12px 0 0;font-size:.8125rem;color:var(--mns-muted-strong)}
+.bp-invite-hero__note .mns-icon{width:16px;height:16px;color:var(--mns-primary);flex:none}
+.bp-invite-hero__art{align-self:stretch;display:flex;align-items:flex-end;justify-content:center;padding:12px 12px 0 0}
+.bp-invite-hero__art img{display:block;width:100%;height:auto;max-height:220px;object-fit:contain}
+@media (max-width:900px){
+  .mns-dash .bp-invite-hero{grid-template-columns:minmax(0,1fr) 180px}
+}
+@media (max-width:640px){
+  .mns-dash .bp-invite-hero{grid-template-columns:minmax(0,1fr) !important}
+  .bp-invite-hero__art{display:none}
+  .bp-invite-hero__body{padding:20px 18px}
+  .bp-invite-hero__link{flex-wrap:wrap;padding:8px}
+  .bp-invite-hero__link bdi{flex-basis:100%;padding:6px 8px 2px;text-align:center}
+  .bp-invite-hero__link .bp-btn{width:100%;justify-content:center}
+}
+.bp-stack > .bp-testreset{margin-top:0}
+/* rx footer: preview + submit (and confirm yes/no) share one height and shape */
+.mns-dash .bp-rx-foot .bp-rx-btns > .bp-btn,.mns-dash .bp-rx-foot .bp-rx-btns > .mns-submit-btn,.mns-dash .bp-rx-foot .bp-rx-btns > .mns-btn-outline{height:52px;min-height:52px;padding:0 22px;border-radius:14px !important;font-size:.9375rem;font-weight:700;line-height:1;box-sizing:border-box}
+.mns-dash .bp-rx-foot [data-mhc-rx-preview]{border:1px solid rgba(2,114,177,.28);background:#fff;color:var(--mns-primary);transition:background-color .15s,border-color .15s}
+.mns-dash .bp-rx-foot [data-mhc-rx-preview] svg{width:18px;height:18px}
+.mns-dash .bp-rx-foot [data-mhc-rx-preview]:hover,.mns-dash .bp-rx-foot [data-mhc-rx-preview]:focus-visible{border-color:var(--mns-primary);background:#eef6fb;color:var(--mns-primary)}
+
+/* patient › prescription ready: button sits under the text; card takes the illustration's background */
+.mns-dash .bp-now-card--rx{background:#ebf7ff;border-color:#d3e8f6}
+.bp-now-card--rx .bp-now{align-items:flex-start}
+.bp-now-card--rx .bp-now__go{margin-top:14px}
+/* doctor › written prescription: download + back */
+.bp-empty-card .bp-rx-btns{justify-content:center}
+
+/* rx sheet stamp: doctor photo beside name + specialty */
+.bp-stamp--doc{display:flex;align-items:center;gap:10px;text-align:start}
+.bp-stamp__av{width:44px;height:44px;border-radius:50%;object-fit:cover;flex:none;border:1px solid var(--mns-border);background:#fff}
+.bp-stamp__txt{display:flex;flex-direction:column;gap:2px}
+.bp-stamp__txt b{font-weight:800}
+.bp-stamp__txt span{font-weight:600;font-size:.75rem}
+
+/* PDF download links inside tables (finance, patients, admin) */
+.bp-pdfs{display:inline-flex;align-items:center;gap:6px;flex-wrap:nowrap}
+.bp-pdf{display:inline-flex;align-items:center;gap:5px;height:30px;padding:0 10px;border:1px solid #d0d5dd;border-radius:8px;background:#fff;color:#344054;font-size:.8rem;font-weight:600;text-decoration:none;white-space:nowrap;transition:background-color .15s,border-color .15s,color .15s}
+.bp-pdf .mns-icon,.bp-pdf svg{width:15px;height:15px;flex:none}
+.bp-pdf:hover{background:#f2f8fc;border-color:#b9d6ea;color:var(--mns-primary,#0a6aa1)}
+.bp-pdf:focus-visible{outline:2px solid var(--mns-primary,#0a6aa1);outline-offset:2px}
+
+/* ---- Patient signup (2026-12-07) ---- */
+/* Birthday opens a picker: a hand, not the "locked" cursor MNS gives every readonly field. */
+.mns-na[data-mhc-patient-form] .arp-field-block__control:has([data-mhc-birthday]),
+.mns-na[data-mhc-patient-form] .arp-field-block__control:has([data-mhc-birthday]) *{cursor:pointer !important}
+/* Gender options start from the right, like the nurse application. */
+.mns-na[data-mhc-patient-form] .arp-field-block__control.mns-na__gender{justify-content:flex-start}
+/* The sign-in mobile number is locked: grey box + lock. */
+.mns-na[data-mhc-patient-form] .bp-locked{background:#f4f6f8 !important;border-color:var(--mns-border) !important}
+.mns-na[data-mhc-patient-form] .bp-locked input{background:transparent !important;color:var(--mns-muted-strong,#475467) !important;-webkit-text-fill-color:var(--mns-muted-strong,#475467);opacity:1}
+.bp-locked__ico{display:inline-flex;flex:none;color:var(--mns-muted,#98a2b3);margin-inline-start:auto}
+.bp-locked__ico svg{width:16px;height:16px}
+/* Rules acceptance sits a little lower, apart from the last section. */
+.mns-dash .bp-sec--rules,.bp-sec--rules{padding-top:32px}
+
+/* ---- Patient signup: responsive rows (were fixed inline 3/2 columns) ---- */
+.bp-sheet .mns-na__row.bp-signup-row{display:grid}
+.bp-sheet .mns-na__row.bp-signup-row--3{grid-template-columns:repeat(3,minmax(0,1fr))}
+.bp-sheet .mns-na__row.bp-signup-row--2{grid-template-columns:repeat(2,minmax(0,1fr))}
+.bp-signup-submit{width:auto;min-width:240px}
+@media (max-width:1024px){
+  .bp-sheet .mns-na__row.bp-signup-row--3{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .bp-sheet .mns-na__row.bp-signup-row--3 > :last-child:nth-child(odd){grid-column:1 / -1}
+}
+@media (max-width:640px){
+  .bp-sheet .mns-na__row.bp-signup-row--3,
+  .bp-sheet .mns-na__row.bp-signup-row--2{grid-template-columns:minmax(0,1fr);gap:16px}
+  .bp-sheet .mns-na__row.bp-signup-row--3 > :last-child:nth-child(odd){grid-column:auto}
+  .mns-na[data-mhc-patient-form] .bp-sec{padding:20px 16px}
+  .mns-na[data-mhc-patient-form] .bp-sec__head{flex-wrap:wrap;row-gap:4px}
+  .mns-na[data-mhc-patient-form] .bp-sec--rules{padding-top:24px}
+  .bp-signup-foot{flex-direction:column;align-items:stretch;gap:10px;padding:14px 16px;text-align:center}
+  .bp-signup-submit{width:100%;min-width:0}
+  .mns-na[data-mhc-patient-form] .bp-doc{grid-template-columns:48px minmax(0,1fr)}
+  .mns-na[data-mhc-patient-form] .bp-doc > div:empty{display:none}
+}
+
+/* ---- Doctor signup: side card takes the illustration's own background ---- */
+.arp-submit-card.bp-join-aside{background:#eef8fe !important;border-color:#d7e9f6 !important}
+.bp-join-aside .bp-card__title{color:var(--mns-heading)}
+.bp-join-aside .bp-card__title > span{color:var(--mns-primary)}
+.bp-join-aside .bp-steps4{gap:10px}
+.bp-join-aside .bp-steps4 li{padding:12px 14px;border:1px solid #d7e9f6;border-radius:12px;background:#fff;box-shadow:0 1px 2px rgba(16,24,40,.04)}
+.bp-join-aside .bp-steps4 li:first-child{border-top:1px solid #d7e9f6}
+.bp-join-aside .bp-steps4 i{background:var(--mns-primary);color:#fff}
+.bp-join-aside .bp-steps4 b{color:var(--mns-heading)}
+.bp-join-aside .bp-steps4 span{color:#475467}
+/* Step descriptions: justified text. */
+.bp-steps4 li > div > span{display:block;text-align:justify;text-justify:inter-word}
+.mns-na .arp-submit-btn.bp-join-submit{margin-top:24px}
+/* Card titles: icon box centred on the text line (the icon's wrapper span sat on the baseline). */
+.bp-card__title{display:flex !important;align-items:center !important}
+.bp-card__title > span[aria-hidden="true"]{display:inline-flex;align-items:center;justify-content:center;flex:none;line-height:0}
+.bp-card__title svg,.bp-card__title .mns-icon{display:block}
+/* Doctor signup side card: space under the title; each step = number beside its title, description under both. */
+.bp-join-aside .bp-card__title{margin-bottom:16px !important}
+.bp-join-aside .bp-steps4 li{grid-template-columns:32px minmax(0,1fr);grid-template-areas:"n t" "d d";column-gap:10px;row-gap:8px;align-items:center}
+.bp-join-aside .bp-steps4 li > div{display:contents}
+.bp-join-aside .bp-steps4 i{grid-area:n;width:32px;height:32px;flex-basis:32px;border-radius:9px}
+.bp-join-aside .bp-steps4 b{grid-area:t;line-height:1.5}
+.bp-join-aside .bp-steps4 li > div > span{grid-area:d}
+/* Small "optional" badge next to a field title. */
+.bp-opt-badge{display:inline-flex;align-items:center;height:20px;padding:0 8px;margin-inline-start:6px;border-radius:6px;background:#f2f4f7;border:1px solid #e4e7ec;color:#475467;font-size:.6875rem;font-weight:600;line-height:1;vertical-align:middle;white-space:nowrap}
+/* Doctor signup in the nurse-application shell: entry cards (pending / suspended) stay a readable width. */
+.mhc-doctor-apply .bp-entry-narrow{width:min(760px,calc(100% - 32px))}
+@media (max-width:767px){.mhc-doctor-apply .bp-entry-narrow{width:100%}}
+.bp-join-aside .bp-steps4 li{grid-template-columns:26px minmax(0,1fr)}
+.bp-join-aside .bp-steps4 i{width:26px;height:26px;flex-basis:26px;border-radius:7px;font-size:.8125rem}
+/* Doctor signup: side card as tall as the form card (same rule the nurse application gives its two cards). */
+.mhc-doctor-form .arp-submit__grid{display:grid;align-items:stretch !important}
+.mhc-doctor-form .arp-submit__grid > .arp-submit-card--form,
+.mhc-doctor-form .arp-submit__grid > .arp-submit-card.bp-join-aside{align-self:stretch !important;height:auto !important;min-height:0;position:relative;top:auto}
+@media (max-width:1100px){.mhc-doctor-form .arp-submit__grid{grid-template-columns:minmax(0,1fr)}}
+/* Same bottom illustration as the nurse application's "how" card (affiliate plugin image). */
+.arp-submit-card.bp-join-aside{background-image:url("../../../affiliate-referral/assets/img/back-1.webp") !important;background-repeat:no-repeat !important;background-position:center bottom !important;background-size:100% auto !important}
+.bp-join-aside > *{position:relative;z-index:1}
+/* Doctor file rows: the trash button shares the file box's cell, so it is vertically centred with «انتخاب فایل» at any box height. */
+.mhc-doctor-form .mns-na__file-wrap{display:grid;grid-template-columns:minmax(0,1fr)}
+.mhc-doctor-form .mns-na__file-wrap > .mns-na__file{grid-area:1 / 1}
+.mhc-doctor-form .mns-na__file-wrap > .mns-na__file-remove{grid-area:1 / 1;position:relative;inset:auto;align-self:center;justify-self:end;margin-inline-end:12px}
+/* The box's own bottom margin moved to the row, so the trash button centres on the box and rows keep their gap. */
+.mhc-doctor-form .mns-na__file-wrap > .mns-na__file{margin-bottom:0}
+.mhc-doctor-form .mns-na__file-wrap{row-gap:8px}
+.mhc-doctor-form .mns-na__file-wrap + .mns-na__file-wrap{margin-top:12px}
+.mhc-doctor-form .mns-na__file-wrap ~ .mns-na__rules,.mhc-doctor-form .mns-na__subhead + .mns-na__file-wrap{margin-top:0}
+.mhc-doctor-form .mns-na__rules{margin-top:20px}
+/* Doctor "request in review": nurse pending layout + the illustration on its own background. */
+.mhc-doctor-apply .bp-pending-art{margin-top:16px;padding:28px 24px;border:1px solid #d3e8f6;border-radius:24px;background:#ebf7ff;display:flex;flex-direction:column;align-items:center;text-align:center;gap:16px}
+.mhc-doctor-apply .bp-pending-art img{display:block;width:100%;max-width:420px;height:auto}
+.mhc-doctor-apply .bp-pending-art p{margin:0;max-width:42rem;font-size:.875rem;line-height:1.9;color:#475467}
+@media (max-width:767px){.mhc-doctor-apply .bp-pending-art{padding:20px 16px;border-radius:16px}}
+
+
+/* Doctor invite landing (/bp/<CODE>/): same width as the site header, no overflow. */
+.bp-public.bp-invite{width:min(1288px,calc(100% - 32px));box-sizing:border-box}
+.bp-invite .bp-hero{grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);align-items:start}
+.bp-invite .bp-hero > .bp-card{box-sizing:border-box;min-width:0}
+.bp-invite__lead{margin:0 0 24px}
+.bp-invite__doc{padding:16px 18px;margin:0 0 24px;background:#fafcfe}
+.bp-invite .bp-hero__main .mns-submit-btn{box-sizing:border-box;width:100%;max-width:100%}
+.bp-invite__login{text-align:center;margin:12px 0 0}
+.bp-invite__login a{color:var(--mns-primary)}
+.bp-invite__side{padding:28px}
+.bp-invite__illu{aspect-ratio:16/10;height:auto;overflow:hidden;border-radius:16px;background:var(--mns-primary-soft)}
+.bp-invite__illu picture,.bp-invite__illu img{display:block;width:100%;height:100%;object-fit:cover}
+.bp-invite__side .bp-invite__illu{margin:0 0 20px}
+@media (max-width:900px){
+  .bp-invite .bp-hero{grid-template-columns:minmax(0,1fr)}
+  .bp-invite__illu{aspect-ratio:16/9}
+}
+@media (max-width:600px){
+  .bp-public.bp-invite{width:calc(100% - 24px);margin:20px auto 40px}
+  .bp-invite .bp-hero{gap:16px}
+  .bp-invite .bp-hero__main,.bp-invite__side{padding:20px 16px}
+  .bp-invite .bp-hero__title{font-size:1.25rem;line-height:1.7}
+  .bp-invite__doc{padding:12px}
+  .bp-invite__doc .bp-doc{grid-template-columns:44px minmax(0,1fr);gap:10px}
+  .bp-invite__doc .bp-doc__av{width:44px;height:44px}
+  .bp-invite__doc .bp-doc > div:last-child{grid-column:1 / -1}
+}
+
+/* Doctor photo inside the doctor card and the doctor panel's mobile header. */
+.bp-doc__av{overflow:hidden}
+.bp-doc__av img.mhc-doc-photo{display:block;width:100%;height:100%;object-fit:cover;border-radius:inherit}
+.mns-mobile-profile__avatar.mhc-mobile-photo{overflow:hidden;padding:0}
+.mns-mobile-profile__avatar.mhc-mobile-photo img{display:block;width:100%;height:100%;object-fit:cover}

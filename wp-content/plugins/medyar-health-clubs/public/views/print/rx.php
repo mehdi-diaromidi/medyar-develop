@@ -14,12 +14,13 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 $print_title = (string) ( $rx['number'] ?? 'نسخه' );
+$print_landscape = true;
 ?><!doctype html>
 <html lang="fa" dir="rtl">
 <head>
 	<?php include MHC_PLUGIN_DIR . 'public/views/print/partial-print-head.php'; ?>
 </head>
-<body>
+<body class="bp-print--rx">
 	<div class="bp-print-bar bp-no-print">
 		<button type="button" class="mns-submit-btn" style="width:auto" onclick="window.print()"><?php echo esc_html__( 'چاپ / ذخیره PDF', 'medyar-health-clubs' ); ?></button>
 	</div>

@@ -2087,8 +2087,8 @@
 				fontSize: 13,
 				closeOnBlur: false,
 				calendarPosition: { x: 0, y: 4 },
-				prevArrow: arrow( 'm9 6 6 6-6 6' ),
-				nextArrow: arrow( 'm15 6-6 6 6 6' ),
+				prevArrow: arrow( 'm15 6-6 6 6 6' ),
+				nextArrow: arrow( 'm9 6 6 6-6 6' ),
 				onShow: function ( calendar ) {
 					var rect = input.getBoundingClientRect();
 					var width = calendar.outerWidth();

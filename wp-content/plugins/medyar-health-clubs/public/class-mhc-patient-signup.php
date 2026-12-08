@@ -28,7 +28,8 @@ class MHC_Patient_Signup {
 		$data    = self::posted();
 		$result  = MHC_Patients::register( $user_id, $data );
 		if ( is_wp_error( $result ) ) {
-			self::flash( $user_id, $data, $result->get_error_message() );
+			$err_data = $result->get_error_data();
+			self::flash( $user_id, $data, $result->get_error_message(), is_array( $err_data ) ? (string) ( $err_data['field'] ?? '' ) : '' );
 			wp_safe_redirect( MHC_Pages::panel_url( 'patient', 'signup' ) );
 			exit;
 		}
@@ -101,19 +102,20 @@ class MHC_Patient_Signup {
 	/**
 	 * @param array<string,mixed> $data Posted fields.
 	 */
-	private static function flash( int $user_id, array $data, string $message ): void {
+	private static function flash( int $user_id, array $data, string $message, string $field = '' ): void {
 		set_transient(
 			'mhc_patient_signup_' . $user_id,
 			array(
 				'data'    => $data,
 				'message' => $message,
+				'field'   => sanitize_key( $field ),
 			),
 			10 * MINUTE_IN_SECONDS
 		);
 	}
 
 	/**
-	 * @return array{data:array<string,mixed>,message:string}|null
+	 * @return array{data:array<string,mixed>,message:string,field?:string}|null
 	 */
 	public static function pull_flash( int $user_id ): ?array {
 		$key = 'mhc_patient_signup_' . $user_id;

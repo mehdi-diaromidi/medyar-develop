@@ -167,7 +167,7 @@ class MHC_Pages {
 	 * @return string[]
 	 */
 	public static function patient_slugs(): array {
-		return array( 'dashboard', 'course', 'courses', 'rx', 'signup', 'soon' );
+		return array( 'course', 'courses', 'patients', 'rx', 'signup', 'soon' );
 	}
 
 	/**
@@ -183,13 +183,20 @@ class MHC_Pages {
 	}
 
 	public static function current_page( string $panel ): string {
-		$page    = isset( $_GET[ self::QV_PAGE ] ) ? sanitize_key( wp_unslash( (string) $_GET[ self::QV_PAGE ] ) ) : 'dashboard'; // phpcs:ignore WordPress.Security.NonceVerification.Recommended
+		$page    = isset( $_GET[ self::QV_PAGE ] ) ? sanitize_key( wp_unslash( (string) $_GET[ self::QV_PAGE ] ) ) : ''; // phpcs:ignore WordPress.Security.NonceVerification.Recommended
+		if ( '' === $page || 'dashboard' === $page ) {
+			// The patient panel has no dashboard: «دورهٔ فعلی» is its home page.
+			$page = 'patient' === $panel ? 'course' : 'dashboard';
+		}
 		$allowed = 'doctor' === $panel ? self::doctor_slugs() : self::patient_slugs();
 		return in_array( $page, $allowed, true ) ? $page : 'soon';
 	}
 
 	public static function panel_url( string $panel, string $page = 'dashboard' ): string {
 		$panel = in_array( $panel, array( 'patient', 'doctor' ), true ) ? $panel : 'patient';
+		if ( 'patient' === $panel && 'dashboard' === $page ) {
+			$page = 'course';
+		}
 		$base  = self::club_url();
 		return add_query_arg(
 			array(

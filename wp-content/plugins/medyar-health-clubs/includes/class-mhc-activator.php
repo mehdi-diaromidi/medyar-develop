@@ -13,7 +13,7 @@ class MHC_Activator {
 		if ( ! self::ensure_mns() ) {
 			deactivate_plugins( MHC_PLUGIN_BASENAME );
 			wp_die(
-				esc_html__( 'برای فعال‌سازی باشگاه‌های سلامت، افزونهٔ خدمات پرستاری مدیار باید فعال باشد.', 'medyar-health-clubs' ),
+				esc_html( sprintf( 'برای فعال‌سازی باشگاه‌های سلامت، افزونهٔ خدمات پرستاری مدیار نسخهٔ %s یا بالاتر باید فعال باشد.', MHC_Plugin::MNS_MIN_VERSION ) ),
 				esc_html__( 'وابستگی ناقص', 'medyar-health-clubs' ),
 				array( 'back_link' => true )
 			);
@@ -38,7 +38,7 @@ class MHC_Activator {
 
 	private static function ensure_mns(): bool {
 		if ( defined( 'MNS_VERSION' ) ) {
-			return true;
+			return version_compare( (string) MNS_VERSION, MHC_Plugin::MNS_MIN_VERSION, '>=' );
 		}
 		if ( ! function_exists( 'is_plugin_active' ) ) {
 			require_once ABSPATH . 'wp-admin/includes/plugin.php';

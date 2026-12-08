@@ -232,8 +232,172 @@
 		bindUploads(form);
 		focusFirstError(form);
 	});
+	/* Birthday: the same Jalali picker as the nurse profile (MNS initNurseProfile). */
+	function bindBirthday(form) {
+		var input = qs('input[data-mhc-birthday]', form);
+		if (!input || input.getAttribute('data-mhc-bound')) return;
+		input.setAttribute('data-mhc-bound', '1');
+		var $ = window.jQuery;
+		if (!$ || !$.fn || !$.fn.persianDatepicker) {
+			input.readOnly = false; // no picker: let the user type 1370/01/01
+			input.setAttribute('placeholder', '۱۳۷۰/۰۱/۰۱');
+			return;
+		}
+		var arrow = function (d) {
+			return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="' + d + '"/></svg>';
+		};
+		var years = [];
+		for (var y = new Date().getFullYear() - 621; y >= 1300; y--) years.push(y);
+		var opts = {
+			theme: 'mns',
+			formatDate: 'YYYY/0M/0D',
+			cellWidth: 38,
+			cellHeight: 34,
+			fontSize: 13,
+			closeOnBlur: false,
+			calendarPosition: { x: 0, y: 6 },
+			selectableYears: years,
+			prevArrow: arrow('m9 6 6 6-6 6'),
+			nextArrow: arrow('m15 6-6 6 6 6'),
+			/* Same as the MNS new-order date picker: the box takes the control's width and sits 6px under it. */
+			onShow: function (calendar) {
+				calendar.addClass('pdp-no-today'); // a birth date is never «now»
+				var host = input.closest('.arp-field-block__control') || input;
+				var rect = host.getBoundingClientRect();
+				var inRect = input.getBoundingClientRect();
+				var w = Math.round(rect.width);
+				calendar.outerWidth(w);
+				var maxLeft = document.documentElement.clientWidth - w - 8;
+				var left = Math.max(8, Math.min(rect.left, maxLeft));
+				this.calendarPosition.x = left - inRect.left;
+				this.calendarPosition.y = rect.bottom - inRect.bottom + 6;
+				window.requestAnimationFrame(function () {
+					var el = document.querySelector('.pdp-mns');
+					if (!el) return;
+					var r = host.getBoundingClientRect();
+					var cw = document.documentElement.clientWidth;
+					el.style.width = Math.round(r.width) + 'px';
+					el.style.left = Math.round(Math.max(8, Math.min(r.left, cw - r.width - 8)) + window.pageXOffset) + 'px';
+					el.style.top = Math.round(r.bottom + window.pageYOffset + 6) + 'px';
+				});
+			},
+			onSelect: function () {
+				this.selectedDate = input.value;
+				input.dispatchEvent(new Event('change', { bubbles: true }));
+			}
+		};
+		if (/^\d{4}\/\d{2}\/\d{2}$/.test(input.value)) opts.selectedDate = input.value;
+		$(input).persianDatepicker(opts);
+	}
+
+	/* Patient signup: one error under its field (same look as the nurse forms); cleared when the field changes. */
+	function fieldBlock(form, field) {
+		var input = qs('[name="' + field + '"]', form);
+		return input ? (input.closest('.mns-field-block, .mns-na__check') || input.parentNode) : null;
+	}
+	function clearFieldErr(block) {
+		if (!block) return;
+		block.classList.remove('is-invalid');
+		qsa('.mns-na__err[data-mhc-err]', block).forEach(function (el) { el.parentNode.removeChild(el); });
+	}
+	function showFieldErr(form, field, msg) {
+		var block = fieldBlock(form, field);
+		if (!block) return null;
+		clearFieldErr(block);
+		block.classList.add('is-invalid');
+		var err = document.createElement('span');
+		err.className = 'mns-na__err';
+		err.setAttribute('data-mhc-err', field);
+		err.setAttribute('role', 'alert');
+		err.textContent = msg;
+		block.appendChild(err);
+		return block;
+	}
+	function toLatinDigits(v) {
+		return String(v || '')
+			.replace(/[\u06F0-\u06F9]/g, function (d) { return String(d.charCodeAt(0) - 0x06F0); })
+			.replace(/[\u0660-\u0669]/g, function (d) { return String(d.charCodeAt(0) - 0x0660); });
+	}
+	/* '' when fine, otherwise what is wrong (same rule as the server and the nurse form). */
+	function nationalIdError(raw) {
+		var v = toLatinDigits(raw).replace(/[\s\-\u200C\u200E\u200F]+/g, '');
+		if (!v) return 'کد ملی را وارد کنید.';
+		if (!/^[0-9]+$/.test(v)) return 'کد ملی فقط باید شامل عدد باشد.';
+		if (v.length !== 10) return 'کد ملی باید دقیقاً ۱۰ رقم باشد.';
+		if (/^(\d)\1{9}$/.test(v)) return 'کد ملی واردشده معتبر نیست؛ رقم‌ها را دوباره بررسی کنید.';
+		var sum = 0;
+		for (var k = 0; k < 9; k++) sum += Number(v.charAt(k)) * (10 - k);
+		var r = sum % 11;
+		var c = Number(v.charAt(9));
+		return ((r < 2 && c === r) || (r >= 2 && c === 11 - r)) ? '' : 'کد ملی واردشده معتبر نیست؛ رقم‌ها را دوباره بررسی کنید.';
+	}
+	function patientFormErrors(form) {
+		var out = [];
+		var val = function (name) {
+			var el = qs('[name="' + name + '"]', form);
+			return el ? String(el.value || '').trim() : '';
+		};
+		if (!val('first_name')) out.push(['first_name', 'نام را وارد کنید.']);
+		if (!val('last_name')) out.push(['last_name', 'نام خانوادگی را وارد کنید.']);
+		var nidErr = nationalIdError(val('national_id'));
+		if (nidErr) out.push(['national_id', nidErr]);
+		var birth = toLatinDigits(val('birth_date'));
+		if (!birth) out.push(['birth_date', 'تاریخ تولد را انتخاب کنید.']);
+		else if (!/^\d{4}\/\d{1,2}\/\d{1,2}$/.test(birth)) out.push(['birth_date', 'تاریخ تولد را به شکل ۱۳۷۰/۰۱/۰۱ وارد کنید.']);
+		if (!qs('input[name="gender"]:checked', form)) out.push(['gender', 'جنسیت را انتخاب کنید.']);
+		if (!val('province')) out.push(['province', 'استان را انتخاب کنید.']);
+		if (!val('city_id')) out.push(['city_id', 'شهر را انتخاب کنید.']);
+		if (!val('insurance_base')) out.push(['insurance_base', 'بیمهٔ پایه را انتخاب کنید.']);
+		var consent = qs('input[name="consent"]', form);
+		if (consent && !consent.checked) out.push(['consent', 'برای ادامه، قوانین و رضایت‌نامه را بپذیرید.']);
+		return out;
+	}
+	function bindPatientChecks(form) {
+		if (form.getAttribute('data-mhc-checks')) return;
+		form.setAttribute('data-mhc-checks', '1');
+		qsa('input, select, textarea', form).forEach(function (el) {
+			var clear = function () { clearFieldErr(el.closest('.mns-field-block, .mns-na__check')); };
+			el.addEventListener('input', clear);
+			el.addEventListener('change', clear);
+		});
+		// National ID: say it is wrong as soon as the user leaves the field, not only on submit.
+		var nid = qs('input[name="national_id"]', form);
+		if (nid) {
+			nid.addEventListener('blur', function () {
+				if (!nid.value.trim()) return;
+				var msg = nationalIdError(nid.value);
+				if (msg) showFieldErr(form, 'national_id', msg);
+			});
+		}
+		form.addEventListener('submit', function (e) {
+			var errs = patientFormErrors(form);
+			if (!errs.length) return;
+			e.preventDefault();
+			var first = null;
+			errs.forEach(function (pair) {
+				var block = showFieldErr(form, pair[0], pair[1]);
+				if (!first) first = block;
+			});
+			if (first && first.scrollIntoView) first.scrollIntoView({ behavior: 'smooth', block: 'center' });
+			var input = first ? qs('input:not([type="hidden"]):not([readonly]), select, textarea', first) : null;
+			if (input && input.focus) {
+				try { input.focus({ preventScroll: true }); } catch (err) { input.focus(); }
+			}
+		});
+	}
+	/* Server-side error after submit (anything the browser could not know). */
+	function markServerError(form) {
+		var field = form.getAttribute('data-mhc-err-field');
+		if (!field) return;
+		var block = showFieldErr(form, field, form.getAttribute('data-mhc-err-msg') || '');
+		if (block && 'consent' === field && block.scrollIntoView) block.scrollIntoView({ behavior: 'smooth', block: 'center' });
+	}
+
 	qsa('form[data-mhc-patient-form]').forEach(function (form) {
 		bindLocations(form);
+		bindBirthday(form);
+		bindPatientChecks(form);
+		markServerError(form);
 		focusFirstError(form);
 	});
 
@@ -750,6 +914,26 @@
 		}
 	}
 
+	/* Open/close a block by height + fade (same motion as the patient medicine rows). */
+	function slideBlock(el, opening, done) {
+		var still = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+		if (still || !el.animate) {
+			if (done) done();
+			return;
+		}
+		var cs = window.getComputedStyle(el);
+		var frames = [
+			{ height: '0px', marginBottom: '0px', paddingTop: '0px', paddingBottom: '0px', opacity: 0 },
+			{ height: el.offsetHeight + 'px', marginBottom: cs.marginBottom, paddingTop: cs.paddingTop, paddingBottom: cs.paddingBottom, opacity: 1 }
+		];
+		el.style.overflow = 'hidden';
+		var anim = el.animate(opening ? frames : frames.slice().reverse(), { duration: 260, easing: 'cubic-bezier(0.2, 0.7, 0.3, 1)' });
+		anim.onfinish = function () {
+			el.style.overflow = '';
+			if (done) done();
+		};
+	}
+
 	/* ——— BP chart (reusable) ——— */
 	function faDigits(s) {
 		return String(s).replace(/\d/g, function (d) {
@@ -763,14 +947,81 @@
 			var reads = (payload && payload.reads) || [];
 			var futureFrom = (payload && payload.future_from != null) ? payload.future_from : reads.length;
 			el.innerHTML = buildBpSvg(reads, futureFrom, 836, 300);
+			chartTip(el, reads, 'bp');
 		},
 		hr: function (el, payload) {
 			if (!el) return;
 			var reads = (payload && payload.reads) || [];
 			var futureFrom = (payload && payload.future_from != null) ? payload.future_from : reads.length;
 			el.innerHTML = buildHrSvg(reads, futureFrom, 836, 190);
+			chartTip(el, reads, 'hr');
 		}
 	};
+
+	/* Hover box on chart points, same look as the partner dashboard (Chart.js default tooltip). */
+	function chartTip(el, reads, kind) {
+		var tip = document.createElement('div');
+		tip.className = 'bp-ctip';
+		tip.setAttribute('role', 'tooltip');
+		tip.hidden = true;
+		el.classList.add('bp-chart-wrap');
+		el.appendChild(tip);
+		var hot = -1;
+		function line(color, label, value) {
+			return '<p class="bp-ctip__row"><i style="background:' + color + '"></i><span>' + label + ': ' + value + '</span></p>';
+		}
+		function body(r) {
+			if (!r.r && r.pulse == null) return '<p class="bp-ctip__row"><span>این نوبت ثبت نشد</span></p>';
+			if (kind === 'hr') return line('#114b5f', 'ضربان', faDigits(r.pulse));
+			return line('#d60043', 'دست راست', faDigits(r.r[0] + ' / ' + r.r[1])) + line('#16a34a', 'دست چپ', faDigits(r.l[0] + ' / ' + r.l[1]));
+		}
+		function hide() {
+			tip.hidden = true;
+			hot = -1;
+			qsa('.bp-chart__pt.is-hot', el).forEach(function (c) { c.classList.remove('is-hot'); });
+		}
+		function show(target) {
+			var i = parseInt(target.getAttribute('data-i'), 10);
+			var r = reads[i];
+			if (!r) return;
+			if (i !== hot) {
+				hide();
+				hot = i;
+				tip.innerHTML = '<p class="bp-ctip__title">روز ' + faDigits(r.day || 1) + ' · ساعت ' + faDigits(r.time || '') + '</p>' + body(r);
+				qsa('.bp-chart__pt[data-i="' + i + '"]', el).forEach(function (c) { c.classList.add('is-hot'); });
+			}
+			tip.hidden = false;
+			/* Above the highest point of this reading; below it if there is no room. */
+			var box = el.getBoundingClientRect();
+			var top = Infinity, cx = 0;
+			qsa('.bp-chart__pt[data-i="' + i + '"]', el).forEach(function (c) {
+				var b = c.getBoundingClientRect();
+				if (b.top < top) { top = b.top; cx = b.left + b.width / 2; }
+			});
+			var x = cx - box.left, y = top - box.top;
+			var tw = tip.offsetWidth, th = tip.offsetHeight;
+			var below = box.top + y - th - 10 < 70; /* room on screen above the point (sticky header ~70px) */
+			tip.classList.toggle('is-below', below);
+			var left = Math.min(Math.max(x - tw / 2, 0), box.width - tw);
+			tip.style.left = left + 'px';
+			tip.style.top = (below ? y + 22 : y - th - 10) + 'px';
+			tip.style.setProperty('--caret', (x - left) + 'px');
+		}
+		el.addEventListener('mouseover', function (e) {
+			var t = e.target.closest && e.target.closest('.bp-chart__hit');
+			if (t) show(t);
+		});
+		el.addEventListener('mouseout', function (e) {
+			var t = e.target.closest && e.target.closest('.bp-chart__hit');
+			var to = e.relatedTarget && e.relatedTarget.closest && e.relatedTarget.closest('.bp-chart__hit');
+			if (t && (!to || to.getAttribute('data-i') !== t.getAttribute('data-i'))) hide();
+		});
+		el.addEventListener('click', function (e) {
+			var t = e.target.closest && e.target.closest('.bp-chart__hit');
+			if (t) show(t);
+			else hide();
+		});
+	}
 
 	function buildBpSvg(reads, futureFrom, w, h) {
 		var pl = 46, pr = 16, pt = 14, pb = 40;
@@ -792,7 +1043,7 @@
 			var tfill = missed ? '#c4c4c4' : '#747474';
 			s += '<text x="' + X(i).toFixed(1) + '" y="' + (h - 22) + '" fill="' + tfill + '" text-anchor="middle">' + faDigits(r.time || '') + '</text>';
 			if (missed) {
-				s += '<circle cx="' + X(i).toFixed(1) + '" cy="' + (h - pb) + '" r="4.5" fill="#fff" stroke="#c4c4c4" stroke-width="2"><title>این نوبت ثبت نشد</title></circle>';
+				s += '<circle class="bp-chart__pt bp-chart__hit" data-i="' + i + '" cx="' + X(i).toFixed(1) + '" cy="' + (h - pb) + '" r="4.5" fill="#fff" stroke="#c4c4c4" stroke-width="2"/>';
 			}
 			if ((r.idx || 0) === 0) {
 				s += '<text x="' + X(i).toFixed(1) + '" y="' + (h - 4) + '" fill="#383838" font-weight="700" text-anchor="middle">روز ' + faDigits(r.day || 1) + '</text>';
@@ -826,7 +1077,7 @@
 			var missed = !!r.missed && i < futureFrom;
 			s += '<text x="' + X(i).toFixed(1) + '" y="' + (h - 22) + '" fill="' + (missed ? '#c4c4c4' : '#747474') + '" text-anchor="middle">' + faDigits(r.time || '') + '</text>';
 			if (missed) {
-				s += '<circle cx="' + X(i).toFixed(1) + '" cy="' + (h - pb) + '" r="4.5" fill="#fff" stroke="#c4c4c4" stroke-width="2"/>';
+				s += '<circle class="bp-chart__pt bp-chart__hit" data-i="' + i + '" cx="' + X(i).toFixed(1) + '" cy="' + (h - pb) + '" r="4.5" fill="#fff" stroke="#c4c4c4" stroke-width="2"/>';
 			}
 			if ((r.idx || 0) === 0) {
 				s += '<text x="' + X(i).toFixed(1) + '" y="' + (h - 4) + '" fill="#383838" font-weight="700" text-anchor="middle">روز ' + faDigits(r.day || 1) + '</text>';
@@ -857,7 +1108,10 @@
 				}
 			}
 			pts.forEach(function (p) {
-				out += '<circle cx="' + p.x.toFixed(1) + '" cy="' + p.y.toFixed(1) + '" r="3.6" fill="#fff" stroke="' + ser.color + '" stroke-width="2"/>';
+				out += '<circle class="bp-chart__pt" data-i="' + p.i + '" cx="' + p.x.toFixed(1) + '" cy="' + p.y.toFixed(1) + '" r="3.6" fill="#fff" stroke="' + ser.color + '" stroke-width="2"/>';
+			});
+			pts.forEach(function (p) {
+				out += '<circle class="bp-chart__hit" data-i="' + p.i + '" cx="' + p.x.toFixed(1) + '" cy="' + p.y.toFixed(1) + '" r="11" fill="transparent"/>';
 			});
 		});
 		return out;
@@ -932,27 +1186,96 @@
 		var hEl = qs('[data-mhc-height]', form);
 		var wEl = qs('[data-mhc-weight]', form);
 		var bmiEl = qs('[data-mhc-bmi]', form);
-		function updBmi() {
+		var bmiWrap = qs('[data-mhc-bmi-wrap]', form);
+		/* BMI only from a believable height and weight; otherwise say which one is wrong. */
+		function hwState() {
 			var h = parseFloat(latinNum(hEl && hEl.value));
 			var w = parseFloat(latinNum(wEl && wEl.value));
-			if (!h || !w || h < 50) {
-				if (bmiEl) bmiEl.textContent = '—';
-				return;
+			var st = { h: h, w: w, hBad: '', wBad: '', bmi: 0 };
+			if (hEl && hEl.value.trim() && !(h >= 100 && h <= 250)) st.hBad = 'با این قد شاخص تودهٔ بدن حساب نمی‌شود؛ قد را بین ۱۰۰ تا ۲۵۰ سانتی‌متر بنویسید.';
+			if (wEl && wEl.value.trim() && !(w >= 30 && w <= 300)) st.wBad = 'با این وزن شاخص تودهٔ بدن حساب نمی‌شود؛ وزن را بین ۳۰ تا ۳۰۰ کیلوگرم بنویسید.';
+			if (h && w && !st.hBad && !st.wBad) {
+				st.bmi = w / Math.pow(h / 100, 2);
+				if (st.bmi < 10 || st.bmi > 70) {
+					st.wBad = 'قد و وزن با هم جور نیستند و شاخص تودهٔ بدن حساب نمی‌شود؛ هر دو را دوباره بررسی کنید.';
+					st.bmi = 0;
+				}
 			}
-			var bmi = w / Math.pow(h / 100, 2);
-			if (bmiEl) bmiEl.textContent = faDigits(bmi.toFixed(1));
+			return st;
 		}
+		function updBmi() {
+			var st = hwState();
+			// Keep the last number while the line fades out.
+			if (st.bmi && bmiEl) bmiEl.textContent = faDigits(st.bmi.toFixed(1));
+			if (bmiWrap) bmiWrap.classList.toggle('is-open', !!st.bmi);
+			if (!st.hBad) unflagEl(hEl);
+			if (!st.wBad) unflagEl(wEl);
+		}
+		function checkHW() {
+			var st = hwState();
+			if (st.hBad) flag(hEl, st.hBad);
+			if (st.wBad) flag(wEl, st.wBad);
+		}
+		if (hEl) hEl.addEventListener('change', checkHW);
+		if (wEl) wEl.addEventListener('change', checkHW);
 		if (hEl) hEl.addEventListener('input', updBmi);
 		if (wEl) wEl.addEventListener('input', updBmi);
 		updBmi();
 
+		/* «از چه زمانی؟» opens right under «بله». */
+		var sinceFold = qs('[data-mhc-hx-since-wrap]', form);
+		if (sinceFold) {
+			qsa('input[name="hx_diagnosed"]', form).forEach(function (r) {
+				r.addEventListener('change', function () {
+					var yes = r.checked && r.value === '1';
+					sinceFold.classList.toggle('is-open', yes);
+					if (yes) sinceFold.removeAttribute('inert');
+					else sinceFold.setAttribute('inert', '');
+				});
+			});
+		}
+
+		/* Medicine rows are all on the page (hidden ones disabled) so the panel dropdown works on each. */
 		var meds = qs('[data-mhc-meds]', form);
-		var tpl = qs('#mhc-med-row-tpl');
 		var addBtn = qs('[data-mhc-med-add]', form);
-		if (addBtn && tpl && meds) {
+		function medFields(row) {
+			return qsa('input, select', row);
+		}
+		var still = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+		function syncMeds() {
+			if (!meds) return;
+			if (addBtn) addBtn.hidden = !qs('[data-mhc-med-row][hidden]', meds);
+		}
+		/* Rows slide open / closed: height, gap below and opacity together. */
+		function slideRow(row, opening, done) {
+			if (still || !row.animate) {
+				if (done) done();
+				return;
+			}
+			var cs = window.getComputedStyle(row);
+			var h = row.offsetHeight;
+			var mb = cs.marginBottom;
+			var frames = [
+				{ height: '0px', marginBottom: '0px', opacity: 0, transform: 'translateY(-6px)' },
+				{ height: h + 'px', marginBottom: mb, opacity: 1, transform: 'none' }
+			];
+			row.style.overflow = 'hidden';
+			var anim = row.animate(opening ? frames : frames.slice().reverse(), { duration: 260, easing: 'cubic-bezier(0.2, 0.7, 0.3, 1)' });
+			anim.onfinish = function () {
+				row.style.overflow = '';
+				if (done) done();
+			};
+		}
+		if (addBtn && meds) {
 			addBtn.addEventListener('click', function () {
-				var node = tpl.content.cloneNode(true);
-				meds.appendChild(node);
+				var row = qs('[data-mhc-med-row][hidden]', meds);
+				if (!row) return;
+				row.hidden = false;
+				medFields(row).forEach(function (f) { f.disabled = false; });
+				syncMeds();
+				slideRow(row, true);
+				var first = qs('input', row);
+				if (first) first.focus({ preventScroll: true });
 			});
 		}
 		if (meds) {
@@ -960,9 +1283,59 @@
 				var del = e.target.closest('[data-mhc-med-del]');
 				if (!del) return;
 				var row = del.closest('[data-mhc-med-row]');
-				var rows = qsa('[data-mhc-med-row]', meds);
-				if (row && rows.length > 1) row.remove();
+				if (!row || row === qs('[data-mhc-med-row]', meds) || row.getAttribute('data-closing')) return;
+				row.setAttribute('data-closing', '1');
+				slideRow(row, false, function () {
+					medFields(row).forEach(function (f) {
+						f.value = '';
+						f.disabled = true;
+						if (f.tagName === 'SELECT') f.dispatchEvent(new Event('change', { bubbles: true }));
+					});
+					row.hidden = true;
+					row.removeAttribute('data-closing');
+					meds.appendChild(row);
+					syncMeds();
+				});
 			});
+		}
+
+		/* Field-level feedback like the nursing order form: mark the field, say what is wrong under it. */
+		function clearFlags() {
+			qsa('.mns-field-block.is-invalid', form).forEach(function (el) { el.classList.remove('is-invalid'); });
+			qsa('.mns-field-error', form).forEach(function (el) { el.remove(); });
+		}
+		function flag(el, msg) {
+			if (!el) return;
+			var host = el.closest('.mns-field-block') || el.parentElement;
+			if (!host || host.classList.contains('is-invalid')) return;
+			host.classList.add('is-invalid');
+			var p = document.createElement('span');
+			p.className = 'mns-field-error';
+			p.setAttribute('role', 'alert');
+			p.textContent = msg;
+			host.appendChild(p);
+		}
+		function goTo(el) {
+			var host = el.closest('.mns-field-block') || el;
+			host.scrollIntoView({ behavior: 'smooth', block: 'center' });
+			if (el.matches('input, textarea')) el.focus({ preventScroll: true });
+		}
+		form.addEventListener('input', unflag);
+		form.addEventListener('change', unflag);
+		function unflagEl(el) {
+			var host = el && el.closest && el.closest('.mns-field-block.is-invalid');
+			if (!host) return;
+			host.classList.remove('is-invalid');
+			var m = qs('.mns-field-error', host);
+			if (m) m.remove();
+		}
+		function unflag(e) {
+			if (e.target === hEl || e.target === wEl) return; // height/weight are judged together
+			var host = e.target && e.target.closest && e.target.closest('.mns-field-block.is-invalid');
+			if (!host) return;
+			host.classList.remove('is-invalid');
+			var m = qs('.mns-field-error', host);
+			if (m) m.remove();
 		}
 
 		form.addEventListener('submit', function (e) {
@@ -982,20 +1355,41 @@
 					err.textContent = '';
 				}
 			}
-			var names = qsa('[name="med_name[]"]', form);
-			var doses = qsa('[name="med_dose[]"]', form);
-			var freqs = qsa('[name="med_freq[]"]', form);
-			var whens = qsa('[name="med_when[]"]', form);
+			clearFlags();
 			var medList = [];
-			names.forEach(function (inp, i) {
-				var name = (inp.value || '').trim();
-				var dose = ((doses[i] && doses[i].value) || '').trim();
-				var freq = ((freqs[i] && freqs[i].value) || '').trim();
-				var when = ((whens[i] && whens[i].value) || '').trim();
-				if (!name && !dose) return;
-				medList.push({ name: name, dose: dose, freq: freq, when: when });
-			});
+			var medRows = [];
+			var firstBad = null;
+			function bad(el, msg) {
+				if (!firstBad) firstBad = el;
+				flag(el, msg);
+			}
+			var hw = hwState();
+			if (!(hEl && hEl.value.trim())) bad(hEl, 'قد را بنویسید.');
+			else if (hw.hBad) bad(hEl, hw.hBad);
+			if (!(wEl && wEl.value.trim())) bad(wEl, 'وزن را بنویسید.');
+			else if (hw.wBad) bad(wEl, hw.wBad);
 			var hxYes = !!(qs('input[name="hx_diagnosed"]:checked', form) && qs('input[name="hx_diagnosed"]:checked', form).value === '1');
+			var sinceEl = qs('[name="hx_since"]', form);
+			if (hxYes && sinceEl && !sinceEl.value) bad(sinceEl, 'مشخص کنید از چه زمانی فشار خون بالا دارید.');
+			qsa('[data-mhc-med-row]:not([hidden])', form).forEach(function (row) {
+				function f(n) { return qs('[name="' + n + '[]"]', row); }
+				function v(n) { var el = f(n); return ((el && el.value) || '').trim(); }
+				var name = v('med_name');
+				var dose = v('med_dose');
+				var freq = v('med_freq');
+				var when = v('med_when');
+				if (!name && !dose && !freq && !when) return;
+				if (!name) bad(f('med_name'), 'نام دارو را بنویسید.');
+				if (!dose) bad(f('med_dose'), 'مقدار دارو را بنویسید.');
+				if (!freq) bad(f('med_freq'), 'دفعات مصرف در روز را انتخاب کنید.');
+				if (!when) bad(f('med_when'), 'زمان مصرف را انتخاب کنید.');
+				medList.push({ name: name, dose: dose, freq: freq, when: when });
+				medRows.push(row);
+			});
+			if (firstBad) {
+				goTo(firstBad);
+				return;
+			}
 			var payload = {
 				height_cm: latinNum(hEl && hEl.value),
 				weight_kg: latinNum(wEl && wEl.value),
@@ -1025,14 +1419,34 @@
 						window.location.href = url || window.location.href;
 						return;
 					}
-					setErr((res.body && res.body.error && res.body.error.message) || 'ثبت پرونده ممکن نشد.');
+					var e = res.body && res.body.error;
+					if (e && e.field) {
+						var target = null;
+						if (/^med_/.test(e.field) && typeof e.row === 'number' && medRows[e.row]) {
+							target = qs('[name="' + e.field + '[]"]', medRows[e.row]);
+						} else {
+							target = qs('[name="' + e.field + '"]', form);
+						}
+						if (target) {
+							flag(target, e.message || 'این فیلد را بررسی کنید.');
+							goTo(target);
+							return;
+						}
+					}
+					if (e && e.message) {
+						setErr(e.message);
+						return;
+					}
+					setErr(res.nonJson
+						? 'ثبت پرونده ممکن نشد: سرور پاسخ نامعتبر داد (کد ' + faDigits(String(res.status || '?')) + '). صفحه را تازه کنید و دوباره بزنید.'
+						: 'ثبت پرونده ممکن نشد. دوباره تلاش کنید.');
 				})
 				.catch(function () {
 					if (btn) {
 						btn.classList.remove('is-loading');
 						btn.disabled = false;
 					}
-					setErr('ثبت پرونده ممکن نشد.');
+					setErr('ثبت پرونده ممکن نشد: اتصال برقرار نشد. اینترنت را بررسی کنید و دوباره بزنید.');
 				});
 		});
 	}
@@ -1041,76 +1455,165 @@
 		var root = qs('[data-mhc-schedule]');
 		if (!root) return;
 		var ymd = root.getAttribute('data-mhc-start-ymd') || '';
-		var hour = root.getAttribute('data-mhc-start-hour') || '';
+		var hour = '';
 		var base = root.getAttribute('data-mhc-rest-url') || '';
 		var nonce = root.getAttribute('data-mhc-rest-nonce') || '';
 		var cid = root.getAttribute('data-mhc-course-id') || '';
 		var preview = qs('[data-mhc-schedule-preview]', root);
-		var err = qs('[data-mhc-schedule-err]', root);
+		var buildWrap = qs('[data-mhc-build-wrap]', root);
+		var buildBtn = qs('[data-mhc-schedule-build]', root);
+		var planWrap = qs('[data-mhc-plan-wrap]', root);
 		var btn = qs('[data-mhc-schedule-submit]', root);
+		var err = qs('[data-mhc-schedule-err]', root);
+		var startErr = qs('[data-mhc-start-err]', root);
+		var dayBtns = qsa('[data-mhc-day-chips] [data-ymd]', root);
+		var hourBtns = qsa('[data-mhc-hour-chips] [data-hour]', root);
+		var built = false;
+		var seq = 0;
 
-		function setErr(msg) {
-			if (!err) return;
-			if (msg) {
-				err.hidden = false;
-				err.textContent = msg;
-			} else {
-				err.hidden = true;
-				err.textContent = '';
+		function say(el, msg) {
+			if (!el) return;
+			el.hidden = !msg;
+			el.textContent = msg || '';
+		}
+		function pick(list, el) {
+			list.forEach(function (x) {
+				var on = x === el;
+				x.classList.toggle('is-on', on);
+				x.setAttribute('aria-pressed', on ? 'true' : 'false');
+			});
+		}
+		/* Today closes when the chosen wake-up hour has already passed; the choice then moves to the next open day. */
+		function syncDays() {
+			var current = null;
+			dayBtns.forEach(function (d) {
+				var past = (d.getAttribute('data-past') || '').split(',').filter(Boolean);
+				var gone = d.getAttribute('data-closed') === '1' || (hour && past.indexOf(hour) > -1);
+				d.disabled = !!gone;
+				var note = qs('[data-mhc-day-note]', d);
+				if (note) note.textContent = gone ? (d.getAttribute('data-closed') === '1' ? 'ساعت‌های امروز گذشته' : 'این ساعت امروز گذشته') : (d.getAttribute('data-date') || '');
+				if (d.classList.contains('is-on') && !gone) current = d;
+			});
+			if (!current) {
+				current = dayBtns.filter(function (d) { return !d.disabled; })[0] || null;
+				pick(dayBtns, current);
+				ymd = current ? current.getAttribute('data-ymd') : '';
 			}
 		}
-
-		function refreshPreview() {
-			if (!preview || !ymd || !hour) return;
-			var url = base.replace(/\/?$/, '/') + 'courses/' + cid + '/schedule-preview?start_ymd=' + encodeURIComponent(ymd) + '&start_hour=' + encodeURIComponent(hour);
-			fetch(url, { credentials: 'same-origin', headers: { 'X-WP-Nonce': nonce, Accept: 'application/json' } })
-				.then(function (r) { return r.json(); })
-				.then(function (body) {
-					var slots = (body && body.data && body.data.slots) || [];
-					var html = '';
-					var day = 0;
-					slots.forEach(function (s) {
-						if (s.day !== day) {
-							day = s.day;
-							html += '<li class="bp-day">روز ' + faDigits(day) + '<span class="bp-small">' + (s.jday || '') + '</span></li>';
-						}
-						html += '<li class="bp-slot" style="grid-template-columns:120px 1fr"><span class="bp-slot__time">نوبت ' + faDigits((s.idx || 0) + 1) + '</span><span>' + faDigits(s.time) + ' تا ' + faDigits(s.until) + '</span></li>';
-					});
-					preview.innerHTML = html;
-					if (btn) {
-						var label = 'شروع پایش';
-						if (ymd && hour) label = 'شروع پایش از ساعت ' + faDigits(hour);
-						var span = qs('span', btn) || btn;
-						span.textContent = label;
-					}
-				})
-				.catch(function () {});
+		function closePlan() {
+			say(err, '');
+			say(startErr, '');
+			seq++; /* a build still in flight is now stale */
+			if (buildBtn) {
+				buildBtn.classList.remove('is-loading');
+				buildBtn.disabled = false;
+			}
+			if (!built) return;
+			built = false;
+			if (planWrap) {
+				planWrap.classList.remove('is-open');
+				planWrap.setAttribute('inert', '');
+			}
+			if (buildWrap) buildWrap.hidden = false;
+		}
+		function moment(t) {
+			var h = parseInt(String(t).split(':')[0], 10);
+			if (h >= 4 && h < 11) return 'صبح';
+			if (h >= 11 && h < 15) return 'ظهر';
+			if (h >= 15 && h < 19) return 'عصر';
+			return 'شب';
+		}
+		function render(slots) {
+			var names = ['اول', 'دوم', 'سوم', 'چهارم', 'پنجم'];
+			var days = {};
+			var order = [];
+			slots.forEach(function (s) {
+				if (!days[s.day]) {
+					days[s.day] = { head: s.jlong || s.jday || '', items: [] };
+					order.push(s.day);
+				}
+				days[s.day].items.push(s);
+			});
+			var html = '';
+			order.forEach(function (d, i) {
+				html += '<div class="bp-plan__day"><p class="bp-plan__head"><b>روز ' + (names[i] || faDigits(i + 1)) + '</b><span>' + days[d].head + '</span></p><ol class="bp-plan__slots">';
+				days[d].items.forEach(function (s) {
+					html += '<li><span>' + moment(s.time) + '</span><b>' + faDigits(s.time) + '</b></li>';
+				});
+				html += '</ol></div>';
+			});
+			preview.innerHTML = html;
 		}
 
-		qsa('[data-mhc-day-chips] .bp-chip', root).forEach(function (b) {
+		hourBtns.forEach(function (b) {
+			b.addEventListener('click', function () {
+				pick(hourBtns, b);
+				hour = b.getAttribute('data-hour') || '';
+				syncDays();
+				closePlan();
+			});
+		});
+		dayBtns.forEach(function (b) {
 			b.addEventListener('click', function () {
 				if (b.disabled) return;
-				qsa('[data-mhc-day-chips] .bp-chip', root).forEach(function (x) { x.classList.remove('is-on'); });
-				b.classList.add('is-on');
+				pick(dayBtns, b);
 				ymd = b.getAttribute('data-ymd') || '';
-				root.setAttribute('data-mhc-start-ymd', ymd);
-				refreshPreview();
+				closePlan();
 			});
 		});
-		qsa('[data-mhc-hour-chips] .bp-chip', root).forEach(function (b) {
-			b.addEventListener('click', function () {
-				qsa('[data-mhc-hour-chips] .bp-chip', root).forEach(function (x) { x.classList.remove('is-on'); });
-				b.classList.add('is-on');
-				hour = b.getAttribute('data-hour') || '';
-				root.setAttribute('data-mhc-start-hour', hour);
-				refreshPreview();
+		syncDays();
+
+		if (buildBtn) {
+			buildBtn.addEventListener('click', function () {
+				say(err, '');
+				if (!hour) {
+					say(err, 'ساعت بیدار شدنتان را انتخاب کنید.');
+					if (hourBtns[0]) hourBtns[0].focus();
+					return;
+				}
+				if (!ymd) {
+					say(err, 'روز شروع را انتخاب کنید.');
+					return;
+				}
+				var my = ++seq;
+				buildBtn.classList.add('is-loading');
+				buildBtn.disabled = true;
+				var url = base.replace(/\/?$/, '/') + 'courses/' + cid + '/schedule-preview?start_ymd=' + encodeURIComponent(ymd) + '&start_hour=' + encodeURIComponent(hour);
+				fetch(url, { credentials: 'same-origin', headers: { 'X-WP-Nonce': nonce, Accept: 'application/json' } })
+					.then(function (r) { return r.json(); })
+					.then(function (body) {
+						if (my !== seq) return;
+						buildBtn.classList.remove('is-loading');
+						buildBtn.disabled = false;
+						var slots = (body && body.data && body.data.slots) || [];
+						if (!slots.length) {
+							say(err, (body && body.error && body.error.message) || 'ساخت برنامه ممکن نشد؛ دوباره امتحان کنید.');
+							return;
+						}
+						render(slots);
+						built = true;
+						if (buildWrap) buildWrap.hidden = true;
+						if (planWrap) {
+							planWrap.removeAttribute('inert');
+							planWrap.classList.add('is-open');
+							setTimeout(function () {
+								var r = planWrap.getBoundingClientRect();
+								if (r.bottom > window.innerHeight) planWrap.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+							}, 320);
+						}
+					})
+					.catch(function () {
+						if (my !== seq) return;
+						buildBtn.classList.remove('is-loading');
+						buildBtn.disabled = false;
+						say(err, 'ساخت برنامه ممکن نشد؛ دوباره امتحان کنید.');
+					});
 			});
-		});
-		refreshPreview();
+		}
 
 		if (btn) {
 			btn.addEventListener('click', function () {
-				setErr('');
+				say(startErr, '');
 				btn.classList.add('is-loading');
 				btn.disabled = true;
 				restPost(base, nonce, 'courses/' + cid + '/schedule', { start_ymd: ymd, start_hour: hour })
@@ -1121,12 +1624,12 @@
 							window.location.href = (res.body.data && res.body.data.redirect) || window.location.href;
 							return;
 						}
-						setErr((res.body && res.body.error && res.body.error.message) || 'شروع پایش ممکن نشد.');
+						say(startErr, (res.body && res.body.error && res.body.error.message) || 'شروع پایش ممکن نشد.');
 					})
 					.catch(function () {
 						btn.classList.remove('is-loading');
 						btn.disabled = false;
-						setErr('شروع پایش ممکن نشد.');
+						say(startErr, 'شروع پایش ممکن نشد.');
 					});
 			});
 		}
@@ -1390,22 +1893,47 @@
 		var nonce = root.getAttribute('data-mhc-rest-nonce') || '';
 		var courseId = root.getAttribute('data-mhc-course-id') || '';
 		var drugs = qs('[data-mhc-rx-drugs]', root);
-		var tpl = qs('[data-mhc-rx-tpl]', root);
 		var err = qs('[data-mhc-rx-err]', root);
 		var confirmBox = qs('[data-mhc-rx-confirm]', root);
 		var dialog = qs('[data-mhc-rx-dialog]', root);
+		/* Preview dialog closes with an animation: Esc, the red × and a click on the backdrop all go through here. */
+		function closeDialog() {
+			if (!dialog || !dialog.open || dialog.classList.contains('is-closing')) return;
+			var reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+			if (reduce) { dialog.close(); return; }
+			dialog.classList.add('is-closing');
+			var done = function () {
+				dialog.classList.remove('is-closing');
+				if (dialog.open) dialog.close();
+			};
+			setTimeout(done, 200);
+		}
+		if (dialog) {
+			dialog.addEventListener('cancel', function (e) { e.preventDefault(); closeDialog(); });
+			dialog.addEventListener('click', function (e) {
+				if (e.target === dialog || e.target.closest('[data-mhc-rx-dialog-close]')) {
+					e.preventDefault();
+					closeDialog();
+				}
+			});
+		}
 		var previewBody = qs('[data-mhc-rx-preview-body]', root);
 
+		var addBtn = qs('[data-mhc-rx-add]', root);
+		function live() {
+			return qsa('[data-mhc-rx-drug]', drugs).filter(function (c) { return !c.hidden; });
+		}
 		function renumber() {
-			qsa('[data-mhc-rx-drug]', drugs).forEach(function (card, i) {
+			if (addBtn) addBtn.hidden = !qs('[data-mhc-rx-drug][hidden]', drugs);
+			live().forEach(function (card, i) {
 				var t = qs('[data-mhc-rx-title]', card) || qs('b', card);
-				if (t) t.textContent = 'داروی ' + (i + 1);
+				if (t) t.textContent = 'داروی ' + faDigits(i + 1);
 			});
 		}
 
 		function collectItems() {
 			var items = [];
-			qsa('[data-mhc-rx-drug]', drugs).forEach(function (card) {
+			live().forEach(function (card) {
 				var get = function (f) {
 					var el = qs('[data-f="' + f + '"]', card);
 					return el ? String(el.value || '').trim() : '';
@@ -1437,21 +1965,35 @@
 			var del = e.target.closest('[data-mhc-rx-del]');
 			if (del) {
 				var card = del.closest('[data-mhc-rx-drug]');
-				if (card && qsa('[data-mhc-rx-drug]', drugs).length > 1) {
-					card.parentNode.removeChild(card);
+				if (!card || card.getAttribute('data-closing')) return;
+				card.setAttribute('data-closing', '1');
+				slideBlock(card, false, function () {
+					qsa('input, select', card).forEach(function (f) {
+						if (f.tagName === 'SELECT') {
+							f.selectedIndex = 0;
+							f.disabled = true;
+							f.dispatchEvent(new Event('change', { bubbles: true }));
+						} else {
+							f.value = '';
+							f.disabled = true;
+						}
+					});
+					card.hidden = true;
+					card.removeAttribute('data-closing');
+					drugs.appendChild(card);
 					renumber();
-				}
+				});
 				return;
 			}
-			if (e.target.closest('[data-mhc-rx-add]') && tpl && drugs) {
-				var node = tpl.content.cloneNode(true);
-				drugs.appendChild(node);
+			if (e.target.closest('[data-mhc-rx-add]') && drugs) {
+				var next = qs('[data-mhc-rx-drug][hidden]', drugs);
+				if (!next) return;
+				next.hidden = false;
+				qsa('input, select', next).forEach(function (f) { f.disabled = false; });
 				renumber();
-				if (window.MnsPublic && typeof window.MnsPublic.enhanceSelects === 'function') {
-					window.MnsPublic.enhanceSelects(drugs);
-				} else if (typeof window.mnsEnhanceSelects === 'function') {
-					window.mnsEnhanceSelects(drugs);
-				}
+				slideBlock(next, true);
+				var first = qs('input', next);
+				if (first) first.focus({ preventScroll: true });
 				return;
 			}
 			if (e.target.closest('[data-mhc-rx-preview]')) {
@@ -1720,6 +2262,342 @@
 		if (submit) submit.addEventListener('click', createCourse);
 	}
 
+	/* Test tool: course back to its first step (two clicks). */
+	/* Test tool: fill the open round's empty slots with random readings, then reload to see the charts. */
+	function initTestFill() {
+		var box = qs('[data-mhc-test-reset-box]');
+		var btn = box ? qs('[data-mhc-test-fill]', box) : null;
+		if (!btn) return;
+		var err = qs('[data-mhc-test-reset-err]', box);
+		btn.addEventListener('click', function () {
+			btn.disabled = true;
+			btn.classList.add('is-loading');
+			if (err) err.hidden = true;
+			fetch((box.getAttribute('data-mhc-rest-url') || '') + 'courses/' + box.getAttribute('data-mhc-course-id') + '/test-fill', {
+				method: 'POST',
+				credentials: 'same-origin',
+				headers: { 'Content-Type': 'application/json', 'X-WP-Nonce': box.getAttribute('data-mhc-rest-nonce') || '' },
+				body: '{}'
+			})
+				.then(function (r) { return r.json().catch(function () { return null; }); })
+				.then(function (body) {
+					if (body && body.ok) {
+						window.location.reload();
+						return;
+					}
+					btn.disabled = false;
+					btn.classList.remove('is-loading');
+					if (err) {
+						err.hidden = false;
+						err.textContent = (body && body.error && body.error.message) || 'پر کردن ممکن نشد.';
+					}
+				})
+				.catch(function () {
+					btn.disabled = false;
+					btn.classList.remove('is-loading');
+					if (err) {
+						err.hidden = false;
+						err.textContent = 'پر کردن ممکن نشد.';
+					}
+				});
+		});
+	}
+
+	function initTestReset() {
+		var box = qs('[data-mhc-test-reset-box]');
+		if (!box) return;
+		var btn = qs('[data-mhc-test-reset]', box);
+		var err = qs('[data-mhc-test-reset-err]', box);
+		var label = btn ? qs('span', btn) : null;
+		var first = label ? label.textContent : '';
+		var armed = false;
+		var timer = null;
+		if (!btn) return;
+		btn.addEventListener('click', function () {
+			if (!armed) {
+				armed = true;
+				btn.classList.add('is-armed');
+				if (label) label.textContent = btn.getAttribute('data-mhc-confirm-label') || first;
+				timer = window.setTimeout(function () {
+					armed = false;
+					btn.classList.remove('is-armed');
+					if (label) label.textContent = first;
+				}, 4000);
+				return;
+			}
+			window.clearTimeout(timer);
+			btn.disabled = true;
+			if (err) err.hidden = true;
+			fetch((box.getAttribute('data-mhc-rest-url') || '') + 'courses/' + box.getAttribute('data-mhc-course-id') + '/test-reset', {
+				method: 'POST',
+				credentials: 'same-origin',
+				headers: { 'Content-Type': 'application/json', 'X-WP-Nonce': box.getAttribute('data-mhc-rest-nonce') || '' },
+				body: '{}'
+			})
+				.then(function (r) { return r.json().catch(function () { return null; }); })
+				.then(function (body) {
+					var data = body && (body.data || body);
+					if (body && body.ok && data && data.redirect) {
+						window.location.href = data.redirect;
+						return;
+					}
+					btn.disabled = false;
+					armed = false;
+					btn.classList.remove('is-armed');
+					if (label) label.textContent = first;
+					if (err) {
+						err.hidden = false;
+						err.textContent = (body && (body.message || (body.error && body.error.message))) || 'بازنشانی انجام نشد.';
+					}
+				})
+				.catch(function () {
+					btn.disabled = false;
+					if (err) { err.hidden = false; err.textContent = 'بازنشانی انجام نشد.'; }
+				});
+		});
+	}
+
+	/* Doctor › my patients: live search + tabs + pager refresh in place (same flow as the nursing lists). */
+	function initPatientsList() {
+		var root = document.querySelector('[data-mhc-patients]');
+		if (!root || !window.fetch || !window.DOMParser) return;
+		var form = root.querySelector('[data-mhc-patients-form]');
+		var input = root.querySelector('[data-mhc-patients-q]');
+		var timer = null;
+		var controller = null;
+		var lastQ = input ? input.value.trim() : '';
+
+		function regions() { return root.querySelectorAll('[data-mhc-swap]'); }
+
+		function load(url, push) {
+			if (controller) controller.abort();
+			controller = window.AbortController ? new AbortController() : null;
+			Array.prototype.forEach.call(regions(), function (r) { r.classList.add('is-loading'); r.setAttribute('aria-busy', 'true'); });
+			fetch(url, { credentials: 'same-origin', signal: controller ? controller.signal : undefined })
+				.then(function (res) {
+					if (!res.ok) throw new Error('load');
+					return res.text();
+				})
+				.then(function (html) {
+					var doc = new DOMParser().parseFromString(html, 'text/html');
+					if (!doc.querySelector('[data-mhc-patients]')) throw new Error('load');
+					Array.prototype.forEach.call(regions(), function (region) {
+						var next = doc.querySelector('[data-mhc-patients] [data-mhc-swap="' + region.getAttribute('data-mhc-swap') + '"]');
+						if (next) region.innerHTML = next.innerHTML;
+					});
+					var params = new URL(url, window.location.href).searchParams;
+					var hidden = root.querySelector('[data-mhc-patients-filter]');
+					if (hidden) hidden.value = params.get('mhc_filter') || 'all';
+					if (push) window.history.pushState({ mhcPatients: true }, '', url);
+					var list = root.querySelector('[data-mhc-swap="list"]');
+					if (list && list.getBoundingClientRect().top < 0) list.scrollIntoView({ behavior: 'smooth', block: 'start' });
+				})
+				.catch(function (err) {
+					if (err && err.name === 'AbortError') return;
+					window.location.href = url;
+				})
+				.then(function () {
+					Array.prototype.forEach.call(regions(), function (r) { r.classList.remove('is-loading'); r.setAttribute('aria-busy', 'false'); });
+				});
+		}
+
+		function searchUrl() {
+			var url = new URL(window.location.href);
+			var q = input ? input.value.trim() : '';
+			if (q) url.searchParams.set('mhc_q', q);
+			else url.searchParams.delete('mhc_q');
+			url.searchParams.delete('mhc_p');
+			return url.href;
+		}
+
+		function runSearch() {
+			var q = input ? input.value.trim() : '';
+			if (q === lastQ) return;
+			lastQ = q;
+			load(searchUrl(), true);
+		}
+
+		if (input) {
+			input.addEventListener('input', function () {
+				clearTimeout(timer);
+				timer = setTimeout(runSearch, 350);
+			});
+		}
+		if (form) {
+			form.addEventListener('submit', function (e) {
+				e.preventDefault();
+				clearTimeout(timer);
+				lastQ = null;
+				runSearch();
+			});
+		}
+
+		root.addEventListener('click', function (e) {
+			var a = e.target.closest('[data-mhc-patients-nav], .arp-refs-pager a');
+			if (!a || !a.href || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+			e.preventDefault();
+			load(a.href, true);
+		});
+
+		window.addEventListener('popstate', function () {
+			var q = new URL(window.location.href).searchParams.get('mhc_q') || '';
+			if (input) input.value = q;
+			lastQ = q;
+			load(window.location.href, false);
+		});
+	}
+
+	/* Test tool on the rx page: reveal 4 drug cards and fill them with sample blood-pressure drugs. */
+	function initRxTestFill() {
+		var root = document.querySelector('[data-mhc-rx-form]');
+		var btn = root && root.querySelector('[data-mhc-rx-test-fill]');
+		if (!btn) return;
+		var sample = [
+			{ name_en: 'Amlodipine', name_fa: 'آملودیپین', dose: '5 mg', route: 'oral', freq: '1d', time: 'morning', duration: '۳ ماه · ۹۰ عدد', note: '' },
+			{ name_en: 'Losartan', name_fa: 'لوزارتان', dose: '50 mg', route: 'oral', freq: '2d', time: 'with_meal', duration: '۳ ماه · ۱۸۰ عدد', note: 'صبح و شب' },
+			{ name_en: 'Hydrochlorothiazide', name_fa: 'هیدروکلروتیازید', dose: '12.5 mg', route: 'oral', freq: '1d', time: 'morning', duration: '۱ ماه · ۳۰ عدد', note: 'با آب کافی' },
+			{ name_en: 'Atorvastatin', name_fa: 'آتورواستاتین', dose: '20 mg', route: 'oral', freq: '1d', time: 'bedtime', duration: '۳ ماه · ۹۰ عدد', note: '' }
+		];
+		btn.addEventListener('click', function () {
+			var drugs = root.querySelector('[data-mhc-rx-drugs]');
+			var add = root.querySelector('[data-mhc-rx-add]');
+			var live = function () {
+				return Array.prototype.filter.call(drugs.querySelectorAll('[data-mhc-rx-drug]'), function (c) { return !c.hidden; });
+			};
+			for (var guard = 0; live().length < sample.length && add && !add.hidden && guard < 10; guard++) add.click();
+			live().slice(0, sample.length).forEach(function (card, i) {
+				var d = sample[i];
+				Object.keys(d).forEach(function (f) {
+					var el = card.querySelector('[data-f="' + f + '"]');
+					if (!el) return;
+					el.value = d[f];
+					el.dispatchEvent(new Event(el.tagName === 'SELECT' ? 'change' : 'input', { bubbles: true }));
+				});
+			});
+			var track = root.querySelector('[data-mhc-rx-tracking]');
+			if (track && !track.value) track.value = 'TEST-' + String(Date.now()).slice(-8);
+			var msg = root.querySelector('[data-mhc-rx-msg]');
+			if (msg && !msg.value) msg.value = 'داروها را از فردا صبح شروع کنید و بعد از ۵ روز دوباره فشارتان را ثبت کنید.';
+			btn.blur();
+			var first = live()[0];
+			if (first) first.scrollIntoView({ behavior: 'smooth', block: 'start' });
+		});
+	}
+
+	/* Doctor profile photo: uploads at once, then waits for the admin (same flow as the nurse profile). */
+	function initDoctorPhoto() {
+		var box = document.querySelector('[data-mhc-pf-avatar]');
+		if (!box) return;
+		var img = box.querySelector('img');
+		var input = box.querySelector('input[type="file"]');
+		var removeBtn = box.querySelector('[data-mhc-pf-avatar-remove]');
+		var badge = box.querySelector('[data-mhc-pf-photo-badge]');
+		var side = box.parentNode;
+		var msgEl = side.querySelector('[data-mhc-pf-photo-msg]');
+		var pendingNote = side.querySelector('[data-mhc-pf-photo-pending]');
+		var rejectedNote = side.querySelector('[data-mhc-pf-photo-rejected]');
+		var busy = false;
+		var blobUrl = '';
+		function msg(kind, text) {
+			if (!msgEl) return;
+			msgEl.textContent = text;
+			msgEl.classList.toggle('is-error', kind === 'error');
+			msgEl.hidden = !text;
+		}
+		function state(d) {
+			var waiting = !!(d && d.photo_pending);
+			if (pendingNote) pendingNote.hidden = !waiting;
+			if (badge) badge.hidden = !waiting;
+			if (rejectedNote) rejectedNote.hidden = true;
+			if (!waiting && d && d.avatar_url) {
+				img.src = d.avatar_url;
+				if (removeBtn) removeBtn.hidden = !d.photo_live;
+			}
+		}
+		function send(fd) {
+			if (busy) return Promise.reject('');
+			busy = true;
+			msg('', '');
+			box.classList.add('is-busy');
+			box.setAttribute('aria-busy', 'true');
+			if (removeBtn) removeBtn.disabled = true;
+			fd.append('action', 'mhc_doctor_photo');
+			fd.append('nonce', box.getAttribute('data-nonce') || '');
+			var done = function () {
+				busy = false;
+				box.classList.remove('is-busy');
+				box.removeAttribute('aria-busy');
+				if (removeBtn) removeBtn.disabled = false;
+			};
+			return fetch(box.getAttribute('data-url'), { method: 'POST', credentials: 'same-origin', body: fd })
+				.then(function (r) { return r.json(); })
+				.then(function (res) {
+					done();
+					if (!res || !res.success) throw (res && res.data && res.data.message) || '';
+					return res.data;
+				}, function () {
+					done();
+					throw 'اتصال برقرار نشد؛ دوباره تلاش کنید.';
+				});
+		}
+		if (input) {
+			input.addEventListener('change', function () {
+				var file = input.files && input.files[0];
+				if (!file) return;
+				if (['image/jpeg', 'image/png', 'image/webp', 'image/gif'].indexOf(file.type) === -1) {
+					msg('error', 'فقط فایل تصویری (JPG، PNG، WEBP، GIF) مجاز است.');
+					input.value = '';
+					return;
+				}
+				if (file.size > 5 * 1024 * 1024) {
+					msg('error', 'حجم تصویر نباید بیشتر از ۵ مگابایت باشد.');
+					input.value = '';
+					return;
+				}
+				if (busy) {
+					input.value = '';
+					return;
+				}
+				var before = img.src;
+				var removeWas = removeBtn ? removeBtn.hidden : true;
+				if (blobUrl) URL.revokeObjectURL(blobUrl);
+				blobUrl = URL.createObjectURL(file);
+				img.src = blobUrl;
+				var fd = new FormData();
+				fd.append('op', 'upload');
+				fd.append('photo', file);
+				input.value = '';
+				send(fd).then(function (d) {
+					state(d);
+					if (removeBtn) removeBtn.hidden = false;
+				}, function (m) {
+					img.src = before;
+					if (removeBtn) removeBtn.hidden = removeWas;
+					msg('error', m || 'تصویر ذخیره نشد؛ دوباره تلاش کنید.');
+				});
+			});
+		}
+		if (removeBtn) {
+			removeBtn.addEventListener('click', function () {
+				if (busy) return;
+				var waiting = pendingNote && !pendingNote.hidden;
+				if (!window.confirm(waiting ? 'تصویر جدید (در انتظار تأیید) حذف شود؟' : 'تصویر پروفایل حذف شود؟')) return;
+				var fd = new FormData();
+				fd.append('op', 'remove');
+				send(fd).then(function (d) {
+					if (blobUrl) URL.revokeObjectURL(blobUrl);
+					blobUrl = '';
+					state(d);
+					msg('ok', waiting ? 'تصویر جدید حذف شد.' : 'تصویر پروفایل حذف شد.');
+				}, function (m) {
+					msg('error', m || 'حذف نشد؛ دوباره تلاش کنید.');
+				});
+			});
+		}
+	}
+
+	initTestReset();
+	initTestFill();
 	initDoctorAccept();
 	initCopy();
 	initInviteSms();
@@ -1732,4 +2610,7 @@
 	initPhase2();
 	initRate();
 	initNewCourse();
+	initPatientsList();
+	initRxTestFill();
+	initDoctorPhoto();
 })();

@@ -98,7 +98,7 @@ if ( $did > 0 ) {
 	global $wpdb;
 	$dt = MHC_DB::table( 'doctors' );
 	$drow = $wpdb->get_row(
-		$wpdb->prepare( "SELECT first_name, last_name FROM {$dt} WHERE id = %d", $did ), // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+		$wpdb->prepare( "SELECT user_id, first_name, last_name FROM {$dt} WHERE id = %d", $did ), // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
 		ARRAY_A
 	);
 	if ( is_array( $drow ) ) {
@@ -171,7 +171,7 @@ $av_doc = $doctor_name ? ( function_exists( 'mb_substr' ) ? mb_substr( $doctor_n
 <?php if ( '' !== $result ) : ?>
 	<?php
 	$msgs = array(
-		'success' => 'پرداخت با موفقیت ثبت شد.',
+		// A successful payment shows no notice: the next step on the page says enough.
 		'failed'  => 'پرداخت ناموفق بود. دوباره تلاش کنید.',
 		'pending' => 'وضعیت پرداخت هنوز مشخص نیست.',
 	);
@@ -326,8 +326,8 @@ $av_doc = $doctor_name ? ( function_exists( 'mb_substr' ) ? mb_substr( $doctor_n
 			<div class="bp-now__body">
 				<p class="bp-now__title"><?php echo esc_html( $doctor_name ? sprintf( __( 'دکتر %s نسخهٔ شما را نوشت', 'medyar-health-clubs' ), $doctor_name ) : __( 'نسخهٔ شما آماده است', 'medyar-health-clubs' ) ); ?></p>
 				<p class="bp-now__text"><?php echo esc_html__( 'کد پیگیری را در داروخانه بدهید و دارو را طبق دستور مصرف کنید. بعد از چند روز مصرف، پایش بعد از دارو را شروع کنید.', 'medyar-health-clubs' ); ?></p>
+				<a class="bp-btn bp-btn--primary bp-now__go" href="<?php echo esc_url( $rx_url ); ?>"><?php echo mhc_icon( 'rx' ) ?: ''; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?> <?php echo esc_html__( 'مشاهدهٔ نسخه', 'medyar-health-clubs' ); ?></a>
 			</div>
-			<a class="bp-btn bp-btn--primary" href="<?php echo esc_url( $rx_url ); ?>"><?php echo mhc_icon( 'rx' ) ?: ''; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?> <?php echo esc_html__( 'مشاهدهٔ نسخه', 'medyar-health-clubs' ); ?></a>
 		</div>
 		<?php if ( $rx_pic ) : ?>
 			<div class="bp-illu" aria-hidden="true"><?php echo $rx_pic; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?></div>
@@ -339,7 +339,7 @@ $av_doc = $doctor_name ? ( function_exists( 'mb_substr' ) ? mb_substr( $doctor_n
 			<p style="margin:0;font-size:.9375rem;line-height:2.1;padding:16px 18px;background:#fafcfe;border-radius:12px;border:1px solid var(--mns-border)"><?php echo esc_html( $doc_msg !== '' ? $doc_msg : __( 'نسخه آماده است. طبق دستور مصرف کنید.', 'medyar-health-clubs' ) ); ?></p>
 			<div class="bp-divider"></div>
 			<div class="bp-doc">
-				<span class="bp-doc__av"><?php echo esc_html( $av_doc ); ?></span>
+				<span class="bp-doc__av"><?php echo MHC_Doctor_Photo::img( is_array( $drow ?? null ) ? (int) ( $drow['user_id'] ?? 0 ) : 0, 56 ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?></span>
 				<div>
 					<b><?php echo esc_html( $doctor_name ? ( 'دکتر ' . $doctor_name ) : __( 'پزشک دوره', 'medyar-health-clubs' ) ); ?></b>
 					<span><?php echo esc_html__( 'پزشک باشگاه فشار خون', 'medyar-health-clubs' ); ?></span>

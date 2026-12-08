@@ -2795,3 +2795,6 @@ textarea.mns-clb2__label { resize: vertical; }
 .mns-nadd__go { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
 .mns-nadd .mns-nadd__go .button-hero { margin: 0; }
 @media (max-width: 782px) { .mns-nadd__bar { position: static; } .mns-nadd__go .button { width: 100%; } }
+
+/* Elementor's admin CSS paints .button .dashicons in the theme blue: on a primary (blue) button the icon vanished. */
+body.wp-core-ui .mns-wrap .button.button-primary .dashicons { color: inherit; }

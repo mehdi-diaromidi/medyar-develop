@@ -23,7 +23,7 @@ $sent        = MHC_Invites::sms_sent_today( (int) $doc['id'] );
 $pct         = $limit > 0 ? min( 100, (int) round( ( $sent / $limit ) * 100 ) ) : 0;
 $at_limit    = $sent >= $limit;
 $valid_days  = MHC_Invites::valid_days();
-$invites     = MHC_Invites::list_for_doctor( (int) $doc['id'], 40 );
+$invites     = MHC_Invites::list_for_doctor( (int) $doc['id'], 200 );
 
 $fa = static function ( $n ) {
 	$s = (string) (int) $n;
@@ -56,42 +56,36 @@ $format_when = static function ( string $utc ) {
 	</div>
 </header>
 
-<div class="bp-card bp-invite-hero" style="display:grid;grid-template-columns:minmax(0,1fr) 240px;margin-bottom:24px;gap:20px;align-items:center">
-	<div>
-		<h2 class="bp-card__title">
-			<?php echo mhc_icon( 'link-invite' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>
+<section class="bp-card bp-invite-hero">
+	<div class="bp-invite-hero__body">
+		<h2 class="bp-invite-hero__title">
+			<span class="bp-invite-hero__ico" aria-hidden="true"><?php echo mhc_icon( 'link-invite' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?></span>
 			<?php echo esc_html__( 'لینک اختصاصی شما', 'medyar-health-clubs' ); ?>
 		</h2>
 		<?php if ( '' !== $invite_disp ) : ?>
-			<div class="bp-between" style="border:1px solid var(--mns-border);border-radius:12px;padding:6px 6px 6px 14px;gap:10px">
-				<bdi dir="ltr" style="font-weight:700;color:var(--mns-heading);padding-inline-start:10px"><?php echo esc_html( $invite_disp ); ?></bdi>
-				<button type="button" class="bp-btn bp-btn--sm bp-btn--primary" data-mhc-copy="<?php echo esc_attr( $invite_url ); ?>" data-mhc-copy-done="<?php echo esc_attr__( 'کپی شد', 'medyar-health-clubs' ); ?>">
+			<p class="bp-invite-hero__lead"><?php echo esc_html__( 'این لینک را برای بیمار بفرستید. هر بیماری که با آن ثبت‌نام کند، دوره‌اش با شما خواهد بود.', 'medyar-health-clubs' ); ?></p>
+			<div class="bp-invite-hero__link">
+				<bdi dir="ltr" title="<?php echo esc_attr( $invite_url ); ?>"><?php echo esc_html( $invite_disp ); ?></bdi>
+				<button type="button" class="bp-btn bp-btn--primary" data-mhc-copy="<?php echo esc_attr( $invite_url ); ?>" data-mhc-copy-done="<?php echo esc_attr__( 'کپی شد', 'medyar-health-clubs' ); ?>">
 					<?php echo function_exists( 'mns_icon' ) ? mns_icon( 'copy' ) : ''; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>
 					<span data-mhc-copy-label><?php echo esc_html__( 'کپی لینک', 'medyar-health-clubs' ); ?></span>
 				</button>
 			</div>
-			<p class="bp-small" style="margin:12px 0 0">
-				<?php
-				echo esc_html(
-					sprintf(
-						/* translators: %s: days */
-						'هر بیماری که با این لینک ثبت‌نام کند، دوره‌اش با شما خواهد بود. لینک برای هر بیمار %s روز معتبر است.',
-						$fa( $valid_days )
-					)
-				);
-				?>
+			<p class="bp-invite-hero__note">
+				<?php echo function_exists( 'mns_icon' ) ? mns_icon( 'info' ) : ''; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>
+				<span><?php echo esc_html( sprintf( 'لینک برای هر بیمار %s روز معتبر است.', $fa( $valid_days ) ) ); ?></span>
 			</p>
 		<?php else : ?>
-			<p class="bp-muted"><?php echo esc_html__( 'لینک دعوت هنوز ساخته نشده است.', 'medyar-health-clubs' ); ?></p>
+			<p class="bp-invite-hero__lead"><?php echo esc_html__( 'لینک دعوت هنوز ساخته نشده است.', 'medyar-health-clubs' ); ?></p>
 		<?php endif; ?>
 	</div>
 	<?php
 	$pic = MHC_UI::picture( 'share-link', 360, 300, '' );
 	if ( $pic ) {
-		echo '<div class="bp-illu" style="height:150px">' . $pic . '</div>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
+		echo '<div class="bp-invite-hero__art" aria-hidden="true">' . $pic . '</div>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
 	}
 	?>
-</div>
+</section>
 
 <div class="bp-grid bp-invite-grid" style="grid-template-columns:400px minmax(0,1fr);align-items:start">
 	<div class="bp-card mns-na" data-mhc-invite-sms>
@@ -148,6 +142,11 @@ $format_when = static function ( string $utc ) {
 				}
 			)
 		);
+		$inv_total = count( $sms_rows );
+		$inv_per   = 10;
+		$inv_page  = isset( $_GET['mhc_p'] ) ? max( 1, absint( $_GET['mhc_p'] ) ) : 1; // phpcs:ignore WordPress.Security.NonceVerification.Recommended
+		$inv_page  = min( $inv_page, max( 1, (int) ceil( $inv_total / $inv_per ) ) );
+		$sms_rows  = array_slice( $sms_rows, ( $inv_page - 1 ) * $inv_per, $inv_per );
 		?>
 		<?php if ( $sms_rows ) : ?>
 			<table class="bp-table">
@@ -174,6 +173,15 @@ $format_when = static function ( string $utc ) {
 					<?php endforeach; ?>
 				</tbody>
 			</table>
+			<?php
+			$pg_page  = $inv_page;
+			$pg_per   = $inv_per;
+			$pg_total = $inv_total;
+			$pg_url   = static function ( int $i ): string {
+				return add_query_arg( 'mhc_p', $i, MHC_Pages::panel_url( 'doctor', 'invite' ) );
+			};
+			include MHC_PLUGIN_DIR . 'public/views/partials/pager.php';
+			?>
 		<?php else : ?>
 			<p class="bp-muted" style="padding:20px 24px" data-mhc-invite-empty><?php echo esc_html__( 'هنوز پیامک دعوتی نفرستاده‌اید.', 'medyar-health-clubs' ); ?></p>
 			<table class="bp-table" hidden>

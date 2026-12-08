@@ -91,6 +91,50 @@ class MHC_REST_Course {
 				'permission_callback' => array( __CLASS__, 'perm_patient' ),
 			)
 		);
+		register_rest_route(
+			MHC_REST::NS,
+			'/courses/(?P<id>\d+)/test-reset',
+			array(
+				'methods'             => 'POST',
+				'callback'            => array( __CLASS__, 'post_test_reset' ),
+				'permission_callback' => array( __CLASS__, 'perm_patient' ),
+			)
+		);
+		register_rest_route(
+			MHC_REST::NS,
+			'/courses/(?P<id>\d+)/test-fill',
+			array(
+				'methods'             => 'POST',
+				'callback'            => array( __CLASS__, 'post_test_fill' ),
+				'permission_callback' => array( __CLASS__, 'perm_patient' ),
+			)
+		);
+	}
+
+	/**
+	 * Test tool: course back to its first step.
+	 *
+	 * @param WP_REST_Request $request Request.
+	 * @return WP_REST_Response
+	 */
+	public static function post_test_reset( $request ) {
+		$result = MHC_Course_Reset::reset( (int) $request['id'], get_current_user_id() );
+		if ( is_wp_error( $result ) ) {
+			return MHC_REST::fail( $result->get_error_message(), self::error_status( $result ), $result->get_error_code() );
+		}
+		return MHC_REST::success( $result );
+	}
+
+	/**
+	 * @param WP_REST_Request $request Request.
+	 * @return WP_REST_Response
+	 */
+	public static function post_test_fill( $request ) {
+		$result = MHC_Course_Reset::fill_random( (int) $request['id'], get_current_user_id() );
+		if ( is_wp_error( $result ) ) {
+			return MHC_REST::fail( $result->get_error_message(), self::error_status( $result ), $result->get_error_code() );
+		}
+		return MHC_REST::success( $result );
 	}
 
 	/**
@@ -116,7 +160,18 @@ class MHC_REST_Course {
 		}
 		$result = MHC_Intakes::submit( $id, $uid, $params );
 		if ( is_wp_error( $result ) ) {
-			return MHC_REST::fail( $result->get_error_message(), self::error_status( $result ), $result->get_error_code() );
+			$resp = MHC_REST::fail( $result->get_error_message(), self::error_status( $result ), $result->get_error_code() );
+			$info = $result->get_error_data();
+			if ( is_array( $info ) && ! empty( $info['field'] ) ) {
+				// Say which field is wrong so the form can mark it.
+				$body                   = $resp->get_data();
+				$body['error']['field'] = (string) $info['field'];
+				if ( isset( $info['row'] ) ) {
+					$body['error']['row'] = (int) $info['row'];
+				}
+				$resp->set_data( $body );
+			}
+			return $resp;
 		}
 		return MHC_REST::success(
 			array(
@@ -175,6 +230,7 @@ class MHC_REST_Course {
 				'time'  => $due ? $due->format( 'G:i' ) : '',
 				'until' => $cls ? $cls->format( 'G:i' ) : '',
 				'jday'  => $jday,
+				'jlong' => ( $due && class_exists( 'MNS_Format' ) && is_callable( array( 'MNS_Format', 'jdate' ) ) ) ? MNS_Format::jdate( $due->getTimestamp(), false ) : '',
 			);
 		}
 		return MHC_REST::success( array( 'slots' => $out ) );

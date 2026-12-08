@@ -29,7 +29,7 @@ foreach ( array( 'IRANYekanXFANum.min.css', 'IRANYekanX.min.css' ) as $font_file
 		break;
 	}
 }
-$club_css = MHC_PLUGIN_URL . 'assets/css/club.css?ver=' . rawurlencode( (string) MHC_VERSION );
+$club_css = MHC_PLUGIN_URL . 'assets/css/club.css?ver=' . rawurlencode( (string) MHC_VERSION . '.' . (int) @filemtime( MHC_PLUGIN_DIR . 'assets/css/club.css' ) ); // file time: assets are cached for a year
 $mns_css  = '';
 if ( defined( 'MNS_PLUGIN_URL' ) ) {
 	$mns_css = MNS_PLUGIN_URL . 'assets/css/public.css';
@@ -56,11 +56,39 @@ if ( defined( 'MNS_PLUGIN_URL' ) ) {
 	.bp-rx__logo{background:transparent!important;width:auto!important;height:auto!important;padding:0}
 	.bp-rx table{width:calc(100% - 48px)!important;max-width:calc(100% - 48px)!important;box-sizing:border-box;table-layout:fixed;margin:0 24px}
 	.bp-rx table th,.bp-rx table td{word-wrap:break-word;overflow-wrap:anywhere}
+<?php if ( ! empty( $print_landscape ) ) : ?>
+	/* Prescription: A4 landscape. Page margin 0 drops the browser's own header/footer (URL, date); the body pads instead. */
+	@page{size:A4 landscape;margin:0}
+<?php else : ?>
 	@page{size:A4;margin:12mm}
+<?php endif; ?>
+	/* The sheet keeps its desktop layout at any width (the site's mobile rules would squeeze the table) */
+	.bp-rx--print .bp-rx__meta{grid-template-columns:repeat(4,1fr)!important}
+	.bp-rx--print .bp-rx__foot{grid-template-columns:1fr 1fr!important}
+	.bp-rx--print table{display:table!important;width:calc(100% - 48px)!important;max-width:none!important;margin:0 24px!important;overflow:hidden}
+	.bp-rx--print .bp-rx__top,.bp-rx--print .bp-rx__meta,.bp-rx--print .bp-rx__box,.bp-rx--print .bp-rx__sign,.bp-rx--print tr,.bp-rx--print thead{break-inside:avoid;page-break-inside:avoid}
+	.bp-rx--print .bp-rx__foot,.bp-rx--print .bp-rx__sign{break-inside:avoid;page-break-inside:avoid}
+	.bp-rx--print thead{display:table-header-group}
+	/* row number narrow, drug name wide enough for long Latin names */
+	.bp-rx--print th:first-child{width:44px}
+	.bp-rx--print th:nth-child(2){width:24%}
+	.bp-rx--print td.drug b{overflow-wrap:normal;word-break:normal}
 	@media print{
 		body{padding:0;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+		body.bp-print--rx{padding:9mm 11mm;box-sizing:border-box}
 		.bp-print-bar,.bp-no-print,.no-print{display:none!important}
 		.bp-rx{border:0;border-radius:0}
+		/* compact so a usual prescription (up to ~6 drugs) fits one landscape page */
+		.bp-rx--print .bp-rx__top{padding:6px 24px 14px}
+		.bp-rx--print .bp-rx__meta{margin:14px 24px}
+		.bp-rx--print .bp-rx__meta div{padding:8px 14px}
+		.bp-rx--print td{padding:8px 10px;line-height:1.6}
+		.bp-rx--print th{padding:9px 10px}
+		.bp-rx--print .bp-rx__foot{margin:14px 24px 14px;gap:16px}
+		.bp-rx--print .bp-rx__box{padding:12px 16px}
+		.bp-rx--print .bp-rx__box ul{line-height:1.8}
+		.bp-rx--print .bp-rx__code{height:52px;font-size:1.75rem}
+		.bp-rx--print .bp-rx__sign{padding:10px 24px 0}
 	}
 </style>
 <?php

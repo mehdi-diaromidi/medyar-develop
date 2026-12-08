@@ -314,7 +314,7 @@ class MHC_Sms {
 			),
 			'mhc:doctor_applied:' . (int) ( $row['id'] ?? 0 ) . ':' . $stamp
 		);
-		$url = admin_url( 'admin.php?page=' . MHC_Admin_Menu::SLUG_DOCTOR_APPS . '&doctor=' . (int) ( $row['id'] ?? 0 ) );
+		$url = admin_url( 'admin.php?page=' . MHC_Admin_Menu::SLUG_DOCTORS . '&doctor=' . (int) ( $row['id'] ?? 0 ) );
 		self::send_admins(
 			'admin_doctor_applied',
 			array(

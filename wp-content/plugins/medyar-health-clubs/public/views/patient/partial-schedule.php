@@ -16,8 +16,15 @@ if ( ! defined( 'ABSPATH' ) ) {
 
 $cid     = (int) ( $course['id'] ?? 0 );
 $hours   = MHC_Slots::start_hour_options();
-$default = in_array( '08:00', $hours, true ) ? '08:00' : ( $hours[0] ?? '08:00' );
-$days    = MHC_Slots::day_options( $default );
+$days    = MHC_Slots::day_options();
+$per_day = count( MHC_Slots::offsets() );
+$fa      = static function ( string $v ): string {
+	return class_exists( 'MNS_Format' ) ? MNS_Format::digits( $v ) : $v;
+};
+$hour_label = static function ( string $hh ) use ( $fa ): string {
+	return $fa( (string) (int) substr( $hh, 0, 2 ) . ':' . substr( $hh, 3, 2 ) );
+};
+// Wake-up hour is the patient's own answer: nothing preselected. Day: first open one.
 $first_ymd = '';
 foreach ( $days as $d ) {
 	if ( empty( $d['disabled'] ) ) {
@@ -44,73 +51,75 @@ $lead_doc = $doctor_name ? ( 'دکتر ' . $doctor_name ) : __( 'هنوز مشخ
 <?php include MHC_PLUGIN_DIR . 'public/views/patient/partial-track.php'; ?>
 
 <div
-	class="bp-grid"
-	style="grid-template-columns:minmax(0,1fr) 380px;align-items:start"
+	class="bp-sched"
 	data-mhc-schedule
 	data-mhc-course-id="<?php echo esc_attr( (string) $cid ); ?>"
 	data-mhc-rest-url="<?php echo esc_attr( $rest ); ?>"
 	data-mhc-rest-nonce="<?php echo esc_attr( $nonce ); ?>"
 	data-mhc-start-ymd="<?php echo esc_attr( $first_ymd ); ?>"
-	data-mhc-start-hour="<?php echo esc_attr( $default ); ?>"
+	data-mhc-start-hour=""
 >
-	<section class="bp-card mns-na">
-		<h2 class="bp-card__title" style="margin-bottom:6px"><?php echo mhc_icon( 'clock' ) ?: ''; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?> <?php echo esc_html__( 'زمان شروع پایش', 'medyar-health-clubs' ); ?></h2>
-		<p class="bp-muted" style="margin-bottom:20px"><?php echo esc_html__( 'نوبت اول در ساعتی است که انتخاب می‌کنید؛ سه نوبت بعد ۴، ۸ و ۱۴ ساعت بعد از آن است.', 'medyar-health-clubs' ); ?></p>
+	<section class="bp-card bp-sched__form">
+		<header class="bp-sched__head">
+			<h2 class="bp-card__title"><?php echo esc_html__( 'برنامهٔ اندازه‌گیری‌تان را بسازیم', 'medyar-health-clubs' ); ?></h2>
+			<p><?php echo esc_html( sprintf( /* translators: %s: readings per day */ __( 'پایش دو روز طول می‌کشد و روزی %s بار فشارتان را اندازه می‌گیرید. به دو سؤال کوتاه زیر جواب دهید تا ساعت‌ها را با روال روزانه‌تان هماهنگ کنیم.', 'medyar-health-clubs' ), $fa( (string) $per_day ) ) ); ?></p>
+		</header>
 
-		<label class="bp-field-label"><?php echo esc_html__( 'روز شروع', 'medyar-health-clubs' ); ?><span class="mns-req" aria-hidden="true">*</span></label>
-		<div class="bp-chips" data-mhc-day-chips>
-			<?php foreach ( $days as $d ) : ?>
-				<button
-					type="button"
-					class="bp-chip<?php echo ( $first_ymd === $d['ymd'] ) ? ' is-on' : ''; ?><?php echo ! empty( $d['disabled'] ) ? ' is-disabled' : ''; ?>"
-					data-ymd="<?php echo esc_attr( (string) $d['ymd'] ); ?>"
-					<?php echo ! empty( $d['disabled'] ) ? ' disabled' : ''; ?>
-				><?php echo esc_html( (string) $d['label'] ); ?></button>
-			<?php endforeach; ?>
+		<div class="bp-sched__step" role="group" aria-labelledby="bp-sched-hour">
+			<p class="bp-sched__label" id="bp-sched-hour"><span class="bp-sec__n">۱</span><?php echo esc_html__( 'صبح‌ها معمولاً چه ساعتی بیدار می‌شوید؟', 'medyar-health-clubs' ); ?></p>
+			<p class="bp-sched__hint"><?php echo esc_html__( 'اولین اندازه‌گیری هر روز همین ساعت است؛ پیش از صبحانه و داروی فشار.', 'medyar-health-clubs' ); ?></p>
+			<div class="bp-sched__hours" data-mhc-hour-chips>
+				<?php foreach ( $hours as $hh ) : ?>
+					<button type="button" class="bp-houropt" data-hour="<?php echo esc_attr( $hh ); ?>" aria-pressed="false"><?php echo esc_html( $hour_label( $hh ) ); ?></button>
+				<?php endforeach; ?>
+			</div>
 		</div>
 
-		<div class="bp-divider"></div>
-
-		<label class="bp-field-label"><?php echo esc_html__( 'ساعت نوبت اول', 'medyar-health-clubs' ); ?> <small><?php echo esc_html__( 'بین بازهٔ تنظیمات', 'medyar-health-clubs' ); ?></small><span class="mns-req" aria-hidden="true">*</span></label>
-		<div class="bp-chips" data-mhc-hour-chips>
-			<?php foreach ( $hours as $hh ) : ?>
-				<?php
-				$lab = $hh;
-				if ( class_exists( 'MNS_Format' ) && is_callable( array( 'MNS_Format', 'to_persian_digits' ) ) ) {
-					$lab = MNS_Format::to_persian_digits( ltrim( substr( $hh, 0, 2 ), '0' ) . ':' . substr( $hh, 3, 2 ) );
-					if ( '0' === substr( $hh, 0, 1 ) ) {
-						$lab = MNS_Format::to_persian_digits( (string) (int) substr( $hh, 0, 2 ) . ':' . substr( $hh, 3, 2 ) );
-					}
-				}
-				?>
-				<button type="button" class="bp-chip<?php echo ( $default === $hh ) ? ' is-on' : ''; ?>" data-hour="<?php echo esc_attr( $hh ); ?>"><?php echo esc_html( $lab ); ?></button>
-			<?php endforeach; ?>
+		<div class="bp-sched__step" role="group" aria-labelledby="bp-sched-day">
+			<p class="bp-sched__label" id="bp-sched-day"><span class="bp-sec__n">۲</span><?php echo esc_html__( 'از کدام روز شروع کنیم؟', 'medyar-health-clubs' ); ?></p>
+			<div class="bp-sched__days" data-mhc-day-chips>
+				<?php foreach ( $days as $d ) : ?>
+					<?php
+					$off = ! empty( $d['disabled'] );
+					$on  = $first_ymd === $d['ymd'];
+					?>
+					<button
+						type="button"
+						class="bp-dayopt<?php echo $on ? ' is-on' : ''; ?>"
+						data-ymd="<?php echo esc_attr( (string) $d['ymd'] ); ?>"
+						data-past="<?php echo esc_attr( implode( ',', (array) ( $d['past_hours'] ?? array() ) ) ); ?>"
+						data-date="<?php echo esc_attr( (string) $d['date'] ); ?>"
+						aria-pressed="<?php echo $on ? 'true' : 'false'; ?>"
+						<?php echo $off ? ' disabled data-closed="1"' : ''; ?>
+					>
+						<small><?php echo esc_html( (string) $d['rel'] ); ?></small>
+						<b><?php echo esc_html( (string) $d['weekday'] ); ?></b>
+						<span data-mhc-day-note><?php echo esc_html( $off ? __( 'ساعت‌های امروز گذشته', 'medyar-health-clubs' ) : (string) $d['date'] ); ?></span>
+					</button>
+				<?php endforeach; ?>
+			</div>
 		</div>
 
-		<div class="bp-note bp-note--info" style="margin-top:20px">
-			<?php echo mhc_icon( 'info' ) ?: ''; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>
-			<?php echo esc_html__( 'سر هر نوبت پیامک یادآوری می‌گیرید. هر نوبت نیم ساعت باز است.', 'medyar-health-clubs' ); ?>
+		<div class="bp-sched__build" data-mhc-build-wrap>
+			<p class="bp-sched__err" data-mhc-schedule-err hidden role="alert" aria-live="polite"></p>
+			<button type="button" class="mns-submit-btn bp-sched__go" data-mhc-schedule-build><span><?php echo esc_html__( 'ساخت برنامهٔ من', 'medyar-health-clubs' ); ?></span></button>
 		</div>
 
-		<div class="bp-actions" style="margin-top:20px">
-			<button type="button" class="mns-submit-btn" data-mhc-schedule-submit><span><?php echo esc_html__( 'شروع پایش', 'medyar-health-clubs' ); ?></span></button>
+		<div class="bp-fold bp-sched__result" data-mhc-plan-wrap inert>
+			<div class="bp-fold__in">
+				<div class="bp-sched__result-in">
+					<p class="bp-sched__label"><?php echo esc_html__( 'برنامهٔ شما', 'medyar-health-clubs' ); ?></p>
+					<div class="bp-plan" data-mhc-schedule-preview aria-live="polite"></div>
+					<div class="bp-sched__go-row">
+						<p class="bp-sched__note">
+							<span aria-hidden="true"><?php echo mhc_icon( 'calendar' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?></span>
+							<?php echo esc_html__( 'سر هر نوبت پیامک یادآوری برایتان می‌فرستیم.', 'medyar-health-clubs' ); ?>
+						</p>
+						<button type="button" class="mns-submit-btn bp-sched__go" data-mhc-schedule-submit><span><?php echo esc_html__( 'شروع پایش', 'medyar-health-clubs' ); ?></span></button>
+					</div>
+					<p class="bp-sched__err" data-mhc-start-err hidden role="alert" aria-live="polite"></p>
+				</div>
+			</div>
 		</div>
-		<p class="bp-small" data-mhc-schedule-err hidden style="color:#b32d2e;margin-top:10px" role="alert" aria-live="polite"></p>
-	</section>
-
-	<section class="bp-card bp-card--flush">
-		<div class="bp-card__head" style="padding:18px 20px 0">
-			<h2 class="bp-card__title"><?php echo mhc_icon( 'calendar' ) ?: ''; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?> <?php echo esc_html__( 'برنامهٔ شما', 'medyar-health-clubs' ); ?></h2>
-			<span class="bp-badge"><?php echo esc_html__( '۸ نوبت', 'medyar-health-clubs' ); ?></span>
-		</div>
-		<ul class="bp-slots" data-mhc-schedule-preview></ul>
 	</section>
 </div>
-<style>
-.bp-chip.is-disabled,.bp-chip:disabled{opacity:.45;cursor:not-allowed}
-.bp-chip{cursor:pointer;border:1px solid var(--mns-border);background:#fff}
-button.bp-chip{font:inherit}
-@media (max-width:900px){
-  [data-mhc-schedule].bp-grid{grid-template-columns:minmax(0,1fr) !important}
-}
-</style>

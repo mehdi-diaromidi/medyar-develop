@@ -74,14 +74,20 @@ class MHC_Doctor_Fields {
 				'icon'     => 'search',
 				'search'   => true,
 			),
+			// Site-wide user meta «gender»: picks the male / female default avatar when there is no photo.
+			'gender'      => array(
+				'label'    => 'جنسیت',
+				'required' => true,
+				'input'    => 'gender',
+				'icon'     => 'user',
+				'new_row'  => true,
+			),
 			'address'     => array(
 				'label'    => 'آدرس مطب',
 				'required' => false,
 				'input'    => 'text',
 				'max'      => 500,
 				'icon'     => 'building',
-				'new_row'  => true,
-				'full'     => true,
 			),
 		);
 	}
@@ -110,7 +116,7 @@ class MHC_Doctor_Fields {
 			),
 			'stamp'          => array(
 				'label'    => 'تصویر مهر و امضا',
-				'required' => true,
+				'required' => false,
 				'icon'     => 'edit',
 			),
 		);

@@ -10,7 +10,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 }
 
 return array(
-	array( 'slug' => 'dashboard', 'label' => 'داشبورد', 'icon' => 'home' ),
 	array( 'slug' => 'course', 'label' => 'دورهٔ فعلی', 'icon' => 'bp-monitor' ),
 	array( 'slug' => 'courses', 'label' => 'دوره‌های من', 'icon' => 'list' ),
+	array( 'slug' => 'patients', 'label' => 'بیماران من', 'icon' => 'users' ),
 );

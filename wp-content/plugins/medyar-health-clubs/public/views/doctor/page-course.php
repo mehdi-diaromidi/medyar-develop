@@ -113,7 +113,12 @@ $show_round_switch = in_array( $status, array( 'review_after', 'prescribed', 'aw
 <header class="mns-page-header">
 	<div class="arp-refs__head mns-page-header__row">
 		<div class="arp-refs__intro mns-page-header__intro">
-			<a class="bp-back" href="<?php echo esc_url( $back ); ?>">‹ <?php echo esc_html__( 'بیماران من', 'medyar-health-clubs' ); ?></a>
+			<p class="mns-breadcrumb bp-back">
+				<a href="<?php echo esc_url( $back ); ?>">
+					<span class="mns-breadcrumb__icon" aria-hidden="true"><?php echo function_exists( 'mns_icon' ) ? mns_icon( 'chevron' ) : ''; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?></span>
+					<?php echo esc_html__( 'بازگشت به بیماران من', 'medyar-health-clubs' ); ?>
+				</a>
+			</p>
 			<h1 class="arp-refs__title mns-page-header__title">
 				<span class="arp-refs__title-icon mns-page-header__title-icon" aria-hidden="true"><?php echo function_exists( 'mns_icon' ) ? mns_icon( 'user' ) : mhc_icon( 'stethoscope' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?></span>
 				<span class="arp-refs__title-text mns-page-header__title-text"><?php echo esc_html( $name ); ?></span>
@@ -140,7 +145,7 @@ $show_round_switch = in_array( $status, array( 'review_after', 'prescribed', 'aw
 </header>
 
 <?php if ( $show_round_switch ) : ?>
-	<div class="bp-chips" style="margin-bottom:16px">
+	<div class="bp-chips bp-chips--gap">
 		<a class="bp-chip<?php echo ( '1' === $round ) ? ' is-on' : ''; ?>" href="<?php echo esc_url( add_query_arg( array( 'course' => $cid, 'round' => '1' ), MHC_Pages::panel_url( 'doctor', 'course' ) ) ); ?>"><?php echo esc_html__( 'پایش اولیه', 'medyar-health-clubs' ); ?></a>
 		<?php foreach ( $repeat_rounds as $rr ) : ?>
 			<a class="bp-chip<?php echo ( $rr === $round ) ? ' is-on' : ''; ?>" href="<?php echo esc_url( add_query_arg( array( 'course' => $cid, 'round' => $rr ), MHC_Pages::panel_url( 'doctor', 'course' ) ) ); ?>"><?php echo esc_html__( 'تکرار', 'medyar-health-clubs' ); ?><?php echo count( $repeat_rounds ) > 1 ? ' ' . esc_html( $rr ) : ''; ?></a>
@@ -151,7 +156,7 @@ $show_round_switch = in_array( $status, array( 'review_after', 'prescribed', 'aw
 	</div>
 <?php endif; ?>
 
-<section class="bp-card" style="margin-bottom:24px">
+<section class="bp-card bp-dsec">
 	<div class="bp-card__head"><h2 class="bp-card__title"><?php echo mhc_icon( 'doc-share' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?> <?php echo esc_html__( 'پروندهٔ اولیه', 'medyar-health-clubs' ); ?></h2></div>
 	<?php
 	$patient_uid = $uid;
@@ -159,7 +164,7 @@ $show_round_switch = in_array( $status, array( 'review_after', 'prescribed', 'aw
 	?>
 </section>
 
-<section class="bp-card" style="margin-bottom:24px"
+<section class="bp-card bp-dsec"
 	data-mhc-doctor-review
 	data-mhc-course-id="<?php echo esc_attr( (string) $cid ); ?>"
 	data-mhc-rest-url="<?php echo esc_attr( $rest ); ?>"
@@ -171,7 +176,7 @@ $show_round_switch = in_array( $status, array( 'review_after', 'prescribed', 'aw
 		<a class="bp-btn bp-btn--sm bp-btn--quiet" href="<?php echo esc_url( $print_url ); ?>" target="_blank" rel="noopener"><?php echo esc_html__( 'دانلود PDF گزارش', 'medyar-health-clubs' ); ?></a>
 	</div>
 
-	<div class="bp-stats bp-stats--report" style="--n:4;margin-bottom:10px">
+	<div class="bp-stats bp-stats--report" style="--n:4">
 		<div class="bp-stat bp-stat--navy">
 			<span class="bp-stat__ico" aria-hidden="true"><?php echo mhc_icon( 'sun' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?></span>
 			<span class="bp-stat__txt"><span><?php echo esc_html__( 'میانگین صبح', 'medyar-health-clubs' ); ?></span><b><?php echo esc_html( $fa( (string) ( $report['morning']['summary'] ?? '—' ) ) ); ?></b><small><?php echo esc_html__( 'هر دو دست', 'medyar-health-clubs' ); ?> · <?php echo esc_html( 'راست ' . $pair( $report['morning']['r'] ?? null ) . ' · چپ ' . $pair( $report['morning']['l'] ?? null ) ); ?></small></span>
@@ -190,10 +195,10 @@ $show_round_switch = in_array( $status, array( 'review_after', 'prescribed', 'aw
 		</div>
 	</div>
 	<?php if ( $miss_n > 0 ) : ?>
-		<p class="bp-small" style="margin:0 0 14px"><?php echo esc_html( sprintf( _n( '%s نوبت ثبت نشد', '%s نوبت ثبت نشد', $miss_n, 'medyar-health-clubs' ), $fa( $miss_n ) ) ); ?></p>
+		<p class="bp-small bp-miss-note"><?php echo esc_html( sprintf( _n( '%s نوبت ثبت نشد', '%s نوبت ثبت نشد', $miss_n, 'medyar-health-clubs' ), $fa( $miss_n ) ) ); ?></p>
 	<?php endif; ?>
 
-	<div class="bp-table-wrap" style="margin-bottom:18px">
+	<div class="bp-table-wrap bp-table-wrap--gap">
 		<table class="bp-table">
 			<thead>
 				<tr>
@@ -216,9 +221,9 @@ $show_round_switch = in_array( $status, array( 'review_after', 'prescribed', 'aw
 		</table>
 	</div>
 
-	<h3 class="bp-card__title" style="font-size:1rem;margin:0 0 8px"><?php echo esc_html__( 'نمودار فشار خون', 'medyar-health-clubs' ); ?></h3>
+	<h3 class="bp-card__title bp-card__sub"><?php echo esc_html__( 'نمودار فشار خون', 'medyar-health-clubs' ); ?></h3>
 	<div data-mhc-chart-bp></div>
-	<div class="bp-legend" style="margin:10px 0 16px">
+	<div class="bp-legend bp-legend--gap">
 		<span class="r"><i></i><b><?php echo esc_html__( 'دست راست · بالا', 'medyar-health-clubs' ); ?></b></span>
 		<span class="r"><i class="dash"></i><b><?php echo esc_html__( 'دست راست · پایین', 'medyar-health-clubs' ); ?></b></span>
 		<span class="l"><i></i><b><?php echo esc_html__( 'دست چپ · بالا', 'medyar-health-clubs' ); ?></b></span>
@@ -226,12 +231,12 @@ $show_round_switch = in_array( $status, array( 'review_after', 'prescribed', 'aw
 		<span class="ref"><i class="dash"></i><b><?php echo esc_html__( 'مرز ۱۴۰ / ۹۰', 'medyar-health-clubs' ); ?></b></span>
 		<span class="miss"><i class="miss-dot" aria-hidden="true"></i><b><?php echo esc_html__( 'نوبت ثبت‌نشده (خط از رویش رد می‌شود)', 'medyar-health-clubs' ); ?></b></span>
 	</div>
-	<h3 class="bp-card__title" style="font-size:1rem;margin:0 0 8px"><?php echo mhc_icon( 'pulse-heart' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?> <?php echo esc_html__( 'ضربان قلب', 'medyar-health-clubs' ); ?></h3>
+	<h3 class="bp-card__title bp-card__sub"><?php echo mhc_icon( 'pulse-heart' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?> <?php echo esc_html__( 'ضربان قلب', 'medyar-health-clubs' ); ?></h3>
 	<div data-mhc-chart-hr></div>
 </section>
 
-<section class="bp-card bp-card--flush" style="margin-bottom:24px">
-	<div class="bp-card__head" style="padding:18px 20px 0">
+<section class="bp-card bp-card--flush bp-dsec">
+	<div class="bp-card__head bp-card__head--pad">
 		<h2 class="bp-card__title"><?php echo mhc_icon( 'list' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?> <?php echo esc_html__( 'همهٔ نوبت‌ها', 'medyar-health-clubs' ); ?></h2>
 		<span class="bp-badge"><?php echo esc_html( $fa( (int) ( $report['recorded_n'] ?? 0 ) ) . ' / ' . $fa( (int) ( $report['total_n'] ?? 0 ) ) ); ?></span>
 	</div>
@@ -282,33 +287,52 @@ $show_round_switch = in_array( $status, array( 'review_after', 'prescribed', 'aw
 </section>
 
 <?php if ( $can_decide ) : ?>
-<section class="bp-card" data-mhc-decision-card>
-	<h2 class="bp-card__title" style="margin-bottom:6px"><?php echo esc_html__( 'تصمیم شما', 'medyar-health-clubs' ); ?></h2>
-	<p class="bp-small" style="margin:0 0 14px"><?php echo esc_html__( 'بعد از ثبت، به بیمار پیامک می‌رود.', 'medyar-health-clubs' ); ?></p>
+<section class="bp-card bp-decide-card" data-mhc-decision-card>
+	<div class="bp-card__head bp-card__head--stack">
+		<h2 class="bp-card__title"><?php echo mhc_icon( 'stethoscope' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?> <?php echo esc_html__( 'تصمیم شما', 'medyar-health-clubs' ); ?></h2>
+		<p class="bp-small"><?php echo esc_html__( 'بعد از ثبت، به بیمار پیامک می‌رود.', 'medyar-health-clubs' ); ?></p>
+	</div>
 	<div class="bp-decide" data-mhc-decision-chips>
-		<label class="bp-decide__card is-on"><input type="radio" name="mhc_decision" value="rx" checked hidden><span class="bp-decide__ico" aria-hidden="true"><?php echo mhc_icon( 'rx' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?></span><span class="bp-decide__t"><?php echo esc_html__( 'نوشتن نسخه', 'medyar-health-clubs' ); ?></span><span class="bp-decide__d"><?php echo esc_html__( 'دارو و دستور مصرف را ثبت کنید و برای بیمار بفرستید.', 'medyar-health-clubs' ); ?></span></label>
-		<label class="bp-decide__card"><input type="radio" name="mhc_decision" value="repeat" hidden><span class="bp-decide__ico" aria-hidden="true"><?php echo mhc_icon( 'bp-monitor' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?></span><span class="bp-decide__t"><?php echo esc_html__( 'فشار طبیعی است؛ دو روز دیگر پایش', 'medyar-health-clubs' ); ?></span><span class="bp-decide__d"><?php echo esc_html__( 'بیمار دوباره ۸ نوبت را ثبت می‌کند و گزارش تازه می‌آید.', 'medyar-health-clubs' ); ?></span></label>
-		<label class="bp-decide__card"><input type="radio" name="mhc_decision" value="in_person" hidden><span class="bp-decide__ico" aria-hidden="true"><?php echo mhc_icon( 'stethoscope' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?></span><span class="bp-decide__t"><?php echo esc_html__( 'مراجعهٔ حضوری لازم است', 'medyar-health-clubs' ); ?></span><span class="bp-decide__d"><?php echo esc_html__( 'دوره برای ثبت نتیجهٔ نهایی مدیار می‌رود.', 'medyar-health-clubs' ); ?></span></label>
+		<label class="bp-decide__card is-on"><input type="radio" name="mhc_decision" value="rx" checked hidden><span class="bp-decide__ico" aria-hidden="true"><?php echo mhc_icon( 'rx' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?></span><span class="bp-decide__txt"><span class="bp-decide__t"><?php echo esc_html__( 'نوشتن نسخه', 'medyar-health-clubs' ); ?></span><span class="bp-decide__d"><?php echo esc_html__( 'دارو و دستور مصرف را ثبت کنید و برای بیمار بفرستید.', 'medyar-health-clubs' ); ?></span></span><span class="bp-decide__check" aria-hidden="true"><?php echo function_exists( 'mns_icon' ) ? mns_icon( 'check' ) : ''; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?></span></label>
+		<label class="bp-decide__card"><input type="radio" name="mhc_decision" value="repeat" hidden><span class="bp-decide__ico" aria-hidden="true"><?php echo mhc_icon( 'bp-monitor' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?></span><span class="bp-decide__txt"><span class="bp-decide__t"><?php echo esc_html__( 'فشار طبیعی است؛ دو روز دیگر پایش', 'medyar-health-clubs' ); ?></span><span class="bp-decide__d"><?php echo esc_html__( 'بیمار دوباره ۸ نوبت را ثبت می‌کند و گزارش تازه می‌آید.', 'medyar-health-clubs' ); ?></span></span><span class="bp-decide__check" aria-hidden="true"><?php echo function_exists( 'mns_icon' ) ? mns_icon( 'check' ) : ''; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?></span></label>
+		<label class="bp-decide__card"><input type="radio" name="mhc_decision" value="in_person" hidden><span class="bp-decide__ico" aria-hidden="true"><?php echo mhc_icon( 'stethoscope' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?></span><span class="bp-decide__txt"><span class="bp-decide__t"><?php echo esc_html__( 'مراجعهٔ حضوری لازم است', 'medyar-health-clubs' ); ?></span><span class="bp-decide__d"><?php echo esc_html__( 'دوره برای ثبت نتیجهٔ نهایی مدیار می‌رود.', 'medyar-health-clubs' ); ?></span></span><span class="bp-decide__check" aria-hidden="true"><?php echo function_exists( 'mns_icon' ) ? mns_icon( 'check' ) : ''; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?></span></label>
 	</div>
-	<label class="mns-field-block" style="margin-top:14px"><span class="mns-field-block__label"><?php echo esc_html__( 'پیام به بیمار (اختیاری)', 'medyar-health-clubs' ); ?></span><span class="arp-field-block__control arp-field-block__control--textarea"><textarea rows="3" data-mhc-decision-msg placeholder="<?php echo esc_attr__( 'این پیام همراه نتیجه برای بیمار می‌رود.', 'medyar-health-clubs' ); ?>"></textarea></span></label>
-	<div class="bp-actions" style="margin-top:16px;justify-content:flex-start">
-		<button type="button" class="mns-submit-btn" data-mhc-decision-submit style="width:auto;min-width:220px"><span data-mhc-decision-label><?php echo esc_html__( 'ادامه: نوشتن نسخه', 'medyar-health-clubs' ); ?></span></button>
+	<label class="mns-field-block bp-decide__msg"><span class="mns-field-block__label"><?php echo esc_html__( 'پیام به بیمار (اختیاری)', 'medyar-health-clubs' ); ?></span><span class="arp-field-block__control arp-field-block__control--textarea"><textarea rows="3" data-mhc-decision-msg placeholder="<?php echo esc_attr__( 'این پیام همراه نتیجه برای بیمار می‌رود.', 'medyar-health-clubs' ); ?>"></textarea></span></label>
+	<div class="bp-decide__go">
+		<button type="button" class="mns-submit-btn" data-mhc-decision-submit><span data-mhc-decision-label><?php echo esc_html__( 'ادامه: نوشتن نسخه', 'medyar-health-clubs' ); ?></span></button>
 	</div>
-	<p class="bp-small" data-mhc-decision-err hidden style="color:#b32d2e;margin-top:10px" role="alert" aria-live="polite"></p>
+	<p class="bp-form-err" data-mhc-decision-err hidden role="alert" aria-live="polite"></p>
 </section>
 <?php elseif ( $can_seen ) : ?>
-<section class="bp-card" data-mhc-decision-card data-mhc-seen-only="1">
-	<h2 class="bp-card__title" style="margin-bottom:10px"><?php echo esc_html__( 'گزارش بعد از دارو', 'medyar-health-clubs' ); ?></h2>
-	<p class="bp-muted" style="margin-bottom:14px"><?php echo esc_html__( 'پس از مشاهده، با دکمهٔ زیر دوره را برای ثبت نتیجهٔ مدیر آماده کنید.', 'medyar-health-clubs' ); ?></p>
-	<button type="button" class="mns-submit-btn" data-mhc-seen-submit style="width:auto;min-width:220px"><span><?php echo esc_html__( 'گزارش را دیدم', 'medyar-health-clubs' ); ?></span></button>
-	<p class="bp-small" data-mhc-decision-err hidden style="color:#b32d2e;margin-top:10px" role="alert" aria-live="polite"></p>
+<section class="bp-card bp-decide-card" data-mhc-decision-card data-mhc-seen-only="1">
+	<div class="bp-card__head bp-card__head--stack">
+		<h2 class="bp-card__title"><?php echo mhc_icon( 'stethoscope' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?> <?php echo esc_html__( 'گزارش بعد از دارو', 'medyar-health-clubs' ); ?></h2>
+		<p class="bp-small"><?php echo esc_html__( 'پس از مشاهده، با دکمهٔ زیر دوره را برای ثبت نتیجهٔ مدیر آماده کنید.', 'medyar-health-clubs' ); ?></p>
+	</div>
+	<button type="button" class="mns-submit-btn bp-decide__btn" data-mhc-seen-submit><span><?php echo esc_html__( 'گزارش را دیدم', 'medyar-health-clubs' ); ?></span></button>
+	<p class="bp-form-err" data-mhc-decision-err hidden role="alert" aria-live="polite"></p>
 </section>
 <?php elseif ( ! empty( $course['decision'] ) ) : ?>
-<section class="bp-card">
-	<h2 class="bp-card__title"><?php echo esc_html__( 'تصمیم ثبت‌شده', 'medyar-health-clubs' ); ?></h2>
-	<p><?php echo esc_html( (string) ( $course['decision'] ?? '' ) ); ?></p>
+<?php
+$decision_labels = array(
+	'rx'        => __( 'نسخه نوشته شد', 'medyar-health-clubs' ),
+	'repeat'    => __( 'فشار طبیعی است؛ دو روز دیگر پایش', 'medyar-health-clubs' ),
+	'in_person' => __( 'مراجعهٔ حضوری لازم است', 'medyar-health-clubs' ),
+);
+$decision_key = (string) ( $course['decision'] ?? '' );
+?>
+<section class="bp-card bp-decide-card">
+	<div class="bp-card__head bp-card__head--stack">
+		<h2 class="bp-card__title"><?php echo mhc_icon( 'stethoscope' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?> <?php echo esc_html__( 'تصمیم ثبت‌شده', 'medyar-health-clubs' ); ?></h2>
+	</div>
+	<p class="bp-decide__done"><?php echo esc_html( $decision_labels[ $decision_key ] ?? $decision_key ); ?></p>
 	<?php if ( ! empty( $course['doctor_message'] ) ) : ?>
-		<p class="bp-muted"><?php echo esc_html( (string) $course['doctor_message'] ); ?></p>
+		<p class="bp-muted bp-decide__note"><?php echo esc_html( (string) $course['doctor_message'] ); ?></p>
+	<?php endif; ?>
+	<?php if ( 'rx' === $decision_key && MHC_Prescriptions::for_course( $cid ) ) : ?>
+		<div class="bp-decide__go">
+			<a class="bp-btn bp-btn--primary" href="<?php echo esc_url( MHC_Print::rx_url( $cid ) ); ?>" target="_blank" rel="noopener"><?php echo function_exists( 'mns_icon' ) ? mns_icon( 'download' ) : ''; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?> <?php echo esc_html__( 'دانلود PDF نسخه', 'medyar-health-clubs' ); ?></a>
+		</div>
 	<?php endif; ?>
 </section>
 <?php endif; ?>

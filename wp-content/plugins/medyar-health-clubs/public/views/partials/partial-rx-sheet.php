@@ -34,6 +34,8 @@ if ( is_array( $doctor ) ) {
 	$doc_name = trim( (string) ( $doctor['first_name'] ?? '' ) . ' ' . (string) ( $doctor['last_name'] ?? '' ) );
 	$doc_spec = (string) ( $doctor['specialty'] ?? '' );
 }
+$doc_uid    = is_array( $doctor ) ? (int) ( $doctor['user_id'] ?? 0 ) : 0;
+$doc_avatar = $doc_uid > 0 ? MHC_Doctor_Photo::url( $doc_uid ) : '';
 $fa_num = static function ( $n ) {
 	$s = (string) $n;
 	if ( class_exists( 'MNS_Format' ) && is_callable( array( 'MNS_Format', 'digits' ) ) ) {
@@ -144,6 +146,11 @@ $fa_num = static function ( $n ) {
 	</div>
 	<div class="bp-rx__sign">
 		<span><?php echo esc_html__( 'این برگه خلاصهٔ دستور پزشک است؛ نسخهٔ رسمی با کد پیگیری در داروخانه دریافت می‌شود.', 'medyar-health-clubs' ); ?></span>
-		<div class="bp-stamp"><?php echo esc_html( $doc_name ? ( 'دکتر ' . $doc_name ) : 'پزشک' ); ?><?php if ( $doc_spec ) : ?><br><?php echo esc_html( 'متخصص ' . $doc_spec ); ?><?php endif; ?></div>
+		<div class="bp-stamp bp-stamp--doc">
+			<?php if ( '' !== $doc_avatar ) : ?>
+				<img class="bp-stamp__av" src="<?php echo esc_url( $doc_avatar ); ?>" alt="" width="44" height="44">
+			<?php endif; ?>
+			<span class="bp-stamp__txt"><b><?php echo esc_html( $doc_name ? ( 'دکتر ' . $doc_name ) : 'پزشک' ); ?></b><?php if ( $doc_spec ) : ?><span><?php echo esc_html( 'متخصص ' . $doc_spec ); ?></span><?php endif; ?></span>
+		</div>
 	</div>
 </div>

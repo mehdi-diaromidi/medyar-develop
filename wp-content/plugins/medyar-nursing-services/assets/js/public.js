@@ -5224,6 +5224,7 @@ function genTrackCode() {
 					prevArrow: arrow('m9 6 6 6-6 6'),
 					nextArrow: arrow('m15 6-6 6 6 6'),
 					onShow: function (calendar) {
+						calendar.addClass('pdp-no-today'); // a birth date is never «now»
 						var rect = birthday.getBoundingClientRect();
 						var width = calendar.outerWidth();
 						var maxLeft = document.documentElement.clientWidth - width - 8;

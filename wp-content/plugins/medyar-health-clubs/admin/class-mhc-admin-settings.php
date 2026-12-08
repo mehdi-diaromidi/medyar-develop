@@ -186,11 +186,16 @@ class MHC_Admin_Settings {
 		if ( ! $ins ) {
 			$ins = MHC_Settings::insurances();
 		}
+		$ins_x = self::lines_from_post( 'mhc_insurances_extra' );
+		if ( ! $ins_x ) {
+			$ins_x = MHC_Settings::insurances_extra();
+		}
 		MHC_Settings::update_many(
 			array(
 				'doctor_reject_reasons' => $reasons,
 				'specialties'           => $specs,
 				'insurances'            => $ins,
+				'insurances_extra'      => $ins_x,
 			)
 		);
 		MHC_Audit::log( 'settings_lists', 'setting', 0, null, array( 'specialties' => count( $specs ) ) );
@@ -376,26 +381,26 @@ class MHC_Admin_Settings {
 		if ( ! current_user_can( MHC_Roles::CAP_MANAGE ) ) {
 			wp_die( esc_html__( 'شما اجازهٔ این صفحه را ندارید.', 'medyar-health-clubs' ) );
 		}
-		$tab = isset( $_GET['tab'] ) ? sanitize_key( wp_unslash( (string) $_GET['tab'] ) ) : 'general'; // phpcs:ignore WordPress.Security.NonceVerification.Recommended
+		$tab  = isset( $_GET['tab'] ) ? sanitize_key( wp_unslash( (string) $_GET['tab'] ) ) : 'general'; // phpcs:ignore WordPress.Security.NonceVerification.Recommended
 		$tabs = self::tabs();
 		if ( ! isset( $tabs[ $tab ] ) ) {
 			$tab = 'general';
 		}
-		$ok = isset( $_GET['updated'] ); // phpcs:ignore WordPress.Security.NonceVerification.Recommended
-
-		echo '<div class="wrap"><h1>' . esc_html__( 'تنظیمات باشگاه‌های سلامت', 'medyar-health-clubs' ) . '</h1>';
-		echo MHC_Admin_UI::hint( 'هر تب جدا ذخیره می‌شود. متن پیامک‌ها، چیپ متغیرها و ارسال آزمایشی در تب پیامک‌هاست.' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
-		if ( $ok ) {
-			echo '<div class="notice notice-success is-dismissible"><p>' . esc_html__( 'تنظیمات ذخیره شد.', 'medyar-health-clubs' ) . '</p></div>';
-		}
-		echo '<h2 class="nav-tab-wrapper">';
+		$ok   = isset( $_GET['updated'] ); // phpcs:ignore WordPress.Security.NonceVerification.Recommended
 		$base = admin_url( 'admin.php?page=' . MHC_Admin_Menu::SLUG_SETTINGS );
-		foreach ( $tabs as $key => $label ) {
-			$active = ( $tab === $key ) ? ' nav-tab-active' : '';
-			echo '<a class="nav-tab' . esc_attr( $active ) . '" href="' . esc_url( add_query_arg( 'tab', $key, $base ) ) . '">' . esc_html( $label ) . '</a>';
-		}
-		echo '</h2>';
 
+		MHC_Admin_Doctors::header( 'تنظیمات' );
+		if ( $ok ) {
+			echo '<div class="notice notice-success inline is-dismissible"><p>تنظیمات ذخیره شد.</p></div>';
+		}
+		echo '<nav class="nav-tab-wrapper wp-clearfix mns-tabs mns-tabs--compact" aria-label="بخش‌های تنظیمات">';
+		foreach ( $tabs as $key => $label ) {
+			$active = $tab === $key;
+			echo '<a class="nav-tab' . ( $active ? ' nav-tab-active' : '' ) . '"' . ( $active ? ' aria-current="page"' : '' ) . ' href="' . esc_url( add_query_arg( 'tab', $key, $base ) ) . '">' . esc_html( $label ) . '</a>';
+		}
+		echo '</nav>';
+
+		echo '<div class="mns-set mns-tab-body"><div class="mns-set__main">';
 		switch ( $tab ) {
 			case 'sms':
 				self::render_sms_tab();
@@ -418,35 +423,159 @@ class MHC_Admin_Settings {
 			default:
 				self::render_general_tab();
 		}
-		echo '</div>';
+		echo '</div><aside class="mns-set__side">';
+		self::render_checks( $tab );
+		if ( 'sms' === $tab ) {
+			self::render_sms_test();
+		}
+		self::render_history_panel();
+		echo '</aside></div>';
+		MHC_Admin_Doctors::footer();
 	}
+
+	/* ------------------------------------------------------------------ shared pieces (nurse settings markup) */
+
+	private static function form_open( string $tab ): void {
+		echo '<form method="post" action="' . esc_url( admin_url( 'admin-post.php' ) ) . '">';
+		wp_nonce_field( 'mhc_settings_save' );
+		echo '<input type="hidden" name="action" value="mhc_settings_save" />';
+		echo '<input type="hidden" name="tab" value="' . esc_attr( $tab ) . '" />';
+	}
+
+	private static function form_close(): void {
+		submit_button( 'ذخیره تنظیمات' );
+		echo '</form>';
+	}
+
+	private static function card_start( string $title, string $lead ): void {
+		echo '<section class="mns-set-card"><h2 class="title">' . esc_html( $title ) . '</h2>';
+		if ( '' !== $lead ) {
+			echo '<p class="mns-set-card__lead">' . esc_html( $lead ) . '</p>';
+		}
+	}
+
+	private static function card_end(): void {
+		echo '</section>';
+	}
+
+	/**
+	 * @param int $n 0 = no number.
+	 */
+	private static function block_open( int $n, string $title, string $hint = '' ): void {
+		echo '<div class="mns-set-block">';
+		if ( '' !== $title ) {
+			echo '<h3 class="mns-set-block__title">' . esc_html( ( $n > 0 ? MHC_Admin_Doctors::fa( $n ) . '. ' : '' ) . $title ) . '</h3>';
+		}
+		if ( '' !== $hint ) {
+			echo '<p class="description mns-set-block__hint">' . esc_html( $hint ) . '</p>';
+		}
+		echo '<table class="form-table" role="presentation"><tbody>';
+	}
+
+	private static function block_close(): void {
+		echo '</tbody></table></div>';
+	}
+
+	/** Side box «وضعیت»: is what this tab controls in working order? */
+	private static function render_checks( string $tab ): void {
+		$checks = array();
+		if ( 'general' === $tab ) {
+			$price    = (int) MHC_Settings::get( 'price' );
+			$share    = (int) MHC_Settings::get( 'doctor_share_percent' );
+			$ptest    = (bool) MHC_Settings::get( 'payment_test_mode' );
+			$checks[] = array( $price > 0, $price > 0 ? 'مبلغ دوره ' . MHC_Admin_Doctors::fa( $price ) . ' تومان است.' : 'مبلغ دوره صفر است.' );
+			$checks[] = array( $share > 0 && $share < 100, 'سهم پزشک ' . MHC_Admin_Doctors::fa( $share ) . '٪ است.' );
+			$checks[] = array( ! $ptest, $ptest ? 'پرداخت آزمایشی روشن است.' : 'پرداخت آزمایشی خاموش است.' );
+		} elseif ( 'schedule' === $tab ) {
+			$offsets  = (array) MHC_Settings::get( 'offsets' );
+			$checks[] = array( count( $offsets ) > 0, MHC_Admin_Doctors::fa( count( $offsets ) ) . ' روز پایش در هر دوره.' );
+			$checks[] = array( true, 'ساعت شروع از ' . (string) MHC_Settings::get( 'start_hour_from' ) . ' تا ' . (string) MHC_Settings::get( 'start_hour_to' ) . '.' );
+		} elseif ( 'assign' === $tab ) {
+			$auto     = 'auto' === (string) MHC_Settings::get( 'assignment_mode' );
+			$avail    = class_exists( 'MHC_Doctors_Table' ) ? (int) ( MHC_Doctors_Table::view_counts()['available'] ?? 0 ) : 0;
+			$checks[] = array( true, $auto ? 'تخصیص پزشک خودکار است.' : 'تخصیص دستی است؛ دوره‌ها در صفحهٔ «صف تخصیص» منتظر می‌مانند.' );
+			$checks[] = array( $avail > 0, $avail > 0 ? MHC_Admin_Doctors::fa( $avail ) . ' پزشک پذیرش بیمار را روشن دارند.' : 'هیچ پزشکی پذیرش بیمار را روشن ندارد.' );
+		} elseif ( 'texts' === $tab ) {
+			$p        = '' !== trim( (string) MHC_Settings::get( 'rules_text' ) );
+			$d        = '' !== trim( (string) MHC_Settings::get( 'doctor_rules_text' ) );
+			$checks[] = array( true, $p ? 'متن قوانین بیمار نوشته شده است.' : 'متن پیش‌فرض قوانین بیمار استفاده می‌شود.' );
+			$checks[] = array( $d, $d ? 'متن قوانین پزشکان نوشته شده است.' : 'متن قوانین پزشکان خالی است.' );
+		} elseif ( 'lists' === $tab ) {
+			$checks[] = array( count( MHC_Settings::specialties() ) > 0, MHC_Admin_Doctors::fa( count( MHC_Settings::specialties() ) ) . ' تخصص در فهرست.' );
+			$checks[] = array( count( MHC_Settings::insurances() ) > 0, MHC_Admin_Doctors::fa( count( MHC_Settings::insurances() ) ) . ' بیمهٔ پایه و ' . MHC_Admin_Doctors::fa( count( MHC_Settings::insurances_extra() ) ) . ' بیمهٔ تکمیلی.' );
+			$checks[] = array( count( MHC_Settings::reject_reasons() ) > 0, MHC_Admin_Doctors::fa( count( MHC_Settings::reject_reasons() ) ) . ' دلیل آمادهٔ رد.' );
+		} elseif ( 'sms' === $tab ) {
+			$live     = 'live' === (string) MHC_Settings::get( 'sms_mode' );
+			$msq      = class_exists( 'MSQ_Client', false ) && is_callable( array( 'MSQ_Client', 'is_ready' ) ) && MSQ_Client::is_ready();
+			$admins   = array_filter( (array) MHC_Settings::get( 'admin_phones' ) );
+			$checks[] = array( $live, $live ? 'پیامک‌ها واقعاً ارسال می‌شوند.' : 'فقط لاگ؛ پیامک واقعی نمی‌رود.' );
+			$checks[] = array( $msq, $msq ? 'صف پیامک مدیار در دسترس است.' : 'صف پیامک مدیار در دسترس نیست.' );
+			$checks[] = array( ! empty( $admins ), $admins ? 'گیرندگان مدیر انتخاب شده‌اند.' : 'گیرنده‌ای برای پیامک مدیر انتخاب نشده است.' );
+		}
+		if ( ! $checks ) {
+			return;
+		}
+		echo '<div class="postbox mns-box"><div class="postbox-header"><h2>وضعیت</h2></div><div class="inside"><ul class="mns-set-checks">';
+		foreach ( $checks as $check ) {
+			echo '<li class="' . ( $check[0] ? 'is-ok' : 'is-bad' ) . '"><span class="dashicons ' . ( $check[0] ? 'dashicons-yes-alt' : 'dashicons-warning' ) . '" aria-hidden="true"></span><span>' . esc_html( $check[1] ) . '</span></li>';
+		}
+		echo '</ul></div></div>';
+	}
+
+	/** Side box «آخرین تغییرات» (club audit, settings only). */
+	private static function render_history_panel(): void {
+		$rows = array();
+		if ( MHC_Migrations::tables_ready() ) {
+			global $wpdb;
+			$t    = MHC_DB::table( 'audit' );
+			$rows = $wpdb->get_results( "SELECT actor_id, action, created_at FROM {$t} WHERE object_type = 'setting' ORDER BY id DESC LIMIT 5", ARRAY_A ); // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+		}
+		$names = array(
+			'settings_save'     => 'عمومی و قیمت',
+			'settings_schedule' => 'زمان‌بندی پایش',
+			'settings_assign'   => 'تخصیص',
+			'settings_texts'    => 'متن‌ها',
+			'settings_lists'    => 'فهرست‌ها',
+			'settings_sms'      => 'پیامک‌ها',
+		);
+		echo '<div class="postbox mns-box"><div class="postbox-header"><h2>آخرین تغییرات</h2></div><div class="inside">';
+		if ( ! $rows ) {
+			echo '<p class="mns-empty"><span class="dashicons dashicons-backup" aria-hidden="true"></span> هنوز تغییری ثبت نشده.</p>';
+		} else {
+			echo '<ul class="mns-settings-history">';
+			foreach ( $rows as $r ) {
+				$u = get_userdata( (int) $r['actor_id'] );
+				echo '<li><strong>' . esc_html( MHC_Admin_UI::jdate( (string) $r['created_at'], true ) ) . '</strong> — ' . esc_html( $u ? (string) $u->display_name : '—' );
+				echo '<div class="mns-muted">' . esc_html( $names[ (string) $r['action'] ] ?? (string) $r['action'] ) . '</div></li>';
+			}
+			echo '</ul>';
+		}
+		echo '</div></div>';
+	}
+
+	/* ------------------------------------------------------------------ tabs */
 
 	private static function render_general_tab(): void {
 		$price = (int) MHC_Settings::get( 'price' );
 		$share = (int) MHC_Settings::get( 'doctor_share_percent' );
 		$ptest = (int) MHC_Settings::get( 'payment_test_mode' );
 
-		echo '<form method="post" action="' . esc_url( admin_url( 'admin-post.php' ) ) . '">';
-		wp_nonce_field( 'mhc_settings_save' );
-		echo '<input type="hidden" name="action" value="mhc_settings_save" />';
-		echo '<input type="hidden" name="tab" value="general" />';
-		echo '<table class="form-table" role="presentation"><tbody>';
-
-		echo '<tr><th scope="row"><label for="mhc_price">' . esc_html__( 'مبلغ دوره (تومان)', 'medyar-health-clubs' ) . '</label></th>';
-		echo '<td><input name="mhc_price" id="mhc_price" type="number" min="0" step="1000" class="regular-text" value="' . esc_attr( (string) $price ) . '" /></td></tr>';
-
-		echo '<tr><th scope="row"><label for="mhc_doctor_share_percent">' . esc_html__( 'سهم پزشک (٪)', 'medyar-health-clubs' ) . '</label></th>';
-		echo '<td><input name="mhc_doctor_share_percent" id="mhc_doctor_share_percent" type="number" min="0" max="100" class="small-text" value="' . esc_attr( (string) $share ) . '" />';
-		echo '<p class="description">' . esc_html__( 'از مبلغ پرداخت‌شدهٔ دوره هنگام بستن دوره محاسبه می‌شود.', 'medyar-health-clubs' ) . '</p></td></tr>';
-
-		echo '<tr><th scope="row">' . esc_html__( 'پرداخت آزمایشی', 'medyar-health-clubs' ) . '</th><td>';
-		echo '<label><input type="checkbox" name="mhc_payment_test_mode" value="1" ' . checked( 1, $ptest, false ) . ' /> ';
-		echo esc_html__( 'فعال (فقط روی develop و فقط برای مدیر)', 'medyar-health-clubs' ) . '</label>';
-		echo '</td></tr>';
-
-		echo '</tbody></table>';
-		submit_button( __( 'ذخیرهٔ عمومی', 'medyar-health-clubs' ) );
-		echo '</form>';
+		self::form_open( 'general' );
+		self::card_start( 'عمومی و قیمت', 'مبلغ دوره، سهم پزشک و پرداخت آزمایشی.' );
+		self::block_open( 1, 'قیمت و سهم' );
+		echo '<tr><th scope="row"><label for="mhc_price">مبلغ دوره</label></th>';
+		echo '<td><input name="mhc_price" id="mhc_price" type="number" min="0" step="1000" class="regular-text mns-num" value="' . esc_attr( (string) $price ) . '" /> <span class="description">تومان</span></td></tr>';
+		echo '<tr><th scope="row"><label for="mhc_doctor_share_percent">سهم پزشک</label></th>';
+		echo '<td><input name="mhc_doctor_share_percent" id="mhc_doctor_share_percent" type="number" min="0" max="100" class="small-text mns-num" value="' . esc_attr( (string) $share ) . '" /> <span class="description">٪</span>';
+		echo '<p class="description">از مبلغ پرداخت‌شدهٔ دوره هنگام بستن دوره محاسبه می‌شود.</p></td></tr>';
+		self::block_close();
+		self::block_open( 2, 'پرداخت' );
+		echo '<tr><th scope="row"><label for="mhc_payment_test_mode">پرداخت آزمایشی</label></th><td>';
+		echo '<label><input type="checkbox" name="mhc_payment_test_mode" id="mhc_payment_test_mode" value="1" ' . checked( 1, $ptest, false ) . ' /> فعال</label>';
+		echo '<p class="description">فقط روی develop و فقط برای مدیر.</p></td></tr>';
+		self::block_close();
+		self::card_end();
+		self::form_close();
 	}
 
 	private static function render_schedule_tab(): void {
@@ -458,34 +587,30 @@ class MHC_Admin_Settings {
 		$r2      = self::round2_text( MHC_Settings::get( 'round2_pattern' ) );
 		$p2      = (int) MHC_Settings::get( 'phase2_reminder_days' );
 
-		echo '<form method="post" action="' . esc_url( admin_url( 'admin-post.php' ) ) . '">';
-		wp_nonce_field( 'mhc_settings_save' );
-		echo '<input type="hidden" name="action" value="mhc_settings_save" />';
-		echo '<input type="hidden" name="tab" value="schedule" />';
-		echo '<table class="form-table" role="presentation"><tbody>';
-
-		echo '<tr><th scope="row"><label for="mhc_start_hour_from">' . esc_html__( 'بازهٔ ساعت شروع (از)', 'medyar-health-clubs' ) . '</label></th>';
+		self::form_open( 'schedule' );
+		self::card_start( 'زمان‌بندی پایش', 'ساعت شروع، روزهای پایش و نوبت‌های بعد از دارو.' );
+		self::block_open( 1, 'ساعت و پنجرهٔ ثبت' );
+		echo '<tr><th scope="row"><label for="mhc_start_hour_from">ساعت شروع (از)</label></th>';
 		echo '<td><input name="mhc_start_hour_from" id="mhc_start_hour_from" type="text" class="small-text" dir="ltr" value="' . esc_attr( $from ) . '" placeholder="06:00" /></td></tr>';
-		echo '<tr><th scope="row"><label for="mhc_start_hour_to">' . esc_html__( 'بازهٔ ساعت شروع (تا)', 'medyar-health-clubs' ) . '</label></th>';
+		echo '<tr><th scope="row"><label for="mhc_start_hour_to">ساعت شروع (تا)</label></th>';
 		echo '<td><input name="mhc_start_hour_to" id="mhc_start_hour_to" type="text" class="small-text" dir="ltr" value="' . esc_attr( $to ) . '" placeholder="10:00" /></td></tr>';
-
-		echo '<tr><th scope="row"><label for="mhc_offsets">' . esc_html__( 'فاصلهٔ روزهای پایش (offsets)', 'medyar-health-clubs' ) . '</label></th>';
+		echo '<tr><th scope="row"><label for="mhc_window_minutes">پنجرهٔ ثبت هر نوبت</label></th>';
+		echo '<td><input name="mhc_window_minutes" id="mhc_window_minutes" type="number" min="5" step="5" class="small-text mns-num" value="' . esc_attr( (string) $window ) . '" /> <span class="description">دقیقه</span></td></tr>';
+		self::block_close();
+		self::block_open( 2, 'روزهای پایش' );
+		echo '<tr><th scope="row"><label for="mhc_offsets">فاصلهٔ روزهای پایش</label></th>';
 		echo '<td><input name="mhc_offsets" id="mhc_offsets" type="text" class="regular-text" dir="ltr" value="' . esc_attr( $off_txt ) . '" />';
-		echo '<p class="description">' . esc_html__( 'روز نسبت به شروع پایش، با ویرگول جدا شود؛ مثلاً 0, 4, 8, 14', 'medyar-health-clubs' ) . '</p></td></tr>';
-
-		echo '<tr><th scope="row"><label for="mhc_window_minutes">' . esc_html__( 'پنجرهٔ ثبت هر نوبت (دقیقه)', 'medyar-health-clubs' ) . '</label></th>';
-		echo '<td><input name="mhc_window_minutes" id="mhc_window_minutes" type="number" min="5" step="5" class="small-text" value="' . esc_attr( (string) $window ) . '" /></td></tr>';
-
-		echo '<tr><th scope="row"><label for="mhc_round2_pattern">' . esc_html__( 'الگوی نوبت بعد از دارو', 'medyar-health-clubs' ) . '</label></th>';
+		echo '<p class="description">روز نسبت به شروع پایش، با ویرگول جدا شود؛ مثلاً 0, 4, 8, 14</p></td></tr>';
+		self::block_close();
+		self::block_open( 3, 'بعد از دارو' );
+		echo '<tr><th scope="row"><label for="mhc_round2_pattern">الگوی نوبت بعد از دارو</label></th>';
 		echo '<td><textarea name="mhc_round2_pattern" id="mhc_round2_pattern" class="large-text code" rows="6" dir="ltr">' . esc_textarea( $r2 ) . '</textarea>';
-		echo '<p class="description">' . esc_html__( 'هر خط یک هفته؛ شمارهٔ نوبت‌های همان هفته با ویرگول. ایندکس از ۰ است.', 'medyar-health-clubs' ) . '</p></td></tr>';
-
-		echo '<tr><th scope="row"><label for="mhc_phase2_reminder_days">' . esc_html__( 'یادآوری شروع پایش بعد از دارو (روز)', 'medyar-health-clubs' ) . '</label></th>';
-		echo '<td><input name="mhc_phase2_reminder_days" id="mhc_phase2_reminder_days" type="number" min="1" class="small-text" value="' . esc_attr( (string) $p2 ) . '" /></td></tr>';
-
-		echo '</tbody></table>';
-		submit_button( __( 'ذخیرهٔ زمان‌بندی', 'medyar-health-clubs' ) );
-		echo '</form>';
+		echo '<p class="description">هر خط یک هفته؛ شمارهٔ نوبت‌های همان هفته با ویرگول. ایندکس از ۰ است.</p></td></tr>';
+		echo '<tr><th scope="row"><label for="mhc_phase2_reminder_days">یادآوری شروع پایش بعد از دارو</label></th>';
+		echo '<td><input name="mhc_phase2_reminder_days" id="mhc_phase2_reminder_days" type="number" min="1" class="small-text mns-num" value="' . esc_attr( (string) $p2 ) . '" /> <span class="description">روز</span></td></tr>';
+		self::block_close();
+		self::card_end();
+		self::form_close();
 	}
 
 	private static function render_assign_tab(): void {
@@ -494,31 +619,26 @@ class MHC_Admin_Settings {
 		$sms_limit   = (int) MHC_Settings::get( 'invite_sms_daily_limit' );
 		$review_days = (int) MHC_Settings::get( 'review_after_auto_days' );
 
-		echo '<form method="post" action="' . esc_url( admin_url( 'admin-post.php' ) ) . '">';
-		wp_nonce_field( 'mhc_settings_save' );
-		echo '<input type="hidden" name="action" value="mhc_settings_save" />';
-		echo '<input type="hidden" name="tab" value="assign" />';
-		echo '<table class="form-table" role="presentation"><tbody>';
-
-		echo '<tr><th scope="row"><label for="mhc_assignment_mode">' . esc_html__( 'حالت تخصیص پزشک', 'medyar-health-clubs' ) . '</label></th><td>';
+		self::form_open( 'assign' );
+		self::card_start( 'تخصیص', 'دورهٔ تازه چطور به پزشک برسد و لینک دعوت پزشک چقدر معتبر باشد.' );
+		self::block_open( 1, 'روش تخصیص' );
+		echo '<tr><th scope="row"><label for="mhc_assignment_mode">حالت تخصیص پزشک</label></th><td>';
 		echo '<select name="mhc_assignment_mode" id="mhc_assignment_mode">';
-		echo '<option value="manual"' . selected( $assign, 'manual', false ) . '>' . esc_html__( 'دستی (صف تخصیص)', 'medyar-health-clubs' ) . '</option>';
-		echo '<option value="auto"' . selected( $assign, 'auto', false ) . '>' . esc_html__( 'خودکار (هم‌شهر / هم‌استان)', 'medyar-health-clubs' ) . '</option>';
+		echo '<option value="manual"' . selected( $assign, 'manual', false ) . '>دستی (صف تخصیص)</option>';
+		echo '<option value="auto"' . selected( $assign, 'auto', false ) . '>خودکار (هم‌شهر / هم‌استان)</option>';
 		echo '</select></td></tr>';
-
-		echo '<tr><th scope="row"><label for="mhc_invite_valid_days">' . esc_html__( 'اعتبار لینک دعوت (روز)', 'medyar-health-clubs' ) . '</label></th>';
-		echo '<td><input name="mhc_invite_valid_days" id="mhc_invite_valid_days" type="number" min="1" class="small-text" value="' . esc_attr( (string) $invite_days ) . '" /></td></tr>';
-
-		echo '<tr><th scope="row"><label for="mhc_invite_sms_daily_limit">' . esc_html__( 'سقف پیامک دعوت روزانه (هر پزشک)', 'medyar-health-clubs' ) . '</label></th>';
-		echo '<td><input name="mhc_invite_sms_daily_limit" id="mhc_invite_sms_daily_limit" type="number" min="1" class="small-text" value="' . esc_attr( (string) $sms_limit ) . '" /></td></tr>';
-
-		echo '<tr><th scope="row"><label for="mhc_review_after_auto_days">' . esc_html__( 'بررسی خودکار پس از نسخه (روز)', 'medyar-health-clubs' ) . '</label></th>';
-		echo '<td><input name="mhc_review_after_auto_days" id="mhc_review_after_auto_days" type="number" min="1" class="small-text" value="' . esc_attr( (string) $review_days ) . '" />';
-		echo '<p class="description">' . esc_html__( 'اگر پزشک در این مدت نسخه را نبیند، دوره خودکار «دیده شد» می‌شود.', 'medyar-health-clubs' ) . '</p></td></tr>';
-
-		echo '</tbody></table>';
-		submit_button( __( 'ذخیرهٔ تخصیص', 'medyar-health-clubs' ) );
-		echo '</form>';
+		echo '<tr><th scope="row"><label for="mhc_review_after_auto_days">بررسی خودکار پس از نسخه</label></th>';
+		echo '<td><input name="mhc_review_after_auto_days" id="mhc_review_after_auto_days" type="number" min="1" class="small-text mns-num" value="' . esc_attr( (string) $review_days ) . '" /> <span class="description">روز</span>';
+		echo '<p class="description">اگر پزشک در این مدت نسخه را نبیند، دوره خودکار «دیده شد» می‌شود.</p></td></tr>';
+		self::block_close();
+		self::block_open( 2, 'دعوت پزشک' );
+		echo '<tr><th scope="row"><label for="mhc_invite_valid_days">اعتبار لینک دعوت</label></th>';
+		echo '<td><input name="mhc_invite_valid_days" id="mhc_invite_valid_days" type="number" min="1" class="small-text mns-num" value="' . esc_attr( (string) $invite_days ) . '" /> <span class="description">روز</span></td></tr>';
+		echo '<tr><th scope="row"><label for="mhc_invite_sms_daily_limit">سقف پیامک دعوت روزانه</label></th>';
+		echo '<td><input name="mhc_invite_sms_daily_limit" id="mhc_invite_sms_daily_limit" type="number" min="1" class="small-text mns-num" value="' . esc_attr( (string) $sms_limit ) . '" /> <span class="description">برای هر پزشک</span></td></tr>';
+		self::block_close();
+		self::card_end();
+		self::form_close();
 	}
 
 	private static function render_texts_tab(): void {
@@ -526,106 +646,90 @@ class MHC_Admin_Settings {
 		if ( '' === trim( $prules ) ) {
 			$prules = MHC_Rules::default_patient_text();
 		}
-		$rules   = (string) MHC_Settings::get( 'doctor_rules_text' );
-		$pver    = (string) MHC_Settings::get( 'rules_version' );
-		$dver    = (string) MHC_Settings::get( 'doctor_rules_version' );
+		$rules = (string) MHC_Settings::get( 'doctor_rules_text' );
+		$pver  = (string) MHC_Settings::get( 'rules_version' );
+		$dver  = (string) MHC_Settings::get( 'doctor_rules_version' );
 
-		echo '<form method="post" action="' . esc_url( admin_url( 'admin-post.php' ) ) . '">';
-		wp_nonce_field( 'mhc_settings_save' );
-		echo '<input type="hidden" name="action" value="mhc_settings_save" />';
-		echo '<input type="hidden" name="tab" value="texts" />';
-		echo '<table class="form-table" role="presentation"><tbody>';
-
-		echo '<tr><th scope="row"><label for="mhc_rules_text">' . esc_html__( 'متن قوانین بیمار', 'medyar-health-clubs' ) . '</label></th>';
+		self::form_open( 'texts' );
+		self::card_start( 'متن‌ها', 'قوانینی که بیمار و پزشک هنگام عضویت می‌پذیرند.' );
+		self::block_open( 1, 'قوانین بیمار' );
+		echo '<tr><th scope="row"><label for="mhc_rules_text">متن قوانین بیمار</label></th>';
 		echo '<td><textarea name="mhc_rules_text" id="mhc_rules_text" class="large-text" rows="10" dir="rtl">' . esc_textarea( $prules ) . '</textarea>';
-		echo '<p class="description">' . esc_html__( 'نسخهٔ فعلی رضایت:', 'medyar-health-clubs' ) . ' <strong>' . esc_html( $pver ) . '</strong>. ';
-		echo esc_html__( 'با تغییر متن، نسخه یک واحد بالا می‌رود.', 'medyar-health-clubs' ) . '</p></td></tr>';
-
-		echo '<tr><th scope="row"><label for="mhc_doctor_rules_text">' . esc_html__( 'متن قوانین پزشکان', 'medyar-health-clubs' ) . '</label></th>';
+		echo '<p class="description">نسخهٔ فعلی رضایت: <strong>' . esc_html( $pver ) . '</strong>. با تغییر متن، نسخه یک واحد بالا می‌رود.</p></td></tr>';
+		self::block_close();
+		self::block_open( 2, 'قوانین پزشکان' );
+		echo '<tr><th scope="row"><label for="mhc_doctor_rules_text">متن قوانین پزشکان</label></th>';
 		echo '<td><textarea name="mhc_doctor_rules_text" id="mhc_doctor_rules_text" class="large-text" rows="8">' . esc_textarea( $rules ) . '</textarea>';
-		echo '<p class="description">' . esc_html__( 'نسخهٔ پذیرش:', 'medyar-health-clubs' ) . ' <strong>' . esc_html( $dver ) . '</strong></p></td></tr>';
-
-		echo '</tbody></table>';
-		submit_button( __( 'ذخیرهٔ متن‌ها', 'medyar-health-clubs' ) );
-		echo '</form>';
+		echo '<p class="description">نسخهٔ پذیرش: <strong>' . esc_html( $dver ) . '</strong></p></td></tr>';
+		self::block_close();
+		self::card_end();
+		self::form_close();
 	}
 
 	private static function render_lists_tab(): void {
 		$reasons = implode( "\n", MHC_Settings::reject_reasons() );
 		$specs   = implode( "\n", MHC_Settings::specialties() );
 		$ins     = implode( "\n", MHC_Settings::insurances() );
+		$ins_x   = implode( "\n", MHC_Settings::insurances_extra() );
 
-		echo '<form method="post" action="' . esc_url( admin_url( 'admin-post.php' ) ) . '">';
-		wp_nonce_field( 'mhc_settings_save' );
-		echo '<input type="hidden" name="action" value="mhc_settings_save" />';
-		echo '<input type="hidden" name="tab" value="lists" />';
-		echo '<table class="form-table" role="presentation"><tbody>';
-
-		echo '<tr><th scope="row"><label for="mhc_specialties">' . esc_html__( 'تخصص‌های پزشک', 'medyar-health-clubs' ) . '</label></th>';
-		echo '<td><textarea name="mhc_specialties" id="mhc_specialties" class="large-text" rows="5">' . esc_textarea( $specs ) . '</textarea>';
-		echo '<p class="description">' . esc_html__( 'هر تخصص در یک خط.', 'medyar-health-clubs' ) . '</p></td></tr>';
-
-		echo '<tr><th scope="row"><label for="mhc_insurances">' . esc_html__( 'بیمه‌های بیمار', 'medyar-health-clubs' ) . '</label></th>';
-		echo '<td><textarea name="mhc_insurances" id="mhc_insurances" class="large-text" rows="5">' . esc_textarea( $ins ) . '</textarea>';
-		echo '<p class="description">' . esc_html__( 'در فرم پروندهٔ اولیه به‌صورت کشو.', 'medyar-health-clubs' ) . '</p></td></tr>';
-
-		echo '<tr><th scope="row"><label for="mhc_doctor_reject_reasons">' . esc_html__( 'دلایل آمادهٔ رد پزشک', 'medyar-health-clubs' ) . '</label></th>';
-		echo '<td><textarea name="mhc_doctor_reject_reasons" id="mhc_doctor_reject_reasons" class="large-text" rows="6">' . esc_textarea( $reasons ) . '</textarea>';
-		echo '<p class="description">' . esc_html__( 'هر دلیل در یک خط.', 'medyar-health-clubs' ) . '</p></td></tr>';
-
-		echo '</tbody></table>';
-		submit_button( __( 'ذخیرهٔ فهرست‌ها', 'medyar-health-clubs' ) );
-		echo '</form>';
+		self::form_open( 'lists' );
+		self::card_start( 'فهرست‌ها', 'گزینه‌های کشوهای فرم عضویت و دلایل آمادهٔ رد. هر مورد در یک خط.' );
+		self::block_open( 1, 'پزشک' );
+		echo '<tr><th scope="row"><label for="mhc_specialties">تخصص‌های پزشک</label></th>';
+		echo '<td><textarea name="mhc_specialties" id="mhc_specialties" class="large-text" rows="8">' . esc_textarea( $specs ) . '</textarea></td></tr>';
+		echo '<tr><th scope="row"><label for="mhc_doctor_reject_reasons">دلایل آمادهٔ رد پزشک</label></th>';
+		echo '<td><textarea name="mhc_doctor_reject_reasons" id="mhc_doctor_reject_reasons" class="large-text" rows="6">' . esc_textarea( $reasons ) . '</textarea></td></tr>';
+		self::block_close();
+		self::block_open( 2, 'بیمه‌ها', 'کشوهای «بیمهٔ پایه» و «بیمهٔ تکمیلی» فرم عضویت بیمار.' );
+		echo '<tr><th scope="row"><label for="mhc_insurances">بیمه‌های پایه</label></th>';
+		echo '<td><textarea name="mhc_insurances" id="mhc_insurances" class="large-text" rows="6">' . esc_textarea( $ins ) . '</textarea></td></tr>';
+		echo '<tr><th scope="row"><label for="mhc_insurances_extra">بیمه‌های تکمیلی</label></th>';
+		echo '<td><textarea name="mhc_insurances_extra" id="mhc_insurances_extra" class="large-text" rows="8">' . esc_textarea( $ins_x ) . '</textarea></td></tr>';
+		self::block_close();
+		self::card_end();
+		self::form_close();
 	}
 
 	private static function render_health_tab(): void {
+		$yes  = static function ( bool $ok, string $text ): string {
+			return '<span class="dashicons ' . ( $ok ? 'dashicons-yes-alt' : 'dashicons-warning' ) . '" aria-hidden="true" style="color:' . ( $ok ? '#16a34a' : '#d63638' ) . '"></span> ' . esc_html( $text );
+		};
 		$deps = array(
-			'MNS_Time'              => class_exists( 'MNS_Time', false ),
-			'MNS_Format'            => class_exists( 'MNS_Format', false ),
-			'MNS_Locations'         => class_exists( 'MNS_Locations', false ),
-			'MNS_Payment_Gateways'  => class_exists( 'MNS_Payment_Gateways', false ),
-			'MSQ_Client'            => class_exists( 'MSQ_Client', false ),
-			'MHC_Migrations'        => class_exists( 'MHC_Migrations', false ),
+			'MNS_Time'             => class_exists( 'MNS_Time', false ),
+			'MNS_Format'           => class_exists( 'MNS_Format', false ),
+			'MNS_Locations'        => class_exists( 'MNS_Locations', false ),
+			'MNS_Payment_Gateways' => class_exists( 'MNS_Payment_Gateways', false ),
+			'MSQ_Client'           => class_exists( 'MSQ_Client', false ),
+			'MHC_Migrations'       => class_exists( 'MHC_Migrations', false ),
+			'Wallet_Manager'       => class_exists( 'Wallet_Manager', false ),
 		);
 		$msq_ok = class_exists( 'MSQ_Client', false ) && is_callable( array( 'MSQ_Client', 'is_ready' ) ) && MSQ_Client::is_ready();
-		$wallet = class_exists( 'Wallet_Manager', false );
 		$tables = MHC_Migrations::tables_ready();
 		$sms    = (string) MHC_Settings::get( 'sms_mode' );
 		$ptest  = (int) MHC_Settings::get( 'payment_test_mode' );
-		$next = wp_next_scheduled( MHC_Cron::HOOK );
-		$next_label = $next ? MHC_Admin_UI::jdate( $next, true ) : __( 'زمان‌بندی نشده', 'medyar-health-clubs' );
+		$next   = wp_next_scheduled( MHC_Cron::HOOK );
 
-		echo '<table class="widefat striped" style="max-width:720px"><thead><tr><th>' . esc_html__( 'بررسی', 'medyar-health-clubs' ) . '</th><th>' . esc_html__( 'وضعیت', 'medyar-health-clubs' ) . '</th></tr></thead><tbody>';
+		self::card_start( 'سلامت سیستم', 'وابستگی‌ها، جدول‌ها، پیامک و کران باشگاه. فقط خواندنی.' );
+		self::block_open( 1, 'وابستگی‌ها' );
 		foreach ( $deps as $class => $ok ) {
-			echo '<tr><td><code dir="ltr">' . esc_html( $class ) . '</code></td><td>' . ( $ok ? '✅ ' . esc_html__( 'موجود', 'medyar-health-clubs' ) : '❌ ' . esc_html__( 'نیست', 'medyar-health-clubs' ) ) . '</td></tr>';
+			echo '<tr><th scope="row"><code dir="ltr">' . esc_html( $class ) . '</code></th><td>' . $yes( $ok, $ok ? 'موجود' : 'نیست' ) . '</td></tr>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
 		}
-		echo '<tr><td>' . esc_html__( 'جداول باشگاه (مهاجرت)', 'medyar-health-clubs' ) . '</td><td>' . ( $tables ? '✅' : '❌ v' . esc_html( (string) MHC_Migrations::current_version() ) . '/' . esc_html( (string) MHC_Schema::LATEST ) ) . '</td></tr>';
-		echo '<tr><td>' . esc_html__( 'صف پیامک (MSQ آماده)', 'medyar-health-clubs' ) . '</td><td>' . ( $msq_ok ? '✅' : '⚠️' ) . '</td></tr>';
-		echo '<tr><td><code dir="ltr">Wallet_Manager</code></td><td>' . ( $wallet ? '✅' : '❌' ) . '</td></tr>';
-		echo '<tr><td>' . esc_html__( 'حالت پیامک باشگاه', 'medyar-health-clubs' ) . '</td><td><strong>' . esc_html( 'live' === $sms ? __( 'ارسال واقعی', 'medyar-health-clubs' ) : __( 'فقط لاگ', 'medyar-health-clubs' ) ) . '</strong></td></tr>';
-		echo '<tr><td>' . esc_html__( 'پرداخت آزمایشی', 'medyar-health-clubs' ) . '</td><td>' . esc_html( $ptest ? __( 'روشن', 'medyar-health-clubs' ) : __( 'خاموش', 'medyar-health-clubs' ) ) . ( MHC_Settings::payment_test_allowed() ? ' · ' . esc_html__( 'الان مجاز است', 'medyar-health-clubs' ) : '' ) . '</td></tr>';
-		echo '<tr><td>' . esc_html__( 'کران بعدی (mhc_tick)', 'medyar-health-clubs' ) . '</td><td>' . esc_html( (string) $next_label ) . '</td></tr>';
-		echo '<tr><td>' . esc_html__( 'ساعت باشگاه (UTC)', 'medyar-health-clubs' ) . '</td><td dir="ltr">' . esc_html( MHC_Clock::now_utc() ) . '</td></tr>';
+		self::block_close();
+		self::block_open( 2, 'وضعیت اجرا' );
+		echo '<tr><th scope="row">جدول‌های باشگاه</th><td>' . $yes( $tables, $tables ? 'آماده' : 'نسخهٔ ' . MHC_Migrations::current_version() . ' از ' . MHC_Schema::LATEST ) . '</td></tr>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
+		echo '<tr><th scope="row">صف پیامک</th><td>' . $yes( $msq_ok, $msq_ok ? 'آماده' : 'آماده نیست' ) . '</td></tr>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
+		echo '<tr><th scope="row">حالت پیامک باشگاه</th><td><strong>' . esc_html( 'live' === $sms ? 'ارسال واقعی' : 'فقط لاگ' ) . '</strong></td></tr>';
+		echo '<tr><th scope="row">پرداخت آزمایشی</th><td>' . esc_html( $ptest ? 'روشن' : 'خاموش' ) . ( MHC_Settings::payment_test_allowed() ? ' · الان مجاز است' : '' ) . '</td></tr>';
+		echo '<tr><th scope="row">کران بعدی</th><td>' . esc_html( $next ? MHC_Admin_UI::jdate( $next, true ) : 'زمان‌بندی نشده' ) . '</td></tr>';
+		echo '<tr><th scope="row">ساعت باشگاه (UTC)</th><td dir="ltr">' . esc_html( MHC_Clock::now_utc() ) . '</td></tr>';
 		$bounds = MHC_Admin_Menu::jalali_month_bounds();
 		if ( $bounds ) {
-			echo '<tr><td>' . esc_html__( 'بازهٔ ماه شمسی KPI', 'medyar-health-clubs' ) . '</td><td dir="ltr">' . esc_html( (string) ( $bounds['j_from'] ?? '' ) . ' … ' . (string) ( $bounds['j_to'] ?? '' ) ) . '<br>' . esc_html( (string) ( $bounds['from'] ?? '' ) . ' → ' . (string) ( $bounds['to'] ?? '' ) ) . '</td></tr>';
-			if ( MHC_Migrations::tables_ready() ) {
-				global $wpdb;
-				$ct  = MHC_DB::table( 'courses' );
-				$sum = (int) $wpdb->get_var(
-					$wpdb->prepare(
-						"SELECT COALESCE(SUM(paid_amount),0) FROM {$ct} WHERE club=%s AND paid_at >= %s AND paid_at <= %s", // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
-						'bp',
-						(string) $bounds['from'],
-						(string) $bounds['to']
-					)
-				);
-				echo '<tr><td>' . esc_html__( 'SQL مستقیم SUM(paid_amount) همین بازه', 'medyar-health-clubs' ) . '</td><td dir="ltr"><code>' . esc_html( (string) $sum ) . '</code></td></tr>';
-			}
+			echo '<tr><th scope="row">بازهٔ ماه شمسی پیشخوان</th><td dir="ltr">' . esc_html( (string) ( $bounds['j_from'] ?? '' ) . ' … ' . (string) ( $bounds['j_to'] ?? '' ) ) . '</td></tr>';
 		}
-		echo '</tbody></table>';
+		self::block_close();
 		$tick_url = wp_nonce_url( admin_url( 'admin-post.php?action=mhc_tick_now' ), 'mhc_tick_now' );
-		echo '<p style="margin-top:12px"><a class="button" href="' . esc_url( $tick_url ) . '">' . esc_html__( 'اجرای یک‌بار کران باشگاه', 'medyar-health-clubs' ) . '</a></p>';
+		echo '<p><a class="button" href="' . esc_url( $tick_url ) . '">اجرای یک‌بار کران باشگاه</a></p>';
+		self::card_end();
 	}
 
 	private static function render_sms_tab(): void {
@@ -663,86 +767,94 @@ class MHC_Admin_Settings {
 		);
 		$mode = (string) MHC_Settings::get( 'sms_mode' );
 
-		echo '<form method="post" action="' . esc_url( admin_url( 'admin-post.php' ) ) . '">';
-		wp_nonce_field( 'mhc_settings_save' );
-		echo '<input type="hidden" name="action" value="mhc_settings_save" />';
-		echo '<input type="hidden" name="tab" value="sms" />';
+		self::form_open( 'sms' );
+		echo '<div class="notice notice-info inline"><p>برای ساخت پترن، دکمهٔ «کپی پترن فراز» زیر هر متن را بزنید و در پنل فراز جای‌گذاری کنید؛ سپس کد پترن را در همان ردیف وارد کنید. در حالت «فقط لاگ» پیامک واقعی نمی‌رود و متن کامل در لاگ پایین همین صفحه می‌ماند.</p></div>';
 
-		echo '<table class="form-table" role="presentation"><tbody>';
-		echo '<tr><th scope="row"><label for="mhc_sms_mode">' . esc_html__( 'حالت پیامک باشگاه', 'medyar-health-clubs' ) . '</label></th><td>';
-		echo '<select name="mhc_sms_mode" id="mhc_sms_mode">';
-		echo '<option value="log_only"' . selected( $mode, 'log_only', false ) . '>' . esc_html__( 'فقط لاگ (بدون ارسال واقعی)', 'medyar-health-clubs' ) . '</option>';
-		echo '<option value="live"' . selected( $mode, 'live', false ) . '>' . esc_html__( 'ارسال واقعی', 'medyar-health-clubs' ) . '</option>';
-		echo '</select></td></tr></tbody></table>';
-
-		echo '<div class="notice notice-info inline"><p>' . esc_html__( 'حالت فعلی:', 'medyar-health-clubs' ) . ' <strong>' . esc_html( 'live' === $mode ? __( 'ارسال واقعی', 'medyar-health-clubs' ) : __( 'فقط لاگ', 'medyar-health-clubs' ) ) . '</strong>. ';
-		echo esc_html__( 'در حالت فقط لاگ، متن کامل در پایین همین صفحه می‌ماند و پیامک واقعی نمی‌رود.', 'medyar-health-clubs' ) . '</p></div>';
-
-		echo '<h2>' . esc_html__( 'گیرندگان مدیر', 'medyar-health-clubs' ) . '</h2>';
-		echo '<p class="description">' . esc_html__( 'شماره از فیلد موبایل حساب خوانده می‌شود. شمارهٔ اضافه را هر کدام در یک خط بنویسید.', 'medyar-health-clubs' ) . '</p>';
-		if ( $admin_users ) {
-			echo '<div style="display:flex;flex-wrap:wrap;gap:8px 16px;margin:8px 0 12px">';
-			foreach ( $admin_users as $admin_user ) {
-				if ( ! $admin_user instanceof WP_User ) {
-					continue;
-				}
-				$uid = (int) $admin_user->ID;
-				echo '<label><input type="checkbox" name="mhc_admin_ids[]" value="' . esc_attr( (string) $uid ) . '" ' . checked( in_array( $uid, $admin_ids, true ), true, false ) . ' /> ';
-				echo esc_html( $admin_user->display_name ? $admin_user->display_name : $admin_user->user_login );
-				$mobile = MHC_Sms::user_phone( $uid );
-				if ( '' !== $mobile ) {
-					echo ' <span dir="ltr">' . esc_html( $mobile ) . '</span>';
-				} else {
-					echo ' <span>' . esc_html__( '(بدون موبایل)', 'medyar-health-clubs' ) . '</span>';
-				}
-				echo '</label>';
-			}
-			echo '</div>';
-		}
-		echo '<p><label for="mhc_admin_extra">' . esc_html__( 'شماره‌های اضافه', 'medyar-health-clubs' ) . '</label><br />';
-		echo '<textarea name="mhc_admin_extra" id="mhc_admin_extra" class="large-text" rows="3" dir="ltr">' . esc_textarea( implode( "\n", $extra_lines ) ) . '</textarea></p>';
-
-		$n = 0;
 		foreach ( $groups as $gid => $gmeta ) {
-			echo '<h2>' . esc_html( $gmeta['title'] ) . '</h2>';
-			echo '<p class="description">' . esc_html( $gmeta['lead'] ) . '</p>';
+			self::card_start( $gmeta['title'], $gmeta['lead'] );
+			if ( 'admin' === $gid ) {
+				self::block_open( 0, 'تنظیمات مشترک' );
+				echo '<tr><th scope="row"><label for="mhc_sms_mode">حالت پیامک باشگاه</label></th><td>';
+				echo '<select name="mhc_sms_mode" id="mhc_sms_mode">';
+				echo '<option value="log_only"' . selected( $mode, 'log_only', false ) . '>فقط لاگ (بدون ارسال واقعی)</option>';
+				echo '<option value="live"' . selected( $mode, 'live', false ) . '>ارسال واقعی</option>';
+				echo '</select></td></tr>';
+				echo '<tr><th scope="row">گیرندگان</th><td>';
+				if ( $admin_users ) {
+					echo '<div class="mns-admin-picker">';
+					foreach ( $admin_users as $admin_user ) {
+						if ( ! $admin_user instanceof WP_User ) {
+							continue;
+						}
+						$uid      = (int) $admin_user->ID;
+						$display  = $admin_user->display_name ? $admin_user->display_name : $admin_user->user_login;
+						$mobile   = MHC_Sms::user_phone( $uid );
+						$input_id = 'mhc_sms_admin_' . $uid;
+						echo '<label class="mns-admin-picker__item" for="' . esc_attr( $input_id ) . '">';
+						echo '<input type="checkbox" name="mhc_admin_ids[]" id="' . esc_attr( $input_id ) . '" value="' . esc_attr( (string) $uid ) . '" ' . checked( in_array( $uid, $admin_ids, true ), true, false ) . ' />';
+						echo get_avatar( $uid, 32, '', $display, array( 'class' => 'mns-admin-picker__avatar' ) ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
+						echo '<span class="mns-admin-picker__meta"><span class="mns-admin-picker__name">' . esc_html( $display ) . '</span>';
+						echo '<span class="mns-admin-picker__sub">@' . esc_html( $admin_user->user_login ) . ' · ';
+						echo '' !== $mobile ? '<span dir="ltr">' . esc_html( $mobile ) . '</span>' : '<span class="mns-admin-picker__no-mobile">بدون موبایل</span>';
+						echo '</span></span></label>';
+					}
+					echo '</div>';
+				}
+				echo '<p class="description">شماره از فیلد موبایل حساب خوانده می‌شود.</p></td></tr>';
+				echo '<tr><th scope="row"><label for="mhc_admin_extra">شماره‌های اضافه</label></th>';
+				echo '<td><textarea name="mhc_admin_extra" id="mhc_admin_extra" class="large-text" rows="3" dir="ltr">' . esc_textarea( implode( "\n", $extra_lines ) ) . '</textarea>';
+				echo '<p class="description">هر شماره در یک خط.</p></td></tr>';
+				self::block_close();
+			}
+			$n = 0;
 			foreach ( MHC_Sms::events() as $event => $meta ) {
 				if ( ( $meta['group'] ?? '' ) !== $gid ) {
 					continue;
 				}
 				++$n;
-				$cfg  = MHC_Sms::config( $event );
-				$tkey = 'mhc_sms_' . $event . '_text';
-				$pkey = 'mhc_sms_' . $event . '_pattern';
-				echo '<div class="postbox" style="margin-top:12px"><div class="postbox-header"><h2 style="padding:8px 12px">' . esc_html( (string) $n . '. ' . (string) $meta['title'] ) . '</h2></div><div class="inside">';
-				if ( ! empty( $meta['hint'] ) ) {
-					echo '<p class="description">' . esc_html( (string) $meta['hint'] ) . '</p>';
-				}
-				echo '<p><label><input type="hidden" name="mhc_sms[' . esc_attr( $event ) . '][enabled]" value="0" />';
-				echo '<input type="checkbox" name="mhc_sms[' . esc_attr( $event ) . '][enabled]" value="1" ' . checked( 1, (int) $cfg['enabled'], false ) . ' /> ';
-				echo esc_html__( 'این پیامک روشن باشد', 'medyar-health-clubs' ) . '</label></p>';
-				echo '<p><label for="' . esc_attr( $tkey ) . '">' . esc_html__( 'متن پیامک', 'medyar-health-clubs' ) . '</label><br />';
-				echo '<textarea name="mhc_sms[' . esc_attr( $event ) . '][text]" id="' . esc_attr( $tkey ) . '" class="large-text" rows="4">' . esc_textarea( $cfg['text'] ) . '</textarea></p>';
-				$vars = (array) ( $meta['vars'] ?? array() );
-				if ( $vars ) {
-					echo '<p>' . esc_html__( 'متغیرها:', 'medyar-health-clubs' ) . ' ';
-					foreach ( $vars as $var ) {
-						$token = '{' . $var . '}';
-						echo '<button type="button" class="button button-small" data-mhc-insert="' . esc_attr( $tkey ) . '" data-mhc-token="' . esc_attr( $token ) . '"><code>' . esc_html( $token ) . '</code></button> ';
-					}
-					echo '</p>';
-				}
-				echo '<p><button type="button" class="button" data-mhc-copy="' . esc_attr( $tkey ) . '">' . esc_html__( 'کپی پترن فراز', 'medyar-health-clubs' ) . '</button> <span data-mhc-copy-msg></span></p>';
-				echo '<p><label for="' . esc_attr( $pkey ) . '">' . esc_html__( 'کد پترن', 'medyar-health-clubs' ) . '</label><br />';
-				echo '<input type="text" name="mhc_sms[' . esc_attr( $event ) . '][pattern]" id="' . esc_attr( $pkey ) . '" class="regular-text" dir="ltr" value="' . esc_attr( $cfg['pattern'] ) . '" placeholder="' . esc_attr__( 'خالی = متن آزاد', 'medyar-health-clubs' ) . '" /></p>';
-				echo '</div></div>';
+				self::render_sms_event( (string) $event, (array) $meta, $n );
 			}
+			self::card_end();
 		}
-		submit_button( __( 'ذخیرهٔ پیامک‌ها', 'medyar-health-clubs' ) );
-		echo '</form>';
-
-		self::render_sms_test();
+		self::form_close();
 		self::render_sms_log();
+	}
+
+	/**
+	 * One SMS event block (nurse settings layout).
+	 *
+	 * @param array<string,mixed> $meta Event meta.
+	 */
+	private static function render_sms_event( string $event, array $meta, int $n ): void {
+		$cfg  = MHC_Sms::config( $event );
+		$tkey = 'mhc_sms_' . $event . '_text';
+		$pkey = 'mhc_sms_' . $event . '_pattern';
+		self::block_open( $n, (string) $meta['title'], (string) ( $meta['hint'] ?? '' ) );
+		echo '<tr><th scope="row">ارسال</th><td><label><input type="hidden" name="mhc_sms[' . esc_attr( $event ) . '][enabled]" value="0" />';
+		echo '<input type="checkbox" name="mhc_sms[' . esc_attr( $event ) . '][enabled]" value="1" ' . checked( 1, (int) $cfg['enabled'], false ) . ' /> این پیامک روشن باشد</label></td></tr>';
+		echo '<tr><th scope="row"><label for="' . esc_attr( $tkey ) . '">متن پیامک</label></th><td>';
+		echo '<textarea name="mhc_sms[' . esc_attr( $event ) . '][text]" id="' . esc_attr( $tkey ) . '" class="large-text" rows="4">' . esc_textarea( $cfg['text'] ) . '</textarea>';
+		$vars = (array) ( $meta['vars'] ?? array() );
+		if ( $vars ) {
+			echo '<p class="description">متغیرها (برای درج کلیک کنید): ';
+			$parts = array();
+			foreach ( $vars as $var ) {
+				$token   = '{' . $var . '}';
+				$parts[] = '<button type="button" class="button-link" data-mhc-insert="' . esc_attr( $tkey ) . '" data-mhc-token="' . esc_attr( $token ) . '"><code>' . esc_html( $token ) . '</code></button>';
+			}
+			echo implode( '، ', $parts ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
+			echo '</p>';
+		}
+		echo '<p class="mns-sms-copy"><button type="button" class="button" data-mhc-copy="' . esc_attr( $tkey ) . '"><span class="dashicons dashicons-admin-page" aria-hidden="true"></span> کپی پترن فراز</button> <span class="mns-sms-copy__msg" data-mhc-copy-msg></span></p>';
+		echo '</td></tr>';
+		echo '<tr><th scope="row"><label for="' . esc_attr( $pkey ) . '">کد پترن فراز</label></th><td>';
+		echo '<input type="text" name="mhc_sms[' . esc_attr( $event ) . '][pattern]" id="' . esc_attr( $pkey ) . '" class="regular-text" dir="ltr" autocomplete="off" value="' . esc_attr( $cfg['pattern'] ) . '" placeholder="خالی = ارسال متن آزاد" />';
+		echo '<p class="description">اگر پر باشد، به‌جای متن آزاد از پترن فراز ارسال می‌شود.';
+		if ( $vars ) {
+			echo ' متغیرهای پترن: <code dir="ltr">' . esc_html( implode( ', ', array_map( 'strval', $vars ) ) ) . '</code>';
+		}
+		echo '</p></td></tr>';
+		self::block_close();
 	}
 
 	private static function render_sms_test(): void {
@@ -751,7 +863,7 @@ class MHC_Admin_Settings {
 			delete_transient( 'mhc_sms_test_' . get_current_user_id() );
 		}
 		$phone = MHC_Sms::user_phone( get_current_user_id() );
-		echo '<div class="postbox" style="margin-top:16px"><div class="postbox-header"><h2 style="padding:8px 12px">' . esc_html__( 'ارسال آزمایشی', 'medyar-health-clubs' ) . '</h2></div><div class="inside">';
+		echo '<div class="postbox mns-box"><div class="postbox-header"><h2>ارسال پیامک آزمایشی</h2></div><div class="inside mns-set-test">';
 		if ( is_array( $test ) ) {
 			$class = ! empty( $test['ok'] ) ? 'notice-success' : 'notice-error';
 			echo '<div class="notice ' . esc_attr( $class ) . ' inline"><p>' . esc_html( (string) ( $test['message'] ?? '' ) ) . '</p></div>';
@@ -759,38 +871,35 @@ class MHC_Admin_Settings {
 		echo '<form method="post" action="' . esc_url( admin_url( 'admin-post.php' ) ) . '">';
 		wp_nonce_field( 'mhc_sms_test' );
 		echo '<input type="hidden" name="action" value="mhc_sms_test" />';
-		echo '<p>' . esc_html__( 'متن ذخیره‌شده با مقادیر نمونه فرستاده می‌شود. در حالت فقط لاگ، فقط در لاگ باشگاه می‌نشیند.', 'medyar-health-clubs' ) . '</p>';
-		echo '<p><label for="mhc-test-event" class="screen-reader-text">' . esc_html__( 'رویداد', 'medyar-health-clubs' ) . '</label>';
-		echo '<select name="event" id="mhc-test-event">';
-		$labels = array(
-			'admin'   => 'مدیر',
-			'doctor'  => 'پزشک',
-			'patient' => 'بیمار',
-		);
-		foreach ( $labels as $gid => $glabel ) {
+		echo '<p>متن ذخیره‌شده با مقادیر نمونه فرستاده می‌شود. در حالت فقط لاگ، فقط در لاگ باشگاه می‌نشیند.</p>';
+		echo '<p><label for="mhc-test-event" class="screen-reader-text">کدام پیامک</label>';
+		echo '<select name="event" id="mhc-test-event" class="widefat">';
+		foreach ( array( 'admin' => 'مدیر', 'doctor' => 'پزشک', 'patient' => 'بیمار' ) as $gid => $glabel ) {
 			echo '<optgroup label="' . esc_attr( $glabel ) . '">';
 			foreach ( MHC_Sms::events() as $event => $meta ) {
 				if ( ( $meta['group'] ?? '' ) !== $gid ) {
 					continue;
 				}
-				echo '<option value="' . esc_attr( $event ) . '">' . esc_html( (string) $meta['title'] ) . '</option>';
+				echo '<option value="' . esc_attr( (string) $event ) . '">' . esc_html( (string) $meta['title'] ) . '</option>';
 			}
 			echo '</optgroup>';
 		}
 		echo '</select></p>';
-		echo '<p><input type="tel" name="phone" class="regular-text" dir="ltr" required value="' . esc_attr( $phone ) . '" placeholder="09123456789" /></p>';
-		submit_button( __( 'ارسال آزمایشی', 'medyar-health-clubs' ), 'secondary', 'submit', false );
+		echo '<p><label for="mhc-test-phone" class="screen-reader-text">شماره موبایل</label>';
+		echo '<input type="tel" name="phone" id="mhc-test-phone" class="widefat" dir="ltr" required value="' . esc_attr( $phone ) . '" placeholder="09123456789" /></p>';
+		submit_button( 'ارسال آزمایشی', 'secondary', 'submit', false );
 		echo '</form></div></div>';
 	}
 
 	private static function render_sms_log(): void {
 		$rows = MHC_Sms::log_tail( 30 );
-		echo '<div class="postbox" style="margin-top:16px"><div class="postbox-header"><h2 style="padding:8px 12px">' . esc_html__( 'لاگ پیامک باشگاه', 'medyar-health-clubs' ) . '</h2></div><div class="inside">';
+		self::card_start( 'لاگ پیامک باشگاه', 'آخرین ۳۰ پیامک (واقعی، آزمایشی یا فقط لاگ).' );
 		if ( ! $rows ) {
-			echo '<p>' . esc_html__( 'هنوز پیامی ثبت نشده است.', 'medyar-health-clubs' ) . '</p></div></div>';
+			echo '<p class="mns-empty"><span class="dashicons dashicons-email-alt" aria-hidden="true"></span> هنوز پیامی ثبت نشده است.</p>';
+			self::card_end();
 			return;
 		}
-		echo '<table class="widefat striped"><thead><tr><th>' . esc_html__( 'زمان', 'medyar-health-clubs' ) . '</th><th>' . esc_html__( 'رویداد', 'medyar-health-clubs' ) . '</th><th>' . esc_html__( 'شماره', 'medyar-health-clubs' ) . '</th><th>' . esc_html__( 'متن', 'medyar-health-clubs' ) . '</th><th>' . esc_html__( 'حالت', 'medyar-health-clubs' ) . '</th></tr></thead><tbody>';
+		echo '<table class="widefat striped"><thead><tr><th>زمان</th><th>رویداد</th><th>شماره</th><th>متن</th><th>حالت</th></tr></thead><tbody>';
 		foreach ( $rows as $row ) {
 			if ( ! is_array( $row ) ) {
 				continue;
@@ -799,7 +908,7 @@ class MHC_Admin_Settings {
 			echo '<td>' . esc_html( (string) ( $row['time'] ?? '' ) ) . '</td>';
 			echo '<td><code>' . esc_html( (string) ( $row['event'] ?? '' ) ) . '</code>';
 			if ( ! empty( $row['test'] ) ) {
-				echo ' <em>' . esc_html__( 'آزمایشی', 'medyar-health-clubs' ) . '</em>';
+				echo ' ' . MHC_Admin_Doctors::chip( 'آزمایشی', 'info' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
 			}
 			echo '</td>';
 			echo '<td dir="ltr">' . esc_html( (string) ( $row['phone'] ?? '' ) ) . '</td>';
@@ -807,6 +916,7 @@ class MHC_Admin_Settings {
 			echo '<td>' . esc_html( (string) ( $row['mode'] ?? '' ) ) . '</td>';
 			echo '</tr>';
 		}
-		echo '</tbody></table></div></div>';
+		echo '</tbody></table>';
+		self::card_end();
 	}
 }
