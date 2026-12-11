@@ -1131,3 +1131,6 @@ button.bp-choice{width:100%;text-align:right;font:inherit;cursor:pointer}
 .bp-day{padding:10px 16px}
 }
 @media (max-width:767px){.mns-invd.bp-grid--course > .mns-invd__pay{order:-1}}
+/* No bottom menu (sign-up, payment): the pay bar sits on the screen edge */
+.mns-dash--has-bottom:not(:has(.mns-bottom-nav)){padding-bottom:0}
+@media (max-width:767px){.mns-dash:not(:has(.mns-bottom-nav)) .mns-invd__paybar{bottom:0;padding-bottom:calc(12px + env(safe-area-inset-bottom,0px))}}

@@ -162,6 +162,12 @@ $avatar_url       = MHC_UI::user_avatar_url( (int) $user->ID );
 		endif;
 		?>
 	</main>
+	<?php
+	// The payment step is a focused page like sign-up: no bottom menu under the pay bar.
+	if ( 'course' === $page && isset( $course ) && is_array( $course ) && 'pending_payment' === ( $course['status'] ?? '' ) ) {
+		$show_bottom = false;
+	}
+	?>
 	<?php if ( $show_bottom ) : ?>
 		<?php MHC_UI::bottom_nav( 'patient', $page, $nav ); ?>
 	<?php endif; ?>
