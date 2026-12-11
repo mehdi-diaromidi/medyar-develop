@@ -535,7 +535,8 @@ button.bp-choice{width:100%;text-align:right;font:inherit;cursor:pointer}
   .mns-dash .mns-invd__pay .mns-invd__paybtn,
   .mns-dash .mns-invd__pay .mns-invd__wallet{display:none}
   .mns-dash .mns-invd__paybar .mns-invd__wallet{display:block;margin:0}
-  .mns-dash[data-mhc-page="course"] .mns-dash__main{padding-bottom:150px}
+  .mns-dash[data-mhc-page="course"] .mns-dash__main{padding-bottom:24px}
+  .mns-dash[data-mhc-page="course"] .mns-dash__main:has(.mns-invd__paybar){padding-bottom:150px}
   .mns-dash .mns-bottom-nav__icon .mns-icon{width:22px;height:22px}
 }
 @media (max-width:640px){
@@ -1111,3 +1112,21 @@ button.bp-choice{width:100%;text-align:right;font:inherit;cursor:pointer}
 /* Discount code on the payment box */
 .bp-coupon__sum{margin:4px 0 14px}.bp-coupon__line{padding:6px 0;font-size:14px;color:var(--mns-text,#334155)}.bp-coupon__label{display:inline-flex;align-items:center;flex-wrap:wrap;gap:8px}.bp-coupon__chip{display:inline-flex;align-items:center;gap:2px;padding-block:2px;padding-inline:10px 2px;border:1px dashed #86c9a0;border-radius:8px;background:#f0fdf4}.bp-coupon__code{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,'Liberation Mono',monospace;font-size:13px;font-weight:700;letter-spacing:.06em;color:#166534}.bp-coupon__remove{padding:3px 8px;border:0;border-radius:6px;background:transparent;color:#b91c1c;font:inherit;font-size:12px;line-height:1.4;cursor:pointer;transition:background-color .15s ease,color .15s ease}.bp-coupon__remove:hover{background:#fee2e2;color:#991b1b}.bp-coupon__remove:focus-visible{outline:2px solid #b91c1c;outline-offset:1px}.bp-coupon__remove:disabled{opacity:.5;cursor:default;background:transparent}.bp-coupon__amount{display:inline-flex;align-items:center;gap:4px;direction:rtl;font-weight:700;color:#15803d}.bp-coupon__total{padding-top:6px}.bp-coupon__line:not([hidden])~.bp-coupon__total{margin-top:4px;padding-top:12px;border-top:1px solid var(--mns-border,#e3e8ef)}.bp-coupon__total b{font-size:1.25rem;color:var(--mns-heading)}.bp-coupon[hidden]{display:none}.bp-coupon{margin:0 0 14px}.bp-coupon>summary{cursor:pointer;color:var(--mns-primary,#0b5cab);font-size:14px;list-style:none}.bp-coupon>summary::-webkit-details-marker{display:none}.bp-coupon__row{display:flex;gap:8px;margin-top:10px}.bp-coupon__input{flex:1;min-width:0;height:44px;padding:0 12px;border:1px solid var(--mns-border,#e3e8ef);border-radius:10px;font:inherit;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;text-transform:uppercase;letter-spacing:.06em;text-align:left}.bp-coupon__input::placeholder{font-family:inherit;letter-spacing:0;text-transform:none}.bp-coupon__input:focus{outline:0;border-color:var(--mns-primary,#0b5cab);box-shadow:0 0 0 3px rgba(11,92,171,.12)}.bp-coupon__row .mns-obtn{flex:none;height:44px}.bp-coupon__err{margin:8px 0 0;color:#b32d2e;font-size:13px}
 .bp-coupon__body{overflow:hidden}.bp-coupon>summary{display:inline-flex;align-items:center;gap:6px}.bp-coupon>summary::after{content:'';width:7px;height:7px;border-right:2px solid currentColor;border-bottom:2px solid currentColor;transform:translateY(-2px) rotate(45deg);transition:transform .25s ease}.bp-coupon.is-open>summary::after{transform:translateY(2px) rotate(-135deg)}@media (prefers-reduced-motion:reduce){.bp-coupon>summary::after{transition:none}}
+/* Phones: status card badge under the text; slot rows as two-line items with their own labels */
+@media (max-width:640px){
+.bp-now{grid-template-columns:48px minmax(0,1fr);gap:10px 14px}
+.bp-now__ico{width:48px;height:48px;border-radius:12px}
+.bp-now > :nth-child(n+3){grid-column:2;justify-self:start}
+.bp-slots .bp-slot--head{display:none}
+.bp-slots:not(.bp-slots--review) .bp-slot{grid-template-columns:52px minmax(0,1fr) minmax(0,1fr);gap:6px 12px;padding:12px 16px;min-height:0}
+.bp-slots:not(.bp-slots--review) .bp-slot > .bp-slot__time{grid-row:1/span 3;align-self:start}
+.bp-slots:not(.bp-slots--review) .bp-slot__span{grid-column:2/-1;flex-wrap:wrap;gap:6px 10px}
+.bp-slots:not(.bp-slots--review) .bp-slot__span .bp-small{flex:1 1 100%;line-height:1.8}
+.bp-slots:not(.bp-slots--review) .bp-slot:not(.bp-slot--head):not(.is-now):not(.is-later):not(.is-missed) > :nth-child(2){grid-column:2/-1}
+.bp-slots:not(.bp-slots--review) .bp-slot:not(.bp-slot--head):not(.is-now):not(.is-later):not(.is-missed) > :nth-child(2)::before{content:'ثبت ساعت '}
+.bp-slots:not(.bp-slots--review) .bp-slot:not(.bp-slot--head):not(.is-now):not(.is-later):not(.is-missed) > :nth-child(3)::before{content:'راست';font-size:.75rem;font-weight:400;color:var(--mns-muted-strong)}
+.bp-slots:not(.bp-slots--review) .bp-slot:not(.bp-slot--head):not(.is-now):not(.is-later):not(.is-missed) > :nth-child(4)::before{content:'چپ';font-size:.75rem;font-weight:400;color:var(--mns-muted-strong)}
+.bp-slots:not(.bp-slots--review) .bp-slot:not(.bp-slot--head):not(.is-now):not(.is-later):not(.is-missed) > :nth-child(5)::before{content:'ضربان ';font-size:.75rem;color:var(--mns-muted-strong)}
+.bp-slots:not(.bp-slots--review) .bp-slot:not(.bp-slot--head):not(.is-now):not(.is-later):not(.is-missed) > :nth-child(6):empty{display:none}
+.bp-day{padding:10px 16px}
+}
