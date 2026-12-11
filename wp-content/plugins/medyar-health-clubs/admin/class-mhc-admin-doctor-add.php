@@ -210,14 +210,14 @@ class MHC_Admin_Doctor_Add {
 			$counts[ $key ] = ( $counts[ $key ] ?? 0 ) + 1;
 		}
 		echo '<div class="mhc-dadd__filter"><label class="screen-reader-text" for="mhc-dadd-filter">جستجو در متخصصان</label><input type="search" id="mhc-dadd-filter" placeholder="جستجو در ' . esc_attr( MHC_Admin_Doctors::fa( count( $rows ) ) ) . ' متخصص" data-mhc-dadd-filter />';
-		echo '<label class="screen-reader-text" for="mhc-dadd-spec">تخصص</label><select id="mhc-dadd-spec" data-mhc-dadd-spec><option value="">همه‌ی تخصص‌ها (' . esc_html( MHC_Admin_Doctors::fa( count( $rows ) ) ) . ')</option>';
+		echo '<label class="screen-reader-text" for="mhc-dadd-spec">تخصص</label><select id="mhc-dadd-spec" data-mhc-dadd-spec><option value="">همه‌ی تخصص‌ها</option>';
 		foreach ( MHC_Settings::specialties() as $label ) {
 			if ( isset( $counts[ $label ] ) ) {
-				echo '<option value="' . esc_attr( $label ) . '">' . esc_html( $label . ' (' . MHC_Admin_Doctors::fa( $counts[ $label ] ) . ')' ) . '</option>';
+				echo '<option value="' . esc_attr( $label ) . '">' . esc_html( $label ) . '</option>';
 			}
 		}
 		if ( isset( $counts['-'] ) ) {
-			echo '<option value="-">بدون تخصص باشگاه (' . esc_html( MHC_Admin_Doctors::fa( $counts['-'] ) ) . ')</option>';
+			echo '<option value="-">بدون تخصص باشگاه</option>';
 		}
 		echo '</select></div>';
 		echo '<table class="widefat striped mns-nadd__users"><thead><tr><th>نام</th><th>عنوان در سایت</th><th>تخصص در باشگاه</th><th>موبایل</th><th>ناقص</th><th></th></tr></thead><tbody>';
