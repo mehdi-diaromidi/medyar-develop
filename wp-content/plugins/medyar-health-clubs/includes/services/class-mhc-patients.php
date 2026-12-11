@@ -384,7 +384,7 @@ class MHC_Patients {
 		if ( $doctor_id > 0 ) {
 			$doc = self::approved_doctor_by_id( $doctor_id );
 			if ( $doc ) {
-				MHC_Invites::notify_doctor_patient_registered( $doc );
+				MHC_Invites::notify_doctor_patient_registered( $doc, $user_id );
 			}
 		}
 
@@ -590,7 +590,7 @@ class MHC_Patients {
 		if ( $doctor_id > 0 ) {
 			$doc = self::approved_doctor_by_id( $doctor_id );
 			if ( $doc ) {
-				MHC_Invites::notify_doctor_patient_registered( $doc );
+				MHC_Invites::notify_doctor_patient_registered( $doc, $user_id );
 			}
 		}
 

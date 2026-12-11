@@ -187,7 +187,7 @@ class MHC_Cron {
 					MHC_Sms::send(
 						'doctor_link_expired',
 						$dphone,
-						array(),
+						array( 'course' => (string) $id ),
 						'mhc:doctor_link_expired:' . $id
 					);
 				}

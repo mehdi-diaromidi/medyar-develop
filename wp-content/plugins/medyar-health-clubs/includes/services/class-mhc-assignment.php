@@ -290,7 +290,10 @@ class MHC_Assignment {
 		MHC_Sms::send(
 			'doctor_assigned',
 			$dphone,
-			array( 'url' => MHC_Pages::panel_url( 'doctor', 'patients' ) ),
+			array(
+				'course' => (string) (int) ( $course['id'] ?? 0 ),
+				'url'    => MHC_Pages::panel_url( 'doctor', 'patients' ),
+			),
 			'mhc:doctor_assigned:' . (int) ( $course['id'] ?? 0 )
 		);
 	}

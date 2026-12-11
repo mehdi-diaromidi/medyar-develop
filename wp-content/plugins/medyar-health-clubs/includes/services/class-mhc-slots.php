@@ -819,7 +819,7 @@ class MHC_Slots {
 		MHC_Sms::send(
 			$doctor_event,
 			self::user_phone( $duid ),
-			array(),
+			array( 'course' => (string) $cid ),
 			'mhc:monitor_closed_doctor:' . $cid . ':' . $doctor_event
 		);
 	}

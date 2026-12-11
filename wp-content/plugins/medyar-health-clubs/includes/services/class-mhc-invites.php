@@ -539,13 +539,16 @@ class MHC_Invites {
 	 *
 	 * @param array<string,mixed> $doctor Doctor row.
 	 */
-	public static function notify_doctor_patient_registered( array $doctor ): void {
+	public static function notify_doctor_patient_registered( array $doctor, int $patient_user_id = 0 ): void {
 		$user_id = (int) ( $doctor['user_id'] ?? 0 );
+		$patient = $patient_user_id > 0 ? get_userdata( $patient_user_id ) : false;
+		$pname   = $patient ? trim( $patient->first_name . ' ' . $patient->last_name ) : '';
 		MHC_Sms::send(
 			'doctor_patient_registered',
 			MHC_Sms::user_phone( $user_id ),
 			array(
-				'url' => MHC_Pages::panel_url( 'doctor', 'patients' ),
+				'patient' => '' !== $pname ? $pname : 'جدید',
+				'url'     => MHC_Pages::panel_url( 'doctor', 'patients' ),
 			),
 			'mhc:doctor_patient_registered:' . (int) ( $doctor['id'] ?? 0 ) . ':' . MHC_Clock::now()
 		);
