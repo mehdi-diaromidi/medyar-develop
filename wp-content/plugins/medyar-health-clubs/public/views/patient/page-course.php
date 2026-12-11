@@ -268,7 +268,7 @@ $av_doc = $doctor_name ? ( function_exists( 'mb_substr' ) ? mb_substr( $doctor_n
 					<label class="mns-invd__wallet-pick">
 						<span class="mns-invd__wallet-text">
 							<strong><?php echo esc_html__( 'پرداخت از کیف پول', 'medyar-health-clubs' ); ?></strong>
-							<small><?php echo esc_html__( 'موجودی:', 'medyar-health-clubs' ); ?> <span dir="ltr"><?php echo esc_html( class_exists( 'MNS_Format', false ) ? MNS_Format::toman( $wallet ) : (string) $wallet ); ?></span></small>
+							<small><?php echo esc_html__( 'موجودی:', 'medyar-health-clubs' ); ?> <span><?php echo esc_html( class_exists( 'MNS_Format', false ) ? MNS_Format::toman( $wallet ) : (string) $wallet ); ?></span></small>
 						</span>
 						<input type="checkbox" class="mns-invd__switch" data-mhc-wallet-switch role="switch" <?php echo $can_full_wallet ? 'checked' : ''; ?> />
 					</label>
@@ -300,7 +300,7 @@ $av_doc = $doctor_name ? ( function_exists( 'mb_substr' ) ? mb_substr( $doctor_n
 					<label class="mns-invd__wallet-pick">
 						<span class="mns-invd__wallet-text">
 							<strong><?php echo esc_html__( 'پرداخت از کیف پول', 'medyar-health-clubs' ); ?></strong>
-							<small><?php echo esc_html__( 'موجودی:', 'medyar-health-clubs' ); ?> <span dir="ltr"><?php echo esc_html( class_exists( 'MNS_Format', false ) ? MNS_Format::toman( $wallet ) : (string) $wallet ); ?></span></small>
+							<small><?php echo esc_html__( 'موجودی:', 'medyar-health-clubs' ); ?> <span><?php echo esc_html( class_exists( 'MNS_Format', false ) ? MNS_Format::toman( $wallet ) : (string) $wallet ); ?></span></small>
 						</span>
 						<input type="checkbox" class="mns-invd__switch" data-mhc-wallet-switch role="switch" <?php echo $can_full_wallet ? 'checked' : ''; ?> />
 					</label>
