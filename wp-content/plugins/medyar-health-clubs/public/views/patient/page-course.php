@@ -247,11 +247,13 @@ $av_doc = $doctor_name ? ( function_exists( 'mb_substr' ) ? mb_substr( $doctor_n
 			<?php if ( $quote && $quote['discount'] < 1 ) : ?>
 				<details class="bp-coupon" data-mhc-coupon>
 					<summary><?php echo esc_html__( 'کد تخفیف دارید؟', 'medyar-health-clubs' ); ?></summary>
+					<div class="bp-coupon__body" data-mhc-coupon-body>
 					<div class="bp-coupon__row">
 						<input type="text" class="bp-coupon__input" dir="ltr" maxlength="40" autocomplete="off" autocapitalize="characters" spellcheck="false" aria-label="<?php echo esc_attr__( 'کد تخفیف', 'medyar-health-clubs' ); ?>" placeholder="<?php echo esc_attr__( 'کد تخفیف', 'medyar-health-clubs' ); ?>" data-mhc-coupon-input />
 						<button type="button" class="mns-obtn mns-obtn--outline" data-mhc-coupon-apply><span><?php echo esc_html__( 'اعمال', 'medyar-health-clubs' ); ?></span></button>
 					</div>
 					<p class="bp-coupon__err" role="alert" data-mhc-coupon-err hidden></p>
+					</div>
 				</details>
 			<?php endif; ?>
 

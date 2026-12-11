@@ -1034,9 +1034,48 @@
 			cpnInput.addEventListener('input', function () {
 				cpnSay('');
 			});
-			cpnBox.addEventListener('toggle', function () {
-				if (cpnBox.open) cpnInput.focus();
-			});
+			/* The box slides open and shut instead of jumping. */
+			var cpnBody = qs('[data-mhc-coupon-body]', cpnBox);
+			var cpnSummary = qs('summary', cpnBox);
+			var cpnAnim = null;
+			var still = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+			if (cpnBody && cpnSummary && cpnBody.animate && !still) {
+				cpnSummary.addEventListener('click', function (e) {
+					e.preventDefault();
+					var opening = !cpnBox.open || cpnBox.classList.contains('is-closing');
+					var from = cpnBody.getBoundingClientRect().height;
+					if (cpnAnim) cpnAnim.cancel();
+					cpnBox.classList.toggle('is-closing', !opening);
+					if (opening) {
+						cpnBox.open = true;
+						cpnBox.classList.add('is-open');
+					} else {
+						cpnBox.classList.remove('is-open');
+					}
+					var to = opening ? cpnBody.scrollHeight : 0;
+					cpnAnim = cpnBody.animate(
+						[
+							{ height: from + 'px', opacity: opening ? 0 : 1, transform: opening ? 'translateY(-4px)' : 'none' },
+							{ height: to + 'px', opacity: opening ? 1 : 0, transform: opening ? 'none' : 'translateY(-4px)' }
+						],
+						{ duration: opening ? 260 : 200, easing: 'cubic-bezier(.2,.7,.2,1)' }
+					);
+					cpnAnim.onfinish = function () {
+						cpnAnim = null;
+						if (!opening) {
+							cpnBox.open = false;
+							cpnBox.classList.remove('is-closing');
+						} else {
+							cpnInput.focus();
+						}
+					};
+				});
+			} else {
+				cpnBox.addEventListener('toggle', function () {
+					cpnBox.classList.toggle('is-open', cpnBox.open);
+					if (cpnBox.open) cpnInput.focus();
+				});
+			}
 		}
 		if (cpnRemove) {
 			cpnRemove.addEventListener('click', function () {
