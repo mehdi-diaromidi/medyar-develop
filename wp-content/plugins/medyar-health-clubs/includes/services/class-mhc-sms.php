@@ -13,7 +13,55 @@ class MHC_Sms {
 	public const LOG_MAX    = 200;
 	private const INVITE_COPY_FLAG = 'mhc_sms_migrated_invite_v1';
 
+	/**
+	 * Texts were rewritten (same variables, so pattern codes keep working). A saved text that is still an old
+	 * default is cleared so the new default is used; texts the admin wrote and every pattern code stay.
+	 */
+	public static function upgrade_texts(): void {
+		if ( (int) get_option( 'mhc_sms_texts_v', 1 ) >= 2 ) {
+			return;
+		}
+		$old   = array(
+			'admin_doctor_applied' => "درخواست پزشک جدید در باشگاه فشار خون ثبت شد.\nنام: {name}\nنظام پزشکی: {mc_number}\nمشاهده:\n{url}",
+			'admin_patient_unassigned' => "بیماری در باشگاه فشار خون بدون پزشک در صف تخصیص مانده است.\n{url}",
+			'admin_doctor_profile_changed' => "اطلاعات پزشک در باشگاه فشار خون تغییر کرد.\nنام: {name}\nنظام پزشکی: {mc_number}\nمشاهده:\n{url}",
+			'doctor_applied' => "{name} عزیز، درخواست عضویت شما در باشگاه فشار خون مدیار ثبت شد و در صف بررسی است. نتیجه با پیامک اطلاع داده می‌شود.",
+			'doctor_approved' => "{name} عزیز، عضویت شما در باشگاه فشار خون مدیار تأیید شد. لینک اختصاصی معرفی بیمار در پنل پزشکان فعال است.\n{url}",
+			'doctor_rejected' => "{name} عزیز، درخواست عضویت شما در باشگاه فشار خون تأیید نشد.\nدلیل: {reason}\nمی‌توانید اطلاعات را اصلاح و دوباره ارسال کنید.\n{url}",
+			'doctor_patient_registered' => "پزشک گرامی، بیماری با لینک شما در باشگاه فشار خون ثبت‌نام کرد.\n{url}",
+			'doctor_report_phase2' => 'پزشک گرامی، گزارش پایش بعد از دارو یکی از بیماران شما آماده بررسی است. برای مشاهده گزارش وارد پنل پزشکان مدیار شوید.',
+			'doctor_assigned' => "پزشک گرامی، یک دوره‌ی پایش فشار خون به شما سپرده شد.\n{url}",
+			'doctor_link_expired' => 'پزشک گرامی، لینک معرفی یکی از بیماران به دلیل عدم پرداخت منقضی شد.',
+			'patient_paid' => "{name} عزیز، پرداخت دوره‌ی باشگاه فشار خون با موفقیت ثبت شد.\n{url}",
+			'patient_doctor_assigned' => "{name} عزیز، پزشک دوره‌ی شما در باشگاه فشار خون مشخص شد.\n{url}",
+			'patient_slot_reminder' => "{name} عزیز، زمان ثبت فشار خون این نوبت رسیده است.\n{url}",
+			'patient_monitoring_closed' => "{name} عزیز، پنجره‌ی پایش بسته شد و گزارش برای پزشک ارسال شد.\n{url}",
+			'patient_decision_ready' => "{name} عزیز، نتیجه‌ی بررسی پزشک آماده است.\n{url}",
+			'patient_phase2_reminder' => "{name} عزیز، پایش بعد از دارو را از پنل باشگاه شروع کنید.\n{url}",
+			'patient_link_expired' => "{name} عزیز، لینک پزشک به دلیل عدم پرداخت منقضی شد.\n{url}",
+			'patient_course_closed' => "{name} عزیز، دوره‌ی شما بسته شد. از پنل به پزشک امتیاز دهید.\n{url}",
+			'patient_coupon' => "{name} عزیز، با کد {code} دوره‌ی باشگاه فشار خون مدیار را با {discount} تخفیف بگیرید. {expires}\n{url}",
+			'patient_invited' => "دکتر {doctor} شما را به باشگاه فشار خون مدیار دعوت کرده است. ثبت‌نام: {url}",
+		);
+		$norm  = static function ( string $event, string $t ): string {
+			$t = self::static_text( $event, self::without_admin_head( $t ) );
+			$t = str_replace( array( 'هٔ', 'ۀ', "\r" ), array( 'ه‌ی', 'ه‌ی', '' ), $t );
+			return (string) preg_replace( '/\s+/u', ' ', trim( $t ) );
+		};
+		$saved = MHC_Settings::get( 'sms' );
+		if ( is_array( $saved ) ) {
+			foreach ( $old as $event => $text ) {
+				if ( isset( $saved[ $event ]['text'] ) && '' !== trim( (string) $saved[ $event ]['text'] ) && $norm( $event, (string) $saved[ $event ]['text'] ) === $norm( $event, $text ) ) {
+					$saved[ $event ]['text'] = '';
+				}
+			}
+			MHC_Settings::update_many( array( 'sms' => $saved ) );
+		}
+		update_option( 'mhc_sms_texts_v', 2, false );
+	}
+
 	public static function boot(): void {
+		add_action( 'init', array( __CLASS__, 'upgrade_texts' ), 20 );
 		add_action( 'mhc_doctor_applied', array( __CLASS__, 'on_applied' ), 10, 1 );
 		add_action( 'mhc_doctor_approved', array( __CLASS__, 'on_approved' ), 10, 2 );
 		add_action( 'mhc_doctor_rejected', array( __CLASS__, 'on_rejected' ), 10, 2 );
@@ -83,7 +131,7 @@ class MHC_Sms {
 				'group'   => 'admin',
 				'hint'    => 'برای مدیران وقتی پزشک درخواست عضویت می‌دهد.',
 				'vars'    => array( 'name', 'mc_number', 'url' ),
-				'text'    => "درخواست پزشک جدید در باشگاه فشار خون ثبت شد.\nنام: {name}\nنظام پزشکی: {mc_number}\nمشاهده:\n{url}",
+				'text'    => "درخواست عضویت پزشک جدید در باشگاه فشار خون ثبت شد و منتظر بررسی شماست.\nنام: {name}\nنظام پزشکی: {mc_number}\nبررسی و تأیید:\n{url}",
 				'enabled' => 1,
 			),
 			'admin_patient_unassigned'      => array(
@@ -91,7 +139,7 @@ class MHC_Sms {
 				'group'   => 'admin',
 				'hint'    => 'وقتی بیماری بدون پزشک در صف تخصیص بماند.',
 				'vars'    => array( 'url' ),
-				'text'    => "بیماری در باشگاه فشار خون بدون پزشک در صف تخصیص مانده است.\n{url}",
+				'text'    => "بیماری دوره‌ی باشگاه فشار خون را پرداخت کرده ولی هنوز پزشکی برایش تعیین نشده است. لطفاً از صف تخصیص، پزشک او را مشخص کنید.\n{url}",
 				'enabled' => 1,
 			),
 			'admin_doctor_profile_changed'  => array(
@@ -99,7 +147,7 @@ class MHC_Sms {
 				'group'   => 'admin',
 				'hint'    => 'وقتی پزشک شماره‌ی نظام پزشکی یا مدارک پروفایل را عوض کند.',
 				'vars'    => array( 'name', 'mc_number', 'url' ),
-				'text'    => "اطلاعات پزشک در باشگاه فشار خون تغییر کرد.\nنام: {name}\nنظام پزشکی: {mc_number}\nمشاهده:\n{url}",
+				'text'    => "پزشک {name} شماره‌ی نظام پزشکی یا مدارک پروفایل خود را در باشگاه فشار خون تغییر داد.\nنظام پزشکی: {mc_number}\nبررسی تغییرات:\n{url}",
 				'enabled' => 1,
 			),
 			'doctor_applied'                => array(
@@ -107,7 +155,7 @@ class MHC_Sms {
 				'group'   => 'doctor',
 				'hint'    => 'برای خود پزشک وقتی درخواست در صف بررسی قرار می‌گیرد.',
 				'vars'    => array( 'name', 'url' ),
-				'text'    => "{name} عزیز، درخواست عضویت شما در باشگاه فشار خون مدیار ثبت شد و در صف بررسی است. نتیجه با پیامک اطلاع داده می‌شود.",
+				'text'    => "{name} عزیز، درخواست عضویت شما در باشگاه فشار خون مدیار ثبت شد. اطلاعات و مدارک شما توسط تیم مدیار بررسی می‌شود و نتیجه را با پیامک به شما اطلاع می‌دهیم.",
 				'enabled' => 1,
 			),
 			'doctor_approved'               => array(
@@ -115,7 +163,7 @@ class MHC_Sms {
 				'group'   => 'doctor',
 				'hint'    => 'وقتی مدیر درخواست پزشک را تأیید کند.',
 				'vars'    => array( 'name', 'url' ),
-				'text'    => "{name} عزیز، عضویت شما در باشگاه فشار خون مدیار تأیید شد. لینک اختصاصی معرفی بیمار در پنل پزشکان فعال است.\n{url}",
+				'text'    => "{name} عزیز، عضویت شما در باشگاه فشار خون مدیار تأیید شد. لینک اختصاصی شما در پنل پزشکان آماده است؛ آن را برای بیماران بفرستید تا دوره‌ی پایش فشار خون زیر نظر شما انجام شود.\n{url}",
 				'enabled' => 1,
 			),
 			'doctor_rejected'               => array(
@@ -123,7 +171,7 @@ class MHC_Sms {
 				'group'   => 'doctor',
 				'hint'    => 'وقتی مدیر درخواست را با دلیل رد کند. متغیر reason دلیل رد است.',
 				'vars'    => array( 'name', 'reason', 'url' ),
-				'text'    => "{name} عزیز، درخواست عضویت شما در باشگاه فشار خون تأیید نشد.\nدلیل: {reason}\nمی‌توانید اطلاعات را اصلاح و دوباره ارسال کنید.\n{url}",
+				'text'    => "{name} عزیز، درخواست عضویت شما در باشگاه فشار خون مدیار تأیید نشد.\nدلیل: {reason}\nپس از اصلاح اطلاعات یا مدارک، می‌توانید درخواست را از این لینک دوباره ارسال کنید:\n{url}",
 				'enabled' => 1,
 			),
 			'doctor_patient_registered'     => array(
@@ -131,7 +179,7 @@ class MHC_Sms {
 				'group'   => 'doctor',
 				'hint'    => 'وقتی بیماری از لینک اختصاصی پزشک ثبت‌نام کند.',
 				'vars'    => array( 'url' ),
-				'text'    => "پزشک گرامی، بیماری با لینک شما در باشگاه فشار خون ثبت‌نام کرد.\n{url}",
+				'text'    => "پزشک گرامی، بیماری با لینک اختصاصی شما در باشگاه فشار خون مدیار ثبت‌نام کرد. پس از پرداخت و پایش اولیه، گزارش او برای بررسی به پنل شما می‌رسد.\n{url}",
 				'enabled' => 1,
 			),
 			'doctor_report_ready'           => array(
@@ -147,7 +195,7 @@ class MHC_Sms {
 				'group'   => 'doctor',
 				'hint'    => 'وقتی گزارش نوبت‌های بعد از دارو برای پزشک آماده شود.',
 				'vars'    => array(),
-				'text'    => 'پزشک گرامی، گزارش پایش بعد از دارو یکی از بیماران شما آماده بررسی است. برای مشاهده گزارش وارد پنل پزشکان مدیار شوید.',
+				'text'    => "پزشک گرامی، گزارش پایش بعد از دارو یکی از بیماران شما آماده‌ی بررسی است. لطفاً وارد پنل پزشکان مدیار شوید و نتیجه‌ی درمان را بررسی و تصمیم خود را ثبت کنید.",
 				'enabled' => 1,
 			),
 			'doctor_assigned'               => array(
@@ -155,7 +203,7 @@ class MHC_Sms {
 				'group'   => 'doctor',
 				'hint'    => 'وقتی یک دوره به پزشک تخصیص داده شود.',
 				'vars'    => array( 'url' ),
-				'text'    => "پزشک گرامی، یک دوره‌ی پایش فشار خون به شما سپرده شد.\n{url}",
+				'text'    => "پزشک گرامی، یک دوره‌ی پایش فشار خون در باشگاه مدیار به شما سپرده شد. گزارش پایش این بیمار پس از تکمیل، برای بررسی در پنل پزشکان قرار می‌گیرد.\n{url}",
 				'enabled' => 1,
 			),
 			'doctor_link_expired'           => array(
@@ -163,7 +211,7 @@ class MHC_Sms {
 				'group'   => 'doctor',
 				'hint'    => 'وقتی بیمار از لینک پزشک ثبت‌نام کرده ولی پرداخت نکرده و لینک منقضی شود.',
 				'vars'    => array(),
-				'text'    => 'پزشک گرامی، لینک معرفی یکی از بیماران به دلیل عدم پرداخت منقضی شد.',
+				'text'    => "پزشک گرامی، یکی از بیمارانی که با لینک شما ثبت‌نام کرده بود در مهلت تعیین‌شده پرداخت نکرد و لینک معرفی او منقضی شد. در صورت تمایل می‌توانید دوباره او را دعوت کنید.",
 				'enabled' => 1,
 			),
 			'patient_paid'                  => array(
@@ -171,7 +219,7 @@ class MHC_Sms {
 				'group'   => 'patient',
 				'hint'    => 'بعد از پرداخت موفق دوره برای بیمار.',
 				'vars'    => array( 'name', 'url' ),
-				'text'    => "{name} عزیز، پرداخت دوره‌ی باشگاه فشار خون با موفقیت ثبت شد.\n{url}",
+				'text'    => "{name} عزیز، پرداخت دوره‌ی باشگاه فشار خون مدیار با موفقیت انجام شد. از لینک زیر وارد پنل شوید و مراحل بعدی دوره را دنبال کنید.\n{url}",
 				'enabled' => 1,
 			),
 			'patient_doctor_assigned'       => array(
@@ -179,7 +227,7 @@ class MHC_Sms {
 				'group'   => 'patient',
 				'hint'    => 'وقتی پزشک دوره برای بیمار تعیین شود.',
 				'vars'    => array( 'name', 'url' ),
-				'text'    => "{name} عزیز، پزشک دوره‌ی شما در باشگاه فشار خون مشخص شد.\n{url}",
+				'text'    => "{name} عزیز، پزشک دوره‌ی شما در باشگاه فشار خون مدیار مشخص شد. نام پزشک و مراحل بعدی دوره را از لینک زیر ببینید.\n{url}",
 				'enabled' => 1,
 			),
 			'patient_slot_reminder'         => array(
@@ -187,7 +235,7 @@ class MHC_Sms {
 				'group'   => 'patient',
 				'hint'    => 'سر هر نوبت ثبت فشار.',
 				'vars'    => array( 'name', 'url' ),
-				'text'    => "{name} عزیز، زمان ثبت فشار خون این نوبت رسیده است.\n{url}",
+				'text'    => "{name} عزیز، زمان ثبت فشار خون این نوبت رسیده است. پس از ۵ دقیقه استراحت در حالت نشسته، فشار خود را اندازه بگیرید و در پنل ثبت کنید.\n{url}",
 				'enabled' => 1,
 			),
 			'patient_monitoring_closed'     => array(
@@ -195,7 +243,7 @@ class MHC_Sms {
 				'group'   => 'patient',
 				'hint'    => 'وقتی پنجره‌ی پایش بسته شود و گزارش برای پزشک برود.',
 				'vars'    => array( 'name', 'url' ),
-				'text'    => "{name} عزیز، پنجره‌ی پایش بسته شد و گزارش برای پزشک ارسال شد.\n{url}",
+				'text'    => "{name} عزیز، پایش این مرحله به پایان رسید و گزارش فشار خون شما برای پزشک ارسال شد. پس از بررسی پزشک، نتیجه را با پیامک به شما اطلاع می‌دهیم.\n{url}",
 				'enabled' => 1,
 			),
 			'patient_decision_ready'        => array(
@@ -203,7 +251,7 @@ class MHC_Sms {
 				'group'   => 'patient',
 				'hint'    => 'وقتی پزشک نسخه یا تصمیم را ثبت کند.',
 				'vars'    => array( 'name', 'url' ),
-				'text'    => "{name} عزیز، نتیجه‌ی بررسی پزشک آماده است.\n{url}",
+				'text'    => "{name} عزیز، پزشک گزارش پایش شما را بررسی کرد و نسخه یا توصیه‌ی او آماده است. برای دیدن نتیجه و مراحل بعدی وارد پنل شوید.\n{url}",
 				'enabled' => 1,
 			),
 			'patient_phase2_reminder'       => array(
@@ -211,7 +259,7 @@ class MHC_Sms {
 				'group'   => 'patient',
 				'hint'    => 'اگر بیمار پایش بعد از دارو را در مهلت تنظیمات شروع نکند.',
 				'vars'    => array( 'name', 'url' ),
-				'text'    => "{name} عزیز، پایش بعد از دارو را از پنل باشگاه شروع کنید.\n{url}",
+				'text'    => "{name} عزیز، پایش فشار خون بعد از شروع دارو هنوز آغاز نشده است. برای اینکه پزشک بتواند اثر درمان را بررسی کند، از لینک زیر پایش را شروع کنید.\n{url}",
 				'enabled' => 1,
 			),
 			'patient_link_expired'          => array(
@@ -219,7 +267,7 @@ class MHC_Sms {
 				'group'   => 'patient',
 				'hint'    => 'وقتی بیمار ثبت‌نام کرده ولی پرداخت نکرده و لینک پزشک منقضی شود.',
 				'vars'    => array( 'name', 'url' ),
-				'text'    => "{name} عزیز، لینک پزشک به دلیل عدم پرداخت منقضی شد.\n{url}",
+				'text'    => "{name} عزیز، به دلیل پرداخت نشدن در مهلت تعیین‌شده، لینک دعوت پزشک شما منقضی شد. برای شروع دوره می‌توانید دوباره از سایت باشگاه ثبت‌نام کنید.\n{url}",
 				'enabled' => 1,
 			),
 			'patient_course_closed'         => array(
@@ -227,7 +275,7 @@ class MHC_Sms {
 				'group'   => 'patient',
 				'hint'    => 'وقتی مدیر نتیجه‌ی دوره را ثبت کند.',
 				'vars'    => array( 'name', 'url' ),
-				'text'    => "{name} عزیز، دوره‌ی شما بسته شد. از پنل به پزشک امتیاز دهید.\n{url}",
+				'text'    => "{name} عزیز، دوره‌ی باشگاه فشار خون شما به پایان رسید. نتیجه‌ی دوره را در پنل ببینید و با امتیاز دادن به پزشک، به بهتر شدن خدمات کمک کنید.\n{url}",
 				'enabled' => 1,
 			),
 			'patient_coupon'                => array(
@@ -235,7 +283,7 @@ class MHC_Sms {
 				'group'   => 'patient',
 				'hint'    => 'وقتی مدیر از تنظیمات «کد تخفیف» کدی را برای کاربران پیامک کند. discount مقدار تخفیف است و expires جمله‌ی تاریخ اعتبار (اگر تاریخ پایان داشته باشد).',
 				'vars'    => array( 'name', 'code', 'discount', 'expires', 'url' ),
-				'text'    => "{name} عزیز، با کد {code} دوره‌ی باشگاه فشار خون مدیار را با {discount} تخفیف بگیرید. {expires}\n{url}",
+				'text'    => "{name} عزیز، با کد تخفیف {code} دوره‌ی پایش فشار خون باشگاه مدیار را با {discount} تخفیف تهیه کنید. کد را هنگام پرداخت دوره وارد کنید. {expires}\n{url}",
 				'enabled' => 1,
 			),
 			'patient_invited'               => array(
@@ -243,7 +291,7 @@ class MHC_Sms {
 				'group'   => 'patient',
 				'hint'    => 'پیامک دعوت که پزشک برای بیمار می‌فرستد. نام بیمار را نداریم؛ از نام پزشک و لینک استفاده کنید.',
 				'vars'    => array( 'doctor', 'url' ),
-				'text'    => "دکتر {doctor} شما را به باشگاه فشار خون مدیار دعوت کرده است. ثبت‌نام: {url}",
+				'text'    => "دکتر {doctor} شما را به دوره‌ی پایش فشار خون باشگاه مدیار دعوت کرده است. فشار خون را در خانه ثبت می‌کنید و پزشک گزارش آن را بررسی می‌کند. ثبت‌نام: {url}",
 				'enabled' => 1,
 			),
 		) );

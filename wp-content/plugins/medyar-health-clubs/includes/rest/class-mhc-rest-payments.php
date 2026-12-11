@@ -120,7 +120,7 @@ class MHC_REST_Payments {
 				set_transient( $key, $hits + 1, 10 * MINUTE_IN_SECONDS );
 				return MHC_REST::fail( $e->getMessage(), 400, 'ERR_COUPON' );
 			}
-			return MHC_REST::success( $quote );
+			return MHC_REST::success( self::coupon_payload( $quote ) );
 		} catch ( \Throwable $e ) {
 			return self::map_error( $e );
 		}
@@ -134,10 +134,29 @@ class MHC_REST_Payments {
 		try {
 			$course = self::unpaid_course( (int) $request['id'] );
 			MHC_Coupons::release( (int) $course['id'] );
-			return MHC_REST::success( MHC_Coupons::quote( $course ) );
+			return MHC_REST::success( self::coupon_payload( MHC_Coupons::quote( $course ) ) );
 		} catch ( \Throwable $e ) {
 			return self::map_error( $e );
 		}
+	}
+
+	/**
+	 * The quote plus what the payment box shows: formatted amounts and the wallet split for the new total.
+	 *
+	 * @param array<string,mixed> $quote MHC_Coupons::quote().
+	 * @return array<string,mixed>
+	 */
+	private static function coupon_payload( array $quote ): array {
+		$balance = (int) MHC_Payments::wallet_balance( get_current_user_id() );
+		$final   = (int) $quote['final'];
+		$split   = $final > 0 ? MHC_Payments::wallet_part( $final, $balance ) : 0;
+		return $quote + array(
+			'list_txt'  => MNS_Format::toman( (int) $quote['list'] ),
+			'off_txt'   => MNS_Format::toman( (int) $quote['discount'] ),
+			'final_txt' => $final > 0 ? MNS_Format::toman( $final ) : 'رایگان',
+			'split'     => $split,
+			'split_txt' => MNS_Format::toman( $split ),
+		);
 	}
 
 	/**

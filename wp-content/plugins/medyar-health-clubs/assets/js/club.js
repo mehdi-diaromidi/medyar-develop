@@ -986,16 +986,71 @@
 			b.addEventListener('click', pay);
 		});
 
-		/* Discount code: apply or remove, then the page shows the new prices. */
+		/* Discount code: applied and removed in place; the box, totals and pay buttons follow. */
 		var cpnBox = qs('[data-mhc-coupon]', root);
 		var cpnInput = cpnBox && qs('[data-mhc-coupon-input]', cpnBox);
 		var cpnBtn = cpnBox && qs('[data-mhc-coupon-apply]', cpnBox);
 		var cpnErr = cpnBox && qs('[data-mhc-coupon-err]', cpnBox);
+		var cpnBody = cpnBox && qs('[data-mhc-coupon-body]', cpnBox);
+		var cpnSummary = cpnBox && qs('summary', cpnBox);
 		var cpnRemove = qs('[data-mhc-coupon-remove]', root);
+		var still = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+		var cpnAnim = null;
 		function cpnSay(msg) {
 			if (!cpnErr) return;
 			cpnErr.hidden = !msg;
 			cpnErr.textContent = msg || '';
+		}
+		function setText(sel, text) {
+			var el = qs(sel, root);
+			if (el) el.textContent = text;
+		}
+		function fadeIn(el) {
+			if (still || !el.animate) return;
+			el.animate([{ opacity: 0, transform: 'translateY(-4px)' }, { opacity: 1, transform: 'none' }], { duration: 220, easing: 'ease-out' });
+		}
+		/* Paint the box from the server's quote. */
+		function cpnPaint(d) {
+			var on = d.discount > 0;
+			if (d.final > 0 && wallet > 0 && !qs('[data-mhc-wallet-switch]', root)) {
+				window.location.reload(); /* the wallet choice was not on the page */
+				return;
+			}
+			setText('[data-mhc-cpn-list]', d.list_txt);
+			setText('[data-mhc-cpn-off]', d.off_txt);
+			setText('[data-mhc-cpn-code]', d.code || '');
+			setText('[data-mhc-cpn-final]', d.final_txt);
+			setText('[data-mhc-cpn-total-label]', on ? 'مبلغ قابل پرداخت' : 'مبلغ دوره');
+			qsa('[data-mhc-cpn-show]', root).forEach(function (row) {
+				var was = row.hidden;
+				row.hidden = !on;
+				if (on && was) fadeIn(row);
+			});
+			if (cpnBox) {
+				cpnBox.hidden = on;
+				if (!on) {
+					cpnBox.open = false;
+					cpnBox.classList.remove('is-open', 'is-closing');
+					if (cpnInput) cpnInput.value = '';
+					cpnSay('');
+				}
+			}
+			total = d.final;
+			split = d.split || 0;
+			root.setAttribute('data-mhc-course-total', String(total));
+			root.setAttribute('data-mhc-split', String(split));
+			setText('[data-mhc-split-amt]', d.split_txt || '');
+			var free = total < 1;
+			qsa('.mns-invd__wallet').forEach(function (w) { w.hidden = free; });
+			var note = qs('[data-mhc-gateway-note]', root);
+			if (note) note.hidden = free;
+			btns.forEach(function (b) { b.setAttribute('data-mhc-pay-label', free ? 'ثبت و ادامه' : 'پرداخت و ادامه'); });
+			if (free) walletSwitches.forEach(function (sw) { sw.checked = false; });
+			paintSplit();
+		}
+		function cpnBusy(btn, on) {
+			btn.disabled = !!on;
+			btn.classList.toggle('is-loading', !!on);
 		}
 		function cpnApply() {
 			var code = (cpnInput.value || '').trim();
@@ -1005,21 +1060,20 @@
 				return;
 			}
 			cpnSay('');
-			cpnBtn.disabled = true;
-			cpnBtn.classList.add('is-loading');
+			setErr('');
+			cpnBusy(cpnBtn, true);
 			post('/courses/' + courseId + '/coupon', { code: code })
 				.then(function (res) {
-					if (!res.nonJson && res.body && res.body.ok) {
-						window.location.reload();
+					cpnBusy(cpnBtn, false);
+					if (!res.nonJson && res.body && res.body.ok && res.body.data) {
+						cpnPaint(res.body.data);
+						if (cpnRemove) cpnRemove.focus();
 						return;
 					}
-					cpnBtn.disabled = false;
-					cpnBtn.classList.remove('is-loading');
 					cpnSay(payErr(res, 'کد تخفیف اعمال نشد.'));
 				})
 				.catch(function () {
-					cpnBtn.disabled = false;
-					cpnBtn.classList.remove('is-loading');
+					cpnBusy(cpnBtn, false);
 					cpnSay('ارتباط برقرار نشد، دوباره تلاش کنید.');
 				});
 		}
@@ -1035,10 +1089,6 @@
 				cpnSay('');
 			});
 			/* The box slides open and shut instead of jumping. */
-			var cpnBody = qs('[data-mhc-coupon-body]', cpnBox);
-			var cpnSummary = qs('summary', cpnBox);
-			var cpnAnim = null;
-			var still = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 			if (cpnBody && cpnSummary && cpnBody.animate && !still) {
 				cpnSummary.addEventListener('click', function (e) {
 					e.preventDefault();
@@ -1079,17 +1129,27 @@
 		}
 		if (cpnRemove) {
 			cpnRemove.addEventListener('click', function () {
-				cpnRemove.disabled = true;
+				cpnBusy(cpnRemove, true);
 				fetch(restBase + '/courses/' + courseId + '/coupon', {
 					method: 'DELETE',
 					credentials: 'same-origin',
 					headers: { 'X-WP-Nonce': restNonce, Accept: 'application/json' }
 				})
-					.then(function () {
+					.then(function (r) {
+						return r.json();
+					})
+					.then(function (body) {
+						cpnBusy(cpnRemove, false);
+						if (body && body.ok && body.data) {
+							cpnPaint(body.data);
+							if (cpnSummary) cpnSummary.focus();
+							return;
+						}
 						window.location.reload();
 					})
 					.catch(function () {
-						cpnRemove.disabled = false;
+						cpnBusy(cpnRemove, false);
+						window.location.reload();
 					});
 			});
 		}
