@@ -63,8 +63,9 @@ class MHC_Faraz_Patterns {
 		$sms = MHC_Settings::get( 'sms' );
 		$sms = is_array( $sms ) ? $sms : array();
 		$row = isset( $sms[ $event ] ) && is_array( $sms[ $event ] ) ? $sms[ $event ] : array( 'enabled' => MHC_Sms::config( $event )['enabled'] );
-		$row['text']    = $template;
-		$row['pattern'] = $code;
+		$row['text']         = $template;
+		$row['pattern']      = $code;
+		$row['pattern_text'] = $template;
 		$sms[ $event ]  = $row;
 		MHC_Settings::update_many( array( 'sms' => $sms ) );
 		wp_send_json_success( array( 'code' => $code, 'text' => $template ) );

@@ -306,7 +306,8 @@ class MHC_Assignment {
 		MHC_Sms::send_admins(
 			'admin_patient_unassigned',
 			array(
-				'url' => admin_url( 'admin.php?page=mhc-assign' ),
+				'course' => (string) (int) ( $course['id'] ?? 0 ),
+				'url'    => admin_url( 'admin.php?page=mhc-assign' ),
 			),
 			'mhc:no_doctor:' . (int) ( $course['id'] ?? 0 )
 		);

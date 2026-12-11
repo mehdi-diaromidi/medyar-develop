@@ -210,11 +210,15 @@ class MHC_Admin_Settings {
 		$sms    = array();
 		foreach ( MHC_Sms::events() as $event => $meta ) {
 			$row = isset( $posted[ $event ] ) && is_array( $posted[ $event ] ) ? $posted[ $event ] : array();
-			$text = isset( $row['text'] ) ? sanitize_textarea_field( (string) $row['text'] ) : '';
+			$text    = isset( $row['text'] ) ? sanitize_textarea_field( (string) $row['text'] ) : '';
+			$pattern = isset( $row['pattern'] ) ? sanitize_text_field( (string) $row['pattern'] ) : '';
+			$before  = MHC_Sms::config( $event );
+			// A pattern keeps the text it was built from; a code typed in by hand goes with the text on screen.
 			$sms[ $event ] = array(
-				'enabled' => empty( $row['enabled'] ) ? 0 : 1,
-				'text'    => $text,
-				'pattern' => isset( $row['pattern'] ) ? sanitize_text_field( (string) $row['pattern'] ) : '',
+				'enabled'      => empty( $row['enabled'] ) ? 0 : 1,
+				'text'         => $text,
+				'pattern'      => $pattern,
+				'pattern_text' => '' === $pattern ? '' : ( $pattern === $before['pattern'] ? MHC_Sms::without_admin_head( $before['pattern_text'] ) : $text ),
 			);
 			unset( $meta );
 		}
@@ -828,6 +832,12 @@ class MHC_Admin_Settings {
 		echo '</td></tr>';
 		echo '<tr><th scope="row"><label for="' . esc_attr( $pkey ) . '">کد پترن فراز</label></th><td>';
 		echo '<input type="text" name="mhc_sms[' . esc_attr( $event ) . '][pattern]" id="' . esc_attr( $pkey ) . '" class="regular-text" dir="ltr" autocomplete="off" value="' . esc_attr( $cfg['pattern'] ) . '" placeholder="خالی = ارسال متن آزاد" />';
+		$norm = static function ( string $t ): string {
+			return (string) preg_replace( '/\s+/u', ' ', trim( MHC_Sms::without_admin_head( $t ) ) );
+		};
+		if ( '' !== $cfg['pattern'] && $norm( $cfg['pattern_text'] ) !== $norm( $cfg['text'] ) ) {
+			echo '<p class="mhc-sms-old"><span class="dashicons dashicons-info-outline" aria-hidden="true"></span> این پترن با متن قبلی ساخته شده و تا پترن تازه نسازید، همان متن قبلی ارسال می‌شود. برای ارسال متن بالا «ساخت پترن در فراز» را بزنید.</p>';
+		}
 		echo '<p class="description">اگر پر باشد، به‌جای متن آزاد از پترن فراز ارسال می‌شود.';
 		if ( $vars ) {
 			echo ' متغیرهای پترن: <code dir="ltr">' . esc_html( implode( ', ', array_map( 'strval', $vars ) ) ) . '</code>';

@@ -14,14 +14,13 @@ class MHC_Sms {
 	private const INVITE_COPY_FLAG = 'mhc_sms_migrated_invite_v1';
 
 	/**
-	 * Texts were rewritten (same variables, so pattern codes keep working). A saved text that is still an old
-	 * default is cleared so the new default is used; texts the admin wrote and every pattern code stay.
+	 * The texts every pattern made before 2026-12 was built from (the first defaults). A pattern with no
+	 * text of its own keeps sending these variables.
+	 *
+	 * @return array<string,string>
 	 */
-	public static function upgrade_texts(): void {
-		if ( (int) get_option( 'mhc_sms_texts_v', 1 ) >= 2 ) {
-			return;
-		}
-		$old   = array(
+	public static function legacy_texts(): array {
+		return array(
 			'admin_doctor_applied' => "درخواست پزشک جدید در باشگاه فشار خون ثبت شد.\nنام: {name}\nنظام پزشکی: {mc_number}\nمشاهده:\n{url}",
 			'admin_patient_unassigned' => "بیماری در باشگاه فشار خون بدون پزشک در صف تخصیص مانده است.\n{url}",
 			'admin_doctor_profile_changed' => "اطلاعات پزشک در باشگاه فشار خون تغییر کرد.\nنام: {name}\nنظام پزشکی: {mc_number}\nمشاهده:\n{url}",
@@ -43,6 +42,17 @@ class MHC_Sms {
 			'patient_coupon' => "{name} عزیز، با کد {code} دوره‌ی باشگاه فشار خون مدیار را با {discount} تخفیف بگیرید. {expires}\n{url}",
 			'patient_invited' => "دکتر {doctor} شما را به باشگاه فشار خون مدیار دعوت کرده است. ثبت‌نام: {url}",
 		);
+	}
+
+	/**
+	 * Texts were rewritten (same variables, so pattern codes keep working). A saved text that is still an old
+	 * default is cleared so the new default is used; texts the admin wrote and every pattern code stay.
+	 */
+	public static function upgrade_texts(): void {
+		if ( (int) get_option( 'mhc_sms_texts_v', 1 ) >= 2 ) {
+			return;
+		}
+		$old   = self::legacy_texts();
 		$norm  = static function ( string $event, string $t ): string {
 			$t = self::static_text( $event, self::without_admin_head( $t ) );
 			$t = str_replace( array( 'هٔ', 'ۀ', "\r" ), array( 'ه‌ی', 'ه‌ی', '' ), $t );
@@ -130,16 +140,16 @@ class MHC_Sms {
 				'title'   => 'درخواست پزشک جدید',
 				'group'   => 'admin',
 				'hint'    => 'برای مدیران وقتی پزشک درخواست عضویت می‌دهد.',
-				'vars'    => array( 'name', 'mc_number', 'url' ),
-				'text'    => "درخواست عضویت پزشک جدید در باشگاه فشار خون ثبت شد و منتظر بررسی شماست.\nنام: {name}\nنظام پزشکی: {mc_number}\nبررسی و تأیید:\n{url}",
+				'vars'    => array( 'name', 'specialty', 'mc_number', 'url' ),
+				'text'    => "درخواست عضویت پزشک جدید در باشگاه فشار خون ثبت شد و منتظر بررسی شماست.\nنام: {name}\nتخصص: {specialty}\nنظام پزشکی: {mc_number}\nبررسی و تأیید:\n{url}",
 				'enabled' => 1,
 			),
 			'admin_patient_unassigned'      => array(
 				'title'   => 'بیمار بی‌پزشک در صف',
 				'group'   => 'admin',
 				'hint'    => 'وقتی بیماری بدون پزشک در صف تخصیص بماند.',
-				'vars'    => array( 'url' ),
-				'text'    => "بیماری دوره‌ی باشگاه فشار خون را پرداخت کرده ولی هنوز پزشکی برایش تعیین نشده است. لطفاً از صف تخصیص، پزشک او را مشخص کنید.\n{url}",
+				'vars'    => array( 'patient', 'url' ),
+				'text'    => "بیمار {patient} دوره‌ی باشگاه فشار خون را پرداخت کرده ولی هنوز پزشکی برایش تعیین نشده است. لطفاً از صف تخصیص، پزشک او را مشخص کنید.\n{url}",
 				'enabled' => 1,
 			),
 			'admin_doctor_profile_changed'  => array(
@@ -162,8 +172,8 @@ class MHC_Sms {
 				'title'   => 'تأیید پزشک',
 				'group'   => 'doctor',
 				'hint'    => 'وقتی مدیر درخواست پزشک را تأیید کند.',
-				'vars'    => array( 'name', 'url' ),
-				'text'    => "{name} عزیز، عضویت شما در باشگاه فشار خون مدیار تأیید شد. لینک اختصاصی شما در پنل پزشکان آماده است؛ آن را برای بیماران بفرستید تا دوره‌ی پایش فشار خون زیر نظر شما انجام شود.\n{url}",
+				'vars'    => array( 'name', 'invite_code', 'url' ),
+				'text'    => "{name} عزیز، عضویت شما در باشگاه فشار خون مدیار تأیید شد.\nکد معرفی شما: {invite_code}\nلینک اختصاصی‌تان را از پنل پزشکان برای بیماران بفرستید تا دوره‌ی پایش فشار خون زیر نظر شما انجام شود.\n{url}",
 				'enabled' => 1,
 			),
 			'doctor_rejected'               => array(
@@ -210,72 +220,72 @@ class MHC_Sms {
 				'title'   => 'انقضای لینک بیمار (پزشک)',
 				'group'   => 'doctor',
 				'hint'    => 'وقتی بیمار از لینک پزشک ثبت‌نام کرده ولی پرداخت نکرده و لینک منقضی شود.',
-				'vars'    => array(),
-				'text'    => "پزشک گرامی، یکی از بیمارانی که با لینک شما ثبت‌نام کرده بود در مهلت تعیین‌شده پرداخت نکرد و لینک معرفی او منقضی شد. در صورت تمایل می‌توانید دوباره او را دعوت کنید.",
+				'vars'    => array( 'days' ),
+				'text'    => "پزشک گرامی، یکی از بیمارانی که با لینک شما ثبت‌نام کرده بود ظرف {days} روز پرداخت نکرد و لینک معرفی او منقضی شد. در صورت تمایل می‌توانید دوباره او را دعوت کنید.",
 				'enabled' => 1,
 			),
 			'patient_paid'                  => array(
 				'title'   => 'پرداخت موفق',
 				'group'   => 'patient',
 				'hint'    => 'بعد از پرداخت موفق دوره برای بیمار.',
-				'vars'    => array( 'name', 'url' ),
-				'text'    => "{name} عزیز، پرداخت دوره‌ی باشگاه فشار خون مدیار با موفقیت انجام شد. از لینک زیر وارد پنل شوید و مراحل بعدی دوره را دنبال کنید.\n{url}",
+				'vars'    => array( 'name', 'amount', 'url' ),
+				'text'    => "{name} عزیز، پرداخت دوره‌ی پایش فشار خون باشگاه مدیار با موفقیت انجام شد.\nمبلغ: {amount}\nاز لینک زیر وارد پنل شوید و مراحل بعدی دوره را دنبال کنید.\n{url}",
 				'enabled' => 1,
 			),
 			'patient_doctor_assigned'       => array(
 				'title'   => 'پزشک برای بیمار مشخص شد',
 				'group'   => 'patient',
 				'hint'    => 'وقتی پزشک دوره برای بیمار تعیین شود.',
-				'vars'    => array( 'name', 'url' ),
-				'text'    => "{name} عزیز، پزشک دوره‌ی شما در باشگاه فشار خون مدیار مشخص شد. نام پزشک و مراحل بعدی دوره را از لینک زیر ببینید.\n{url}",
+				'vars'    => array( 'name', 'doctor', 'url' ),
+				'text'    => "{name} عزیز، پزشک دوره‌ی شما در باشگاه فشار خون مدیار مشخص شد: دکتر {doctor}\nگزارش پایش شما را ایشان بررسی می‌کنند؛ مراحل بعدی را از لینک زیر ببینید.\n{url}",
 				'enabled' => 1,
 			),
 			'patient_slot_reminder'         => array(
 				'title'   => 'یادآوری نوبت پایش',
 				'group'   => 'patient',
 				'hint'    => 'سر هر نوبت ثبت فشار.',
-				'vars'    => array( 'name', 'url' ),
-				'text'    => "{name} عزیز، زمان ثبت فشار خون این نوبت رسیده است. پس از ۵ دقیقه استراحت در حالت نشسته، فشار خود را اندازه بگیرید و در پنل ثبت کنید.\n{url}",
+				'vars'    => array( 'name', 'window', 'url' ),
+				'text'    => "{name} عزیز، زمان ثبت فشار خون این نوبت رسیده و تا {window} دقیقه فرصت ثبت دارید. پس از ۵ دقیقه استراحت در حالت نشسته، فشار خود را اندازه بگیرید و در پنل ثبت کنید.\n{url}",
 				'enabled' => 1,
 			),
 			'patient_monitoring_closed'     => array(
 				'title'   => 'بسته شدن پایش',
 				'group'   => 'patient',
 				'hint'    => 'وقتی پنجره‌ی پایش بسته شود و گزارش برای پزشک برود.',
-				'vars'    => array( 'name', 'url' ),
-				'text'    => "{name} عزیز، پایش این مرحله به پایان رسید و گزارش فشار خون شما برای پزشک ارسال شد. پس از بررسی پزشک، نتیجه را با پیامک به شما اطلاع می‌دهیم.\n{url}",
+				'vars'    => array( 'name', 'doctor', 'url' ),
+				'text'    => "{name} عزیز، پایش این مرحله به پایان رسید و گزارش فشار خون شما برای دکتر {doctor} ارسال شد. پس از بررسی، نتیجه را با پیامک به شما اطلاع می‌دهیم.\n{url}",
 				'enabled' => 1,
 			),
 			'patient_decision_ready'        => array(
 				'title'   => 'نسخه یا تصمیم پزشک آماده است',
 				'group'   => 'patient',
 				'hint'    => 'وقتی پزشک نسخه یا تصمیم را ثبت کند.',
-				'vars'    => array( 'name', 'url' ),
-				'text'    => "{name} عزیز، پزشک گزارش پایش شما را بررسی کرد و نسخه یا توصیه‌ی او آماده است. برای دیدن نتیجه و مراحل بعدی وارد پنل شوید.\n{url}",
+				'vars'    => array( 'name', 'doctor', 'url' ),
+				'text'    => "{name} عزیز، دکتر {doctor} گزارش پایش شما را بررسی کرد و نسخه یا توصیه‌ی ایشان آماده است. برای دیدن نتیجه و مراحل بعدی وارد پنل شوید.\n{url}",
 				'enabled' => 1,
 			),
 			'patient_phase2_reminder'       => array(
 				'title'   => 'یادآوری شروع پایش بعد از دارو',
 				'group'   => 'patient',
 				'hint'    => 'اگر بیمار پایش بعد از دارو را در مهلت تنظیمات شروع نکند.',
-				'vars'    => array( 'name', 'url' ),
-				'text'    => "{name} عزیز، پایش فشار خون بعد از شروع دارو هنوز آغاز نشده است. برای اینکه پزشک بتواند اثر درمان را بررسی کند، از لینک زیر پایش را شروع کنید.\n{url}",
+				'vars'    => array( 'name', 'days', 'url' ),
+				'text'    => "{name} عزیز، {days} روز از ثبت نسخه گذشته و پایش فشار خون بعد از دارو هنوز آغاز نشده است. برای اینکه پزشک بتواند اثر درمان را بررسی کند، از لینک زیر پایش را شروع کنید.\n{url}",
 				'enabled' => 1,
 			),
 			'patient_link_expired'          => array(
 				'title'   => 'انقضای لینک (بیمار)',
 				'group'   => 'patient',
 				'hint'    => 'وقتی بیمار ثبت‌نام کرده ولی پرداخت نکرده و لینک پزشک منقضی شود.',
-				'vars'    => array( 'name', 'url' ),
-				'text'    => "{name} عزیز، به دلیل پرداخت نشدن در مهلت تعیین‌شده، لینک دعوت پزشک شما منقضی شد. برای شروع دوره می‌توانید دوباره از سایت باشگاه ثبت‌نام کنید.\n{url}",
+				'vars'    => array( 'name', 'days', 'url' ),
+				'text'    => "{name} عزیز، چون پرداخت دوره ظرف {days} روز انجام نشد، لینک دعوت پزشک شما منقضی شد. برای شروع دوره می‌توانید دوباره از سایت باشگاه ثبت‌نام کنید.\n{url}",
 				'enabled' => 1,
 			),
 			'patient_course_closed'         => array(
 				'title'   => 'پایان دوره و دعوت به امتیاز',
 				'group'   => 'patient',
 				'hint'    => 'وقتی مدیر نتیجه‌ی دوره را ثبت کند.',
-				'vars'    => array( 'name', 'url' ),
-				'text'    => "{name} عزیز، دوره‌ی باشگاه فشار خون شما به پایان رسید. نتیجه‌ی دوره را در پنل ببینید و با امتیاز دادن به پزشک، به بهتر شدن خدمات کمک کنید.\n{url}",
+				'vars'    => array( 'name', 'doctor', 'url' ),
+				'text'    => "{name} عزیز، دوره‌ی باشگاه فشار خون شما به پایان رسید. نتیجه‌ی دوره را در پنل ببینید و با امتیاز دادن به دکتر {doctor}، به بهتر شدن خدمات کمک کنید.\n{url}",
 				'enabled' => 1,
 			),
 			'patient_coupon'                => array(
@@ -360,9 +370,10 @@ class MHC_Sms {
 	public static function config( string $event ): array {
 		$catalog = self::events();
 		$base    = array(
-			'enabled' => 0,
-			'text'    => '',
-			'pattern' => '',
+			'enabled'      => 0,
+			'text'         => '',
+			'pattern'      => '',
+			'pattern_text' => '',
 		);
 		if ( ! isset( $catalog[ $event ] ) ) {
 			return $base;
@@ -382,6 +393,17 @@ class MHC_Sms {
 		}
 		if ( isset( $row['pattern'] ) ) {
 			$base['pattern'] = sanitize_text_field( (string) $row['pattern'] );
+		}
+		if ( '' !== $base['pattern'] ) {
+			// The variables a pattern takes are those of the text it was built from.
+			if ( isset( $row['pattern_text'] ) && '' !== trim( (string) $row['pattern_text'] ) ) {
+				$base['pattern_text'] = self::static_text( $event, (string) $row['pattern_text'] );
+			} elseif ( ! array_key_exists( 'pattern_text', $row ) && isset( $row['text'] ) && '' !== trim( (string) $row['text'] ) ) {
+				$base['pattern_text'] = self::static_text( $event, (string) $row['text'] );
+			} else {
+				$legacy               = self::legacy_texts();
+				$base['pattern_text'] = self::static_text( $event, (string) ( $legacy[ $event ] ?? $base['text'] ) );
+			}
 		}
 		return self::headed( $event, $base );
 	}
@@ -403,7 +425,7 @@ class MHC_Sms {
 	 * @param array<string,string> $vars Replacement values.
 	 */
 	public static function send( string $event, string $phone, array $vars, string $dedupe_key, int $priority = 20 ): bool {
-		$vars = self::codes_from_url( $vars );
+		$vars = self::details( $event, self::codes_from_url( $vars ) );
 		return self::dispatch( $event, $phone, $vars, $dedupe_key, $priority, false );
 	}
 
@@ -466,6 +488,7 @@ class MHC_Sms {
 			'admin_doctor_applied',
 			array(
 				'name'      => $name,
+				'specialty' => '' !== (string) ( $row['specialty'] ?? '' ) ? (string) $row['specialty'] : 'ثبت نشده',
 				'mc_number' => (string) ( $row['mc_number'] ?? '' ),
 				'url'       => $url,
 			),
@@ -483,8 +506,9 @@ class MHC_Sms {
 			'doctor_approved',
 			self::user_phone( $user_id ),
 			array(
-				'name' => self::person_name( $row ),
-				'url'  => MHC_Pages::panel_url( 'doctor', 'dashboard' ),
+				'name'        => self::person_name( $row ),
+				'invite_code' => (string) ( $row['invite_code'] ?? '' ),
+				'url'         => MHC_Pages::panel_url( 'doctor', 'dashboard' ),
 			),
 			'mhc:doctor_approved:' . (int) ( $row['id'] ?? 0 ) . ':' . (string) ( $row['reviewed_at'] ?? '' )
 		);
@@ -637,13 +661,61 @@ class MHC_Sms {
 				'phone'      => $phone,
 				'body'       => $body,
 				'pattern'    => $pattern,
-				'vars'       => '' !== $pattern && class_exists( 'MNS_Faraz_Patterns' ) ? MNS_Faraz_Patterns::send_vars( self::vars_in_text( $cfg['text'], $vars ) ) : $vars,
+				'vars'       => '' !== $pattern && class_exists( 'MNS_Faraz_Patterns' ) ? MNS_Faraz_Patterns::send_vars( self::vars_in_text( '' !== $cfg['pattern_text'] ? $cfg['pattern_text'] : $cfg['text'], $vars ) ) : $vars,
 				'priority'   => $priority,
 				'dedupe_key' => $dedupe_key,
 				'dedupe'     => 'skip',
 			)
 		);
 		return $id > 0;
+	}
+
+	/**
+	 * Details any text may use, filled from the course the message is about and the settings:
+	 * {number} course number, {doctor} its doctor, {patient} the patient, {amount} what was paid,
+	 * {window} minutes to record a reading, {days} the deadline of the reminder or expiry.
+	 *
+	 * @param array<string,string> $vars Vars.
+	 * @return array<string,string>
+	 */
+	private static function details( string $event, array $vars ): array {
+		$fa  = static function ( $s ): string {
+			return class_exists( 'MNS_Format' ) ? MNS_Format::digits( (string) $s ) : (string) $s;
+		};
+		$set = static function ( string $k, $v ) use ( &$vars ): void {
+			if ( ! isset( $vars[ $k ] ) && '' !== (string) $v ) {
+				$vars[ $k ] = (string) $v;
+			}
+		};
+		$set( 'window', $fa( (int) MHC_Settings::get( 'window_minutes' ) ) );
+		if ( 'patient_phase2_reminder' === $event ) {
+			$set( 'days', $fa( max( 1, (int) MHC_Settings::get( 'phase2_reminder_days' ) ) ) );
+		} elseif ( in_array( $event, array( 'patient_link_expired', 'doctor_link_expired' ), true ) ) {
+			$set( 'days', $fa( max( 1, (int) MHC_Settings::get( 'invite_valid_days' ) ) ) );
+		}
+		$cid = isset( $vars['course'] ) ? absint( $vars['course'] ) : 0;
+		if ( $cid < 1 || ! class_exists( 'MHC_DB' ) ) {
+			return $vars;
+		}
+		global $wpdb;
+		$c = $wpdb->get_row( $wpdb->prepare( 'SELECT * FROM ' . MHC_DB::table( 'courses' ) . ' WHERE id = %d', $cid ), ARRAY_A ); // phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared
+		if ( ! is_array( $c ) ) {
+			return $vars;
+		}
+		$set( 'number', $fa( (int) $c['number'] ) );
+		$paid = (int) $c['paid_amount'];
+		$set( 'amount', class_exists( 'MNS_Format' ) ? MNS_Format::toman( $paid ) : number_format( $paid ) . ' تومان' );
+		$user = get_userdata( (int) $c['patient_user_id'] );
+		if ( $user ) {
+			$set( 'patient', trim( $user->first_name . ' ' . $user->last_name ) ?: $user->display_name );
+		}
+		if ( (int) $c['doctor_id'] > 0 ) {
+			$d = $wpdb->get_row( $wpdb->prepare( 'SELECT first_name, last_name FROM ' . MHC_DB::table( 'doctors' ) . ' WHERE id = %d', (int) $c['doctor_id'] ), ARRAY_A ); // phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared
+			if ( is_array( $d ) ) {
+				$set( 'doctor', trim( (string) preg_replace( '/^\s*دکتر\s+/u', '', trim( $d['first_name'] . ' ' . $d['last_name'] ) ) ) );
+			}
+		}
+		return $vars;
 	}
 
 	/**
