@@ -242,7 +242,7 @@ $av_doc = $doctor_name ? ( function_exists( 'mb_substr' ) ? mb_substr( $doctor_n
 								<button type="button" class="bp-coupon__remove" data-mhc-coupon-remove aria-label="<?php echo esc_attr__( 'حذف کد تخفیف', 'medyar-health-clubs' ); ?>"><?php echo esc_html__( 'حذف', 'medyar-health-clubs' ); ?></button>
 							</span>
 						</span>
-						<span class="bp-coupon__amount"><span aria-hidden="true">−</span><span data-mhc-cpn-off><?php echo esc_html( MNS_Format::toman( (int) $quote['discount'] ) ); ?></span></span>
+						<span class="bp-coupon__amount"><bdi dir="ltr" class="bp-coupon__num"><span aria-hidden="true">−</span><span data-mhc-cpn-off><?php echo esc_html( MNS_Format::number( (int) $quote['discount'] ) ); ?></span></bdi> <span><?php echo esc_html__( 'تومان', 'medyar-health-clubs' ); ?></span></span>
 					</div>
 				<?php endif; ?>
 				<div class="bp-between bp-coupon__total">

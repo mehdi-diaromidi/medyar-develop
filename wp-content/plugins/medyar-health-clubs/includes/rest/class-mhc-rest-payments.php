@@ -152,7 +152,7 @@ class MHC_REST_Payments {
 		$split   = $final > 0 ? MHC_Payments::wallet_part( $final, $balance ) : 0;
 		return $quote + array(
 			'list_txt'  => MNS_Format::toman( (int) $quote['list'] ),
-			'off_txt'   => MNS_Format::toman( (int) $quote['discount'] ),
+			'off_txt'   => MNS_Format::number( (int) $quote['discount'] ),
 			'final_txt' => $final > 0 ? MNS_Format::toman( $final ) : 'رایگان',
 			'split'     => $split,
 			'split_txt' => MNS_Format::toman( $split ),
