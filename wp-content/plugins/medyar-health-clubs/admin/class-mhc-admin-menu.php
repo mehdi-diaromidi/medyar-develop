@@ -98,6 +98,16 @@ class MHC_Admin_Menu {
 			$rel = 'assets/js/admin-doctor-add.js';
 			wp_enqueue_script( 'mhc-admin-doctor-add', MHC_PLUGIN_URL . $rel, array(), MHC_VERSION . '.' . (string) ( is_file( MHC_PLUGIN_DIR . $rel ) ? filemtime( MHC_PLUGIN_DIR . $rel ) : '0' ), true );
 		}
+		// «کد تخفیف» tab: code generator, percent/fixed fields, Jalali dates, bulk SMS picker.
+		if ( isset( $_GET['page'], $_GET['tab'] ) && self::SLUG_SETTINGS === $_GET['page'] && 'coupons' === $_GET['tab'] ) { // phpcs:ignore WordPress.Security.NonceVerification.Recommended
+			$deps = array( 'jquery' );
+			if ( function_exists( 'PW' ) && defined( 'PW_VERSION' ) ) {
+				wp_enqueue_script( 'pw-datepicker-js', PW()->plugin_url( 'assets/js/persian-datepicker.min.js' ), array( 'jquery' ), PW_VERSION, true );
+				$deps[] = 'pw-datepicker-js';
+			}
+			$rel = 'assets/js/admin-coupons.js';
+			wp_enqueue_script( 'mhc-admin-coupons', MHC_PLUGIN_URL . $rel, $deps, MHC_VERSION . '.' . (string) ( is_file( MHC_PLUGIN_DIR . $rel ) ? filemtime( MHC_PLUGIN_DIR . $rel ) : '0' ), true );
+		}
 		// Course detail needs chart + club CSS (MhcChart).
 		// phpcs:ignore WordPress.Security.NonceVerification.Recommended
 		if ( isset( $_GET['page'], $_GET['course'] ) && self::SLUG_COURSES === $_GET['page'] && absint( $_GET['course'] ) > 0 ) {

@@ -61,6 +61,11 @@ class MHC_Payments {
 		if ( (int) ( $row['price'] ?? 0 ) < 1 ) {
 			throw new RuntimeException( 'bad_amount' );
 		}
+		// A held discount code: «price» is what is paid now, the full price stays in list_price.
+		$quote             = class_exists( 'MHC_Coupons' ) ? MHC_Coupons::quote( $row ) : array( 'list' => (int) $row['price'], 'discount' => 0, 'final' => (int) $row['price'] );
+		$row['list_price'] = (int) $quote['list'];
+		$row['discount']   = (int) $quote['discount'];
+		$row['price']      = (int) $quote['final'];
 		return $row;
 	}
 
@@ -85,6 +90,9 @@ class MHC_Payments {
 		global $wpdb;
 		$course = self::payable_course( $course_id, $user_id );
 		$amount = (int) $course['price'];
+		if ( $amount < 1 ) {
+			return self::pay_free( $course, $user_id );
+		}
 		if ( null === self::wallet_balance( $user_id ) ) {
 			throw new RuntimeException( 'wallet_unavailable' );
 		}
@@ -131,6 +139,9 @@ class MHC_Payments {
 	public static function start_pay( int $course_id, int $user_id, int $wallet_part = 0 ): array {
 		$course = self::payable_course( $course_id, $user_id );
 		$amount = (int) $course['price'];
+		if ( $amount < 1 ) {
+			return self::pay_free( $course, $user_id );
+		}
 		$wallet_part = max( 0, min( $wallet_part, $amount ) );
 		if ( $wallet_part > 0 ) {
 			$bal = (int) ( self::wallet_balance( $user_id ) ?? 0 );
@@ -260,6 +271,24 @@ class MHC_Payments {
 			'redirect_url' => (string) $init['redirect_url'],
 			'authority'    => (string) $init['authority'],
 			'payment_id'   => $payment_id,
+		);
+	}
+
+	/**
+	 * A discount code covers the whole price: the course is paid without the gateway.
+	 *
+	 * @param array<string,mixed> $course Payable course (price 0).
+	 * @return array{paid:bool,course:array<string,mixed>}
+	 */
+	private static function pay_free( array $course, int $user_id ): array {
+		if ( (int) ( $course['discount'] ?? 0 ) < 1 ) {
+			throw new RuntimeException( 'bad_amount' );
+		}
+		$course_id = (int) $course['id'];
+		$fresh     = self::mark_paid( $course, $user_id, 0, 0, 'coupon', 'CPN' . $course_id, 'CPN-' . $course_id . '-' . wp_generate_password( 6, false, false ) );
+		return array(
+			'paid'   => true,
+			'course' => $fresh,
 		);
 	}
 
@@ -461,6 +490,9 @@ class MHC_Payments {
 		);
 		if ( is_wp_error( $updated ) ) {
 			throw new RuntimeException( 'transition_failed' );
+		}
+		if ( class_exists( 'MHC_Coupons' ) ) {
+			MHC_Coupons::consume( $course_id, isset( $course['discount'] ) ? (int) $course['discount'] : null );
 		}
 
 		if ( $user_id > 0 ) {

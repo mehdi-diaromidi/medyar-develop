@@ -230,6 +230,14 @@ class MHC_Sms {
 				'text'    => "{name} عزیز، دوره‌ی شما بسته شد. از پنل به پزشک امتیاز دهید.\n{url}",
 				'enabled' => 1,
 			),
+			'patient_coupon'                => array(
+				'title'   => 'کد تخفیف',
+				'group'   => 'patient',
+				'hint'    => 'وقتی مدیر از تنظیمات «کد تخفیف» کدی را برای کاربران پیامک کند. discount مقدار تخفیف است و expires جمله‌ی تاریخ اعتبار (اگر تاریخ پایان داشته باشد).',
+				'vars'    => array( 'name', 'code', 'discount', 'expires', 'url' ),
+				'text'    => "{name} عزیز، با کد {code} دوره‌ی باشگاه فشار خون مدیار را با {discount} تخفیف بگیرید. {expires}\n{url}",
+				'enabled' => 1,
+			),
 			'patient_invited'               => array(
 				'title'   => 'دعوت پزشک',
 				'group'   => 'patient',
@@ -266,6 +274,7 @@ class MHC_Sms {
 			'patient_phase2_reminder'      => $course,
 			'patient_link_expired'         => MHC_Pages::club_url(),
 			'patient_course_closed'        => $course,
+			'patient_coupon'               => MHC_Pages::panel_url( 'patient', 'course' ),
 			'patient_invited'              => home_url( '/bp/' ) . '{code}/?' . MHC_Invites::QV_INVITE . '={invite}',
 		);
 	}

@@ -18,6 +18,7 @@ class MHC_Admin_Settings {
 			'schedule' => 'زمان‌بندی پایش',
 			'assign'   => 'تخصیص',
 			'sms'      => 'پیامک‌ها',
+			'coupons'  => 'کد تخفیف',
 			'texts'    => 'متن‌ها',
 			'lists'    => 'فهرست‌ها',
 			'health'   => 'سلامت',
@@ -36,7 +37,7 @@ class MHC_Admin_Settings {
 		check_admin_referer( 'mhc_settings_save' );
 		$tab = isset( $_POST['tab'] ) ? sanitize_key( wp_unslash( (string) $_POST['tab'] ) ) : 'general';
 		$tabs = self::tabs();
-		if ( ! isset( $tabs[ $tab ] ) || 'health' === $tab ) {
+		if ( ! isset( $tabs[ $tab ] ) || 'health' === $tab || 'coupons' === $tab ) {
 			self::redirect_tab( 'health' );
 			return;
 		}
@@ -367,6 +368,9 @@ class MHC_Admin_Settings {
 			case 'health':
 				self::render_health_tab();
 				break;
+			case 'coupons':
+				MHC_Admin_Coupons::render();
+				break;
 			default:
 				self::render_general_tab();
 		}
@@ -442,6 +446,15 @@ class MHC_Admin_Settings {
 			$avail    = class_exists( 'MHC_Doctors_Table' ) ? (int) ( MHC_Doctors_Table::view_counts()['available'] ?? 0 ) : 0;
 			$checks[] = array( true, $auto ? 'تخصیص پزشک خودکار است.' : 'تخصیص دستی است؛ دوره‌ها در صفحه‌ی «صف تخصیص» منتظر می‌مانند.' );
 			$checks[] = array( $avail > 0, $avail > 0 ? MHC_Admin_Doctors::fa( $avail ) . ' پزشک پذیرش بیمار را روشن دارند.' : 'هیچ پزشکی پذیرش بیمار را روشن ندارد.' );
+		} elseif ( 'coupons' === $tab && MHC_Coupons::ready() ) {
+			$all      = MHC_Coupons::all();
+			$on       = count( array_filter( $all, static function ( $c ) { return 'فعال' === MHC_Coupons::state( $c ); } ) );
+			$used     = array_sum( array_map( 'intval', array_column( $all, 'used' ) ) );
+			$given    = array_sum( array_map( 'intval', array_column( $all, 'given' ) ) );
+			$sms      = MHC_Sms::config( 'patient_coupon' );
+			$checks[] = array( $on > 0, MHC_Admin_Doctors::fa( $on ) . ' کد قابل استفاده از ' . MHC_Admin_Doctors::fa( count( $all ) ) . ' کد.' );
+			$checks[] = array( true, MHC_Admin_Doctors::fa( $used ) . ' بار استفاده، جمعاً ' . MNS_Format::toman( $given ) . ' تخفیف.' );
+			$checks[] = array( ! empty( $sms['enabled'] ), ! empty( $sms['enabled'] ) ? 'پیامک «کد تخفیف» روشن است.' : 'پیامک «کد تخفیف» خاموش است.' );
 		} elseif ( 'texts' === $tab ) {
 			$p        = '' !== trim( (string) MHC_Settings::get( 'rules_text' ) );
 			$d        = '' !== trim( (string) MHC_Settings::get( 'doctor_rules_text' ) );

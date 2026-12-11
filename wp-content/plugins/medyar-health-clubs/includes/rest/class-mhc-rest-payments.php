@@ -39,6 +39,22 @@ class MHC_REST_Payments {
 		);
 		register_rest_route(
 			MHC_REST::NS,
+			'/courses/(?P<id>\d+)/coupon',
+			array(
+				array(
+					'methods'             => 'POST',
+					'callback'            => array( __CLASS__, 'post_coupon' ),
+					'permission_callback' => array( __CLASS__, 'perm_patient' ),
+				),
+				array(
+					'methods'             => 'DELETE',
+					'callback'            => array( __CLASS__, 'delete_coupon' ),
+					'permission_callback' => array( __CLASS__, 'perm_patient' ),
+				),
+			)
+		);
+		register_rest_route(
+			MHC_REST::NS,
 			'/payments/return',
 			array(
 				'methods'             => 'GET',
@@ -76,6 +92,63 @@ class MHC_REST_Payments {
 		} catch ( \Throwable $e ) {
 			return self::map_error( $e );
 		}
+	}
+
+	/**
+	 * The patient applies a discount code on the unpaid course.
+	 *
+	 * @param WP_REST_Request $request Request.
+	 * @return WP_REST_Response
+	 */
+	public static function post_coupon( $request ) {
+		$params = $request->get_json_params();
+		if ( ! is_array( $params ) ) {
+			$params = $request->get_params();
+		}
+		$code = isset( $params['code'] ) ? sanitize_text_field( (string) $params['code'] ) : '';
+		try {
+			$course = self::unpaid_course( (int) $request['id'] );
+			// Repeated wrong tries from one account are slowed down.
+			$key  = 'mhc_cpn_try_' . get_current_user_id();
+			$hits = (int) get_transient( $key );
+			if ( $hits >= 10 ) {
+				return MHC_REST::fail( 'چند بار پشت سر هم کد اشتباه وارد شد؛ چند دقیقه بعد دوباره امتحان کنید.', 400, 'ERR_COUPON' );
+			}
+			try {
+				$quote = MHC_Coupons::apply( $course, $code );
+			} catch ( MNS_Error $e ) {
+				set_transient( $key, $hits + 1, 10 * MINUTE_IN_SECONDS );
+				return MHC_REST::fail( $e->getMessage(), 400, 'ERR_COUPON' );
+			}
+			return MHC_REST::success( $quote );
+		} catch ( \Throwable $e ) {
+			return self::map_error( $e );
+		}
+	}
+
+	/**
+	 * @param WP_REST_Request $request Request.
+	 * @return WP_REST_Response
+	 */
+	public static function delete_coupon( $request ) {
+		try {
+			$course = self::unpaid_course( (int) $request['id'] );
+			MHC_Coupons::release( (int) $course['id'] );
+			return MHC_REST::success( MHC_Coupons::quote( $course ) );
+		} catch ( \Throwable $e ) {
+			return self::map_error( $e );
+		}
+	}
+
+	/**
+	 * The current user's unpaid course with its full price (no discount applied).
+	 *
+	 * @return array<string,mixed>
+	 */
+	private static function unpaid_course( int $id ): array {
+		$course = MHC_Payments::payable_course( $id, get_current_user_id() );
+		$course['price'] = (int) $course['list_price'];
+		return $course;
 	}
 
 	/**

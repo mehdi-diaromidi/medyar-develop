@@ -64,6 +64,11 @@ $status = (string) ( $course['status'] ?? '' );
 $label  = MHC_Labels::course_status( $status );
 $num    = (int) ( $course['number'] ?? 1 );
 $price  = (int) ( $course['price'] ?? 0 );
+// A held discount code: the box shows the full price, the discount and what is left to pay.
+$quote = ( 'pending_payment' === $status && class_exists( 'MHC_Coupons' ) && MHC_Coupons::ready() ) ? MHC_Coupons::quote( $course ) : null;
+if ( $quote ) {
+	$price = (int) $quote['final'];
+}
 $price_txt = class_exists( 'MNS_Format', false ) ? MNS_Format::toman( $price ) : number_format( $price );
 $result = isset( $_GET['mhc_result'] ) ? sanitize_key( wp_unslash( (string) $_GET['mhc_result'] ) ) : ''; // phpcs:ignore WordPress.Security.NonceVerification.Recommended
 
@@ -222,12 +227,35 @@ $av_doc = $doctor_name ? ( function_exists( 'mb_substr' ) ? mb_substr( $doctor_n
 			data-mhc-live="1"
 		>
 			<h2 class="mns-invd__card-title"><?php echo esc_html__( 'پرداخت هزینه‌ی دوره', 'medyar-health-clubs' ); ?></h2>
+			<?php if ( $quote && $quote['discount'] > 0 ) : ?>
+				<div class="bp-between bp-coupon__line">
+					<span class="bp-small"><?php echo esc_html__( 'مبلغ دوره', 'medyar-health-clubs' ); ?></span>
+					<span><?php echo esc_html( MNS_Format::toman( (int) $quote['list'] ) ); ?></span>
+				</div>
+				<div class="bp-between bp-coupon__line bp-coupon__line--off">
+					<span class="bp-small">
+						<?php echo esc_html__( 'تخفیف', 'medyar-health-clubs' ); ?> <bdi dir="ltr" class="bp-coupon__code"><?php echo esc_html( $quote['code'] ); ?></bdi>
+						<button type="button" class="bp-coupon__remove" data-mhc-coupon-remove><?php echo esc_html__( 'حذف', 'medyar-health-clubs' ); ?></button>
+					</span>
+					<span><?php echo esc_html( '− ' . MNS_Format::toman( (int) $quote['discount'] ) ); ?></span>
+				</div>
+			<?php endif; ?>
 			<div class="bp-between" style="margin:4px 0 14px">
-				<span class="bp-small"><?php echo esc_html__( 'مبلغ دوره', 'medyar-health-clubs' ); ?></span>
-				<b style="font-size:1.25rem;color:var(--mns-heading)"><?php echo esc_html( $price_txt ); ?></b>
+				<span class="bp-small"><?php echo esc_html( $quote && $quote['discount'] > 0 ? __( 'مبلغ قابل پرداخت', 'medyar-health-clubs' ) : __( 'مبلغ دوره', 'medyar-health-clubs' ) ); ?></span>
+				<b style="font-size:1.25rem;color:var(--mns-heading)"><?php echo esc_html( $price > 0 ? $price_txt : __( 'رایگان', 'medyar-health-clubs' ) ); ?></b>
 			</div>
+			<?php if ( $quote && $quote['discount'] < 1 ) : ?>
+				<details class="bp-coupon" data-mhc-coupon>
+					<summary><?php echo esc_html__( 'کد تخفیف دارید؟', 'medyar-health-clubs' ); ?></summary>
+					<div class="bp-coupon__row">
+						<input type="text" class="bp-coupon__input" dir="ltr" maxlength="40" autocomplete="off" autocapitalize="characters" spellcheck="false" aria-label="<?php echo esc_attr__( 'کد تخفیف', 'medyar-health-clubs' ); ?>" placeholder="<?php echo esc_attr__( 'کد تخفیف', 'medyar-health-clubs' ); ?>" data-mhc-coupon-input />
+						<button type="button" class="mns-obtn mns-obtn--outline" data-mhc-coupon-apply><span><?php echo esc_html__( 'اعمال', 'medyar-health-clubs' ); ?></span></button>
+					</div>
+					<p class="bp-coupon__err" role="alert" data-mhc-coupon-err hidden></p>
+				</details>
+			<?php endif; ?>
 
-			<?php if ( $wallet > 0 ) : ?>
+			<?php if ( $wallet > 0 && $price > 0 ) : ?>
 				<div class="mns-invd__wallet">
 					<label class="mns-invd__wallet-pick">
 						<span class="mns-invd__wallet-text">
@@ -250,10 +278,11 @@ $av_doc = $doctor_name ? ( function_exists( 'mb_substr' ) ? mb_substr( $doctor_n
 				</p>
 			<?php endif; ?>
 
-			<button type="button" class="mns-obtn mns-obtn--primary mns-invd__paybtn" data-mhc-pay-btn data-mhc-pay-label="<?php echo esc_attr__( 'پرداخت و ادامه', 'medyar-health-clubs' ); ?>">
-				<span><?php echo esc_html__( 'پرداخت و ادامه', 'medyar-health-clubs' ); ?></span>
+			<?php $pay_label = $price > 0 ? __( 'پرداخت و ادامه', 'medyar-health-clubs' ) : __( 'ثبت و ادامه', 'medyar-health-clubs' ); ?>
+			<button type="button" class="mns-obtn mns-obtn--primary mns-invd__paybtn" data-mhc-pay-btn data-mhc-pay-label="<?php echo esc_attr( $pay_label ); ?>">
+				<span><?php echo esc_html( $pay_label ); ?></span>
 			</button>
-			<p class="mns-invd__gateway"><?php echo esc_html__( 'پرداخت از طریق درگاه زرین‌پال انجام می‌شود. با روشن کردن کیف پول، مبلغ از موجودی کم می‌شود.', 'medyar-health-clubs' ); ?></p>
+			<p class="mns-invd__gateway"<?php echo $price > 0 ? '' : ' hidden'; ?>><?php echo esc_html__( 'پرداخت از طریق درگاه زرین‌پال انجام می‌شود. با روشن کردن کیف پول، مبلغ از موجودی کم می‌شود.', 'medyar-health-clubs' ); ?></p>
 			<p class="bp-small" data-mhc-pay-err hidden style="color:#b32d2e;margin-top:10px"></p>
 
 			<?php if ( $test_ok ) : ?>
@@ -264,7 +293,7 @@ $av_doc = $doctor_name ? ( function_exists( 'mb_substr' ) ? mb_substr( $doctor_n
 		</section>
 
 		<div class="mns-invd__paybar" data-mhc-paybar>
-			<?php if ( $wallet > 0 ) : ?>
+			<?php if ( $wallet > 0 && $price > 0 ) : ?>
 				<div class="mns-invd__wallet">
 					<label class="mns-invd__wallet-pick">
 						<span class="mns-invd__wallet-text">
@@ -275,7 +304,7 @@ $av_doc = $doctor_name ? ( function_exists( 'mb_substr' ) ? mb_substr( $doctor_n
 					</label>
 				</div>
 			<?php endif; ?>
-			<button type="button" class="mns-obtn mns-obtn--primary mns-invd__paybtn" data-mhc-pay-btn><?php echo esc_html__( 'پرداخت و ادامه', 'medyar-health-clubs' ); ?></button>
+			<button type="button" class="mns-obtn mns-obtn--primary mns-invd__paybtn" data-mhc-pay-btn data-mhc-pay-label="<?php echo esc_attr( $pay_label ); ?>"><?php echo esc_html( $pay_label ); ?></button>
 		</div>
 	</div>
 

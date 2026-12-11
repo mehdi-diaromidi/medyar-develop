@@ -64,6 +64,8 @@ class MHC_Plugin {
 		MHC_Admin_Courses::boot();
 		MHC_Admin_Menu::boot();
 		MHC_Admin_Settings::boot();
+		MHC_Admin_Coupons::boot();
+		MHC_Coupons::boot();
 		MHC_Demo::boot();
 		MHC_Faraz_Patterns::boot();
 

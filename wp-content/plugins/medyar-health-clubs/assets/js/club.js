@@ -985,6 +985,75 @@
 		btns.forEach(function (b) {
 			b.addEventListener('click', pay);
 		});
+
+		/* Discount code: apply or remove, then the page shows the new prices. */
+		var cpnBox = qs('[data-mhc-coupon]', root);
+		var cpnInput = cpnBox && qs('[data-mhc-coupon-input]', cpnBox);
+		var cpnBtn = cpnBox && qs('[data-mhc-coupon-apply]', cpnBox);
+		var cpnErr = cpnBox && qs('[data-mhc-coupon-err]', cpnBox);
+		var cpnRemove = qs('[data-mhc-coupon-remove]', root);
+		function cpnSay(msg) {
+			if (!cpnErr) return;
+			cpnErr.hidden = !msg;
+			cpnErr.textContent = msg || '';
+		}
+		function cpnApply() {
+			var code = (cpnInput.value || '').trim();
+			if (!code) {
+				cpnSay('کد تخفیف را بنویسید.');
+				cpnInput.focus();
+				return;
+			}
+			cpnSay('');
+			cpnBtn.disabled = true;
+			cpnBtn.classList.add('is-loading');
+			post('/courses/' + courseId + '/coupon', { code: code })
+				.then(function (res) {
+					if (!res.nonJson && res.body && res.body.ok) {
+						window.location.reload();
+						return;
+					}
+					cpnBtn.disabled = false;
+					cpnBtn.classList.remove('is-loading');
+					cpnSay(payErr(res, 'کد تخفیف اعمال نشد.'));
+				})
+				.catch(function () {
+					cpnBtn.disabled = false;
+					cpnBtn.classList.remove('is-loading');
+					cpnSay('ارتباط برقرار نشد، دوباره تلاش کنید.');
+				});
+		}
+		if (cpnBtn && cpnInput) {
+			cpnBtn.addEventListener('click', cpnApply);
+			cpnInput.addEventListener('keydown', function (e) {
+				if (e.key === 'Enter') {
+					e.preventDefault();
+					cpnApply();
+				}
+			});
+			cpnInput.addEventListener('input', function () {
+				cpnSay('');
+			});
+			cpnBox.addEventListener('toggle', function () {
+				if (cpnBox.open) cpnInput.focus();
+			});
+		}
+		if (cpnRemove) {
+			cpnRemove.addEventListener('click', function () {
+				cpnRemove.disabled = true;
+				fetch(restBase + '/courses/' + courseId + '/coupon', {
+					method: 'DELETE',
+					credentials: 'same-origin',
+					headers: { 'X-WP-Nonce': restNonce, Accept: 'application/json' }
+				})
+					.then(function () {
+						window.location.reload();
+					})
+					.catch(function () {
+						cpnRemove.disabled = false;
+					});
+			});
+		}
 		if (testBtn) {
 			testBtn.addEventListener('click', function () {
 				setErr('');
