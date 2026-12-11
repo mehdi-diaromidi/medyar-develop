@@ -87,7 +87,7 @@ class MHC_Pages {
 				} else {
 					$conflicts[] = sprintf(
 						/* translators: 1: page title, 2: slug, 3: current template */
-						'برگهٔ «%1$s» (/%2$s/) از قبل با قالب دیگری (%3$s) وجود دارد؛ قالب باشگاه اعمال نشد.',
+						'برگه‌ی «%1$s» (/%2$s/) از قبل با قالب دیگری (%3$s) وجود دارد؛ قالب باشگاه اعمال نشد.',
 						$existing->post_title,
 						$slug,
 						$current
@@ -185,7 +185,7 @@ class MHC_Pages {
 	public static function current_page( string $panel ): string {
 		$page    = isset( $_GET[ self::QV_PAGE ] ) ? sanitize_key( wp_unslash( (string) $_GET[ self::QV_PAGE ] ) ) : ''; // phpcs:ignore WordPress.Security.NonceVerification.Recommended
 		if ( '' === $page || 'dashboard' === $page ) {
-			// The patient panel has no dashboard: «دورهٔ فعلی» is its home page.
+			// The patient panel has no dashboard: «دوره‌ی فعلی» is its home page.
 			$page = 'patient' === $panel ? 'course' : 'dashboard';
 		}
 		$allowed = 'doctor' === $panel ? self::doctor_slugs() : self::patient_slugs();

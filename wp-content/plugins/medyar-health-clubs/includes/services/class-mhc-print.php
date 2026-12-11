@@ -123,7 +123,7 @@ class MHC_Print {
 				wp_die( esc_html__( 'نسخه‌ای برای این دوره ثبت نشده است.', 'medyar-health-clubs' ), 404 );
 			}
 			$patient_uid = (int) ( $course['patient_user_id'] ?? 0 );
-			$patient     = MHC_Patients::row_for_user( $patient_uid );
+			$patient     = MHC_Patients::for_course( $course );
 			$doctor      = self::doctor_for_course( $course );
 			nocache_headers();
 			status_header( 200 );
@@ -145,7 +145,7 @@ class MHC_Print {
 		$report  = MHC_Reports::summarize( $slots );
 		$intake  = MHC_Intakes::for_course( $course_id );
 		$patient_uid = (int) ( $course['patient_user_id'] ?? 0 );
-		$patient = MHC_Patients::row_for_user( $patient_uid );
+		$patient = MHC_Patients::for_course( $course );
 
 		nocache_headers();
 		status_header( 200 );
@@ -182,7 +182,7 @@ class MHC_Print {
 			if ( ! is_wp_error( $as_doc ) ) {
 				return $as_doc;
 			}
-			return new WP_Error( 'mhc_print', 'اجازهٔ این کار را ندارید.' );
+			return new WP_Error( 'mhc_print', 'اجازه‌ی این کار را ندارید.' );
 		}
 		return MHC_Doctor_Decisions::owned_course( $course_id, $uid );
 	}

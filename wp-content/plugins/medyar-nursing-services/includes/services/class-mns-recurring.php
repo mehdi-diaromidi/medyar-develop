@@ -105,7 +105,7 @@ class MNS_Recurring {
 		$pattern = sanitize_key( (string) ( $raw['pattern'] ?? '' ) );
 		$count   = (int) ( $raw['count'] ?? 0 );
 		if ( ! isset( self::EVERY[ $pattern ] ) ) {
-			throw MNS_Error::validation( 'فاصلهٔ تکرار را انتخاب کنید.', 'recurring_pattern' );
+			throw MNS_Error::validation( 'فاصله‌ی تکرار را انتخاب کنید.', 'recurring_pattern' );
 		}
 		if ( $count < self::MIN || $count > self::MAX ) {
 			throw MNS_Error::validation( 'تعداد تکرار باید بین ۲ تا ۳۰ باشد.', 'recurring_count' );

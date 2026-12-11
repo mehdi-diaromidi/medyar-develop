@@ -217,7 +217,7 @@ $render_quick = static function () use ( $last, $categories, $new_url ): void {
 			<h2 class="mns-card__title mns-section-head__title" id="mns-quick-title"><?php echo esc_html__( 'ثبت سریع سفارش', 'medyar-nursing-services' ); ?></h2>
 			<?php if ( $has_sheet ) : ?>
 				<button type="button" class="mns-qo__all" data-mns-qo-open>
-					<span><?php echo esc_html__( 'همهٔ خدمات', 'medyar-nursing-services' ); ?></span>
+					<span><?php echo esc_html__( 'همه‌ی خدمات', 'medyar-nursing-services' ); ?></span>
 					<span class="mns-qo__all-ico" aria-hidden="true"><?php echo mns_icon( 'chevron' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?></span>
 				</button>
 			<?php endif; ?>
@@ -280,7 +280,7 @@ $render_quick = static function () use ( $last, $categories, $new_url ): void {
 			<div class="mns-qo-sheet__panel" tabindex="-1">
 				<span class="mns-qo-sheet__handle" aria-hidden="true"></span>
 				<header class="mns-qo-sheet__head">
-					<h2 class="mns-qo-sheet__title" id="mns-qo-sheet-title"><?php echo esc_html__( 'همهٔ خدمات', 'medyar-nursing-services' ); ?></h2>
+					<h2 class="mns-qo-sheet__title" id="mns-qo-sheet-title"><?php echo esc_html__( 'همه‌ی خدمات', 'medyar-nursing-services' ); ?></h2>
 					<button type="button" class="mns-qo-sheet__close" data-mns-qo-close aria-label="<?php echo esc_attr( MNS_Copy::t( 'action.close' ) ); ?>">
 						<?php echo mns_icon( 'x' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>
 					</button>
@@ -304,7 +304,7 @@ $render_quick = static function () use ( $last, $categories, $new_url ): void {
 	<section class="mns-mobile-profile" aria-label="<?php echo esc_attr__( 'پروفایل', 'medyar-nursing-services' ); ?>">
 		<span class="mns-mobile-profile__badge"><?php echo esc_html__( 'پنل کاربر', 'medyar-nursing-services' ); ?></span>
 		<div class="mns-mobile-profile__row">
-			<span class="mns-mobile-profile__avatar" aria-hidden="true"><?php echo mns_icon( 'user' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?></span>
+			<span class="mns-mobile-profile__avatar mns-mobile-profile__avatar--photo" aria-hidden="true"><img src="<?php echo esc_url( MNS_User_Avatar::url( get_current_user_id() ) ); ?>" alt="" width="40" height="40" loading="lazy" decoding="async" /></span>
 			<div class="mns-mobile-profile__text">
 				<strong class="mns-mobile-profile__name"><?php echo esc_html( $display ); ?></strong>
 				<?php if ( '' !== $phone_ui ) : ?>
@@ -405,7 +405,7 @@ $render_quick = static function () use ( $last, $categories, $new_url ): void {
 	}
 	if ( $unpaid_n > 0 || $pat_n > 0 ) :
 		?>
-		<section class="mns-stats-row<?php echo ( $unpaid_n > 0 && $pat_n > 0 ) ? '' : ' mns-stats-row--single'; ?>" aria-label="<?php echo esc_attr__( 'خلاصهٔ حساب', 'medyar-nursing-services' ); ?>">
+		<section class="mns-stats-row<?php echo ( $unpaid_n > 0 && $pat_n > 0 ) ? '' : ' mns-stats-row--single'; ?>" aria-label="<?php echo esc_attr__( 'خلاصه‌ی حساب', 'medyar-nursing-services' ); ?>">
 			<?php if ( $unpaid_n > 0 ) : ?>
 				<a class="mns-stat-card" href="<?php echo esc_url( MNS_Pages::panel_url( 'patient', 'invoices' ) ); ?>">
 					<span class="mns-stat-card__icon mns-stat-card__icon--warn" aria-hidden="true"><?php echo mns_icon( 'invoice' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?></span>

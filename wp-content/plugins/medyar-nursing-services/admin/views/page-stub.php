@@ -59,7 +59,7 @@ $body  = isset( $mns_admin_body ) ? (string) $mns_admin_body : __( 'این بخ�
 			<tbody>
 				<tr>
 					<td dir="ltr">—</td>
-					<td><?php echo esc_html__( 'ردیف نمونهٔ اسکلت', 'medyar-nursing-services' ); ?></td>
+					<td><?php echo esc_html__( 'ردیف نمونه‌ی اسکلت', 'medyar-nursing-services' ); ?></td>
 					<td><?php echo esc_html__( 'پیش‌نمایش', 'medyar-nursing-services' ); ?></td>
 					<td>—</td>
 				</tr>

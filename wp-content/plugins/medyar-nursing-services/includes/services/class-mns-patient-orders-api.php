@@ -105,7 +105,7 @@ class MNS_Patient_Orders_Api {
 				'avatar'    => MNS_Nurse_Avatar::for_user( $nid ),
 				'photo'     => MNS_Nurse_Avatar::for_user( $nid ),
 				'specialty' => '',
-				'meta'      => __( 'تأییدشدهٔ مدیار', 'medyar-nursing-services' ),
+				'meta'      => __( 'تأییدشده‌ی مدیار', 'medyar-nursing-services' ),
 			);
 			if ( '' === $nurse_payload['name'] ) {
 				$nurse_payload = null;

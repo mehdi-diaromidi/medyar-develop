@@ -1,4 +1,4 @@
-# مرجع فنی پلاگین MNS (وضعیت کد، نسخهٔ 0.5.13)
+# مرجع فنی پلاگین MNS (وضعیت کد، نسخه‌ی 0.5.13)
 
 مسیر: `wp-content/plugins/medyar-nursing-services/` · پیشوند `MNS_`/`mns_`/`mns-` · text domain `medyar-nursing-services` · PHP 8.0+ · WP 5.8+.
 
@@ -12,7 +12,7 @@
 - `admin/`: `MNS_Admin`, `MNS_Admin_Menu`, `MNS_Admin_Ui`.
 - `public/`: `MNS_Public`, `MNS_Assets`, `MNS_Rewrite`, `MNS_Pages`, `MNS_Page_Templates`, `MNS_Static_Fixtures`, `MNS_Format`, `MNS_Copy`, `MNS_Dev`, `MNS_UI`, `MNS_Patient_Orders`, `MNS_Patient_Invoices`.
 - `MNS_Pages`: `panel_url($panel,$page)`, `patient_slugs()`, `nurse_slugs()`, `current_panel()`, `current_page()`, `catalog_url()`, `catalog_service_url()`.
-- `MNS_Format`: `digits()` (ارقام فارسی)، `number()` (جداکنندهٔ `٬`)، `toman()`، `mobile()`، `g2j()`/`j2g()`، `month_names()`، `weekday_names()` (شنبه‌اول)، `jdate()`, `rel()`, `human()`, `js_calendar()`.
+- `MNS_Format`: `digits()` (ارقام فارسی)، `number()` (جداکننده‌ی `٬`)، `toman()`، `mobile()`، `g2j()`/`j2g()`، `month_names()`، `weekday_names()` (شنبه‌اول)، `jdate()`, `rel()`, `human()`, `js_calendar()`.
 - `MNS_UI`: `page_header()`, `alert()`, `alert_card()`, `section_head()`, `list_item()`, `status_badge()`, `order_timeline()`, `empty_state()`, `error_state()`, `skeleton()`, `support_call()`, `support_phone()` (پیش‌فرض `02188607015`، override با `mns_settings[support_phone]`), `support_tel_href()`, `stamp_card()`, `bottom_nav()`, `boot_icons()`, `partial()`.
 - `MNS_Copy::t('key')` (دیکشنری متون با کلید نقطه‌دار)، `MNS_Dev::is('state')`, `MNS_Static_Fixtures::get('patient/orders')`, `MNS_Config::setting()`.
 - آیکون‌ها: `mns_icon($name)` در `public/views/partials/icons.php` (SVG 24، stroke 1.8): home, plus, list, users, invoice, calendar, star, heart, grid, user, user-check, wallet, clock, logout, external, chevron, chevron-down, check, check-circle, x, x-circle, alert, info, phone, copy, lock, camera, upload, file, trash, edit, map-pin, activity, pill, flag, shield, search, more, timer, repeat, bandage, droplet, filter, headphones, download, card, user-plus, file-text, doc-list, gift.

@@ -19,7 +19,7 @@ class MHC_Ratings {
 	public const CRITERIA_HINT = array(
 		'speed'        => 'از پایان پایش تا نوشتن نسخه',
 		'clarity'      => 'دستور مصرف و پیام پزشک',
-		'satisfaction' => 'نتیجهٔ کلی این دوره',
+		'satisfaction' => 'نتیجه‌ی کلی این دوره',
 	);
 
 	/**

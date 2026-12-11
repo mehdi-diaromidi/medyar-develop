@@ -643,7 +643,7 @@ $step_labels = $catalog_wizard
 					<?php if ( $deep_pick_note ) : ?>
 						<p class="mns-ow-deep-note" role="status">
 							<span class="mns-ow-deep-note__ico" aria-hidden="true"><?php echo $ico( 'check-circle' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?></span>
-							<span><?php echo esc_html( sprintf( /* translators: category label */ __( 'دستهٔ «%s» انتخاب شد؛ فقط زیرخدمت‌های موردنظر را علامت بزنید.', 'medyar-nursing-services' ), (string) ( $primary_category['label'] ?? '' ) ) ); ?></span>
+							<span><?php echo esc_html( sprintf( /* translators: category label */ __( 'دسته‌ی «%s» انتخاب شد؛ فقط زیرخدمت‌های موردنظر را علامت بزنید.', 'medyar-nursing-services' ), (string) ( $primary_category['label'] ?? '' ) ) ); ?></span>
 						</p>
 					<?php endif; ?>
 					<div class="mns-ow-catalog" data-mns-ow-catalog>
@@ -669,7 +669,7 @@ $step_labels = $catalog_wizard
 								<?php endforeach; ?>
 							</div>
 							<p class="mns-ow-svc-price" data-mns-svc-price-range>
-								<span class="mns-ow-svc-price__label"><?php echo esc_html__( 'بازهٔ جمع انتخاب‌ها', 'medyar-nursing-services' ); ?></span>
+								<span class="mns-ow-svc-price__label"><?php echo esc_html__( 'بازه‌ی جمع انتخاب‌ها', 'medyar-nursing-services' ); ?></span>
 								<strong data-mns-svc-price-val><?php echo esc_html( $price_txt ); ?></strong>
 								<span class="mns-ow-svc-price__unit"><?php echo esc_html__( 'تومان', 'medyar-nursing-services' ); ?></span>
 							</p>
@@ -759,7 +759,7 @@ $step_labels = $catalog_wizard
 									<?php echo $ico( 'chevron-down' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>
 							</button>
 						</div>
-						<p class="mns-field-hint"><span aria-hidden="true"><?php echo $ico( 'info' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?></span><span class="mns-field-hint__txt" data-mns-pick-hint data-self="<?php echo esc_attr__( 'پرستار با همین شماره با شما تماس می‌گیرد.', 'medyar-nursing-services' ); ?>" data-patient="<?php echo esc_attr__( 'برای هماهنگی با شمارهٔ بیمار تماس گرفته می‌شود.', 'medyar-nursing-services' ); ?>"><?php echo esc_html__( 'پرستار با همین شماره با شما تماس می‌گیرد.', 'medyar-nursing-services' ); ?></span></p>
+						<p class="mns-field-hint"><span aria-hidden="true"><?php echo $ico( 'info' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?></span><span class="mns-field-hint__txt" data-mns-pick-hint data-self="<?php echo esc_attr__( 'پرستار با همین شماره با شما تماس می‌گیرد.', 'medyar-nursing-services' ); ?>" data-patient="<?php echo esc_attr__( 'برای هماهنگی با شماره‌ی بیمار تماس گرفته می‌شود.', 'medyar-nursing-services' ); ?>"><?php echo esc_html__( 'پرستار با همین شماره با شما تماس می‌گیرد.', 'medyar-nursing-services' ); ?></span></p>
 					</div>
 
 					<div class="mns-collapse mns-pick__edit<?php echo $has_known ? '' : ' is-open'; ?>" id="mns-pick-edit" data-mns-pick-edit>
@@ -1202,7 +1202,7 @@ $step_labels = $catalog_wizard
 							</div>
 							<p class="mns-rv__sub" data-mns-review-val="headline">—</p>
 							<div class="mns-rv__price">
-								<small><?php echo esc_html__( 'بازهٔ قیمت', 'medyar-nursing-services' ); ?></small>
+								<small><?php echo esc_html__( 'بازه‌ی قیمت', 'medyar-nursing-services' ); ?></small>
 								<strong data-mns-review-price><?php echo esc_html( $price_txt ); ?> <span><?php echo esc_html__( 'تومان', 'medyar-nursing-services' ); ?></span></strong>
 							</div>
 						</div>
@@ -1269,14 +1269,14 @@ $step_labels = $catalog_wizard
 					<div class="mns-verify" data-mns-verify>
 						<div class="mns-collapse is-open" data-mns-verify-ok-collapse>
 							<div class="mns-collapse__inner">
-								<p class="mns-verify__ok"><span class="mns-verify__ok-ico" aria-hidden="true"><?php echo $ico( 'check' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?></span><span><?php echo esc_html__( 'شمارهٔ', 'medyar-nursing-services' ); ?> <strong dir="ltr" data-mns-verify-phone></strong> <?php echo esc_html__( 'تأیید شده است.', 'medyar-nursing-services' ); ?></span></p>
+								<p class="mns-verify__ok"><span class="mns-verify__ok-ico" aria-hidden="true"><?php echo $ico( 'check' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?></span><span><?php echo esc_html__( 'شماره‌ی', 'medyar-nursing-services' ); ?> <strong dir="ltr" data-mns-verify-phone></strong> <?php echo esc_html__( 'تأیید شده است.', 'medyar-nursing-services' ); ?></span></p>
 							</div>
 						</div>
 						<div class="mns-collapse" data-mns-otp-collapse>
 							<div class="mns-collapse__inner">
 								<div class="mns-otp" data-mns-otp>
 									<div>
-										<p class="mns-otp__title"><?php echo esc_html__( 'شمارهٔ جدید را تأیید کنید', 'medyar-nursing-services' ); ?></p>
+										<p class="mns-otp__title"><?php echo esc_html__( 'شماره‌ی جدید را تأیید کنید', 'medyar-nursing-services' ); ?></p>
 										<p class="mns-otp__sent"><?php echo esc_html__( 'کد چهار رقمی را به', 'medyar-nursing-services' ); ?> <strong dir="ltr" data-mns-otp-phone></strong> <?php echo esc_html__( 'می‌فرستیم.', 'medyar-nursing-services' ); ?></p>
 									</div>
 									<div class="mns-otp__send">

@@ -26,8 +26,8 @@ class MNS_Admin_Finance {
 
 	/** One line under the tabs: what this screen is for. */
 	private const LEADS = array(
-		'overview'  => 'پولی که در بازهٔ انتخابی از فاکتورهای پرداخت‌شده دریافت شده است.',
-		'invoices'  => 'همهٔ فاکتورها، و سفارش‌های تمام‌شده‌ای که هنوز فاکتور ندارند.',
+		'overview'  => 'پولی که در بازه‌ی انتخابی از فاکتورهای پرداخت‌شده دریافت شده است.',
+		'invoices'  => 'همه‌ی فاکتورها، و سفارش‌های تمام‌شده‌ای که هنوز فاکتور ندارند.',
 		'nurses'    => 'سهم هر پرستار: چقدر به کیف پول او واریز شده و چقدر مانده است.',
 		'attention' => 'اعتراض بیماران به مبلغ، و پرداخت‌ها و واریزهایی که کامل انجام نشده‌اند.',
 		'reports'   => 'گزارش‌های غیرمالی و ترکیبی: وضعیت سفارش‌ها، لغو، سرعت، پوشش و عملکرد.',
@@ -288,7 +288,7 @@ class MNS_Admin_Finance {
 				}
 				return self::state_url( $state, $change );
 			},
-			'بازهٔ زمانی'
+			'بازه‌ی زمانی'
 		);
 		echo '<form method="get" class="mns-fin-period__form">';
 		$keep = array(
@@ -341,7 +341,7 @@ class MNS_Admin_Finance {
 		/* still to be received */
 		$open = $report['open'];
 		if ( $open['count'] > 0 ) {
-			echo '<div class="mns-fin-card mns-fin-open"><span>هنوز دریافت نشده (همهٔ زمان‌ها):</span><strong>' . esc_html( MNS_Admin_Ui::money( $open['amount'] ) ) . '</strong><span>در ' . esc_html( MNS_Admin_Ui::fa_n( $open['count'] ) ) . ' فاکتور باز</span>';
+			echo '<div class="mns-fin-card mns-fin-open"><span>هنوز دریافت نشده (همه‌ی زمان‌ها):</span><strong>' . esc_html( MNS_Admin_Ui::money( $open['amount'] ) ) . '</strong><span>در ' . esc_html( MNS_Admin_Ui::fa_n( $open['count'] ) ) . ' فاکتور باز</span>';
 			echo '<a href="' . esc_url( MNS_Admin_Ui::url( MNS_Admin_Menu::SLUG_FINANCE, array( 'tab' => 'invoices', 'view' => 'unpaid' ) ) ) . '">دیدن فاکتورها</a></div>';
 		}
 
@@ -353,7 +353,7 @@ class MNS_Admin_Finance {
 			static function ( string $key ) use ( $state ): string {
 				return self::state_url( $state, array( 'interval' => $key ) );
 			},
-			'فاصلهٔ نمودار'
+			'فاصله‌ی نمودار'
 		);
 		echo '</span></div><div class="mns-fin-card mns-fin-chart">';
 		echo '<p class="mns-fin-legend"><span><i></i>این دوره: ' . esc_html( MNS_Admin_Ui::money_num( $cur[ $metric ] ) . ' ' . $meta['unit'] ) . '</span>';
@@ -525,7 +525,7 @@ class MNS_Admin_Finance {
 		self::$table->views();
 		echo '<div class="clear"></div>';
 		$rows = MNS_Admin_Finance_Stats::ready_to_issue( 50 );
-		echo '<p class="description">مبلغ پیشنهادی از هزینهٔ پایه، خدمات اضافه و اقلام مصرفی حساب شده است؛ پیش از صدور آن را بررسی کنید.</p>';
+		echo '<p class="description">مبلغ پیشنهادی از هزینه‌ی پایه، خدمات اضافه و اقلام مصرفی حساب شده است؛ پیش از صدور آن را بررسی کنید.</p>';
 		echo '<div class="mns-fin-scroll"><table class="widefat striped"><thead><tr><th>کد</th><th>خدمت</th><th>بیمار</th><th>پیشنهاد</th><th>صدور</th></tr></thead><tbody>';
 		foreach ( $rows as $o ) {
 			$sug = MNS_Admin_Finance_Stats::suggested_amount( $o );
@@ -625,7 +625,7 @@ class MNS_Admin_Finance {
 			static function ( string $key ): string {
 				return MNS_Admin_Ui::url( MNS_Admin_Menu::SLUG_FINANCE, array( 'tab' => 'nurses', 'range' => $key ) );
 			},
-			'بازهٔ زمانی'
+			'بازه‌ی زمانی'
 		);
 		echo '<span class="mns-fin-period__dates">' . esc_html( self::period_text( $range['from'], $range['to'] ) ) . '</span></div>';
 		echo '<div class="mns-fin-scroll"><table class="widefat striped mns-fin-table"><thead><tr><th>پرستار</th><th>خدمت</th><th>سهم کل</th><th>واریز شده به کیف پول</th><th>منتظر پرداخت بیمار</th><th>موجودی کیف</th></tr></thead><tbody>';
@@ -666,7 +666,7 @@ class MNS_Admin_Finance {
 		$items    = class_exists( 'MNS_Payments', true ) ? MNS_Payments::list_attention( 100 ) : array();
 		$problems = array(
 			'paid_duplicate'  => array( 'پرداخت تکراری', 'برای فاکتوری که قبلاً پرداخت شده، پول دوم هم گرفته شده است. مبلغ اضافه را به بیمار برگردانید.' ),
-			'amount_mismatch' => array( 'مغایرت مبلغ', 'مبلغ تأییدشدهٔ درگاه با فاکتور یکی نیست. در پنل درگاه بررسی کنید.' ),
+			'amount_mismatch' => array( 'مغایرت مبلغ', 'مبلغ تأییدشده‌ی درگاه با فاکتور یکی نیست. در پنل درگاه بررسی کنید.' ),
 			'paid_error'      => array( 'خطای ثبت پرداخت', 'پول بیمار گرفته شده ولی کامل ثبت نشده است. فاکتور و کیف پول او را بررسی کنید.' ),
 			'processing'      => array( 'ثبت نیمه‌تمام', 'ثبت پرداخت تمام نشده است. اگر چند دقیقه گذشته، فاکتور و کیف پول بیمار را بررسی کنید.' ),
 		);
@@ -706,7 +706,7 @@ class MNS_Admin_Finance {
 			echo '<td class="mns-fin-explain">' . esc_html( $problem[1] );
 			$authority = (string) ( $row['authority'] ?? '' );
 			if ( '' !== $authority ) {
-				echo '<div class="mns-muted">شناسهٔ درگاه: <code dir="ltr">' . esc_html( $authority ) . '</code></div>';
+				echo '<div class="mns-muted">شناسه‌ی درگاه: <code dir="ltr">' . esc_html( $authority ) . '</code></div>';
 			}
 			echo '</td>';
 			echo '<td><strong>' . esc_html( MNS_Admin_Ui::money( $row['amount'] ?? 0 ) ) . '</strong></td>';
@@ -716,8 +716,8 @@ class MNS_Admin_Finance {
 			echo '<input type="hidden" name="action" value="mns_finance_resolve" />';
 			echo '<input type="hidden" name="attempt_id" value="' . esc_attr( (string) $id ) . '" />';
 			echo '<input type="hidden" name="invoice_id" value="' . esc_attr( (string) $iid ) . '" />';
-			echo '<input type="text" name="note" required placeholder="چه کردید؟" aria-label="نتیجهٔ بررسی" /> ';
-			submit_button( 'ثبت نتیجه', 'secondary small', 'submit', false, array( 'data-mns-confirm' => 'نتیجهٔ بررسی ثبت شود؟' ) );
+			echo '<input type="text" name="note" required placeholder="چه کردید؟" aria-label="نتیجه‌ی بررسی" /> ';
+			submit_button( 'ثبت نتیجه', 'secondary small', 'submit', false, array( 'data-mns-confirm' => 'نتیجه‌ی بررسی ثبت شود؟' ) );
 			echo '</form></td></tr>';
 		}
 		if ( ! $items ) {
@@ -925,7 +925,7 @@ class MNS_Admin_Finance {
 			wp_nonce_field( 'mns_finance_dispute' );
 			echo '<input type="hidden" name="action" value="mns_finance_dispute" /><input type="hidden" name="invoice_id" value="' . esc_attr( (string) $id ) . '" />';
 			echo '<input type="text" name="amount" class="mns-money" dir="ltr" inputmode="numeric" placeholder="مبلغ اصلاح‌شده (تومان)" aria-label="مبلغ اصلاح‌شده؛ خالی یعنی بدون تغییر" />';
-			echo '<textarea name="note" rows="2" required maxlength="500" placeholder="نتیجهٔ بررسی" aria-label="نتیجهٔ بررسی"></textarea>';
+			echo '<textarea name="note" rows="2" required maxlength="500" placeholder="نتیجه‌ی بررسی" aria-label="نتیجه‌ی بررسی"></textarea>';
 			submit_button( 'ثبت و باز کردن پرداخت', 'primary small', 'submit', false, array( 'data-mns-confirm' => 'اعتراض بسته شود و فاکتور دوباره قابل پرداخت شود؟' ) );
 			echo '</form></td></tr>';
 		}

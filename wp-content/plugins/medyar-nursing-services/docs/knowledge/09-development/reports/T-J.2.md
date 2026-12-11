@@ -1,4 +1,4 @@
-# T-J.2 — فاکتورها + آمادهٔ صدور
+# T-J.2 — فاکتورها + آماده‌ی صدور
 
 ## فایل‌ها
 - `admin/list-tables/class-mns-invoices-table.php`
@@ -6,4 +6,4 @@
 - تب‌های `invoices` و `ready` در Finance
 
 ## ساخته شد
-ListTable با views/filters/pagination/جمع/CSV؛ ثبت پرداخت درون‌خطی؛ آمادهٔ صدور با مبلغ پیشنهادی.
+ListTable با views/filters/pagination/جمع/CSV؛ ثبت پرداخت درون‌خطی؛ آماده‌ی صدور با مبلغ پیشنهادی.

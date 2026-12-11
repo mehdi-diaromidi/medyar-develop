@@ -80,7 +80,7 @@ $payload = array(
 	<fieldset class="mns-clb__modes">
 		<label><input type="radio" name="cl_mode_ui" value="none" <?php checked( $mode, 'none' ); ?> /> بدون چک‌لیست</label>
 		<label><input type="radio" name="cl_mode_ui" value="builtin" <?php checked( $mode, 'builtin' ); ?> /> الگوی آماده</label>
-		<label><input type="radio" name="cl_mode_ui" value="custom" <?php checked( $mode, 'custom' ); ?> /> سفارشی (ساختهٔ ادمین)</label>
+		<label><input type="radio" name="cl_mode_ui" value="custom" <?php checked( $mode, 'custom' ); ?> /> سفارشی (ساخته‌ی ادمین)</label>
 	</fieldset>
 
 	<div class="mns-clb__panel" data-mns-cl-panel="builtin" <?php echo 'builtin' === $mode ? '' : 'hidden'; ?>>
@@ -103,7 +103,7 @@ $payload = array(
 	</div>
 
 	<div class="mns-clb__panel" data-mns-cl-panel="custom" <?php echo 'custom' === $mode ? '' : 'hidden'; ?>>
-		<p class="mns-muted">بخش‌ها و فیلدها را بسازید. کلیدها خودکارند. حداقل/حداکثر مجاز عدد غیرممکن را رد می‌کند؛ بازهٔ معمول فقط می‌پرسد «عدد درست است؟».</p>
+		<p class="mns-muted">بخش‌ها و فیلدها را بسازید. کلیدها خودکارند. حداقل/حداکثر مجاز عدد غیرممکن را رد می‌کند؛ بازه‌ی معمول فقط می‌پرسد «عدد درست است؟».</p>
 		<div data-mns-cl-steps class="mns-clb__steps"></div>
 		<p>
 			<button type="button" class="button" data-mns-cl-add-step>افزودن بخش</button>
@@ -191,13 +191,13 @@ $payload = array(
 		<p><label>راهنما <input type="text" data-cl="help" class="regular-text" /></label></p>
 		<div data-cl-box="options" hidden>
 			<label>گزینه‌ها (هر خط یکی)<textarea data-cl="options" rows="3" class="large-text"></textarea></label>
-			<label data-cl-box="normal">گزینهٔ معمول <select data-cl="normal"></select></label>
+			<label data-cl-box="normal">گزینه‌ی معمول <select data-cl="normal"></select></label>
 		</div>
 		<div data-cl-box="number" hidden>
 			<label>واحد <input type="text" data-cl="unit" class="small-text" /></label>
 			<label>حداقل مجاز <input type="number" data-cl="min" class="small-text" step="any" /></label>
 			<label>حداکثر مجاز <input type="number" data-cl="max" class="small-text" step="any" /></label>
-			<label>بازهٔ معمول از <input type="number" data-cl="warn_min" class="small-text" step="any" /></label>
+			<label>بازه‌ی معمول از <input type="number" data-cl="warn_min" class="small-text" step="any" /></label>
 			<label>تا <input type="number" data-cl="warn_max" class="small-text" step="any" /></label>
 		</div>
 		<div data-cl-box="text" hidden>

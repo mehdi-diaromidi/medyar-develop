@@ -116,9 +116,9 @@ if ( ! $charts_only && ! $open && $next ) {
 			<div class="mns-page-header__badge"><span class="bp-badge bp-badge--navy"><?php echo esc_html( $badge ); ?></span></div>
 			<h1 class="arp-refs__title mns-page-header__title">
 				<span class="arp-refs__title-icon mns-page-header__title-icon" aria-hidden="true"><?php echo mhc_icon( 'bp-monitor' ) ?: ''; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?></span>
-				<span class="arp-refs__title-text"><?php echo esc_html__( 'دورهٔ پایش فشار خون', 'medyar-health-clubs' ); ?></span>
+				<span class="arp-refs__title-text"><?php echo esc_html__( 'دوره‌ی پایش فشار خون', 'medyar-health-clubs' ); ?></span>
 			</h1>
-			<p class="arp-refs__lead mns-page-header__lead"><?php echo esc_html( sprintf( __( 'دورهٔ شمارهٔ %1$d · پزشک: %2$s', 'medyar-health-clubs' ), $num, $lead_doc ) ); ?></p>
+			<p class="arp-refs__lead mns-page-header__lead"><?php echo esc_html( sprintf( __( 'دوره‌ی شماره‌ی %1$d · پزشک: %2$s', 'medyar-health-clubs' ), $num, $lead_doc ) ); ?></p>
 		</div>
 	</div>
 </header>
@@ -207,7 +207,7 @@ if ( ! $charts_only && ! $open && $next ) {
 		<div class="bp-now">
 			<div class="bp-now__ico bp-now__ico--ok" aria-hidden="true"><?php echo mhc_icon( 'check' ) ?: ''; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?></div>
 			<div class="bp-now__text">
-				<div class="bp-now__title"><?php echo esc_html__( 'پنجرهٔ پایش در حال بسته شدن است', 'medyar-health-clubs' ); ?></div>
+				<div class="bp-now__title"><?php echo esc_html__( 'پنجره‌ی پایش در حال بسته شدن است', 'medyar-health-clubs' ); ?></div>
 				<p class="bp-muted" style="margin:8px 0 0"><?php echo esc_html__( 'پس از بسته شدن آخرین نوبت، گزارش برای پزشک می‌رود.', 'medyar-health-clubs' ); ?></p>
 			</div>
 		</div>

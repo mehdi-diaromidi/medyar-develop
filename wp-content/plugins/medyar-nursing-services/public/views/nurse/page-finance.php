@@ -121,7 +121,7 @@ $has_filters = '' !== $f['state'];
 						<?php
 						$d = abs( (int) $m['delta'] );
 						/* translators: %s: percent */
-						echo esc_html( sprintf( (int) $m['delta'] < 0 ? __( '%s٪ کمتر از بازهٔ قبل', 'medyar-nursing-services' ) : __( '%s٪ بیشتر از بازهٔ قبل', 'medyar-nursing-services' ), MNS_Format::digits( (string) $d ) ) );
+						echo esc_html( sprintf( (int) $m['delta'] < 0 ? __( '%s٪ کمتر از بازه‌ی قبل', 'medyar-nursing-services' ) : __( '%s٪ بیشتر از بازه‌ی قبل', 'medyar-nursing-services' ), MNS_Format::digits( (string) $d ) ) );
 						?>
 					</span>
 				<?php endif; ?>

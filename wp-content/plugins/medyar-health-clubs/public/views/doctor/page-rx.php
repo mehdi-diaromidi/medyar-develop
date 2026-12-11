@@ -19,7 +19,7 @@ if ( is_wp_error( $course ) ) {
 $status = (string) ( $course['status'] ?? '' );
 // A written prescription: the doctor opens the same printable sheet the patient gets (print / save as PDF).
 if ( MHC_Prescriptions::for_course( $cid ) ) {
-	echo '<section class="bp-card bp-empty-card"><span class="bp-empty-card__ico" aria-hidden="true">' . mhc_icon( 'rx' ) . '</span><p>' . esc_html__( 'نسخهٔ این دوره ثبت شده و قابل ویرایش نیست.', 'medyar-health-clubs' ) . '</p><div class="bp-rx-btns"><a class="bp-btn bp-btn--primary" href="' . esc_url( MHC_Print::rx_url( $cid ) ) . '" target="_blank" rel="noopener">' . ( function_exists( 'mns_icon' ) ? mns_icon( 'download' ) : '' ) . esc_html__( 'دانلود PDF نسخه', 'medyar-health-clubs' ) . '</a><a class="mns-btn-outline" href="' . esc_url( add_query_arg( 'course', $cid, MHC_Pages::panel_url( 'doctor', 'course' ) ) ) . '">' . esc_html__( 'بازگشت به گزارش', 'medyar-health-clubs' ) . '</a></div></section>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
+	echo '<section class="bp-card bp-empty-card"><span class="bp-empty-card__ico" aria-hidden="true">' . mhc_icon( 'rx' ) . '</span><p>' . esc_html__( 'نسخه‌ی این دوره ثبت شده و قابل ویرایش نیست.', 'medyar-health-clubs' ) . '</p><div class="bp-rx-btns"><a class="bp-btn bp-btn--primary" href="' . esc_url( MHC_Print::rx_url( $cid ) ) . '" target="_blank" rel="noopener">' . ( function_exists( 'mns_icon' ) ? mns_icon( 'download' ) : '' ) . esc_html__( 'دانلود PDF نسخه', 'medyar-health-clubs' ) . '</a><a class="mns-btn-outline" href="' . esc_url( add_query_arg( 'course', $cid, MHC_Pages::panel_url( 'doctor', 'course' ) ) ) . '">' . esc_html__( 'بازگشت به گزارش', 'medyar-health-clubs' ) . '</a></div></section>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
 	return;
 }
 if ( 'review' !== $status ) {
@@ -28,12 +28,12 @@ if ( 'review' !== $status ) {
 }
 
 $uid  = (int) ( $course['patient_user_id'] ?? 0 );
-$name = trim( (string) get_user_meta( $uid, 'first_name', true ) . ' ' . (string) get_user_meta( $uid, 'last_name', true ) );
+$name = MHC_Patients::course_patient_name( $course );
 if ( '' === $name ) {
 	$u    = get_userdata( $uid );
 	$name = $u ? (string) $u->display_name : 'بیمار';
 }
-$patient = MHC_Patients::row_for_user( $uid );
+$patient = MHC_Patients::for_course( $course );
 $intake  = MHC_Intakes::for_course( $cid );
 $slots   = MHC_Slots::for_course( $cid, '1' );
 $report  = MHC_Reports::summarize( $slots );
@@ -137,7 +137,7 @@ if ( class_exists( 'MNS_Format' ) && is_callable( array( 'MNS_Format', 'g2j' ) )
 				<span class="arp-refs__title-icon mns-page-header__title-icon" aria-hidden="true"><?php echo mhc_icon( 'rx' ) ?: ''; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?></span>
 				<span class="arp-refs__title-text mns-page-header__title-text"><?php echo esc_html__( 'نوشتن نسخه', 'medyar-health-clubs' ); ?></span>
 			</h1>
-			<p class="arp-refs__lead mns-page-header__lead"><?php echo esc_html__( 'دستور دارویی را مثل نسخهٔ کاغذی پر کنید؛ بیمار همین را در پنل و PDF می‌بیند.', 'medyar-health-clubs' ); ?></p>
+			<p class="arp-refs__lead mns-page-header__lead"><?php echo esc_html__( 'دستور دارویی را مثل نسخه‌ی کاغذی پر کنید؛ بیمار همین را در پنل و PDF می‌بیند.', 'medyar-health-clubs' ); ?></p>
 		</div>
 	</div>
 </header>
@@ -185,7 +185,7 @@ if ( class_exists( 'MNS_Format' ) && is_callable( array( 'MNS_Format', 'g2j' ) )
 	<div class="bp-card">
 		<h2 class="bp-card__title bp-rx-sec-title"><?php echo mhc_icon( 'doc-share' ) ?: ''; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?> <?php echo esc_html__( 'کد پیگیری و پیام', 'medyar-health-clubs' ); ?></h2>
 		<div class="mns-na__row bp-rx-grid2">
-			<label class="mns-field-block"><span class="mns-field-block__label"><?php echo esc_html__( 'کد پیگیری نسخه (سامانهٔ بیمه)', 'medyar-health-clubs' ); ?><span class="mns-req" aria-hidden="true">*</span></span><span class="arp-field-block__control"><span class="arp-field-block__icon" aria-hidden="true"><?php echo function_exists( 'mns_icon' ) ? mns_icon( 'file-text' ) : ''; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?></span><input type="text" data-mhc-rx-tracking dir="ltr" required></span></label>
+			<label class="mns-field-block"><span class="mns-field-block__label"><?php echo esc_html__( 'کد پیگیری نسخه (سامانه‌ی بیمه)', 'medyar-health-clubs' ); ?><span class="mns-req" aria-hidden="true">*</span></span><span class="arp-field-block__control"><span class="arp-field-block__icon" aria-hidden="true"><?php echo function_exists( 'mns_icon' ) ? mns_icon( 'file-text' ) : ''; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?></span><input type="text" data-mhc-rx-tracking dir="ltr" required></span></label>
 			<label class="mns-field-block"><span class="mns-field-block__label"><?php echo esc_html__( 'اعتبار تا', 'medyar-health-clubs' ); ?><span class="mns-req" aria-hidden="true">*</span></span><span class="arp-field-block__control"><span class="arp-field-block__icon" aria-hidden="true"><?php echo function_exists( 'mns_icon' ) ? mns_icon( 'calendar' ) : ''; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?></span><input type="text" data-mhc-rx-valid data-mns-jdate="rx_valid" readonly autocomplete="off" dir="ltr" placeholder="<?php echo esc_attr__( 'انتخاب تاریخ', 'medyar-health-clubs' ); ?>" value="<?php echo esc_attr( $valid_default ); ?>" required></span></label>
 		</div>
 		<label class="mns-field-block"><span class="mns-field-block__label"><?php echo esc_html__( 'پیام به بیمار', 'medyar-health-clubs' ); ?></span><span class="arp-field-block__control arp-field-block__control--textarea"><textarea rows="3" data-mhc-rx-msg placeholder="<?php echo esc_attr__( 'مثلاً از فردا صبح شروع کنید و بعد از ۵ روز دوباره فشار بگیرید…', 'medyar-health-clubs' ); ?>"></textarea></span></label>
@@ -213,7 +213,7 @@ if ( class_exists( 'MNS_Format' ) && is_callable( array( 'MNS_Format', 'g2j' ) )
 		<section class="bp-card bp-testreset">
 			<div class="bp-testreset__text">
 				<strong><?php echo esc_html__( 'ابزار آزمایشی', 'medyar-health-clubs' ); ?></strong>
-				<span><?php echo esc_html__( 'چهار داروی نمونهٔ فشار خون با دوز و دستور مصرف، کد پیگیری و پیام پر می‌شود. چیزی ثبت نمی‌شود تا خودتان دکمهٔ ثبت را بزنید.', 'medyar-health-clubs' ); ?></span>
+				<span><?php echo esc_html__( 'چهار داروی نمونه‌ی فشار خون با دوز و دستور مصرف، کد پیگیری و پیام پر می‌شود. چیزی ثبت نمی‌شود تا خودتان دکمه‌ی ثبت را بزنید.', 'medyar-health-clubs' ); ?></span>
 			</div>
 			<button type="button" class="mns-btn-outline bp-testreset__btn" data-mhc-rx-test-fill><span><?php echo esc_html__( 'پر کردن ۴ داروی آزمایشی', 'medyar-health-clubs' ); ?></span></button>
 		</section>

@@ -370,7 +370,7 @@ class MNS_Backend {
 	public static function handle_clear_errors(): void {
 		if ( ! current_user_can( 'manage_options' ) ) {
 			wp_die(
-				esc_html__( 'شما اجازهٔ این کار را ندارید.', 'medyar-nursing-services' ),
+				esc_html__( 'شما اجازه‌ی این کار را ندارید.', 'medyar-nursing-services' ),
 				'',
 				array( 'response' => 403 )
 			);

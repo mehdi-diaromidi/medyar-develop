@@ -486,7 +486,7 @@ class MNS_Admin_Services {
 			echo '<input type="hidden" name="action" value="mns_service_cat" />';
 			echo '<input type="hidden" name="cat_op" value="deactivate" />';
 			echo '<input type="hidden" name="cat_label" value="' . esc_attr( $raw_label ) . '" />';
-			submit_button( 'غیرفعال‌کردن همهٔ خدمت‌های این دسته', 'delete', 'submit', false, array( 'data-mns-confirm' => 'همهٔ خدمت‌های این دسته غیرفعال شوند؟' ) );
+			submit_button( 'غیرفعال‌کردن همه‌ی خدمت‌های این دسته', 'delete', 'submit', false, array( 'data-mns-confirm' => 'همه‌ی خدمت‌های این دسته غیرفعال شوند؟' ) );
 			echo '</form>';
 			echo '</div></details></div>';
 			echo '<div class="inside">';
@@ -585,7 +585,7 @@ class MNS_Admin_Services {
 			}
 		}
 		printf(
-			'<input type="text" name="price_from" class="mns-price-input mns-money" inputmode="numeric" dir="ltr" value="%s" aria-label="هزینهٔ پایه (تومان)" /> <span class="mns-muted">تا %s</span> ',
+			'<input type="text" name="price_from" class="mns-price-input mns-money" inputmode="numeric" dir="ltr" value="%s" aria-label="هزینه‌ی پایه (تومان)" /> <span class="mns-muted">تا %s</span> ',
 			esc_attr( number_format( (int) ( $row['price_from'] ?? 0 ) ) ),
 			esc_html( MNS_Admin_Ui::money( (int) ( $row['price_to'] ?? 0 ) ) )
 		);
@@ -626,7 +626,7 @@ class MNS_Admin_Services {
 		echo '<p class="description">از دسته‌های موجود انتخاب کنید.</p>';
 		echo '</td></tr>';
 		echo '<tr><th>وضعیت</th><td><label><input type="checkbox" name="active" value="1" checked /> فعال</label></td></tr>';
-		echo '<tr><th>هزینهٔ پایه (تومان)</th><td>';
+		echo '<tr><th>هزینه‌ی پایه (تومان)</th><td>';
 		printf( '<input type="text" name="price_from" class="regular-text mns-money" value="%s" /><p class="description">حداکثر قیمت از «خدمت اضافه»های چک‌لیست حساب می‌شود.</p>', esc_attr( (string) MNS_Admin_Ui::old( 'price_from', '' ) ) );
 		echo '</td></tr></tbody></table>';
 		submit_button( 'ساخت خدمت' );

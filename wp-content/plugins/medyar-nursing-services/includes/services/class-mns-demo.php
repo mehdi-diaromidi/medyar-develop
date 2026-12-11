@@ -194,7 +194,7 @@ class MNS_Demo {
 				'qualification' => self::pick( array( 'bsc', 'bsc', 'bsc', 'msc', 'associate' ) ),
 				'experience'    => self::pick( array( '1-3', '3-5', '5-10', '10+' ) ),
 				'workplace'     => self::pick( array( 'بیمارستان شریعتی', 'بیمارستان امام خمینی', 'بیمارستان لقمان', 'بیمارستان میلاد', 'بیمارستان مدرس', 'بیمارستان رسول اکرم', 'درمانگاه شبانه‌روزی ولیعصر', 'مرکز مراقبت در منزل مهر' ) ),
-				'about'         => self::pick( array( 'آمادهٔ ارائهٔ خدمات پرستاری در منزل با رعایت کامل اصول بهداشتی.', 'سابقهٔ کار در بخش‌های ویژه و مراقبت از سالمندان.', 'تخصص در پانسمان و مراقبت از زخم.', 'تجربهٔ تزریقات و سرم‌درمانی در منزل.' ) ),
+				'about'         => self::pick( array( 'آماده‌ی ارائه‌ی خدمات پرستاری در منزل با رعایت کامل اصول بهداشتی.', 'سابقه‌ی کار در بخش‌های ویژه و مراقبت از سالمندان.', 'تخصص در پانسمان و مراقبت از زخم.', 'تجربه‌ی تزریقات و سرم‌درمانی در منزل.' ) ),
 				'accepting'     => 1,
 				'applied_at'    => gmdate( 'Y-m-d H:i:s', time() - mt_rand( 10, 200 ) * DAY_IN_SECONDS ),
 				'reviewed_at'   => 'pending' === $status ? null : gmdate( 'Y-m-d H:i:s', time() - mt_rand( 1, 9 ) * DAY_IN_SECONDS ),
@@ -710,7 +710,7 @@ class MNS_Demo {
 		}
 		check_admin_referer( self::RUN . $op );
 		if ( 'wipe' === $op && isset( $_POST['confirm'] ) && 'حذف' !== trim( sanitize_text_field( wp_unslash( $_POST['confirm'] ) ) ) ) {
-			MNS_Admin_Ui::fail( self::PAGE, 'برای پاک‌سازی کامل، کلمهٔ «حذف» را بنویسید.', array() );
+			MNS_Admin_Ui::fail( self::PAGE, 'برای پاک‌سازی کامل، کلمه‌ی «حذف» را بنویسید.', array() );
 		}
 		if ( 'wipe' === $op && 'POST' === ( $_SERVER['REQUEST_METHOD'] ?? '' ) && ! isset( $_POST['confirm'] ) ) {
 			wp_die( esc_html( 'تأیید لازم است.' ) );
@@ -757,9 +757,9 @@ class MNS_Demo {
 		}
 		echo '<div class="postbox mns-box"><div class="postbox-header"><h2 class="hndle">وضعیت فعلی</h2></div><div class="inside">';
 		echo '<p>' . esc_html( sprintf( 'پرستار نمایشی: %s از %s · بیمار نمایشی: %s از %s · سفارش نمایشی: %s از %s', MNS_Admin_Ui::fa_n( $c['nurses'] ), MNS_Admin_Ui::fa_n( self::NURSES ), MNS_Admin_Ui::fa_n( $c['patients'] ), MNS_Admin_Ui::fa_n( self::PATIENTS ), MNS_Admin_Ui::fa_n( $c['orders'] ), MNS_Admin_Ui::fa_n( self::ORDERS ) ) ) . '</p>';
-		echo '<p class="description">سفارش‌ها در همهٔ وضعیت‌ها ساخته می‌شوند: بدون پرستار، تخصیص‌یافته (امروز و روزهای بعد)، در حال انجام، پایان خدمت، نیازمند بررسی، در انتظار پرداخت، پرداخت‌شده، تکمیل‌شده و لغوشده؛ همراه فاکتور، پرداخت، امتیازها و چند انصراف پرستار. تاریخ‌ها نسبت به امروز است، پس روز دمو یک بار حذف و دوباره بسازید. به شماره‌های نمایشی پیامک ارسال نمی‌شود.</p>';
+		echo '<p class="description">سفارش‌ها در همه‌ی وضعیت‌ها ساخته می‌شوند: بدون پرستار، تخصیص‌یافته (امروز و روزهای بعد)، در حال انجام، پایان خدمت، نیازمند بررسی، در انتظار پرداخت، پرداخت‌شده، تکمیل‌شده و لغوشده؛ همراه فاکتور، پرداخت، امتیازها و چند انصراف پرستار. تاریخ‌ها نسبت به امروز است، پس روز دمو یک بار حذف و دوباره بسازید. به شماره‌های نمایشی پیامک ارسال نمی‌شود.</p>';
 		echo '<p><a class="button button-primary button-large" href="' . esc_url( self::run_url( 'create' ) ) . '">ساخت داده‌های نمایشی</a> ';
-		echo '<a class="button button-large" href="' . esc_url( self::run_url( 'delete' ) ) . '" onclick="return confirm(\'همهٔ حساب‌ها و سفارش‌های نمایشی حذف شوند؟\')">حذف داده‌های نمایشی</a></p>';
+		echo '<a class="button button-large" href="' . esc_url( self::run_url( 'delete' ) ) . '" onclick="return confirm(\'همه‌ی حساب‌ها و سفارش‌های نمایشی حذف شوند؟\')">حذف داده‌های نمایشی</a></p>';
 		echo '</div></div>';
 
 		if ( $c['nurses'] || $c['patients'] ) {
@@ -781,11 +781,11 @@ class MNS_Demo {
 				}
 				echo '</select></label> <button type="submit" class="button">' . esc_html( 'ورود به پنل ' . $label ) . '</button></p></form>';
 			}
-			echo '<p class="description">پایین صفحه دکمهٔ «بازگشت به مدیر» دیده می‌شود.</p></div></div>';
+			echo '<p class="description">پایین صفحه دکمه‌ی «بازگشت به مدیر» دیده می‌شود.</p></div></div>';
 		}
 
 		if ( $c['nurses'] && $c['patients'] ) {
-			echo '<div class="postbox mns-box"><div class="postbox-header"><h2 class="hndle">پر کردن هفتهٔ یک پرستار</h2></div><div class="inside">';
+			echo '<div class="postbox mns-box"><div class="postbox-header"><h2 class="hndle">پر کردن هفته‌ی یک پرستار</h2></div><div class="inside">';
 			echo '<p class="description">برای امروز و شش روز بعد سفارش تخصیص‌یافته و برای سی روز گذشته کار تمام‌شده با فاکتور و امتیاز می‌سازد. فقط کمبودها اضافه می‌شوند.</p>';
 			echo '<form method="post" action="' . esc_url( admin_url( 'admin-post.php' ) ) . '">';
 			wp_nonce_field( self::WEEK );
@@ -801,7 +801,7 @@ class MNS_Demo {
 		}
 
 		if ( $c['orders'] ) {
-			echo '<div class="postbox mns-box"><div class="postbox-header"><h2 class="hndle">پر کردن دوبارهٔ فرم‌های پرستار</h2></div><div class="inside">';
+			echo '<div class="postbox mns-box"><div class="postbox-header"><h2 class="hndle">پر کردن دوباره‌ی فرم‌های پرستار</h2></div><div class="inside">';
 			echo '<p class="description">چک‌لیست، ثبت دارو و گزارش پایان یک سفارش خالی می‌شوند. اگر فاکتور خورده باشد، فاکتور و پرداخت آن حذف و سفارش به «پایان خدمت» برمی‌گردد.</p>';
 			echo '<form method="post" action="' . esc_url( admin_url( 'admin-post.php' ) ) . '">';
 			wp_nonce_field( self::RESET );
@@ -810,7 +810,7 @@ class MNS_Demo {
 		}
 
 		echo '<div class="postbox mns-box"><div class="postbox-header"><h2 class="hndle">پاک‌سازی کامل</h2></div><div class="inside">';
-		echo '<p class="description"><strong>برگشت ندارد.</strong> همهٔ سفارش‌ها (واقعی و آزمایشی) با فاکتور، پرداخت، نظرسنجی و اعلان‌ها، پروفایل همهٔ پرستاران و بیماران با برنامه، مناطق و فایل‌هایشان، و همهٔ حساب‌های ساختهٔ ابزارهای تست پاک می‌شوند. خدمت‌ها، قیمت‌ها، تنظیمات، گزارش رخدادها و حساب ورود کاربران واقعی می‌مانند. موجودی کیف پول (افزونهٔ جداگانه) تغییر نمی‌کند.</p>';
+		echo '<p class="description"><strong>برگشت ندارد.</strong> همه‌ی سفارش‌ها (واقعی و آزمایشی) با فاکتور، پرداخت، نظرسنجی و اعلان‌ها، پروفایل همه‌ی پرستاران و بیماران با برنامه، مناطق و فایل‌هایشان، و همه‌ی حساب‌های ساخته‌ی ابزارهای تست پاک می‌شوند. خدمت‌ها، قیمت‌ها، تنظیمات، گزارش رخدادها و حساب ورود کاربران واقعی می‌مانند. موجودی کیف پول (افزونه‌ی جداگانه) تغییر نمی‌کند.</p>';
 		echo '<form method="post" action="' . esc_url( admin_url( 'admin-post.php' ) ) . '">';
 		wp_nonce_field( self::RUN . 'wipe' );
 		echo '<input type="hidden" name="action" value="' . esc_attr( self::RUN ) . '"><input type="hidden" name="op" value="wipe">';
@@ -1050,7 +1050,7 @@ class MNS_Demo {
 		}
 		$assigned_at = $nurse_id > 0 ? gmdate( 'Y-m-d H:i:s', strtotime( $created . ' UTC' ) + mt_rand( 600, 7200 ) ) : null;
 
-		$notes = self::pick( array( '', '', '', 'لطفاً قبل از آمدن تماس بگیرید.', 'زنگ در خراب است، تماس بگیرید.', 'بیمار سالمند است و حرکت محدود دارد.', 'پارکینگ ساختمان طبقهٔ منفی یک است.', 'آسانسور ندارد، طبقهٔ سوم.', 'بیمار به پنی‌سیلین حساسیت دارد.' ) );
+		$notes = self::pick( array( '', '', '', 'لطفاً قبل از آمدن تماس بگیرید.', 'زنگ در خراب است، تماس بگیرید.', 'بیمار سالمند است و حرکت محدود دارد.', 'پارکینگ ساختمان طبقه‌ی منفی یک است.', 'آسانسور ندارد، طبقه‌ی سوم.', 'بیمار به پنی‌سیلین حساسیت دارد.' ) );
 		$ok    = $wpdb->insert(
 			MNS_DB::table( 'orders' ),
 			array(
@@ -1082,7 +1082,7 @@ class MNS_Demo {
 				'completed_at'            => $completed,
 				'cancelled_at'            => $cancelled,
 				'cancelled_by'            => 'cancelled' === $status ? ( mt_rand( 0, 1 ) ? 'patient' : 'admin' ) : null,
-				'cancel_reason'           => 'cancelled' === $status ? self::pick( array( 'تغییر برنامهٔ بیمار', 'بیمار به بیمارستان منتقل شد', 'ثبت تکراری', 'هماهنگی زمان ممکن نشد' ) ) : null,
+				'cancel_reason'           => 'cancelled' === $status ? self::pick( array( 'تغییر برنامه‌ی بیمار', 'بیمار به بیمارستان منتقل شد', 'ثبت تکراری', 'هماهنگی زمان ممکن نشد' ) ) : null,
 				'cancel_counts_for_nurse' => ( 'cancelled' === $status && ! empty( $force['nurse'] ) ) ? 1 : 0,
 				'steps'                   => wp_json_encode( $steps ),
 				'version'                 => 1,
@@ -1272,7 +1272,7 @@ class MNS_Demo {
 		$streets = array( 'ولیعصر', 'شریعتی', 'مطهری', 'پاسداران', 'گاندی', 'سعادت‌آباد', 'ستارخان', 'انقلاب', 'کریمخان', 'جردن', 'دماوند', 'آزادی', 'نیاوران', 'فرمانیه', 'شهرک غرب', 'امام‌حسین', 'قیطریه', 'سید خندان', 'تهرانپارس', 'ایران‌زمین' );
 		$alleys  = array( 'شهید احمدی', 'گلها', 'نسترن', 'بهار', 'یاس', 'شقایق', 'ارغوان', 'مهر', 'سپیدار', 'کوثر' );
 		return sprintf(
-			'تهران، منطقه %s، خیابان %s، کوچهٔ %s، پلاک %s، واحد %s',
+			'تهران، منطقه %s، خیابان %s، کوچه‌ی %s، پلاک %s، واحد %s',
 			self::fa( $district ),
 			self::pick( $streets ),
 			self::pick( $alleys ),

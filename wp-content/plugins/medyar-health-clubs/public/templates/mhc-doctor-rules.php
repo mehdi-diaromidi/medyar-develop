@@ -13,6 +13,9 @@ MHC_Assets::enqueue_rules();
 get_header();
 
 $text = trim( (string) MHC_Settings::get( 'doctor_rules_text' ) );
+if ( '' === $text ) {
+	$text = MHC_Rules::default_doctor_text();
+}
 $sections = '' !== $text ? MHC_Rules::parse( $text ) : array();
 $ver      = (string) MHC_Settings::get( 'doctor_rules_version' );
 if ( '' === $ver ) {
@@ -26,11 +29,11 @@ if ( '' === $ver ) {
 		<p class="mns-rules__subtitle"><?php echo esc_html__( 'شرایط عضویت، پایش بیماران و حقوق متقابل', 'medyar-health-clubs' ); ?></p>
 		<div class="mns-rules__intro">
 			<strong><?php echo esc_html__( 'پزشک گرامی،', 'medyar-health-clubs' ); ?></strong>
-			<p><?php echo esc_html__( 'پیش از عضویت این متن را بخوانید. نسخهٔ پذیرفته‌شده در پروندهٔ شما ثبت می‌شود.', 'medyar-health-clubs' ); ?></p>
+			<p><?php echo esc_html__( 'پیش از عضویت این متن را بخوانید. نسخه‌ی پذیرفته‌شده در پرونده‌ی شما ثبت می‌شود.', 'medyar-health-clubs' ); ?></p>
 		</div>
 		<button type="button" class="mns-rules__print" onclick="window.print()">
 			<svg class="mns-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M7 10l5 5 5-5M12 15V3"/></svg>
-			<?php echo esc_html__( 'دریافت نسخهٔ کامل (چاپ یا PDF)', 'medyar-health-clubs' ); ?>
+			<?php echo esc_html__( 'دریافت نسخه‌ی کامل (چاپ یا PDF)', 'medyar-health-clubs' ); ?>
 		</button>
 	</header>
 

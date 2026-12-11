@@ -31,7 +31,7 @@ class MHC_Admin_Settings {
 
 	public static function handle_save(): void {
 		if ( ! current_user_can( MHC_Roles::CAP_MANAGE ) ) {
-			wp_die( esc_html__( 'شما اجازهٔ این کار را ندارید.', 'medyar-health-clubs' ) );
+			wp_die( esc_html__( 'شما اجازه‌ی این کار را ندارید.', 'medyar-health-clubs' ) );
 		}
 		check_admin_referer( 'mhc_settings_save' );
 		$tab = isset( $_POST['tab'] ) ? sanitize_key( wp_unslash( (string) $_POST['tab'] ) ) : 'general';
@@ -108,7 +108,6 @@ class MHC_Admin_Settings {
 		$offsets = self::parse_offsets_post();
 		$window  = isset( $_POST['mhc_window_minutes'] ) ? absint( wp_unslash( $_POST['mhc_window_minutes'] ) ) : (int) MHC_Settings::get( 'window_minutes' );
 		$window  = max( 5, $window );
-		$round2  = self::parse_round2_post();
 		$p2_days = isset( $_POST['mhc_phase2_reminder_days'] ) ? absint( wp_unslash( $_POST['mhc_phase2_reminder_days'] ) ) : (int) MHC_Settings::get( 'phase2_reminder_days' );
 		$p2_days = max( 1, $p2_days );
 		MHC_Settings::update_many(
@@ -117,7 +116,6 @@ class MHC_Admin_Settings {
 				'start_hour_to'        => $to,
 				'offsets'              => $offsets,
 				'window_minutes'       => $window,
-				'round2_pattern'       => $round2,
 				'phase2_reminder_days' => $p2_days,
 			)
 		);
@@ -249,7 +247,7 @@ class MHC_Admin_Settings {
 
 	public static function handle_sms_test(): void {
 		if ( ! current_user_can( MHC_Roles::CAP_MANAGE ) ) {
-			wp_die( esc_html__( 'شما اجازهٔ این کار را ندارید.', 'medyar-health-clubs' ) );
+			wp_die( esc_html__( 'شما اجازه‌ی این کار را ندارید.', 'medyar-health-clubs' ) );
 		}
 		check_admin_referer( 'mhc_sms_test' );
 		$event = isset( $_POST['event'] ) ? sanitize_key( wp_unslash( (string) $_POST['event'] ) ) : '';
@@ -326,60 +324,9 @@ class MHC_Admin_Settings {
 		return $out;
 	}
 
-	/**
-	 * @return array<int,array<int,int>>
-	 */
-	private static function parse_round2_post(): array {
-		$raw = isset( $_POST['mhc_round2_pattern'] ) ? (string) wp_unslash( $_POST['mhc_round2_pattern'] ) : '';
-		$out = array();
-		foreach ( preg_split( '/\r\n|\r|\n/', trim( $raw ) ) as $line ) {
-			$line = trim( (string) $line );
-			if ( '' === $line ) {
-				continue;
-			}
-			$row = array();
-			foreach ( preg_split( '/[,،]+/u', $line ) as $part ) {
-				$part = trim( (string) $part );
-				if ( '' === $part ) {
-					continue;
-				}
-				if ( class_exists( 'MNS_Format', false ) ) {
-					$part = MNS_Format::to_latin_digits( $part );
-				}
-				$row[] = (int) $part;
-			}
-			if ( $row ) {
-				$out[] = array_values( $row );
-			}
-		}
-		if ( ! $out ) {
-			$defaults = MHC_Settings::defaults();
-			$fallback = $defaults['round2_pattern'] ?? array();
-			return is_array( $fallback ) ? $fallback : array();
-		}
-		return $out;
-	}
-
-	/**
-	 * @param array<int,array<int,int>>|mixed $pattern Pattern.
-	 */
-	private static function round2_text( $pattern ): string {
-		if ( ! is_array( $pattern ) ) {
-			return '';
-		}
-		$lines = array();
-		foreach ( $pattern as $row ) {
-			if ( ! is_array( $row ) ) {
-				continue;
-			}
-			$lines[] = implode( ',', array_map( 'intval', $row ) );
-		}
-		return implode( "\n", $lines );
-	}
-
 	public static function render_page(): void {
 		if ( ! current_user_can( MHC_Roles::CAP_MANAGE ) ) {
-			wp_die( esc_html__( 'شما اجازهٔ این صفحه را ندارید.', 'medyar-health-clubs' ) );
+			wp_die( esc_html__( 'شما اجازه‌ی این صفحه را ندارید.', 'medyar-health-clubs' ) );
 		}
 		$tab  = isset( $_GET['tab'] ) ? sanitize_key( wp_unslash( (string) $_GET['tab'] ) ) : 'general'; // phpcs:ignore WordPress.Security.NonceVerification.Recommended
 		$tabs = self::tabs();
@@ -493,7 +440,7 @@ class MHC_Admin_Settings {
 		} elseif ( 'assign' === $tab ) {
 			$auto     = 'auto' === (string) MHC_Settings::get( 'assignment_mode' );
 			$avail    = class_exists( 'MHC_Doctors_Table' ) ? (int) ( MHC_Doctors_Table::view_counts()['available'] ?? 0 ) : 0;
-			$checks[] = array( true, $auto ? 'تخصیص پزشک خودکار است.' : 'تخصیص دستی است؛ دوره‌ها در صفحهٔ «صف تخصیص» منتظر می‌مانند.' );
+			$checks[] = array( true, $auto ? 'تخصیص پزشک خودکار است.' : 'تخصیص دستی است؛ دوره‌ها در صفحه‌ی «صف تخصیص» منتظر می‌مانند.' );
 			$checks[] = array( $avail > 0, $avail > 0 ? MHC_Admin_Doctors::fa( $avail ) . ' پزشک پذیرش بیمار را روشن دارند.' : 'هیچ پزشکی پذیرش بیمار را روشن ندارد.' );
 		} elseif ( 'texts' === $tab ) {
 			$p        = '' !== trim( (string) MHC_Settings::get( 'rules_text' ) );
@@ -502,8 +449,8 @@ class MHC_Admin_Settings {
 			$checks[] = array( $d, $d ? 'متن قوانین پزشکان نوشته شده است.' : 'متن قوانین پزشکان خالی است.' );
 		} elseif ( 'lists' === $tab ) {
 			$checks[] = array( count( MHC_Settings::specialties() ) > 0, MHC_Admin_Doctors::fa( count( MHC_Settings::specialties() ) ) . ' تخصص در فهرست.' );
-			$checks[] = array( count( MHC_Settings::insurances() ) > 0, MHC_Admin_Doctors::fa( count( MHC_Settings::insurances() ) ) . ' بیمهٔ پایه و ' . MHC_Admin_Doctors::fa( count( MHC_Settings::insurances_extra() ) ) . ' بیمهٔ تکمیلی.' );
-			$checks[] = array( count( MHC_Settings::reject_reasons() ) > 0, MHC_Admin_Doctors::fa( count( MHC_Settings::reject_reasons() ) ) . ' دلیل آمادهٔ رد.' );
+			$checks[] = array( count( MHC_Settings::insurances() ) > 0, MHC_Admin_Doctors::fa( count( MHC_Settings::insurances() ) ) . ' بیمه‌ی پایه و ' . MHC_Admin_Doctors::fa( count( MHC_Settings::insurances_extra() ) ) . ' بیمه‌ی تکمیلی.' );
+			$checks[] = array( count( MHC_Settings::reject_reasons() ) > 0, MHC_Admin_Doctors::fa( count( MHC_Settings::reject_reasons() ) ) . ' دلیل آماده‌ی رد.' );
 		} elseif ( 'sms' === $tab ) {
 			$live     = 'live' === (string) MHC_Settings::get( 'sms_mode' );
 			$msq      = class_exists( 'MSQ_Client', false ) && is_callable( array( 'MSQ_Client', 'is_ready' ) ) && MSQ_Client::is_ready();
@@ -567,7 +514,7 @@ class MHC_Admin_Settings {
 		echo '<td><input name="mhc_price" id="mhc_price" type="number" min="0" step="1000" class="regular-text mns-num" value="' . esc_attr( (string) $price ) . '" /> <span class="description">تومان</span></td></tr>';
 		echo '<tr><th scope="row"><label for="mhc_doctor_share_percent">سهم پزشک</label></th>';
 		echo '<td><input name="mhc_doctor_share_percent" id="mhc_doctor_share_percent" type="number" min="0" max="100" class="small-text mns-num" value="' . esc_attr( (string) $share ) . '" /> <span class="description">٪</span>';
-		echo '<p class="description">از مبلغ پرداخت‌شدهٔ دوره هنگام بستن دوره محاسبه می‌شود.</p></td></tr>';
+		echo '<p class="description">از مبلغ پرداخت‌شده‌ی دوره هنگام بستن دوره محاسبه می‌شود.</p></td></tr>';
 		self::block_close();
 		self::block_open( 2, 'پرداخت' );
 		echo '<tr><th scope="row"><label for="mhc_payment_test_mode">پرداخت آزمایشی</label></th><td>';
@@ -584,30 +531,30 @@ class MHC_Admin_Settings {
 		$offsets = MHC_Settings::get( 'offsets' );
 		$off_txt = is_array( $offsets ) ? implode( ', ', array_map( 'intval', $offsets ) ) : '0, 4, 8, 14';
 		$window  = (int) MHC_Settings::get( 'window_minutes' );
-		$r2      = self::round2_text( MHC_Settings::get( 'round2_pattern' ) );
 		$p2      = (int) MHC_Settings::get( 'phase2_reminder_days' );
 
 		self::form_open( 'schedule' );
-		self::card_start( 'زمان‌بندی پایش', 'ساعت شروع، روزهای پایش و نوبت‌های بعد از دارو.' );
-		self::block_open( 1, 'ساعت و پنجرهٔ ثبت' );
+		self::card_start( 'زمان‌بندی پایش', 'ساعت شروع، ساعت نوبت‌ها و یادآوری پایش بعد از دارو.' );
+		self::block_open( 1, 'ساعت و پنجره‌ی ثبت' );
 		echo '<tr><th scope="row"><label for="mhc_start_hour_from">ساعت شروع (از)</label></th>';
-		echo '<td><input name="mhc_start_hour_from" id="mhc_start_hour_from" type="text" class="small-text" dir="ltr" value="' . esc_attr( $from ) . '" placeholder="06:00" /></td></tr>';
+		echo '<td><input name="mhc_start_hour_from" id="mhc_start_hour_from" type="text" class="small-text" dir="ltr" value="' . esc_attr( $from ) . '" placeholder="06:00" />';
+		echo '<p class="description">زودترین ساعتی که بیمار می‌تواند برای نوبت اول هر روز پایش انتخاب کند.</p></td></tr>';
 		echo '<tr><th scope="row"><label for="mhc_start_hour_to">ساعت شروع (تا)</label></th>';
-		echo '<td><input name="mhc_start_hour_to" id="mhc_start_hour_to" type="text" class="small-text" dir="ltr" value="' . esc_attr( $to ) . '" placeholder="10:00" /></td></tr>';
-		echo '<tr><th scope="row"><label for="mhc_window_minutes">پنجرهٔ ثبت هر نوبت</label></th>';
-		echo '<td><input name="mhc_window_minutes" id="mhc_window_minutes" type="number" min="5" step="5" class="small-text mns-num" value="' . esc_attr( (string) $window ) . '" /> <span class="description">دقیقه</span></td></tr>';
+		echo '<td><input name="mhc_start_hour_to" id="mhc_start_hour_to" type="text" class="small-text" dir="ltr" value="' . esc_attr( $to ) . '" placeholder="10:00" />';
+		echo '<p class="description">دیرترین ساعت قابل انتخاب؛ ساعت‌ها هر نیم ساعت بین «از» و «تا» به بیمار نشان داده می‌شود.</p></td></tr>';
+		echo '<tr><th scope="row"><label for="mhc_window_minutes">پنجره‌ی ثبت هر نوبت</label></th>';
+		echo '<td><input name="mhc_window_minutes" id="mhc_window_minutes" type="number" min="5" step="5" class="small-text mns-num" value="' . esc_attr( (string) $window ) . '" /> <span class="description">دقیقه</span>';
+		echo '<p class="description">از ساعت هر نوبت، بیمار تا این مدت فرصت دارد فشارش را ثبت کند؛ بعد از آن نوبت جاافتاده حساب می‌شود.</p></td></tr>';
 		self::block_close();
-		self::block_open( 2, 'روزهای پایش' );
-		echo '<tr><th scope="row"><label for="mhc_offsets">فاصلهٔ روزهای پایش</label></th>';
+		self::block_open( 2, 'نوبت‌های هر روز' );
+		echo '<tr><th scope="row"><label for="mhc_offsets">ساعت نوبت‌ها بعد از شروع</label></th>';
 		echo '<td><input name="mhc_offsets" id="mhc_offsets" type="text" class="regular-text" dir="ltr" value="' . esc_attr( $off_txt ) . '" />';
-		echo '<p class="description">روز نسبت به شروع پایش، با ویرگول جدا شود؛ مثلاً 0, 4, 8, 14</p></td></tr>';
+		echo '<p class="description">چند ساعت بعد از ساعت شروع، هر نوبت روز باز می‌شود؛ مثلاً 0, 4, 8, 14 یعنی ۴ نوبت در ساعت شروع، ۴، ۸ و ۱۴ ساعت بعد (هر مرحله‌ی پایش: ۲ روز با همین نوبت‌ها).</p></td></tr>';
 		self::block_close();
 		self::block_open( 3, 'بعد از دارو' );
-		echo '<tr><th scope="row"><label for="mhc_round2_pattern">الگوی نوبت بعد از دارو</label></th>';
-		echo '<td><textarea name="mhc_round2_pattern" id="mhc_round2_pattern" class="large-text code" rows="6" dir="ltr">' . esc_textarea( $r2 ) . '</textarea>';
-		echo '<p class="description">هر خط یک هفته؛ شمارهٔ نوبت‌های همان هفته با ویرگول. ایندکس از ۰ است.</p></td></tr>';
 		echo '<tr><th scope="row"><label for="mhc_phase2_reminder_days">یادآوری شروع پایش بعد از دارو</label></th>';
-		echo '<td><input name="mhc_phase2_reminder_days" id="mhc_phase2_reminder_days" type="number" min="1" class="small-text mns-num" value="' . esc_attr( (string) $p2 ) . '" /> <span class="description">روز</span></td></tr>';
+		echo '<td><input name="mhc_phase2_reminder_days" id="mhc_phase2_reminder_days" type="number" min="1" class="small-text mns-num" value="' . esc_attr( (string) $p2 ) . '" /> <span class="description">روز</span>';
+		echo '<p class="description">اگر بیمار این تعداد روز بعد از صدور نسخه پایش بعد از دارو را شروع نکند، یک پیامک یادآوری می‌گیرد.</p></td></tr>';
 		self::block_close();
 		self::card_end();
 		self::form_close();
@@ -620,7 +567,7 @@ class MHC_Admin_Settings {
 		$review_days = (int) MHC_Settings::get( 'review_after_auto_days' );
 
 		self::form_open( 'assign' );
-		self::card_start( 'تخصیص', 'دورهٔ تازه چطور به پزشک برسد و لینک دعوت پزشک چقدر معتبر باشد.' );
+		self::card_start( 'تخصیص', 'دوره‌ی تازه چطور به پزشک برسد و لینک دعوت پزشک چقدر معتبر باشد.' );
 		self::block_open( 1, 'روش تخصیص' );
 		echo '<tr><th scope="row"><label for="mhc_assignment_mode">حالت تخصیص پزشک</label></th><td>';
 		echo '<select name="mhc_assignment_mode" id="mhc_assignment_mode">';
@@ -647,6 +594,9 @@ class MHC_Admin_Settings {
 			$prules = MHC_Rules::default_patient_text();
 		}
 		$rules = (string) MHC_Settings::get( 'doctor_rules_text' );
+		if ( '' === trim( $rules ) ) {
+			$rules = MHC_Rules::default_doctor_text();
+		}
 		$pver  = (string) MHC_Settings::get( 'rules_version' );
 		$dver  = (string) MHC_Settings::get( 'doctor_rules_version' );
 
@@ -655,12 +605,12 @@ class MHC_Admin_Settings {
 		self::block_open( 1, 'قوانین بیمار' );
 		echo '<tr><th scope="row"><label for="mhc_rules_text">متن قوانین بیمار</label></th>';
 		echo '<td><textarea name="mhc_rules_text" id="mhc_rules_text" class="large-text" rows="10" dir="rtl">' . esc_textarea( $prules ) . '</textarea>';
-		echo '<p class="description">نسخهٔ فعلی رضایت: <strong>' . esc_html( $pver ) . '</strong>. با تغییر متن، نسخه یک واحد بالا می‌رود.</p></td></tr>';
+		echo '<p class="description">نسخه‌ی فعلی رضایت: <strong>' . esc_html( $pver ) . '</strong>. با تغییر متن، نسخه یک واحد بالا می‌رود.</p></td></tr>';
 		self::block_close();
 		self::block_open( 2, 'قوانین پزشکان' );
 		echo '<tr><th scope="row"><label for="mhc_doctor_rules_text">متن قوانین پزشکان</label></th>';
 		echo '<td><textarea name="mhc_doctor_rules_text" id="mhc_doctor_rules_text" class="large-text" rows="8">' . esc_textarea( $rules ) . '</textarea>';
-		echo '<p class="description">نسخهٔ پذیرش: <strong>' . esc_html( $dver ) . '</strong></p></td></tr>';
+		echo '<p class="description">نسخه‌ی پذیرش: <strong>' . esc_html( $dver ) . '</strong></p></td></tr>';
 		self::block_close();
 		self::card_end();
 		self::form_close();
@@ -673,14 +623,14 @@ class MHC_Admin_Settings {
 		$ins_x   = implode( "\n", MHC_Settings::insurances_extra() );
 
 		self::form_open( 'lists' );
-		self::card_start( 'فهرست‌ها', 'گزینه‌های کشوهای فرم عضویت و دلایل آمادهٔ رد. هر مورد در یک خط.' );
+		self::card_start( 'فهرست‌ها', 'گزینه‌های کشوهای فرم عضویت و دلایل آماده‌ی رد. هر مورد در یک خط.' );
 		self::block_open( 1, 'پزشک' );
 		echo '<tr><th scope="row"><label for="mhc_specialties">تخصص‌های پزشک</label></th>';
 		echo '<td><textarea name="mhc_specialties" id="mhc_specialties" class="large-text" rows="8">' . esc_textarea( $specs ) . '</textarea></td></tr>';
-		echo '<tr><th scope="row"><label for="mhc_doctor_reject_reasons">دلایل آمادهٔ رد پزشک</label></th>';
+		echo '<tr><th scope="row"><label for="mhc_doctor_reject_reasons">دلایل آماده‌ی رد پزشک</label></th>';
 		echo '<td><textarea name="mhc_doctor_reject_reasons" id="mhc_doctor_reject_reasons" class="large-text" rows="6">' . esc_textarea( $reasons ) . '</textarea></td></tr>';
 		self::block_close();
-		self::block_open( 2, 'بیمه‌ها', 'کشوهای «بیمهٔ پایه» و «بیمهٔ تکمیلی» فرم عضویت بیمار.' );
+		self::block_open( 2, 'بیمه‌ها', 'کشوهای «بیمه‌ی پایه» و «بیمه‌ی تکمیلی» فرم عضویت بیمار.' );
 		echo '<tr><th scope="row"><label for="mhc_insurances">بیمه‌های پایه</label></th>';
 		echo '<td><textarea name="mhc_insurances" id="mhc_insurances" class="large-text" rows="6">' . esc_textarea( $ins ) . '</textarea></td></tr>';
 		echo '<tr><th scope="row"><label for="mhc_insurances_extra">بیمه‌های تکمیلی</label></th>';
@@ -716,7 +666,7 @@ class MHC_Admin_Settings {
 		}
 		self::block_close();
 		self::block_open( 2, 'وضعیت اجرا' );
-		echo '<tr><th scope="row">جدول‌های باشگاه</th><td>' . $yes( $tables, $tables ? 'آماده' : 'نسخهٔ ' . MHC_Migrations::current_version() . ' از ' . MHC_Schema::LATEST ) . '</td></tr>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
+		echo '<tr><th scope="row">جدول‌های باشگاه</th><td>' . $yes( $tables, $tables ? 'آماده' : 'نسخه‌ی ' . MHC_Migrations::current_version() . ' از ' . MHC_Schema::LATEST ) . '</td></tr>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
 		echo '<tr><th scope="row">صف پیامک</th><td>' . $yes( $msq_ok, $msq_ok ? 'آماده' : 'آماده نیست' ) . '</td></tr>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
 		echo '<tr><th scope="row">حالت پیامک باشگاه</th><td><strong>' . esc_html( 'live' === $sms ? 'ارسال واقعی' : 'فقط لاگ' ) . '</strong></td></tr>';
 		echo '<tr><th scope="row">پرداخت آزمایشی</th><td>' . esc_html( $ptest ? 'روشن' : 'خاموش' ) . ( MHC_Settings::payment_test_allowed() ? ' · الان مجاز است' : '' ) . '</td></tr>';
@@ -724,7 +674,7 @@ class MHC_Admin_Settings {
 		echo '<tr><th scope="row">ساعت باشگاه (UTC)</th><td dir="ltr">' . esc_html( MHC_Clock::now_utc() ) . '</td></tr>';
 		$bounds = MHC_Admin_Menu::jalali_month_bounds();
 		if ( $bounds ) {
-			echo '<tr><th scope="row">بازهٔ ماه شمسی پیشخوان</th><td dir="ltr">' . esc_html( (string) ( $bounds['j_from'] ?? '' ) . ' … ' . (string) ( $bounds['j_to'] ?? '' ) ) . '</td></tr>';
+			echo '<tr><th scope="row">بازه‌ی ماه شمسی پیشخوان</th><td dir="ltr">' . esc_html( (string) ( $bounds['j_from'] ?? '' ) . ' … ' . (string) ( $bounds['j_to'] ?? '' ) ) . '</td></tr>';
 		}
 		self::block_close();
 		$tick_url = wp_nonce_url( admin_url( 'admin-post.php?action=mhc_tick_now' ), 'mhc_tick_now' );
@@ -768,7 +718,7 @@ class MHC_Admin_Settings {
 		$mode = (string) MHC_Settings::get( 'sms_mode' );
 
 		self::form_open( 'sms' );
-		echo '<div class="notice notice-info inline"><p>برای ساخت پترن، دکمهٔ «کپی پترن فراز» زیر هر متن را بزنید و در پنل فراز جای‌گذاری کنید؛ سپس کد پترن را در همان ردیف وارد کنید. در حالت «فقط لاگ» پیامک واقعی نمی‌رود و متن کامل در لاگ پایین همین صفحه می‌ماند.</p></div>';
+		echo '<div class="notice notice-info inline"><p>برای ساخت پترن، دکمه‌ی «کپی پترن فراز» زیر هر متن را بزنید و در پنل فراز جای‌گذاری کنید؛ سپس کد پترن را در همان ردیف وارد کنید. در حالت «فقط لاگ» پیامک واقعی نمی‌رود و متن کامل در لاگ پایین همین صفحه می‌ماند.</p></div>';
 		$missing = MHC_Faraz_Patterns::unavailable_reason();
 		$host    = (string) wp_parse_url( home_url(), PHP_URL_HOST );
 		echo '<div class="mns-set-card mns-sms-bulk" data-mhc-pattern-box data-nonce="' . esc_attr( wp_create_nonce( 'mhc_sms_pattern' ) ) . '" data-host="' . esc_attr( $host ) . '" data-ajax="' . esc_url( admin_url( 'admin-ajax.php' ) ) . '">';
@@ -778,7 +728,7 @@ class MHC_Admin_Settings {
 		} else {
 			echo '<p class="mns-set-card__lead">پترن‌ها در حساب فراز ساخته می‌شوند و کدشان خودکار در همین صفحه ذخیره می‌شود. آدرس داخل متن‌ها <strong dir="ltr">' . esc_html( $host ) . '</strong> است.</p>';
 		}
-		echo '<p class="mns-sms-bulk__row"><button type="button" class="button button-primary" data-mhc-make-all' . ( '' !== $missing ? ' disabled' : '' ) . '>ساخت همهٔ پترن‌های خالی</button> <button type="button" class="button" data-mhc-make-all="again"' . ( '' !== $missing ? ' disabled' : '' ) . '>ساخت دوبارهٔ همه</button> <span data-mhc-make-progress aria-live="polite"></span></p>';
+		echo '<p class="mns-sms-bulk__row"><button type="button" class="button button-primary" data-mhc-make-all' . ( '' !== $missing ? ' disabled' : '' ) . '>ساخت همه‌ی پترن‌های خالی</button> <button type="button" class="button" data-mhc-make-all="again"' . ( '' !== $missing ? ' disabled' : '' ) . '>ساخت دوباره‌ی همه</button> <span data-mhc-make-progress aria-live="polite"></span></p>';
 		echo '<ul class="mns-sms-bulk__errors" data-mhc-make-errors></ul></div>';
 
 		foreach ( $groups as $gid => $gmeta ) {

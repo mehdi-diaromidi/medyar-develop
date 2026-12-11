@@ -34,7 +34,7 @@ if ( $use_real && '' !== $code_q ) {
 MNS_UI::empty_state(
 	array(
 		'title' => __( 'مرحله دارو', 'medyar-nursing-services' ),
-		'text'  => __( 'ثبت دارو را از صفحهٔ همان سفارش باز کنید.', 'medyar-nursing-services' ),
+		'text'  => __( 'ثبت دارو را از صفحه‌ی همان سفارش باز کنید.', 'medyar-nursing-services' ),
 		'icon'  => 'pill',
 	)
 );

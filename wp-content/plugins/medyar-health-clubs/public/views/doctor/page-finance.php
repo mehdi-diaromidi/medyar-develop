@@ -13,7 +13,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 }
 
 if ( ! class_exists( 'MNS_Nurse_Finance' ) || ! class_exists( 'MNS_Format' ) ) {
-	echo '<section class="bp-card"><p>' . esc_html__( 'صفحهٔ مالی در دسترس نیست.', 'medyar-health-clubs' ) . '</p></section>';
+	echo '<section class="bp-card"><p>' . esc_html__( 'صفحه‌ی مالی در دسترس نیست.', 'medyar-health-clubs' ) . '</p></section>';
 	return;
 }
 if ( class_exists( 'MNS_UI' ) ) {
@@ -121,7 +121,7 @@ $has_filters = '' !== $f['from_ui'] || '' !== $f['to_ui'];
 						<?php
 						$d = abs( (int) $m['delta'] );
 						/* translators: %s: percent */
-						echo esc_html( sprintf( (int) $m['delta'] < 0 ? __( '%s٪ کمتر از بازهٔ قبل', 'medyar-health-clubs' ) : __( '%s٪ بیشتر از بازهٔ قبل', 'medyar-health-clubs' ), MNS_Format::digits( (string) $d ) ) );
+						echo esc_html( sprintf( (int) $m['delta'] < 0 ? __( '%s٪ کمتر از بازه‌ی قبل', 'medyar-health-clubs' ) : __( '%s٪ بیشتر از بازه‌ی قبل', 'medyar-health-clubs' ), MNS_Format::digits( (string) $d ) ) );
 						?>
 					</span>
 				<?php endif; ?>
@@ -130,7 +130,7 @@ $has_filters = '' !== $f['from_ui'] || '' !== $f['to_ui'];
 		<div class="mns-fin__hdiv" aria-hidden="true"></div>
 		<div class="mns-fin__stats">
 			<div class="mns-fin__metric mns-fin__metric--stat">
-				<span class="mns-fin__label"><?php echo esc_html__( 'دورهٔ واریزشده', 'medyar-health-clubs' ); ?></span>
+				<span class="mns-fin__label"><?php echo esc_html__( 'دوره‌ی واریزشده', 'medyar-health-clubs' ); ?></span>
 				<strong class="mns-fin__num"><?php echo esc_html( MNS_Format::digits( (string) (int) $m['paid_n'] ) ); ?></strong>
 			</div>
 			<span class="mns-fin__vdiv mns-fin__vdiv--soft" aria-hidden="true"></span>
@@ -259,7 +259,7 @@ $has_filters = '' !== $f['from_ui'] || '' !== $f['to_ui'];
 						}
 						$course_txt = (int) $r['number'] > 0
 							/* translators: %s: course number */
-							? sprintf( __( 'دورهٔ %s', 'medyar-health-clubs' ), MNS_Format::digits( (string) (int) $r['number'] ) )
+							? sprintf( __( 'دوره‌ی %s', 'medyar-health-clubs' ), MNS_Format::digits( (string) (int) $r['number'] ) )
 							: __( 'دوره', 'medyar-health-clubs' );
 						?>
 						<tr>

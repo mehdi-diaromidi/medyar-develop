@@ -61,7 +61,7 @@ class MHC_Admin_Assign {
 		$out  = array();
 		foreach ( $rows as $row ) {
 			$uid  = (int) ( $row['patient_user_id'] ?? 0 );
-			$pat  = MHC_Patients::row_for_user( $uid ) ?: array();
+			$pat  = MHC_Patients::for_course( $row ) ?: array();
 			$prov = strtoupper( (string) ( $pat['province'] ?? '' ) );
 			if ( '' !== $f['province'] && $prov !== $f['province'] ) {
 				continue;
@@ -139,7 +139,7 @@ class MHC_Admin_Assign {
 
 	public static function render_page(): void {
 		if ( ! current_user_can( MHC_Roles::CAP_MANAGE ) ) {
-			wp_die( esc_html__( 'شما اجازهٔ این صفحه را ندارید.', 'medyar-health-clubs' ) );
+			wp_die( esc_html__( 'شما اجازه‌ی این صفحه را ندارید.', 'medyar-health-clubs' ) );
 		}
 		$f     = self::filters();
 		$fargs = self::filter_args( $f );
@@ -163,7 +163,7 @@ class MHC_Admin_Assign {
 			array( array( 'label' => 'دوره‌ها', 'url' => admin_url( 'admin.php?page=' . MHC_Admin_Courses::SLUG ) ) )
 		);
 		self::flash();
-		echo '<p class="mns-lead">دوره را از صف انتخاب کنید و پزشک را تخصیص دهید؛ دورهٔ بعدی خودکار باز می‌شود.</p>';
+		echo '<p class="mns-lead">دوره را از صف انتخاب کنید و پزشک را تخصیص دهید؛ دوره‌ی بعدی خودکار باز می‌شود.</p>';
 
 		echo '<div class="mns-assign-board">';
 
@@ -205,7 +205,7 @@ class MHC_Admin_Assign {
 
 		echo '<ul class="mns-assign-queue" role="list">';
 		if ( ! $queue ) {
-			echo '<li class="mns-assign-queue__empty"><p class="mns-empty"><span class="dashicons dashicons-yes-alt" aria-hidden="true"></span> صف خالی است — همهٔ دوره‌ها پزشک دارند.</p></li>';
+			echo '<li class="mns-assign-queue__empty"><p class="mns-empty"><span class="dashicons dashicons-yes-alt" aria-hidden="true"></span> صف خالی است — همه‌ی دوره‌ها پزشک دارند.</p></li>';
 		}
 		foreach ( $queue as $row ) {
 			$cid    = (int) $row['id'];
@@ -222,7 +222,7 @@ class MHC_Admin_Assign {
 
 		/* Selected course */
 		echo '<div class="mns-assign-board__context postbox mns-box">';
-		echo '<div class="postbox-header"><h2>دورهٔ انتخاب‌شده</h2></div><div class="inside">';
+		echo '<div class="postbox-header"><h2>دوره‌ی انتخاب‌شده</h2></div><div class="inside">';
 		if ( $selected ) {
 			self::render_context( $selected, self::next_after( $queue, $selected_id ), $fargs );
 		} else {
@@ -297,7 +297,7 @@ class MHC_Admin_Assign {
 			$avg     = (float) ( $d['rating_avg'] ?? 0 );
 			$reasons = array(
 				'تخصص: ' . ( '' !== (string) $d['specialty'] ? (string) $d['specialty'] : '—' ),
-				'دورهٔ فعال: ' . self::fa( (int) ( $d['active_courses'] ?? 0 ) ),
+				'دوره‌ی فعال: ' . self::fa( (int) ( $d['active_courses'] ?? 0 ) ),
 				'امتیاز: ' . ( $avg > 0 ? self::fa( number_format( $avg, 1 ) ) . ' از ۵' : 'هنوز امتیازی ندارد' ),
 			);
 			echo '<li class="mns-assign-suggestion' . ( 0 === $i ? ' is-best' : '' ) . '">';
@@ -343,7 +343,7 @@ class MHC_Admin_Assign {
 	}
 
 	/**
-	 * «تخصیص خودکار همهٔ صف»: best suggestion per course, one click (same as the nurse board).
+	 * «تخصیص خودکار همه‌ی صف»: best suggestion per course, one click (same as the nurse board).
 	 *
 	 * @param array<int,array<string,mixed>>    $queue Queue.
 	 * @param array{province:string,sort:string} $f     Filters.
@@ -363,7 +363,7 @@ class MHC_Admin_Assign {
 			echo '<p class="mns-muted">تخصیص خودکار: پیشنهادی برای صف فعلی نیست.</p>';
 			return;
 		}
-		echo '<details class="mns-assign-bulk"><summary>تخصیص خودکار همهٔ صف (' . esc_html( self::fa( count( $plan ) ) ) . ')</summary>';
+		echo '<details class="mns-assign-bulk"><summary>تخصیص خودکار همه‌ی صف (' . esc_html( self::fa( count( $plan ) ) ) . ')</summary>';
 		echo '<form method="post" action="' . esc_url( admin_url( 'admin-post.php' ) ) . '" class="mns-assign-bulk-form">';
 		wp_nonce_field( 'mhc_assign_bulk' );
 		echo '<input type="hidden" name="action" value="mhc_assign_bulk" />';
@@ -378,7 +378,7 @@ class MHC_Admin_Assign {
 		}
 		echo '</tbody></table>' . $plan_inputs; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
 		echo '<p class="mns-form-actions">';
-		submit_button( 'تخصیص همه', 'primary', 'submit', false, array( 'data-mns-confirm' => 'همهٔ این دوره‌ها به پزشک پیشنهادی تخصیص داده شوند؟' ) );
+		submit_button( 'تخصیص همه', 'primary', 'submit', false, array( 'data-mns-confirm' => 'همه‌ی این دوره‌ها به پزشک پیشنهادی تخصیص داده شوند؟' ) );
 		echo '</p></form></details>';
 	}
 
@@ -415,7 +415,7 @@ class MHC_Admin_Assign {
 
 	public static function handle_assign(): void {
 		if ( ! current_user_can( MHC_Roles::CAP_MANAGE ) ) {
-			wp_die( esc_html__( 'شما اجازهٔ این کار را ندارید.', 'medyar-health-clubs' ) );
+			wp_die( esc_html__( 'شما اجازه‌ی این کار را ندارید.', 'medyar-health-clubs' ) );
 		}
 		check_admin_referer( 'mhc_assign_doctor' );
 		$course_id = isset( $_POST['course_id'] ) ? absint( $_POST['course_id'] ) : 0;
@@ -438,7 +438,7 @@ class MHC_Admin_Assign {
 
 	public static function handle_bulk(): void {
 		if ( ! current_user_can( MHC_Roles::CAP_MANAGE ) ) {
-			wp_die( esc_html__( 'شما اجازهٔ این کار را ندارید.', 'medyar-health-clubs' ) );
+			wp_die( esc_html__( 'شما اجازه‌ی این کار را ندارید.', 'medyar-health-clubs' ) );
 		}
 		check_admin_referer( 'mhc_assign_bulk' );
 		$plan = isset( $_POST['plan'] ) && is_array( $_POST['plan'] ) ? wp_unslash( $_POST['plan'] ) : array(); // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized

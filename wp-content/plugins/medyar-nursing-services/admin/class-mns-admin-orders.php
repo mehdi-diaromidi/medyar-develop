@@ -458,7 +458,7 @@ class MNS_Admin_Orders {
 			return;
 		}
 		echo '<details class="mns-assign-bulk">';
-		echo '<summary>تخصیص خودکار همهٔ صف (' . esc_html( MNS_Admin_Ui::fa_n( $assignable ) ) . ')</summary>';
+		echo '<summary>تخصیص خودکار همه‌ی صف (' . esc_html( MNS_Admin_Ui::fa_n( $assignable ) ) . ')</summary>';
 		echo '<form method="post" action="' . esc_url( admin_url( 'admin-post.php' ) ) . '" class="mns-assign-bulk-form">';
 		wp_nonce_field( 'mns_order_bulk_assign' );
 		echo '<input type="hidden" name="action" value="mns_order_bulk_assign" />';
@@ -480,7 +480,7 @@ class MNS_Admin_Orders {
 			echo '</tr>';
 		}
 		echo '</tbody></table>';
-		submit_button( 'تأیید تخصیص خودکار', 'secondary', 'submit', false, array( 'data-mns-confirm' => 'همهٔ سطرهای پیشنهاد‌دار بدون پرستار تخصیص شوند؟' ) );
+		submit_button( 'تأیید تخصیص خودکار', 'secondary', 'submit', false, array( 'data-mns-confirm' => 'همه‌ی سطرهای پیشنهاد‌دار بدون پرستار تخصیص شوند؟' ) );
 		echo '</form></details>';
 	}
 

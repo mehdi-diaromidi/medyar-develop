@@ -28,10 +28,10 @@ serum_therapy, injection, wound_dressing, urinary_catheter, tube_stoma, vitals_m
 | پایان خدمت | PASS | status=`service_ended` |
 | فقط‌خواندنی پس از final | PASS | disabled + پیام قفل |
 | موبایل ۳۷۵px | PASS | overflowX=false؛ rootW=314 |
-| برنامه پرستار ۰–۴ | PASS | دکمه «بامداد، 0:00 – 4:00» (پایهٔ این پرستار: نیستم) |
+| برنامه پرستار ۰–۴ | PASS | دکمه «بامداد، 0:00 – 4:00» (پایه‌ی این پرستار: نیستم) |
 | Unlock ادمین + نمایش اسنپ‌شات در رصد | ناتمام | ورود E2E سشن ادمین را عوض کرد؛ نیاز به ورود مجدد ادمین |
 | ثبت سفارش بیمار در بازه ۰–۴ | ناتمام | همان علت (سشن ادمین/بیمار) |
-| سازنده: هر ۶ نوع فیلد + کپی builtin + invalid notice | ناتمام | UI دیده شد؛ ذخیرهٔ کامل ۶نوع در مرورگر کامل نشد |
+| سازنده: هر ۶ نوع فیلد + کپی builtin + invalid notice | ناتمام | UI دیده شد؛ ذخیره‌ی کامل ۶نوع در مرورگر کامل نشد |
 
 ## باگ‌های رفع‌شده حین تست
 - `page-order-view` warning روی `done`/`total` → null-safe + progress از API

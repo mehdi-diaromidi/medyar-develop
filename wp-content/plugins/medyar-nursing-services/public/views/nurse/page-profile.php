@@ -237,7 +237,7 @@ $locked = static function ( string $label, string $icon, string $value, array $o
 						<input type="email" name="email" required value="<?php echo esc_attr( $email ); ?>" placeholder="example@gmail.com" autocomplete="email" dir="ltr" data-mns-pf-email data-mns-pf-field />
 					</span>
 				</label>
-				<?php $locked( __( 'شماره تماس', 'medyar-nursing-services' ), 'phone', $fa( $mobile ), array( 'ltr' => true, 'hint' => __( 'شمارهٔ ورود شما است. برای تغییر،', 'medyar-nursing-services' ), 'tel' => $support ) ); ?>
+				<?php $locked( __( 'شماره تماس', 'medyar-nursing-services' ), 'phone', $fa( $mobile ), array( 'ltr' => true, 'hint' => __( 'شماره‌ی ورود شما است. برای تغییر،', 'medyar-nursing-services' ), 'tel' => $support ) ); ?>
 			</div>
 
 			<div class="mns-form-row--2">
@@ -272,7 +272,7 @@ $locked = static function ( string $label, string $icon, string $value, array $o
 					</span>
 				</label>
 				<label class="mns-field-block">
-					<span class="mns-field-block__label"><?php echo esc_html__( 'شمارهٔ نظام پرستاری', 'medyar-nursing-services' ); ?><span class="mns-req" aria-hidden="true">*</span></span>
+					<span class="mns-field-block__label"><?php echo esc_html__( 'شماره‌ی نظام پرستاری', 'medyar-nursing-services' ); ?><span class="mns-req" aria-hidden="true">*</span></span>
 					<span class="arp-field-block__control">
 						<span class="arp-field-block__icon" aria-hidden="true"><?php echo $svg( 'badge' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?></span>
 						<input type="text" name="license_no" required maxlength="100" value="<?php echo esc_attr( (string) ( $p['license_no'] ?? '' ) ); ?>" placeholder="۱۲۳۴۵۶" inputmode="numeric" dir="ltr" data-mns-pf-field />
@@ -282,7 +282,7 @@ $locked = static function ( string $label, string $icon, string $value, array $o
 
 			<div class="mns-form-row--2">
 				<label class="mns-field-block">
-					<span class="mns-field-block__label"><?php echo esc_html__( 'سابقهٔ کار', 'medyar-nursing-services' ); ?><span class="mns-req" aria-hidden="true">*</span></span>
+					<span class="mns-field-block__label"><?php echo esc_html__( 'سابقه‌ی کار', 'medyar-nursing-services' ); ?><span class="mns-req" aria-hidden="true">*</span></span>
 					<span class="arp-field-block__control arp-field-block__control--select">
 						<span class="arp-field-block__icon" aria-hidden="true"><?php echo $svg( 'clock' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?></span>
 						<select name="experience" required class="arp-select-native" data-mns-select data-mns-pf-field>

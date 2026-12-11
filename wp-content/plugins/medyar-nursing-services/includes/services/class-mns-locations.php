@@ -104,7 +104,7 @@ class MNS_Locations {
 	/** Where a visit is, in short: the district where there are districts, otherwise the city. */
 	public static function place_label( string $prov, int $city_id, int $district ): string {
 		if ( $district > 0 ) {
-			return 'منطقهٔ ' . ( class_exists( 'MNS_Format', true ) ? MNS_Format::digits( (string) $district ) : (string) $district );
+			return 'منطقه‌ی ' . ( class_exists( 'MNS_Format', true ) ? MNS_Format::digits( (string) $district ) : (string) $district );
 		}
 		$city = $city_id > 0 ? self::city_name( strtoupper( $prov ), $city_id ) : '';
 		if ( '' !== $city && '*' !== $city ) {

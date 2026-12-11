@@ -70,7 +70,7 @@ $conditions      = array(
 	'kidney'       => __( 'بیماری کلیوی', 'medyar-nursing-services' ),
 	'respiratory'  => __( 'آسم و تنفسی', 'medyar-nursing-services' ),
 	'epilepsy'     => __( 'صرع', 'medyar-nursing-services' ),
-	'bleeding'     => __( 'رقیق‌کنندهٔ خون یا اختلال انعقاد', 'medyar-nursing-services' ),
+	'bleeding'     => __( 'رقیق‌کننده‌ی خون یا اختلال انعقاد', 'medyar-nursing-services' ),
 	'pregnancy'    => __( 'بارداری', 'medyar-nursing-services' ),
 );
 $mobility_labels = array(

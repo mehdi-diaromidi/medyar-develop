@@ -1,7 +1,7 @@
 # T-L.2 — جستجوی سراسری
 
 ## فایل‌ها
-- `admin/class-mns-admin-search.php` — AJAX + صفحهٔ نتایج + admin bar
+- `admin/class-mns-admin-search.php` — AJAX + صفحه‌ی نتایج + admin bar
 - `assets/js/admin.js` — نوار جستجو، debounce، میان‌بر `/`
 - `assets/css/admin.css` — `.mns-global-search*`
 - `public/class-mns-assets.php` — `searchNonce` / `searchPage`

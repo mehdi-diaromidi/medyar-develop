@@ -423,7 +423,7 @@ class MNS_Payments {
 			array( '%d' )
 		);
 		if ( false === $upd ) {
-			throw MNS_Error::server( 'ذخیرهٔ شناسهٔ درگاه ممکن نشد.' );
+			throw MNS_Error::server( 'ذخیره‌ی شناسه‌ی درگاه ممکن نشد.' );
 		}
 
 		$redirect = (string) $result['redirect_url'];

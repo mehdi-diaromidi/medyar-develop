@@ -97,7 +97,7 @@ class MHC_Sms {
 			'admin_doctor_profile_changed'  => array(
 				'title'   => 'تغییر اطلاعات پزشک',
 				'group'   => 'admin',
-				'hint'    => 'وقتی پزشک شمارهٔ نظام پزشکی یا مدارک پروفایل را عوض کند.',
+				'hint'    => 'وقتی پزشک شماره‌ی نظام پزشکی یا مدارک پروفایل را عوض کند.',
 				'vars'    => array( 'name', 'mc_number', 'url' ),
 				'text'    => "اطلاعات پزشک در باشگاه فشار خون تغییر کرد.\nنام: {name}\nنظام پزشکی: {mc_number}\nمشاهده:\n{url}",
 				'enabled' => 1,
@@ -155,7 +155,7 @@ class MHC_Sms {
 				'group'   => 'doctor',
 				'hint'    => 'وقتی یک دوره به پزشک تخصیص داده شود.',
 				'vars'    => array( 'url' ),
-				'text'    => "پزشک گرامی، یک دورهٔ پایش فشار خون به شما سپرده شد.\n{url}",
+				'text'    => "پزشک گرامی، یک دوره‌ی پایش فشار خون به شما سپرده شد.\n{url}",
 				'enabled' => 1,
 			),
 			'doctor_link_expired'           => array(
@@ -171,7 +171,7 @@ class MHC_Sms {
 				'group'   => 'patient',
 				'hint'    => 'بعد از پرداخت موفق دوره برای بیمار.',
 				'vars'    => array( 'name', 'url' ),
-				'text'    => "{name} عزیز، پرداخت دورهٔ باشگاه فشار خون با موفقیت ثبت شد.\n{url}",
+				'text'    => "{name} عزیز، پرداخت دوره‌ی باشگاه فشار خون با موفقیت ثبت شد.\n{url}",
 				'enabled' => 1,
 			),
 			'patient_doctor_assigned'       => array(
@@ -179,7 +179,7 @@ class MHC_Sms {
 				'group'   => 'patient',
 				'hint'    => 'وقتی پزشک دوره برای بیمار تعیین شود.',
 				'vars'    => array( 'name', 'url' ),
-				'text'    => "{name} عزیز، پزشک دورهٔ شما در باشگاه فشار خون مشخص شد.\n{url}",
+				'text'    => "{name} عزیز، پزشک دوره‌ی شما در باشگاه فشار خون مشخص شد.\n{url}",
 				'enabled' => 1,
 			),
 			'patient_slot_reminder'         => array(
@@ -193,9 +193,9 @@ class MHC_Sms {
 			'patient_monitoring_closed'     => array(
 				'title'   => 'بسته شدن پایش',
 				'group'   => 'patient',
-				'hint'    => 'وقتی پنجرهٔ پایش بسته شود و گزارش برای پزشک برود.',
+				'hint'    => 'وقتی پنجره‌ی پایش بسته شود و گزارش برای پزشک برود.',
 				'vars'    => array( 'name', 'url' ),
-				'text'    => "{name} عزیز، پنجرهٔ پایش بسته شد و گزارش برای پزشک ارسال شد.\n{url}",
+				'text'    => "{name} عزیز، پنجره‌ی پایش بسته شد و گزارش برای پزشک ارسال شد.\n{url}",
 				'enabled' => 1,
 			),
 			'patient_decision_ready'        => array(
@@ -203,7 +203,7 @@ class MHC_Sms {
 				'group'   => 'patient',
 				'hint'    => 'وقتی پزشک نسخه یا تصمیم را ثبت کند.',
 				'vars'    => array( 'name', 'url' ),
-				'text'    => "{name} عزیز، نتیجهٔ بررسی پزشک آماده است.\n{url}",
+				'text'    => "{name} عزیز، نتیجه‌ی بررسی پزشک آماده است.\n{url}",
 				'enabled' => 1,
 			),
 			'patient_phase2_reminder'       => array(
@@ -225,9 +225,9 @@ class MHC_Sms {
 			'patient_course_closed'         => array(
 				'title'   => 'پایان دوره و دعوت به امتیاز',
 				'group'   => 'patient',
-				'hint'    => 'وقتی مدیر نتیجهٔ دوره را ثبت کند.',
+				'hint'    => 'وقتی مدیر نتیجه‌ی دوره را ثبت کند.',
 				'vars'    => array( 'name', 'url' ),
-				'text'    => "{name} عزیز، دورهٔ شما بسته شد. از پنل به پزشک امتیاز دهید.\n{url}",
+				'text'    => "{name} عزیز، دوره‌ی شما بسته شد. از پنل به پزشک امتیاز دهید.\n{url}",
 				'enabled' => 1,
 			),
 			'patient_invited'               => array(

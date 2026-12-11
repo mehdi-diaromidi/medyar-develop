@@ -240,7 +240,7 @@ if ( '' !== $first_name ) {
 if ( 0 === $today_total ) {
 	$sub = __( 'امروز سفارشی ندارید', 'medyar-nursing-services' );
 } elseif ( 'none' === $kind && $done_today >= $today_total ) {
-	$sub = __( 'همهٔ سفارش‌های امروز تمام شد', 'medyar-nursing-services' );
+	$sub = __( 'همه‌ی سفارش‌های امروز تمام شد', 'medyar-nursing-services' );
 } else {
 	/* translators: %s: number of today's orders */
 	$sub = sprintf( __( 'امروز %s سفارش دارید', 'medyar-nursing-services' ), MNS_Format::digits( (string) $today_total ) );
@@ -692,7 +692,7 @@ $render_confirm = static function ( string $id, string $question, string $yes, s
 			<?php
 			MNS_UI::section_head(
 				array(
-					'title'      => __( 'برنامهٔ هفتگی', 'medyar-nursing-services' ),
+					'title'      => __( 'برنامه‌ی هفتگی', 'medyar-nursing-services' ),
 					'title_id'   => 'mns-week-title',
 					'link_label' => __( 'ویرایش', 'medyar-nursing-services' ),
 					'link_url'   => $avail_url,
@@ -844,7 +844,7 @@ $render_confirm = static function ( string $id, string $question, string $yes, s
 			<?php
 			MNS_UI::section_head(
 				array(
-					'title'      => __( 'برنامهٔ پیش‌رو', 'medyar-nursing-services' ),
+					'title'      => __( 'برنامه‌ی پیش‌رو', 'medyar-nursing-services' ),
 					'title_id'   => 'mns-agenda-title',
 					'link_label' => MNS_Copy::t( 'action.view_all' ),
 					'link_url'   => $orders_url,
@@ -926,7 +926,7 @@ $render_confirm = static function ( string $id, string $question, string $yes, s
 
 	<?php /* 6) Wallet (full row), rating and month (two equal cards): one colour each. */ ?>
 	<?php if ( ! $is_new && ( ! empty( $wallet ) || ! empty( $rating ) || ! empty( $month ) ) ) : ?>
-		<section class="mns-ndash__stats" aria-label="<?php echo esc_attr__( 'خلاصهٔ عملکرد', 'medyar-nursing-services' ); ?>">
+		<section class="mns-ndash__stats" aria-label="<?php echo esc_attr__( 'خلاصه‌ی عملکرد', 'medyar-nursing-services' ); ?>">
 			<?php if ( ! empty( $wallet ) ) : ?>
 				<?php
 				$pend_n      = (int) ( $wallet['pending_orders'] ?? 0 );

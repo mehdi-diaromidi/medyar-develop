@@ -38,7 +38,7 @@ class MNS_Admin_Ui {
 		'ended'              => array( 'success', 'خدمت پایان یافت.' ),
 		'step_unlocked'      => array( 'success', 'مرحله باز شد.' ),
 		'bulk_updated'       => array( 'success', '%d مورد به‌روزرسانی شد.' ),
-		'digest_sent'        => array( 'success', 'خلاصهٔ هشدار برای ادمین‌ها ارسال شد.' ),
+		'digest_sent'        => array( 'success', 'خلاصه‌ی هشدار برای ادمین‌ها ارسال شد.' ),
 		'digest_empty'       => array( 'success', 'ارسال آزمایشی انجام شد (ممکن است گیرنده/محتوا خالی باشد).' ),
 		'trashed'            => array( 'success', 'به زباله‌دان منتقل شد.' ),
 		'restored'           => array( 'success', 'از زباله‌دان بازیابی شد.' ),
@@ -683,7 +683,7 @@ class MNS_Admin_Ui {
 				}
 			}
 			if ( '' === $dist_lab ) {
-				$dist_lab = 'منطقهٔ ' . ( class_exists( 'MNS_Format', true ) ? MNS_Format::digits( (string) $dist_no ) : (string) $dist_no );
+				$dist_lab = 'منطقه‌ی ' . ( class_exists( 'MNS_Format', true ) ? MNS_Format::digits( (string) $dist_no ) : (string) $dist_no );
 			} elseif ( class_exists( 'MNS_Format', true ) ) {
 				$dist_lab = MNS_Format::digits( $dist_lab );
 			}
@@ -886,7 +886,7 @@ class MNS_Admin_Ui {
 			if ( '' === $url ) {
 				return '—';
 			}
-			return '<a href="' . esc_url( $url ) . '" target="_blank" rel="noopener noreferrer">مشاهدهٔ نسخه</a>';
+			return '<a href="' . esc_url( $url ) . '" target="_blank" rel="noopener noreferrer">مشاهده‌ی نسخه</a>';
 		}
 		$sval = is_scalar( $value ) ? trim( (string) $value ) : '';
 		if ( '' === $sval ) {
@@ -1373,7 +1373,7 @@ class MNS_Admin_Ui {
 		'تایم‌لاین'                 => 'backup',
 		'تاریخچه وضعیت'            => 'backup',
 		'تغییرات اخیر'             => 'backup',
-		'تاریخچهٔ تغییرات این حوزه' => 'backup',
+		'تاریخچه‌ی تغییرات این حوزه' => 'backup',
 		'اقدامات'                  => 'admin-generic',
 		'اقدام'                    => 'admin-generic',
 		'یادداشت داخلی'            => 'edit',
@@ -1417,7 +1417,7 @@ class MNS_Admin_Ui {
 		'در هفت روز آینده پرستار کافی داریم؟' => 'location-alt',
 		'بیماران تازه‌واردند یا برگشته‌اند؟' => 'admin-users',
 		'کدام خدمت‌ها بیشتر درآمد دارند؟' => 'chart-bar',
-		'کارنامهٔ پرستاران'           => 'groups',
+		'کارنامه‌ی پرستاران'           => 'groups',
 		// Reports, finance and service editor.
 		'سفارش‌ها به تفکیک وضعیت'     => 'chart-pie',
 		'تبدیل و لغو'               => 'randomize',
@@ -1446,7 +1446,7 @@ class MNS_Admin_Ui {
 		'صدور فاکتور'             => 'media-text',
 		'ثبت پرداخت'              => 'money-alt',
 		'افزودن یادداشت'          => 'edit',
-		'ذخیرهٔ تغییرات'           => 'saved',
+		'ذخیره‌ی تغییرات'           => 'saved',
 		'ذخیره تنظیمات'           => 'saved',
 		'ذخیره خدمات مجاز'        => 'saved',
 		'لغو سفارش'               => 'dismiss',

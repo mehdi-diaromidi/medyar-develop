@@ -16,20 +16,78 @@ $flash = MHC_Patient_Signup::pull_flash( $uid );
 $data  = is_array( $flash['data'] ?? null ) ? $flash['data'] : array();
 $err   = is_array( $flash ) ? (string) ( $flash['message'] ?? '' ) : '';
 $err_field = is_array( $flash ) ? sanitize_key( (string) ( $flash['field'] ?? '' ) ) : '';
-$existing = MHC_Patients::row_for_user( $uid );
-if ( $existing && ! $data ) {
-	$data = array(
-		'first_name'      => (string) ( $existing['first_name'] ?? '' ),
-		'last_name'       => (string) ( $existing['last_name'] ?? '' ),
-		'national_id'     => (string) ( $existing['national_id'] ?? '' ),
-		'birth_date'      => (string) ( $existing['birth_date'] ?? '' ),
-		'gender'          => (string) ( $existing['gender'] ?? '' ),
-		'province'        => (string) ( $existing['province'] ?? '' ),
-		'city_id'         => (string) ( $existing['city_id'] ?? '' ),
-		'insurance_base'  => (string) ( $existing['insurance_base'] ?? '' ),
-		'insurance_no'    => (string) ( $existing['insurance_no'] ?? '' ),
-		'insurance_extra' => (string) ( $existing['insurance_extra'] ?? '' ),
-	);
+/*
+ * «این دوره برای کیست؟» — the same people as the nursing order form (MNS «کاربران من»): the account holder,
+ * each saved patient, or a new one. Each choice carries its saved club profile so the form refills in place.
+ */
+$to_jalali = static function ( string $ymd ): string {
+	$parts = explode( '-', $ymd );
+	if ( 3 !== count( $parts ) || ! class_exists( 'MNS_Format', false ) ) {
+		return '';
+	}
+	$j = MNS_Format::g2j( (int) $parts[0], (int) $parts[1], (int) $parts[2] );
+	return sprintf( '%04d/%02d/%02d', $j[0], $j[1], $j[2] );
+};
+$profile_of = static function ( ?array $row, array $fallback ) use ( $to_jalali ): array {
+	if ( ! $row ) {
+		return $fallback;
+	}
+	$out = array();
+	foreach ( array( 'first_name', 'last_name', 'national_id', 'gender', 'province', 'city_id', 'insurance_base', 'insurance_no', 'insurance_extra' ) as $k ) {
+		$out[ $k ] = (string) ( $row[ $k ] ?? '' );
+	}
+	$out['birth_date']     = (string) ( $row['birth_date'] ?? '' );
+	$out['birth_date_raw'] = $to_jalali( $out['birth_date'] );
+	return $out;
+};
+$people = array();
+$self_row = MHC_Patients::row_for_user( $uid, 0 );
+$people['self'] = array(
+	'label'   => 'خودم',
+	'meta'    => trim( (string) $user->first_name . ' ' . (string) $user->last_name ),
+	'kind'    => 'self',
+	'open'    => (bool) MHC_Patients::open_course( $uid, 0 ),
+	'profile' => $profile_of( $self_row, array( 'first_name' => trim( (string) $user->first_name ), 'last_name' => trim( (string) $user->last_name ) ) ),
+);
+if ( class_exists( 'MNS_Patients' ) ) {
+	try {
+		foreach ( MNS_Patients::list_for( $uid ) as $mp ) {
+			if ( 'self' === (string) ( $mp['kind'] ?? '' ) ) {
+				continue;
+			}
+			$mpid  = (int) $mp['id'];
+			$parts = MNS_Patients::name_parts( (string) ( $mp['name'] ?? '' ), MNS_Patients::profile( $uid, $mpid ) );
+			$rel   = (string) ( MNS_Patients::profile( $uid, $mpid )['relation'] ?? '' );
+			$people[ (string) $mpid ] = array(
+				'label'   => trim( (string) ( $mp['name'] ?? '' ) ),
+				'meta'    => (string) ( MNS_Patients::RELATIONS[ $rel ] ?? '' ),
+				'kind'    => 'saved',
+				'open'    => (bool) MHC_Patients::open_course( $uid, $mpid ),
+				'profile' => $profile_of(
+					MHC_Patients::row_for_user( $uid, $mpid ),
+					array( 'first_name' => $parts[0], 'last_name' => $parts[1], 'gender' => (string) ( $mp['gender'] ?? '' ) )
+				),
+			);
+		}
+	} catch ( \Throwable $e ) {
+		unset( $e ); // The picker then only offers «خودم» and «بیمار جدید».
+	}
+}
+// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- read-only preselect from a link.
+$want = isset( $_GET['patient'] ) ? sanitize_key( wp_unslash( (string) $_GET['patient'] ) ) : '';
+$pick = (string) ( $data['patient_pick'] ?? '' );
+if ( '' === $pick ) {
+	$pick = ( '' !== $want && ( isset( $people[ $want ] ) || 'new' === $want ) ) ? $want : 'self';
+}
+if ( 'new' !== $pick && ! isset( $people[ $pick ] ) ) {
+	$pick = 'self';
+}
+if ( ! $data ) {
+	$data = 'new' === $pick ? array() : $people[ $pick ]['profile'];
+}
+$pick_map = array( 'new' => new stdClass() );
+foreach ( $people as $key => $person ) {
+	$pick_map[ $key ] = $person['profile'];
 }
 
 $val = static function ( string $key, string $default = '' ) use ( $data ): string {
@@ -94,8 +152,8 @@ if ( is_array( $ref ) && ! empty( $ref['doctor_id'] ) ) {
 }
 
 $rules_url = MHC_Pages::rules_url();
-$fn_def    = trim( (string) $user->first_name );
-$ln_def    = trim( (string) $user->last_name );
+$fn_def    = '';
+$ln_def    = '';
 ?>
 <header class="mns-page-header">
 	<div class="arp-refs__head mns-page-header__row">
@@ -104,7 +162,7 @@ $ln_def    = trim( (string) $user->last_name );
 				<span class="arp-refs__title-icon mns-page-header__title-icon" aria-hidden="true"><?php echo mhc_icon( 'user-plus' ) ?: ( function_exists( 'mns_icon' ) ? mns_icon( 'user' ) : '' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?></span>
 				<span class="arp-refs__title-text mns-page-header__title-text"><?php echo esc_html__( 'عضویت در باشگاه فشار خون', 'medyar-health-clubs' ); ?></span>
 			</h1>
-			<p class="arp-refs__lead mns-page-header__lead"><?php echo esc_html__( 'مشخصات خود را یک بار وارد کنید. بعد از ثبت، صفحهٔ دوره و پرداخت باز می‌شود.', 'medyar-health-clubs' ); ?></p>
+			<p class="arp-refs__lead mns-page-header__lead"><?php echo esc_html__( 'دوره را برای خودتان یا یکی از بیماران‌تان ثبت کنید. بعد از ثبت، صفحه‌ی دوره و پرداخت باز می‌شود.', 'medyar-health-clubs' ); ?></p>
 		</div>
 	</div>
 </header>
@@ -116,9 +174,37 @@ $ln_def    = trim( (string) $user->last_name );
 <form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>" class="bp-sheet mns-na arp-submit-form" data-mhc-patient-form data-mhc-locations="<?php echo esc_url( MHC_Doctor_Fields::locations_url() ); ?>" data-mhc-city="<?php echo esc_attr( $saved_city ); ?>"<?php if ( '' !== $err_field ) : ?> data-mhc-err-field="<?php echo esc_attr( $err_field ); ?>" data-mhc-err-msg="<?php echo esc_attr( $err ); ?>"<?php endif; ?> novalidate>
 	<input type="hidden" name="action" value="mhc_patient_register" />
 	<?php wp_nonce_field( 'mhc_patient_register' ); ?>
+	<input type="hidden" name="patient_pick" value="<?php echo esc_attr( $pick ); ?>" data-mhc-pick-input />
+	<script type="application/json" data-mhc-pick-map><?php echo wp_json_encode( $pick_map ); ?></script>
 
 	<div class="bp-sec">
-		<div class="bp-sec__head"><span class="bp-sec__n">۱</span><h2 class="bp-sec__title"><?php echo esc_html__( 'مشخصات فردی', 'medyar-health-clubs' ); ?></h2></div>
+		<div class="bp-sec__head"><span class="bp-sec__n">۱</span><h2 class="bp-sec__title"><?php echo esc_html__( 'این دوره برای کیست؟', 'medyar-health-clubs' ); ?></h2></div>
+		<div class="mns-owizard bp-who">
+			<div class="mns-patient-cards" role="radiogroup" aria-label="<?php echo esc_attr__( 'انتخاب بیمار', 'medyar-health-clubs' ); ?>" data-mhc-pick>
+				<?php foreach ( $people as $key => $person ) : ?>
+					<?php
+					$on   = (string) $key === $pick;
+					$meta = $person['open'] ? __( 'دوره‌ی باز دارد', 'medyar-health-clubs' ) : (string) $person['meta'];
+					?>
+					<button type="button" class="mns-patient-cards__item<?php echo $on ? ' is-selected' : ''; ?>" role="radio" aria-checked="<?php echo $on ? 'true' : 'false'; ?>" data-mns-patient-card="<?php echo esc_attr( $person['kind'] ); ?>" data-value="<?php echo esc_attr( (string) $key ); ?>"<?php echo $person['open'] ? ' data-open="1"' : ''; ?>>
+						<span class="mns-patient-cards__ico" aria-hidden="true"><?php echo function_exists( 'mns_icon' ) ? mns_icon( 'self' === $key ? 'user' : 'users' ) : ''; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?></span>
+						<strong><?php echo esc_html( (string) $person['label'] ); ?></strong>
+						<span class="mns-patient-cards__meta"><?php echo esc_html( $meta ); ?></span>
+					</button>
+				<?php endforeach; ?>
+				<button type="button" class="mns-patient-cards__item<?php echo 'new' === $pick ? ' is-selected' : ''; ?>" role="radio" aria-checked="<?php echo 'new' === $pick ? 'true' : 'false'; ?>" data-mns-patient-card="new" data-value="new">
+					<span class="mns-patient-cards__ico" aria-hidden="true"><?php echo function_exists( 'mns_icon' ) ? mns_icon( 'user-plus' ) : ''; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?></span>
+					<strong><?php echo esc_html__( 'افزودن بیمار جدید', 'medyar-health-clubs' ); ?></strong>
+				</button>
+			</div>
+			<div class="mns-collapse<?php echo 'new' === $pick ? ' is-open' : ''; ?>" data-mhc-new-collapse><div class="mns-collapse__inner"><div class="mns-patient-cards__new bp-who__new" data-mhc-new-panel></div></div></div>
+			<p class="mns-field-hint bp-who__hint" data-mhc-pick-hint data-open="<?php echo esc_attr__( 'این بیمار یک دوره‌ی باز دارد؛ با «ثبت» به همان دوره می‌روید.', 'medyar-health-clubs' ); ?>" data-new="<?php echo esc_attr__( 'بیمار جدید در «بیماران من» هم ذخیره می‌شود.', 'medyar-health-clubs' ); ?>" hidden></p>
+		</div>
+	</div>
+
+	<div class="bp-sec" data-mhc-details>
+		<div class="bp-sec__head"><span class="bp-sec__n">۲</span><h2 class="bp-sec__title"><?php echo esc_html__( 'مشخصات بیمار', 'medyar-health-clubs' ); ?></h2></div>
+		<div class="bp-details-body" data-mhc-details-body>
 		<div class="mns-na__row bp-signup-row bp-signup-row--3">
 			<label class="mns-field-block">
 				<span class="mns-field-block__label"><?php echo esc_html__( 'نام', 'medyar-health-clubs' ); ?><span class="mns-req" aria-hidden="true">*</span></span>
@@ -158,7 +244,7 @@ $ln_def    = trim( (string) $user->last_name );
 				</span>
 			</div>
 			<label class="mns-field-block">
-				<span class="mns-field-block__label"><?php echo esc_html__( 'شماره موبایل', 'medyar-health-clubs' ); ?></span>
+				<span class="mns-field-block__label"><?php echo esc_html__( 'موبایل حساب', 'medyar-health-clubs' ); ?></span>
 				<span class="arp-field-block__control bp-locked" title="<?php echo esc_attr__( 'شماره‌ای که با آن وارد شده‌اید؛ قابل تغییر نیست.', 'medyar-health-clubs' ); ?>">
 					<span class="arp-field-block__icon" aria-hidden="true"><?php echo function_exists( 'mns_icon' ) ? mns_icon( 'phone' ) : ''; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?></span>
 					<input type="text" dir="ltr" value="<?php echo esc_attr( $phone_ui ); ?>" readonly disabled aria-label="<?php echo esc_attr__( 'شماره موبایل (قفل)', 'medyar-health-clubs' ); ?>" />
@@ -166,11 +252,12 @@ $ln_def    = trim( (string) $user->last_name );
 				</span>
 			</label>
 		</div>
+		</div>
 	</div>
 
 	<div class="bp-sec">
 		<div class="bp-sec__head">
-			<span class="bp-sec__n">۲</span>
+			<span class="bp-sec__n">۳</span>
 			<h2 class="bp-sec__title"><?php echo esc_html__( 'محل زندگی', 'medyar-health-clubs' ); ?></h2>
 			<span class="bp-small"><?php echo esc_html__( 'برای انتخاب پزشک نزدیک به شما', 'medyar-health-clubs' ); ?></span>
 		</div>
@@ -206,10 +293,10 @@ $ln_def    = trim( (string) $user->last_name );
 	</div>
 
 	<div class="bp-sec">
-		<div class="bp-sec__head"><span class="bp-sec__n">۳</span><h2 class="bp-sec__title"><?php echo esc_html__( 'بیمه', 'medyar-health-clubs' ); ?></h2></div>
+		<div class="bp-sec__head"><span class="bp-sec__n">۴</span><h2 class="bp-sec__title"><?php echo esc_html__( 'بیمه', 'medyar-health-clubs' ); ?></h2></div>
 		<div class="mns-na__row bp-signup-row bp-signup-row--3">
 			<label class="mns-field-block">
-				<span class="mns-field-block__label"><?php echo esc_html__( 'بیمهٔ پایه', 'medyar-health-clubs' ); ?><span class="mns-req" aria-hidden="true">*</span></span>
+				<span class="mns-field-block__label"><?php echo esc_html__( 'بیمه‌ی پایه', 'medyar-health-clubs' ); ?><span class="mns-req" aria-hidden="true">*</span></span>
 				<span class="arp-field-block__control arp-field-block__control--select">
 					<span class="arp-field-block__icon" aria-hidden="true"><?php echo function_exists( 'mns_icon' ) ? mns_icon( 'shield' ) : ''; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?></span>
 					<select class="arp-select-native" name="insurance_base" data-mns-select required>
@@ -222,14 +309,14 @@ $ln_def    = trim( (string) $user->last_name );
 				</span>
 			</label>
 			<label class="mns-field-block">
-				<span class="mns-field-block__label"><?php echo esc_html__( 'شمارهٔ بیمه', 'medyar-health-clubs' ); ?></span>
+				<span class="mns-field-block__label"><?php echo esc_html__( 'شماره‌ی بیمه', 'medyar-health-clubs' ); ?></span>
 				<span class="arp-field-block__control">
 					<span class="arp-field-block__icon" aria-hidden="true"><?php echo function_exists( 'mns_icon' ) ? mns_icon( 'file-text' ) : ''; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?></span>
 					<input type="text" name="insurance_no" dir="ltr" placeholder="<?php echo esc_attr__( 'اختیاری', 'medyar-health-clubs' ); ?>" value="<?php echo esc_attr( $val( 'insurance_no' ) ); ?>" />
 				</span>
 			</label>
 			<label class="mns-field-block">
-				<span class="mns-field-block__label"><?php echo esc_html__( 'بیمهٔ تکمیلی', 'medyar-health-clubs' ); ?></span>
+				<span class="mns-field-block__label"><?php echo esc_html__( 'بیمه‌ی تکمیلی', 'medyar-health-clubs' ); ?></span>
 				<span class="arp-field-block__control arp-field-block__control--select">
 					<span class="arp-field-block__icon" aria-hidden="true"><?php echo function_exists( 'mns_icon' ) ? mns_icon( 'shield' ) : ''; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?></span>
 					<select class="arp-select-native" name="insurance_extra" data-mns-select data-mns-select-search>
@@ -254,7 +341,7 @@ $ln_def    = trim( (string) $user->last_name );
 		$ini  = function_exists( 'mb_substr' ) ? (string) mb_substr( (string) ( $ref_doc['last_name'] ?? $dn ), 0, 1 ) : substr( (string) ( $ref_doc['last_name'] ?? $dn ), 0, 1 );
 		?>
 		<div class="bp-sec">
-			<div class="bp-sec__head"><span class="bp-sec__n">۴</span><h2 class="bp-sec__title"><?php echo esc_html__( 'پزشک شما', 'medyar-health-clubs' ); ?></h2></div>
+			<div class="bp-sec__head"><span class="bp-sec__n">۵</span><h2 class="bp-sec__title"><?php echo esc_html__( 'پزشک شما', 'medyar-health-clubs' ); ?></h2></div>
 			<div class="bp-card" style="padding:16px 18px;background:#fafcfe">
 				<div class="bp-doc">
 					<span class="bp-doc__av" aria-hidden="true"><?php echo MHC_Doctor_Photo::img( (int) ( $ref_doc['user_id'] ?? 0 ), 56 ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?></span>
@@ -279,7 +366,7 @@ $ln_def    = trim( (string) $user->last_name );
 	</div>
 
 	<div class="bp-sticky bp-signup-foot">
-		<span class="bp-small"><?php echo esc_html__( 'بعد از ثبت، صفحهٔ دوره و پرداخت باز می‌شود.', 'medyar-health-clubs' ); ?></span>
+		<span class="bp-small"><?php echo esc_html__( 'بعد از ثبت، صفحه‌ی دوره و پرداخت باز می‌شود.', 'medyar-health-clubs' ); ?></span>
 		<button type="submit" class="mns-submit-btn bp-signup-submit"><?php echo esc_html__( 'ثبت و رفتن به پرداخت', 'medyar-health-clubs' ); ?></button>
 	</div>
 </form>

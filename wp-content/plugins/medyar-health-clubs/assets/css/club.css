@@ -598,6 +598,8 @@ button.bp-choice{width:100%;text-align:right;font:inherit;cursor:pointer}
 .bp-now-card--rx .bp-now__title{margin:0 0 6px;font-weight:800;color:var(--mns-heading)}
 .bp-now-card--rx .bp-now__text{margin:0;font-size:.875rem;line-height:1.9;color:var(--mns-muted-strong)}
 .bp-now-card--rx .bp-illu{flex:none;width:180px;max-width:30%}
+.bp-now-card--rx .bp-illu .bp-pic{display:block;width:100%;height:auto;border-radius:16px}
+.bp-now__badge{display:inline-flex;margin-bottom:8px}
 @media (max-width:900px){
   .bp-now-card--rx{flex-direction:column;align-items:stretch}
   .bp-now-card--rx .bp-illu{display:none}
@@ -1080,3 +1082,29 @@ button.bp-choice{width:100%;text-align:right;font:inherit;cursor:pointer}
 .bp-doc__av img.mhc-doc-photo{display:block;width:100%;height:100%;object-fit:cover;border-radius:inherit}
 .mns-mobile-profile__avatar.mhc-mobile-photo{overflow:hidden;padding:0}
 .mns-mobile-profile__avatar.mhc-mobile-photo img{display:block;width:100%;height:100%;object-fit:cover}
+/* Course steps: phones show only the current step's title instead of the whole track card. */
+.bp-track-now{display:none}
+@media (max-width:767px){
+  .bp-track-card{display:none}
+  .bp-track-now{display:inline-flex;align-items:center;gap:8px;margin:0 0 16px;padding:6px 14px;border-radius:999px;background:#e9f4fb;color:var(--mns-primary);font-size:.875rem;font-weight:700;line-height:1.8}
+  .bp-track-now::before{content:"";width:8px;height:8px;border-radius:50%;background:currentColor}
+}
+/* Club signup: «این دوره برای کیست؟» uses the nursing order wizard's patient cards (.mns-owizard scope). */
+.bp-who{gap:0}
+.bp-who .mns-patient-cards{margin:0}
+.bp-who__hint,.mns-owizard .bp-who__hint{margin:12px 0 0}
+/* The nursing wizard keeps 132px under itself on phones for its sticky bar; the club box has none. */
+.mns-owizard.bp-who{padding-bottom:0}
+.bp-for{margin:4px 0 0;font-size:.9375rem;font-weight:700;color:var(--mns-primary)}
+
+/* «محصولات پیشنهادی» slider under the sign-up form (theme markup). */
+.bp-suggest{margin:0;min-width:0}
+/* Sign-up: no side menu, form uses the full width; slider sits below the panel box. */
+.mns-dash.mns-dash--no-side{grid-template-columns:minmax(0,1fr);margin-bottom:0}
+.mhc-after-dash{width:min(1280px,calc(100% - 32px));margin:24px auto 40px;box-sizing:border-box}
+.bp-suggest .drplus-slider-wrap{overflow:hidden}
+
+/* New-patient panel under the «این دوره برای کیست؟» cards. */
+.bp-who .mns-collapse.is-open{margin-top:14px}
+.bp-who__new{padding:16px;border:1px solid var(--mns-border,#e3e8ef);border-radius:14px;background:#fafcfe}
+.bp-who__new .bp-signup-row{margin:0}.bp-who__new .bp-signup-row+.bp-signup-row{margin-top:20px}

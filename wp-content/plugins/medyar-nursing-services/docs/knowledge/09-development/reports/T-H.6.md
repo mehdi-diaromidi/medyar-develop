@@ -30,7 +30,7 @@
 
 - [فرض] شمارش نمودار سفارش بر اساس `DATE(orders.created_at)` و درآمد بر اساس `DATE(payments.created_at)` (هم‌راستا با `bubbles.today`)
 - [فرض] «پایان‌یافته» = `service_ended|invoiced|paid|completed`
-- [فرض] پیگیری پرداخت = فاکتور unpaid قدیمی‌تر از آستانهٔ `invoice_remind`
+- [فرض] پیگیری پرداخت = فاکتور unpaid قدیمی‌تر از آستانه‌ی `invoice_remind`
 
 ## تغییرات schema
 

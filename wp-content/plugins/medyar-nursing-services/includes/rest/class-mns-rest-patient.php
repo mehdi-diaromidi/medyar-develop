@@ -521,10 +521,10 @@ class MNS_REST_Patient {
 		$d  = DateTimeImmutable::createFromFormat( 'Y-m-d', $date, $tz );
 		$t  = DateTimeImmutable::createFromFormat( 'Y-m-d', $today, $tz );
 		if ( ! $d || ! $t || $d < $t || $d > $t->modify( '+' . $horizon . ' days' ) ) {
-			return MNS_REST::fail( MNS_Error::validation( 'تاریخ خارج از بازهٔ مجاز است.', 'date' ), $request );
+			return MNS_REST::fail( MNS_Error::validation( 'تاریخ خارج از بازه‌ی مجاز است.', 'date' ), $request );
 		}
 		if ( ! MNS_Time::slot_known( $slot ) || $d->format( 'Y-m-d' ) !== $date ) {
-			return MNS_REST::fail( MNS_Error::validation( 'بازهٔ زمانی یا تاریخ نامعتبر است.', 'slot' ), $request );
+			return MNS_REST::fail( MNS_Error::validation( 'بازه‌ی زمانی یا تاریخ نامعتبر است.', 'slot' ), $request );
 		}
 		if ( MNS_Time::slot_closed( $slot ) ) {
 			return MNS_REST::fail( MNS_Error::validation( 'این بازه بسته است.', 'slot' ), $request );

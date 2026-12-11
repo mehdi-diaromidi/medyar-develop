@@ -1,4 +1,4 @@
-# T-L.4 — ناحیهٔ توسعه
+# T-L.4 — ناحیه‌ی توسعه
 
 ## فایل‌ها
 - `admin/class-mns-admin-dev-hub.php` — `allowed()` = `MNS_DEV_TOOLS` یا `MNS_E2E::host_allowed()`

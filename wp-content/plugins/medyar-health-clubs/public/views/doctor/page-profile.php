@@ -72,7 +72,7 @@ $place = MHC_Doctor_Fields::place_labels( $saved_prov, $saved_city );
 				<span class="arp-refs__title-icon mns-pf__title-icon" aria-hidden="true"><?php echo $ico( 'user' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?></span>
 				<span class="arp-refs__title-text mns-pf__title-text"><?php echo esc_html__( 'پروفایل من', 'medyar-health-clubs' ); ?></span>
 			</h1>
-			<p class="arp-refs__lead mns-pf__lead"><?php echo esc_html__( 'اطلاعات حرفه‌ای شما. شماره موبایل همان شمارهٔ ورود است و از اینجا عوض نمی‌شود.', 'medyar-health-clubs' ); ?></p>
+			<p class="arp-refs__lead mns-pf__lead"><?php echo esc_html__( 'اطلاعات حرفه‌ای شما. شماره موبایل همان شماره‌ی ورود است و از اینجا عوض نمی‌شود.', 'medyar-health-clubs' ); ?></p>
 		</div>
 	</header>
 
@@ -231,7 +231,7 @@ $place = MHC_Doctor_Fields::place_labels( $saved_prov, $saved_city );
 			<?php endif; ?>
 
 			<div class="mns-na__files">
-				<p class="mns-na__subhead"><?php echo esc_html__( 'مدارک', 'medyar-health-clubs' ); ?> <span><?php echo esc_html__( 'برای جایگزینی، فایل تازه انتخاب کنید. فایل قبلی تا ذخیرهٔ موفق می‌ماند.', 'medyar-health-clubs' ); ?></span></p>
+				<p class="mns-na__subhead"><?php echo esc_html__( 'مدارک', 'medyar-health-clubs' ); ?> <span><?php echo esc_html__( 'برای جایگزینی، فایل تازه انتخاب کنید. فایل قبلی تا ذخیره‌ی موفق می‌ماند.', 'medyar-health-clubs' ); ?></span></p>
 				<?php foreach ( MHC_Doctor_Fields::files() as $kind => $def ) : ?>
 					<?php
 					$temp    = $temps[ $kind ] ?? null;
@@ -255,7 +255,7 @@ $place = MHC_Doctor_Fields::place_labels( $saved_prov, $saved_city );
 						<button type="button" class="mns-na__file-remove" data-mhc-file-remove aria-label="<?php echo esc_attr__( 'حذف فایل', 'medyar-health-clubs' ); ?>"<?php echo $filled ? '' : ' hidden'; ?>><?php echo mhc_icon( 'trash' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?></button>
 						<input type="hidden" name="mhc_clear_file[<?php echo esc_attr( $kind ); ?>]" value="1" data-mhc-clear-flag <?php echo ( $cleared && ! $temp ) ? '' : 'disabled'; ?> />
 						<?php if ( '' !== $url ) : ?>
-							<p class="mns-na__hint"><a href="<?php echo esc_url( $url ); ?>" target="_blank" rel="noopener"><?php echo esc_html__( 'مشاهدهٔ فایل فعلی', 'medyar-health-clubs' ); ?></a></p>
+							<p class="mns-na__hint"><a href="<?php echo esc_url( $url ); ?>" target="_blank" rel="noopener"><?php echo esc_html__( 'مشاهده‌ی فایل فعلی', 'medyar-health-clubs' ); ?></a></p>
 						<?php endif; ?>
 						<span class="mns-na__err" data-mhc-err="<?php echo esc_attr( $kind ); ?>" role="alert"><?php echo esc_html( $fmsg ); ?></span>
 					</div>

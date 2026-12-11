@@ -32,7 +32,7 @@ class MHC_Plugin {
 			return;
 		}
 		echo '<div class="notice notice-error"><p>';
-		echo esc_html( sprintf( 'افزونهٔ «باشگاه‌های سلامت مدیار» به «خدمات پرستاری مدیار» نسخهٔ %1$s یا بالاتر نیاز دارد (نسخهٔ فعلی: %2$s). آن را فعال یا به‌روز کنید.', self::MNS_MIN_VERSION, defined( 'MNS_VERSION' ) ? (string) MNS_VERSION : 'نصب‌نشده' ) );
+		echo esc_html( sprintf( 'افزونه‌ی «باشگاه‌های سلامت مدیار» به «خدمات پرستاری مدیار» نسخه‌ی %1$s یا بالاتر نیاز دارد (نسخه‌ی فعلی: %2$s). آن را فعال یا به‌روز کنید.', self::MNS_MIN_VERSION, defined( 'MNS_VERSION' ) ? (string) MNS_VERSION : 'نصب‌نشده' ) );
 		echo '</p></div>';
 	}
 
@@ -59,6 +59,7 @@ class MHC_Plugin {
 		MHC_Doctor_Photo::boot();
 		MHC_Patient_Signup::boot();
 		MHC_Admin_Doctors::boot();
+		MHC_Admin_Doctor_Add::boot();
 		MHC_Admin_Assign::boot();
 		MHC_Admin_Courses::boot();
 		MHC_Admin_Menu::boot();

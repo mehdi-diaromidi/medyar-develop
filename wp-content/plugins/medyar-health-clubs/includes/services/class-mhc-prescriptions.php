@@ -21,6 +21,7 @@ class MHC_Prescriptions {
 		'1d' => 'روزی ۱ بار',
 		'2d' => 'روزی ۲ بار',
 		'3d' => 'روزی ۳ بار',
+		'4d' => 'روزی ۴ بار',
 		'qod'=> 'یک روز در میان',
 		'prn'=> 'در صورت نیاز',
 	);
@@ -131,7 +132,7 @@ class MHC_Prescriptions {
 			array( '%s', '%d', '%s', '%s', '%s', '%s', '%s', '%d', '%s', '%s' )
 		);
 		if ( ! $ok ) {
-			return new WP_Error( 'mhc_rx', 'ذخیرهٔ نسخه ممکن نشد.' );
+			return new WP_Error( 'mhc_rx', 'ذخیره‌ی نسخه ممکن نشد.' );
 		}
 		$rx_id = (int) $wpdb->insert_id;
 

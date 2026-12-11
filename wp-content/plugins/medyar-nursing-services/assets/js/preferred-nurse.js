@@ -111,7 +111,7 @@
 			}
 			if (data.state === 'busy') {
 				var some = !!(data.times && data.times.length);
-				show('busy', name + ' در این زمان آزاد نیست', some ? 'یکی از زمان‌های آزاد او را انتخاب کنید.' : 'در دو هفتهٔ پیش رو زمان آزادی ندارد.', { times: true, auto: !some });
+				show('busy', name + ' در این زمان آزاد نیست', some ? 'یکی از زمان‌های آزاد او را انتخاب کنید.' : 'در دو هفته‌ی پیش رو زمان آزادی ندارد.', { times: true, auto: !some });
 				showTimes(data.times);
 				return;
 			}

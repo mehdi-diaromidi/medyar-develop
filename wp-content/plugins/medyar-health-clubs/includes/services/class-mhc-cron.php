@@ -21,7 +21,7 @@ class MHC_Cron {
 	/** Develop helper: run one tick immediately (admins only). */
 	public static function handle_tick_now(): void {
 		if ( ! current_user_can( MHC_Roles::CAP_MANAGE ) ) {
-			wp_die( esc_html__( 'شما اجازهٔ این کار را ندارید.', 'medyar-health-clubs' ) );
+			wp_die( esc_html__( 'شما اجازه‌ی این کار را ندارید.', 'medyar-health-clubs' ) );
 		}
 		check_admin_referer( 'mhc_tick_now' );
 		delete_transient( 'mhc_tick_lock' );

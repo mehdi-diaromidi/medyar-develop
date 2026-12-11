@@ -86,7 +86,7 @@ final class MHC_Course_Reset {
 			return new WP_Error( 'ERR_FORBIDDEN', 'اجازه ندارید.', array( 'status' => 403 ) );
 		}
 		if ( 'monitoring' !== (string) ( $course['status'] ?? '' ) ) {
-			return new WP_Error( 'mhc_fill', 'این ابزار فقط در مرحلهٔ پایش کار می‌کند.', array( 'status' => 400 ) );
+			return new WP_Error( 'mhc_fill', 'این ابزار فقط در مرحله‌ی پایش کار می‌کند.', array( 'status' => 400 ) );
 		}
 
 		$round = MHC_Slots::active_round( $course );

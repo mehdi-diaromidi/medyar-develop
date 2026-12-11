@@ -25,15 +25,15 @@ if ( '' === $ver ) {
 <div class="mns-rules" dir="rtl">
 	<header class="mns-rules__hero">
 		<p class="mns-rules__eyebrow"><?php echo esc_html__( 'باشگاه فشار خون مدیار', 'medyar-health-clubs' ); ?></p>
-		<h1 class="mns-rules__title"><?php echo esc_html__( 'قوانین و رضایت‌نامهٔ پایش فشار خون', 'medyar-health-clubs' ); ?></h1>
+		<h1 class="mns-rules__title"><?php echo esc_html__( 'قوانین و رضایت‌نامه‌ی پایش فشار خون', 'medyar-health-clubs' ); ?></h1>
 		<p class="mns-rules__subtitle"><?php echo esc_html__( 'شرایط استفاده، اشتراک اطلاعات پزشکی و پرداخت', 'medyar-health-clubs' ); ?></p>
 		<div class="mns-rules__intro">
 			<strong><?php echo esc_html__( 'بیمار گرامی،', 'medyar-health-clubs' ); ?></strong>
-			<p><?php echo esc_html__( 'پیش از عضویت این متن را بخوانید. با پذیرش در فرم عضویت، این نسخه برای دورهٔ شما ثبت می‌شود.', 'medyar-health-clubs' ); ?></p>
+			<p><?php echo esc_html__( 'پیش از عضویت این متن را بخوانید. با پذیرش در فرم عضویت، این نسخه برای دوره‌ی شما ثبت می‌شود.', 'medyar-health-clubs' ); ?></p>
 		</div>
 		<button type="button" class="mns-rules__print" onclick="window.print()">
 			<svg class="mns-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M7 10l5 5 5-5M12 15V3"/></svg>
-			<?php echo esc_html__( 'دریافت نسخهٔ کامل (چاپ یا PDF)', 'medyar-health-clubs' ); ?>
+			<?php echo esc_html__( 'دریافت نسخه‌ی کامل (چاپ یا PDF)', 'medyar-health-clubs' ); ?>
 		</button>
 	</header>
 
@@ -75,7 +75,7 @@ if ( '' === $ver ) {
 				echo esc_html(
 					sprintf(
 						/* translators: rules version */
-						__( 'من متن کامل قوانین و رضایت‌نامهٔ پایش فشار خون مدیار، نسخه %s را مطالعه کرده‌ام و اشتراک اطلاعات پزشکی با پزشک دوره را می‌پذیرم.', 'medyar-health-clubs' ),
+						__( 'من متن کامل قوانین و رضایت‌نامه‌ی پایش فشار خون مدیار، نسخه %s را مطالعه کرده‌ام و اشتراک اطلاعات پزشکی با پزشک دوره را می‌پذیرم.', 'medyar-health-clubs' ),
 						$ver
 					)
 				);

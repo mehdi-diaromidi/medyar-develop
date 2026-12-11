@@ -39,12 +39,12 @@ $lead_doc = $doctor_name ? ( 'دکتر ' . $doctor_name ) : __( 'هنوز مشخ
 <header class="mns-page-header">
 	<div class="arp-refs__head mns-page-header__row">
 		<div class="arp-refs__intro mns-page-header__intro">
-			<div class="mns-page-header__badge"><span class="bp-badge"><?php echo esc_html__( 'آمادهٔ شروع پایش', 'medyar-health-clubs' ); ?></span></div>
+			<div class="mns-page-header__badge"><span class="bp-badge"><?php echo esc_html__( 'آماده‌ی شروع پایش', 'medyar-health-clubs' ); ?></span></div>
 			<h1 class="arp-refs__title mns-page-header__title">
 				<span class="arp-refs__title-icon mns-page-header__title-icon" aria-hidden="true"><?php echo mhc_icon( 'bp-monitor' ) ?: ''; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?></span>
-				<span class="arp-refs__title-text"><?php echo esc_html__( 'دورهٔ پایش فشار خون', 'medyar-health-clubs' ); ?></span>
+				<span class="arp-refs__title-text"><?php echo esc_html__( 'دوره‌ی پایش فشار خون', 'medyar-health-clubs' ); ?></span>
 			</h1>
-			<p class="arp-refs__lead mns-page-header__lead"><?php echo esc_html( sprintf( __( 'دورهٔ شمارهٔ %1$d · پزشک: %2$s', 'medyar-health-clubs' ), $num, $lead_doc ) ); ?></p>
+			<p class="arp-refs__lead mns-page-header__lead"><?php echo esc_html( sprintf( __( 'دوره‌ی شماره‌ی %1$d · پزشک: %2$s', 'medyar-health-clubs' ), $num, $lead_doc ) ); ?></p>
 		</div>
 	</div>
 </header>
@@ -61,7 +61,7 @@ $lead_doc = $doctor_name ? ( 'دکتر ' . $doctor_name ) : __( 'هنوز مشخ
 >
 	<section class="bp-card bp-sched__form">
 		<header class="bp-sched__head">
-			<h2 class="bp-card__title"><?php echo esc_html__( 'برنامهٔ اندازه‌گیری‌تان را بسازیم', 'medyar-health-clubs' ); ?></h2>
+			<h2 class="bp-card__title"><?php echo esc_html__( 'برنامه‌ی اندازه‌گیری‌تان را بسازیم', 'medyar-health-clubs' ); ?></h2>
 			<p><?php echo esc_html( sprintf( /* translators: %s: readings per day */ __( 'پایش دو روز طول می‌کشد و روزی %s بار فشارتان را اندازه می‌گیرید. به دو سؤال کوتاه زیر جواب دهید تا ساعت‌ها را با روال روزانه‌تان هماهنگ کنیم.', 'medyar-health-clubs' ), $fa( (string) $per_day ) ) ); ?></p>
 		</header>
 
@@ -102,13 +102,13 @@ $lead_doc = $doctor_name ? ( 'دکتر ' . $doctor_name ) : __( 'هنوز مشخ
 
 		<div class="bp-sched__build" data-mhc-build-wrap>
 			<p class="bp-sched__err" data-mhc-schedule-err hidden role="alert" aria-live="polite"></p>
-			<button type="button" class="mns-submit-btn bp-sched__go" data-mhc-schedule-build><span><?php echo esc_html__( 'ساخت برنامهٔ من', 'medyar-health-clubs' ); ?></span></button>
+			<button type="button" class="mns-submit-btn bp-sched__go" data-mhc-schedule-build><span><?php echo esc_html__( 'ساخت برنامه‌ی من', 'medyar-health-clubs' ); ?></span></button>
 		</div>
 
 		<div class="bp-fold bp-sched__result" data-mhc-plan-wrap inert>
 			<div class="bp-fold__in">
 				<div class="bp-sched__result-in">
-					<p class="bp-sched__label"><?php echo esc_html__( 'برنامهٔ شما', 'medyar-health-clubs' ); ?></p>
+					<p class="bp-sched__label"><?php echo esc_html__( 'برنامه‌ی شما', 'medyar-health-clubs' ); ?></p>
 					<div class="bp-plan" data-mhc-schedule-preview aria-live="polite"></div>
 					<div class="bp-sched__go-row">
 						<p class="bp-sched__note">

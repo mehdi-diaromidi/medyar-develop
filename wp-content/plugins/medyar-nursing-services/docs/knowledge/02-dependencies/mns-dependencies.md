@@ -1,6 +1,6 @@
-# وابستگی‌های MNS به بقیهٔ سایت
+# وابستگی‌های MNS به بقیه‌ی سایت
 
-فقط چیزهایی که پروژهٔ پرستاری مستقیم استفاده می‌کند یا باید رعایت کند. جزئیات سایر بخش‌های سایت (آزمایشگاه، داروخانه، چت، رزرو، پچ‌های قالب) عمداً اینجا نیست.
+فقط چیزهایی که پروژه‌ی پرستاری مستقیم استفاده می‌کند یا باید رعایت کند. جزئیات سایر بخش‌های سایت (آزمایشگاه، داروخانه، چت، رزرو، پچ‌های قالب) عمداً اینجا نیست.
 
 ## ۱. قالب Doctor Plus (`dr-plus`)
 
@@ -15,13 +15,13 @@
 
 ### نقاط اتصال به قالب (بدون ویرایش فایل قالب)
 
-دکمهٔ «درخواست پنل پرستار / پنل پرستار» در پاپ‌اور حساب هدر (`ul.account-items.header-account-items.header-popover`، فایل قالب `templates/header/template-header-action-account_btn.php`) **بدون دست زدن به فایل‌های قالب** اضافه شده؛ قالب خودش فیلتر دارد:
+دکمه‌ی «درخواست پنل پرستار / پنل پرستار» در پاپ‌اور حساب هدر (`ul.account-items.header-account-items.header-popover`، فایل قالب `templates/header/template-header-action-account_btn.php`) **بدون دست زدن به فایل‌های قالب** اضافه شده؛ قالب خودش فیلتر دارد:
 
 | چه | کجا | چطور |
 |---|---|---|
 | آیتم پاپ‌اور هدر | `MNS_Nurse_MyAccount::header_account_item()` | فیلتر `drplus/account_menu_items` (همان که ARP برای «ورود به پنل طرح همکاران» دارد)؛ کلید `nurse` ⇒ `li.account-item.account-nurse`؛ قبل از «خروج از حساب» درج می‌شود؛ فقط کاربر واردشده |
 | متن آیتم | `MNS_Nurse_MyAccount::label()` | بسته به وضعیت: «درخواست پنل پرستار» / «وضعیت درخواست پرستار» / «پنل پرستار»؛ لینک به `/my-account/nurse-panel/` |
-| آیکن SVG | `assets/img/nurse-panel.svg` (شبکهٔ ۲۴، خط ۱٫۵، `currentColor`) | قالب فقط کلاس آیکن‌فونت می‌گیرد، پس SVG به‌صورت **CSS mask** روی کلاس `drplus-icon-mns-nurse` می‌نشیند (`MNS_Nurse_MyAccount::icon_styles()`، استایل درون‌خطی با data-URI) تا رنگ متن را بگیرد؛ ۱۸px مثل بقیهٔ آیکن‌ها |
+| آیکن SVG | `assets/img/nurse-panel.svg` (شبکه‌ی ۲۴، خط ۱٫۵، `currentColor`) | قالب فقط کلاس آیکن‌فونت می‌گیرد، پس SVG به‌صورت **CSS mask** روی کلاس `drplus-icon-mns-nurse` می‌نشیند (`MNS_Nurse_MyAccount::icon_styles()`، استایل درون‌خطی با data-URI) تا رنگ متن را بگیرد؛ ۱۸px مثل بقیه‌ی آیکن‌ها |
 | منوی کناری my-account | همان استایل، انتخابگر `.woocommerce-MyAccount-navigation-link--nurse-panel a > i:first-child::before` | جایگزین آیکن پیش‌فرض قالب |
 | کارت پیشخوان my-account | `medyar-myaccount-dashboard/templates/myaccount/dashboard.php` — `$quick_access_map['nurse-panel']` با `'icon' => 'mns-nurse'` | کلاس خروجی می‌شود `drplus-icon-mns-nurse` |
 
@@ -30,7 +30,7 @@
 ## ۲. affiliate-referral (ARP) — مرجع UI
 
 MNS از کیت UI آن استفاده می‌کند (در صفحات orders، invoices، invoice-view؛ بدون ARP به select/تاریخ بومی برمی‌گردد):
-- توکن‌ها `--arp-primary` (= #0272b1)، `--arp-bg`, `--arp-card`, `--arp-radius`؛ پوستهٔ `.arp-dash`؛
+- توکن‌ها `--arp-primary` (= #0272b1)، `--arp-bg`, `--arp-card`, `--arp-radius`؛ پوسته‌ی `.arp-dash`؛
 - select سفارشی `select[data-arp-select]` → `.arp-select__trigger/menu/option`؛
 - تقویم شمسی `[data-arp-jdate]` با `$.fn.persianDatepicker` (تم `pdp-arp`)؛
 - فیلتر `.arp-refs-filters` (ارسال خودکار AJAX)، جدول `.arp-table`، صفحه‌بندی `.arp-refs-pager`، هدر `arp-refs__head`، کارت `arp-card__head`، دکمه `arp-btn-outline`.
@@ -44,11 +44,11 @@ MNS از کیت UI آن استفاده می‌کند (در صفحات orders، i
 - درخواست برداشت و تأیید ادمین از قبل کامل است [قطعی: «کیف پول کامل است»]: IBAN `IR`+۲۴ رقم، حداکثر ۲ درخواست/۲۴ ساعت، حداقل 10000.
 - `get_balance()` اگر جدول Sheyda (کیف پول قالب) باشد موجودی «در دسترس» Sheyda را برمی‌گرداند؛ `MTW_Sheyda_Balance_Bridge` همگام می‌کند.
 - **نقش در MNS:** (۱) سهم پرستار بعد از پرداخت فاکتور با کد یکتا (پیشنهاد: `MNS-N-{invoiceVersionId}`)؛ (۲) نمایش «موجودی شما» در سایدبار (فعلاً fixture).
-- ⚠️ `_mtw_probe.php` در ریشهٔ MTW قابل دسترس از وب است؛ باید حذف شود.
+- ⚠️ `_mtw_probe.php` در ریشه‌ی MTW قابل دسترس از وب است؛ باید حذف شود.
 
 ## ۴. صف پیامک (MSQ) + سرویس پیامک
 
-- همهٔ پیامک‌های پرستاری از `MSQ_Client::enqueue()` (پیشنهاد `channel=nursing`) با کلید dedupe؛ حالت‌ها: `skip` / `pending` / `replace`.
+- همه‌ی پیامک‌های پرستاری از `MSQ_Client::enqueue()` (پیشنهاد `channel=nursing`) با کلید dedupe؛ حالت‌ها: `skip` / `pending` / `replace`.
 - اولویت: ادمین 10، عادی 20، کم 30. Backoff: 30s، 120s، 600s، 1800s، سپس `dead`. `max_attempts=3`.
 - درج صف **داخل تراکنش DB**، اجرا بعد از COMMIT (الگوی MTW).
 - اجرا: loopback در `shutdown` → کران واقعی سرور `admin-ajax.php?action=msq_cron&key=…` هر دقیقه (الزامی) → WP-Cron.
@@ -61,8 +61,8 @@ MNS از کیت UI آن استفاده می‌کند (در صفحات orders، i
 
 ## ۶. شهرها
 
-«کتابخانهٔ شهرهای ایران در پروژه» [قطعی]؛ شناسهٔ پایدار شهر ذخیره شود (نه نام). مناطق را ادمین تعریف می‌کند.
+«کتابخانه‌ی شهرهای ایران در پروژه» [قطعی]؛ شناسه‌ی پایدار شهر ذخیره شود (نه نام). مناطق را ادمین تعریف می‌کند.
 
 ## ۷. کش و CDN
 
-WP Rocket + LiteSpeed. برای AJAX از الگوی `?_envelope=1` (CDN بدنهٔ 4xx/5xx را عوض می‌کند) استفاده کن؛ تست با `mns_nocache=1`. mu-plugin سرور `medyar-wp-rocket-wc-fragments` فقط مربوط به ووکامرس است.
+WP Rocket + LiteSpeed. برای AJAX از الگوی `?_envelope=1` (CDN بدنه‌ی 4xx/5xx را عوض می‌کند) استفاده کن؛ تست با `mns_nocache=1`. mu-plugin سرور `medyar-wp-rocket-wc-fragments` فقط مربوط به ووکامرس است.

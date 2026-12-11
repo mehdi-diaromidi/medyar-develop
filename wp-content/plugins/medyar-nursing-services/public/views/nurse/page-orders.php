@@ -398,7 +398,7 @@ $no_orders = empty( $items );
 		</div>
 	<?php else : ?>
 
-		<section class="mns-nord__stats" aria-label="<?php echo esc_attr__( 'خلاصهٔ این ماه', 'medyar-nursing-services' ); ?>">
+		<section class="mns-nord__stats" aria-label="<?php echo esc_attr__( 'خلاصه‌ی این ماه', 'medyar-nursing-services' ); ?>">
 			<div class="mns-nord__stat mns-nord__stat--paid">
 				<span class="mns-nord__stat-label"><?php echo esc_html__( 'واریز شده این ماه', 'medyar-nursing-services' ); ?></span>
 				<span class="mns-nord__stat-value"><?php echo esc_html( MNS_Format::toman( $paid_sum ) ); ?></span>
@@ -513,7 +513,7 @@ $no_orders = empty( $items );
 					<?php if ( empty( $pending_rows ) ) : ?>
 						<div class="mns-olist__tab-empty" role="status">
 							<span class="mns-olist__tab-empty-icon" aria-hidden="true"><?php echo mns_icon( 'check-circle' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?></span>
-							<span><?php echo esc_html__( 'همهٔ کارهایتان تکمیل است.', 'medyar-nursing-services' ); ?></span>
+							<span><?php echo esc_html__( 'همه‌ی کارهایتان تکمیل است.', 'medyar-nursing-services' ); ?></span>
 						</div>
 					<?php else : ?>
 						<?php $list_head( false ); ?>

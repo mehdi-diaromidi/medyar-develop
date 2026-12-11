@@ -148,7 +148,7 @@ class MNS_Admin_Manual {
 						<h2 class="title">۳. خدمت</h2>
 						<table class="form-table" role="presentation">
 						<tr>
-							<th scope="row"><label for="mns-cat">دستهٔ خدمت</label></th>
+							<th scope="row"><label for="mns-cat">دسته‌ی خدمت</label></th>
 							<td>
 								<select name="category" id="mns-cat" data-mns-category>
 									<?php foreach ( $categories as $cat ) : ?>
@@ -238,7 +238,7 @@ class MNS_Admin_Manual {
 							</td>
 						</tr>
 						<tr>
-							<th scope="row">بازهٔ زمانی</th>
+							<th scope="row">بازه‌ی زمانی</th>
 							<td>
 								<div class="mns-manual-slots" data-mns-slots data-slots="<?php echo esc_attr( is_string( $slots_json ) ? $slots_json : '[]' ); ?>">
 									<?php
@@ -301,16 +301,16 @@ class MNS_Admin_Manual {
 
 				<aside class="mns-set__side mns-mo__side">
 					<div class="postbox">
-						<div class="postbox-header"><h2>خلاصهٔ سفارش</h2></div>
+						<div class="postbox-header"><h2>خلاصه‌ی سفارش</h2></div>
 						<div class="inside">
 							<dl class="mns-mo-sum">
 								<div><dt>خدمت‌ها</dt><dd data-mns-sum="services">—</dd></div>
 								<div><dt>نشانی</dt><dd data-mns-sum="area">—</dd></div>
 								<div><dt>زمان</dt><dd data-mns-sum="when">—</dd></div>
 							</dl>
-							<p class="mns-mo-total"><span>بازهٔ قیمت</span><strong data-mns-price-range>—</strong></p>
+							<p class="mns-mo-total"><span>بازه‌ی قیمت</span><strong data-mns-price-range>—</strong></p>
 							<button type="submit" class="button button-primary button-large">ثبت سفارش تلفنی</button>
-							<p class="description">اگر پرستار انتخاب نکنید، سفارش به <a href="<?php echo esc_url( MNS_Admin_Ui::url( MNS_Admin_Menu::SLUG_ASSIGN ) ); ?>">صف تخصیص</a> می‌رود. وقتی نقطهٔ بازه قرمز است، فقط با «اجبار ثبت» یا انتخاب پرستار ثبت می‌شود.</p>
+							<p class="description">اگر پرستار انتخاب نکنید، سفارش به <a href="<?php echo esc_url( MNS_Admin_Ui::url( MNS_Admin_Menu::SLUG_ASSIGN ) ); ?>">صف تخصیص</a> می‌رود. وقتی نقطه‌ی بازه قرمز است، فقط با «اجبار ثبت» یا انتخاب پرستار ثبت می‌شود.</p>
 						</div>
 					</div>
 				</aside>

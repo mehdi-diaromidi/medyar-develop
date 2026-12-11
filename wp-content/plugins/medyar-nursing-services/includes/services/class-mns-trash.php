@@ -109,7 +109,7 @@ class MNS_Trash {
 		$actor = $actor > 0 ? $actor : get_current_user_id();
 		$rows  = self::batch_rows( $batch );
 		if ( ! $rows ) {
-			throw MNS_Error::validation( 'بستهٔ حذف خالی است.' );
+			throw MNS_Error::validation( 'بسته‌ی حذف خالی است.' );
 		}
 
 		MNS_DB::tx(
@@ -143,7 +143,7 @@ class MNS_Trash {
 		$actor = $actor > 0 ? $actor : get_current_user_id();
 		$rows  = self::batch_rows( $batch );
 		if ( ! $rows ) {
-			throw MNS_Error::validation( 'بستهٔ حذف خالی است.' );
+			throw MNS_Error::validation( 'بسته‌ی حذف خالی است.' );
 		}
 		$root = self::root_of( $rows );
 

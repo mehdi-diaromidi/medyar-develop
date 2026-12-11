@@ -147,7 +147,7 @@ class MHC_REST_Payments {
 		$code = $e->getMessage();
 		$map  = array(
 			'not_found'          => array( 'دوره پیدا نشد.', 404 ),
-			'forbidden'          => array( 'اجازهٔ این کار را ندارید.', 403 ),
+			'forbidden'          => array( 'اجازه‌ی این کار را ندارید.', 403 ),
 			'not_payable'        => array( 'این دوره قابل پرداخت نیست.', 400 ),
 			'bad_amount'         => array( 'مبلغ نامعتبر است.', 400 ),
 			'wallet_unavailable' => array( 'کیف پول در حال حاضر در دسترس نیست.', 400 ),

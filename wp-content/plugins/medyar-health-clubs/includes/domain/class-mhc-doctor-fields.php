@@ -46,7 +46,7 @@ class MHC_Doctor_Fields {
 				'icon'     => 'id-card',
 			),
 			'mc_number'   => array(
-				'label'    => 'شمارهٔ نظام پزشکی',
+				'label'    => 'شماره‌ی نظام پزشکی',
 				'required' => true,
 				'input'    => 'digits',
 				'max'      => 10,
@@ -110,8 +110,8 @@ class MHC_Doctor_Fields {
 				'icon'     => 'license',
 			),
 			'office_license' => array(
-				'label'    => 'پروانهٔ مطب',
-				'required' => true,
+				'label'    => 'پروانه‌ی مطب',
+				'required' => false,
 				'icon'     => 'file-text',
 			),
 			'stamp'          => array(

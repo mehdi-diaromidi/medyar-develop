@@ -74,7 +74,7 @@ class MNS_Execution {
 				throw MNS_Error::bad_state();
 			}
 			if ( 'drug' === $step && ! MNS_Order_Items::needs_drug( $order_id ) ) {
-				throw MNS_Error::forbidden( 'این سفارش مرحلهٔ دارو ندارد.' );
+				throw MNS_Error::forbidden( 'این سفارش مرحله‌ی دارو ندارد.' );
 			}
 			$current_state = isset( $steps[ $step ]['state'] ) ? (string) $steps[ $step ]['state'] : 'locked';
 			if ( 'locked' === $current_state ) {
@@ -149,7 +149,7 @@ class MNS_Execution {
 			array( 'id' => $order_id )
 		);
 		if ( false === $saved ) {
-			throw MNS_Error::server( 'ذخیرهٔ مرحله ممکن نشد.' );
+			throw MNS_Error::server( 'ذخیره‌ی مرحله ممکن نشد.' );
 		}
 		// A visit that was not fully done, or a medicine the doctor did not approve, goes to support before any invoice.
 		// A refusal registered during the visit is picked up here when the report arrives.
@@ -371,7 +371,7 @@ class MNS_Execution {
 				$vals      = $cleaned_by[ $sid ]['values'] ?? array();
 				$prog      = MNS_Checklist::required_progress( is_array( $use_steps ) ? $use_steps : array(), $vals, $status );
 				if ( $prog['total'] > 0 && $prog['done'] < $prog['total'] ) {
-					throw MNS_Error::validation( 'همهٔ موارد الزامی باید تکمیل شوند.', 'checklist' );
+					throw MNS_Error::validation( 'همه‌ی موارد الزامی باید تکمیل شوند.', 'checklist' );
 				}
 			}
 		}

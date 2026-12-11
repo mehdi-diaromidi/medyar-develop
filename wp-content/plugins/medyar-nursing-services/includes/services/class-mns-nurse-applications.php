@@ -18,7 +18,7 @@ class MNS_Nurse_Applications {
 		'phd'     => 'دکترای پرستاری',
 	);
 
-	/** «سابقهٔ کار» choices (keys fit the varchar(8) column). */
+	/** «سابقه‌ی کار» choices (keys fit the varchar(8) column). */
 	public const EXPERIENCE = array(
 		'0-1'  => 'کمتر از ۱ سال',
 		'1-3'  => '۱ تا ۳ سال',
@@ -283,7 +283,7 @@ class MNS_Nurse_Applications {
 			}
 		}
 		if ( ! $any ) {
-			throw MNS_Error::validation( 'حداقل یک روز و یک بازهٔ ساعتی برای کار انتخاب کنید.', 'week' );
+			throw MNS_Error::validation( 'حداقل یک روز و یک بازه‌ی ساعتی برای کار انتخاب کنید.', 'week' );
 		}
 
 		$raw_regions = json_decode( $regions_json, true );

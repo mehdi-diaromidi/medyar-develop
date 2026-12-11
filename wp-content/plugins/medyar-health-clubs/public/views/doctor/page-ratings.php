@@ -52,7 +52,7 @@ $cats    = array(
 	array(
 		'key'  => 'satisfaction',
 		'name' => MHC_Ratings::CRITERIA['satisfaction'],
-		'note' => 'نتیجهٔ کلی دوره',
+		'note' => 'نتیجه‌ی کلی دوره',
 		'icon' => 'heart',
 		'val'  => (float) ( $sum['satisfaction'] ?? 0 ),
 	),
@@ -86,7 +86,7 @@ $stars = static function ( float $score, string $label ) use ( $num ): void {
 				<span class="arp-refs__title-icon" aria-hidden="true"><?php echo mhc_icon( 'star' ) ?: ''; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?></span>
 				<span class="arp-refs__title-text"><?php echo esc_html__( 'امتیازهای من', 'medyar-health-clubs' ); ?></span>
 			</h1>
-			<p class="arp-refs__lead mns-ncl__sub"><?php echo esc_html__( 'میانگین نظر بیماران دربارهٔ شما. نام بیمار و متن نظرها نمایش داده نمی‌شود.', 'medyar-health-clubs' ); ?></p>
+			<p class="arp-refs__lead mns-ncl__sub"><?php echo esc_html__( 'میانگین نظر بیماران درباره‌ی شما. نام بیمار و متن نظرها نمایش داده نمی‌شود.', 'medyar-health-clubs' ); ?></p>
 		</div>
 	</header>
 
@@ -115,7 +115,7 @@ $stars = static function ( float $score, string $label ) use ( $num ): void {
 						</li>
 						<li>
 							<b><?php echo esc_html( $fa( $closed ) ); ?></b>
-							<span><?php echo esc_html__( 'دورهٔ تمام‌شده', 'medyar-health-clubs' ); ?></span>
+							<span><?php echo esc_html__( 'دوره‌ی تمام‌شده', 'medyar-health-clubs' ); ?></span>
 						</li>
 					</ul>
 				</div>

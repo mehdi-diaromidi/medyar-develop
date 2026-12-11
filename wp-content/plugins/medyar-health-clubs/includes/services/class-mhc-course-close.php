@@ -19,7 +19,7 @@ class MHC_Course_Close {
 	public const RESULT_BADGES = array(
 		'controlled'     => 'پایان · فشار کنترل شد',
 		'not_controlled' => 'پایان · فشار کنترل نشد',
-		'in_person'      => 'پایان · نیاز به مراجعهٔ حضوری',
+		'in_person'      => 'پایان · نیاز به مراجعه‌ی حضوری',
 	);
 
 	public static function result_badge( string $result ): string {
@@ -30,7 +30,7 @@ class MHC_Course_Close {
 		$map = array(
 			'controlled'     => 'فشار کنترل شد',
 			'not_controlled' => 'فشار کنترل نشد',
-			'in_person'      => 'نیاز به مراجعهٔ حضوری',
+			'in_person'      => 'نیاز به مراجعه‌ی حضوری',
 		);
 		return $map[ $result ] ?? ( self::RESULTS[ $result ] ?? '—' );
 	}

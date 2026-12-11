@@ -88,9 +88,9 @@ class MNS_Report_Form {
 		return array(
 			array(
 				'key'    => 'result',
-				'title'  => 'نتیجهٔ مراجعه',
+				'title'  => 'نتیجه‌ی مراجعه',
 				'fields' => array(
-					self::choice( 'result', 'نتیجهٔ مراجعه', array( self::RESULT_DONE, 'ناقص انجام شد', 'انجام نشد' ), array( 'normal' => self::RESULT_DONE ) ),
+					self::choice( 'result', 'نتیجه‌ی مراجعه', array( self::RESULT_DONE, 'ناقص انجام شد', 'انجام نشد' ), array( 'normal' => self::RESULT_DONE ) ),
 					self::choice( 'reason', 'علت', array( 'بیمار موافقت نکرد', 'شرایط بیمار اجازه نداد', 'کمبود تجهیزات یا دارو', 'دسترسی به بیمار یا نشانی ممکن نشد', 'سایر' ), array( 'show_if' => $not_done ) ),
 				),
 			),
@@ -119,7 +119,7 @@ class MNS_Report_Form {
 				'fields' => array(
 					self::note( 'notes', 'توضیحات تکمیلی', false, 1500 ),
 					array( 'key' => 'photo_consent', 'type' => 'check', 'label' => 'رضایت بیمار برای گرفتن عکس گرفته شد', 'help' => '', 'required' => false ),
-					array( 'key' => 'photos', 'type' => 'photo', 'label' => 'عکس', 'help' => 'فقط ناحیهٔ مرتبط؛ چهره نباید دیده شود', 'required' => false, 'max_count' => self::PHOTOS_MAX, 'show_if' => array( 'photo_consent' => array( '1' ) ) ),
+					array( 'key' => 'photos', 'type' => 'photo', 'label' => 'عکس', 'help' => 'فقط ناحیه‌ی مرتبط؛ چهره نباید دیده شود', 'required' => false, 'max_count' => self::PHOTOS_MAX, 'show_if' => array( 'photo_consent' => array( '1' ) ) ),
 					self::note( 'support_message', 'پیام برای پشتیبانی', false, 600 ),
 				),
 			),

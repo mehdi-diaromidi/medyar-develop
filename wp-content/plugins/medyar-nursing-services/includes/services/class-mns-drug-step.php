@@ -86,7 +86,7 @@ class MNS_Drug_Step {
 	 */
 	public static function apply( int $order_id, string $status, array $prev, array $data ): array {
 		if ( 'done' === (string) ( $prev['state'] ?? '' ) ) {
-			throw MNS_Error::bad_state( 'مرحلهٔ دارو ثبت نهایی شده و قابل ویرایش نیست.' );
+			throw MNS_Error::bad_state( 'مرحله‌ی دارو ثبت نهایی شده و قابل ویرایش نیست.' );
 		}
 		$in    = isset( $data['sections'] ) && is_array( $data['sections'] ) ? $data['sections'] : array();
 		$old   = isset( $prev['sections'] ) && is_array( $prev['sections'] ) ? $prev['sections'] : array();
@@ -125,10 +125,10 @@ class MNS_Drug_Step {
 		if ( $register ) {
 			$result = self::text( $register['result'] ?? '', 10 );
 			if ( $consult ) {
-				throw MNS_Error::bad_state( 'نتیجهٔ مشاوره قبلاً ثبت شده و قابل تغییر نیست.' );
+				throw MNS_Error::bad_state( 'نتیجه‌ی مشاوره قبلاً ثبت شده و قابل تغییر نیست.' );
 			}
 			if ( ! isset( self::RESULTS[ $result ] ) ) {
-				throw MNS_Error::validation( 'نتیجهٔ مشاوره را انتخاب کنید.', 'drug' );
+				throw MNS_Error::validation( 'نتیجه‌ی مشاوره را انتخاب کنید.', 'drug' );
 			}
 			$asked = array();
 			foreach ( $drugs as $d ) {
@@ -221,10 +221,10 @@ class MNS_Drug_Step {
 			return 'مسیر تأیید پزشک را انتخاب کنید.';
 		}
 		if ( empty( $s['consult'] ) ) {
-			return 'نتیجهٔ مشاوره (تأیید شد یا تأیید نشد) ثبت نشده است.';
+			return 'نتیجه‌ی مشاوره (تأیید شد یا تأیید نشد) ثبت نشده است.';
 		}
 		if ( array_diff( $needing, (array) $s['consult']['drugs'] ) ) {
-			return 'یکی از داروهای نیازمند تأیید در مشاورهٔ ثبت‌شده نبوده است؛ با پشتیبانی تماس بگیرید.';
+			return 'یکی از داروهای نیازمند تأیید در مشاوره‌ی ثبت‌شده نبوده است؛ با پشتیبانی تماس بگیرید.';
 		}
 		return '';
 	}

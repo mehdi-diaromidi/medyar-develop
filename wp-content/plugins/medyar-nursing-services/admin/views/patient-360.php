@@ -196,12 +196,12 @@ $rec_states = array(
 $box_open( 'دوره‌ای / وفاداری' );
 echo '<p class="mns-n360-lead">مهرها: <strong>' . esc_html( $loyalty ) . '</strong></p>';
 if ( ! $rec ) {
-	echo '<p class="description">برنامهٔ دوره‌ای فعالی ندارد.</p>';
+	echo '<p class="description">برنامه‌ی دوره‌ای فعالی ندارد.</p>';
 } else {
 	echo '<ul class="mns-n360-people">';
 	foreach ( $rec as $r ) {
 		$rs = (string) ( $r['status'] ?? '' );
-		echo '<li><strong>برنامهٔ ' . esc_html( MNS_Admin_Ui::fa_n( (int) ( $r['id'] ?? 0 ) ) ) . '</strong><span class="mns-muted">' . esc_html( $rec_states[ $rs ] ?? MNS_Admin_Ui::humanize_key( $rs ) );
+		echo '<li><strong>برنامه‌ی ' . esc_html( MNS_Admin_Ui::fa_n( (int) ( $r['id'] ?? 0 ) ) ) . '</strong><span class="mns-muted">' . esc_html( $rec_states[ $rs ] ?? MNS_Admin_Ui::humanize_key( $rs ) );
 		if ( ! empty( $r['next_date'] ) ) {
 			echo esc_html( ' · نوبت بعدی ' . MNS_Admin_Ui::jdate( (string) $r['next_date'] . ' 00:00:00', false ) );
 		}
@@ -219,7 +219,7 @@ if ( class_exists( 'MNS_Admin_Trash', true ) && class_exists( 'MNS_Trash', true 
 		(int) $uid,
 		MNS_Admin_Menu::SLUG_PATIENTS,
 		array(),
-		'این حساب و همهٔ موارد مرتبط به زباله‌دان منتقل شوند؟'
+		'این حساب و همه‌ی موارد مرتبط به زباله‌دان منتقل شوند؟'
 	);
 	$box_close();
 }

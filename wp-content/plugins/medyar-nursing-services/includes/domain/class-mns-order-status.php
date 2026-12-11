@@ -96,7 +96,7 @@ class MNS_Order_Status {
 				'nurse'   => __( 'خدمت در جریان است؛ کارهای «انجام خدمت» را ثبت کنید.', 'medyar-nursing-services' ),
 			),
 			self::MEDICATION    => array(
-				'label'   => __( 'مرحلهٔ دارو', 'medyar-nursing-services' ),
+				'label'   => __( 'مرحله‌ی دارو', 'medyar-nursing-services' ),
 				'tone'    => 'primary',
 				'icon'    => 'pill',
 				'stage'   => 2,
@@ -117,7 +117,7 @@ class MNS_Order_Status {
 				'icon'    => 'invoice',
 				'stage'   => 3,
 				'action'  => true,
-				'patient' => __( 'فاکتور آمادهٔ پرداخت است.', 'medyar-nursing-services' ),
+				'patient' => __( 'فاکتور آماده‌ی پرداخت است.', 'medyar-nursing-services' ),
 				'nurse'   => __( 'فاکتور برای بیمار صادر شد؛ سهم شما پس از پرداخت بیمار واریز می‌شود.', 'medyar-nursing-services' ),
 			),
 			/* Payment is the last step: a paid order is a finished one (the invoice still says «پرداخت‌شده»). */

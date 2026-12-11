@@ -68,14 +68,14 @@ class MNS_Admin_Nurse_Areas {
 				array(
 					'label' => 'شهرهای انتخاب‌شده',
 					'value' => MNS_Admin_Ui::fa_n( $cities ),
-					'meta'  => 'بدون احتساب «همهٔ شهرهای استان»',
+					'meta'  => 'بدون احتساب «همه‌ی شهرهای استان»',
 				),
 			)
 		);
 	}
 
 	private static function toolbar( string $prov, int $city, string $city_name ): void {
-		$crumbs = array( array( 'همهٔ استان‌ها', '' !== $prov ? self::url() : '' ) );
+		$crumbs = array( array( 'همه‌ی استان‌ها', '' !== $prov ? self::url() : '' ) );
 		if ( '' !== $prov ) {
 			$crumbs[] = array( 'استان ' . MNS_Admin_Ui::province_name( $prov ), $city ? self::url( array( 'province' => $prov ) ) : '' );
 		}
@@ -95,7 +95,7 @@ class MNS_Admin_Nurse_Areas {
 		}
 		echo '</nav>';
 		$export = wp_nonce_url( self::url( array( 'mns_dl' => 'areas' ) ), 'mns_export_areas' );
-		echo '<a class="button" href="' . esc_url( $export ) . '"><span class="dashicons dashicons-download" aria-hidden="true"></span> خروجی CSV (همهٔ مناطق)</a>';
+		echo '<a class="button" href="' . esc_url( $export ) . '"><span class="dashicons dashicons-download" aria-hidden="true"></span> خروجی CSV (همه‌ی مناطق)</a>';
 		echo '</div>';
 	}
 
@@ -139,7 +139,7 @@ class MNS_Admin_Nurse_Areas {
 		if ( $whole ) {
 			$rows[] = array(
 				'name'   => 'سایر شهرهای استان',
-				'note'   => 'پرستارانی که «همهٔ شهرها» را انتخاب کرده‌اند؛ در شهرهای بالا هم شمرده شده‌اند.',
+				'note'   => 'پرستارانی که «همه‌ی شهرها» را انتخاب کرده‌اند؛ در شهرهای بالا هم شمرده شده‌اند.',
 				'url'    => '',
 				'counts' => MNS_Nurse_Area_Stats::count( $data, $whole ),
 				'filter' => null,
@@ -254,7 +254,7 @@ class MNS_Admin_Nurse_Areas {
 			$code  = (string) $code;
 			$pname = MNS_Admin_Ui::province_name( $code );
 			$line( 'استان', $pname, '', '', $p['any'] );
-			$line( 'همهٔ شهرهای استان', $pname, '', '', $p['whole'] );
+			$line( 'همه‌ی شهرهای استان', $pname, '', '', $p['whole'] );
 			foreach ( array_keys( $p['cities'] ) as $cid ) {
 				$cname = MNS_Locations::city_name( $code, (int) $cid );
 				$line( 'شهر', $pname, $cname, '', MNS_Nurse_Area_Stats::city_set( $data, $code, (int) $cid ) );

@@ -220,7 +220,7 @@ $file_api = rest_url( 'mns/v1/nurse/orders/' . rawurlencode( $code_q ) . '/check
 							<span class="mns-cl__tag" data-mns-cl-save hidden></span>
 						</div>
 						<div class="mns-cl__two">
-							<button type="button" class="mns-cl__btn mns-cl__btn--line" data-mns-cl-draft><span>ذخیرهٔ پیش‌نویس</span></button>
+							<button type="button" class="mns-cl__btn mns-cl__btn--line" data-mns-cl-draft><span>ذخیره‌ی پیش‌نویس</span></button>
 							<button type="button" class="mns-cl__btn mns-cl__btn--primary" data-mns-cl-final><span>ثبت نهایی</span></button>
 						</div>
 					</div>

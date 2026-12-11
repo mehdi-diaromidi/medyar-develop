@@ -32,7 +32,7 @@ if ( $use_real ) {
 $self_url = MNS_Pages::panel_url( 'nurse', 'ratings' );
 $cases    = array(
 	'ok'    => __( 'نمونه', 'medyar-nursing-services' ),
-	'top'   => __( 'همهٔ نشان‌ها', 'medyar-nursing-services' ),
+	'top'   => __( 'همه‌ی نشان‌ها', 'medyar-nursing-services' ),
 	'new'   => __( 'تازه‌کار', 'medyar-nursing-services' ),
 	'empty' => __( 'بدون امتیاز', 'medyar-nursing-services' ),
 );
@@ -121,7 +121,7 @@ $stars = static function ( float $score, string $label ) use ( $num ): void {
 	<header class="arp-refs__head mns-ncl__top">
 		<div class="arp-refs__intro">
 		<h1 class="arp-refs__title mns-ncl__title"><span class="arp-refs__title-icon" aria-hidden="true"><?php echo mns_icon( 'star' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?></span><span class="arp-refs__title-text"><?php echo esc_html__( 'امتیازهای من', 'medyar-nursing-services' ); ?></span></h1>
-		<p class="arp-refs__lead mns-ncl__sub"><?php echo esc_html__( 'میانگین نظر بیماران دربارهٔ شما. متن نظرها برای شما نمایش داده نمی‌شود.', 'medyar-nursing-services' ); ?></p>
+		<p class="arp-refs__lead mns-ncl__sub"><?php echo esc_html__( 'میانگین نظر بیماران درباره‌ی شما. متن نظرها برای شما نمایش داده نمی‌شود.', 'medyar-nursing-services' ); ?></p>
 		</div>
 	</header>
 
@@ -161,7 +161,7 @@ $stars = static function ( float $score, string $label ) use ( $num ): void {
 					</li>
 				</ul>
 				<?php if ( $few ) : ?>
-					<p class="mns-nrt__note"><?php echo esc_html( sprintf( /* translators: %s: survey count */ __( 'این میانگین فعلاً بر پایهٔ %s پرسشنامه است و با پرسشنامه‌های بعدی تغییر می‌کند.', 'medyar-nursing-services' ), $fa( $sample ) ) ); ?></p>
+					<p class="mns-nrt__note"><?php echo esc_html( sprintf( /* translators: %s: survey count */ __( 'این میانگین فعلاً بر پایه‌ی %s پرسشنامه است و با پرسشنامه‌های بعدی تغییر می‌کند.', 'medyar-nursing-services' ), $fa( $sample ) ) ); ?></p>
 				<?php endif; ?>
 			</div>
 		</section>
@@ -221,7 +221,7 @@ $stars = static function ( float $score, string $label ) use ( $num ): void {
 					</span>
 					<span class="mns-nrt__badge-text">
 						<b><?php echo esc_html( $c['badge'] ); ?></b>
-						<small><?php echo esc_html( sprintf( /* translators: %s: category name */ __( 'دستهٔ «%s»', 'medyar-nursing-services' ), $c['name'] ) ); ?></small>
+						<small><?php echo esc_html( sprintf( /* translators: %s: category name */ __( 'دسته‌ی «%s»', 'medyar-nursing-services' ), $c['name'] ) ); ?></small>
 						<?php if ( $earned ) : ?>
 							<span class="mns-nrt__got"><?php echo mns_icon( 'check' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?><?php echo esc_html__( 'دریافت شد', 'medyar-nursing-services' ); ?></span>
 						<?php else : ?>
@@ -229,7 +229,7 @@ $stars = static function ( float $score, string $label ) use ( $num ): void {
 							<span class="mns-nrt__need">
 								<?php
 								if ( ! $ready ) {
-									echo esc_html( sprintf( /* translators: %s: remaining surveys */ __( '%s پرسشنامهٔ دیگر تا فعال‌شدن', 'medyar-nursing-services' ), $fa( $min - $sample ) ) );
+									echo esc_html( sprintf( /* translators: %s: remaining surveys */ __( '%s پرسشنامه‌ی دیگر تا فعال‌شدن', 'medyar-nursing-services' ), $fa( $min - $sample ) ) );
 								} else {
 									echo esc_html( sprintf( /* translators: 1: current average, 2: threshold */ __( 'میانگین الان %1$s، برای نشان %2$s', 'medyar-nursing-services' ), $num( $v ), $num( $threshold ) ) );
 								}

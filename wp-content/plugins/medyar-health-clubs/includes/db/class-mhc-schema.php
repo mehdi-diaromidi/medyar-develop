@@ -9,7 +9,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 
 class MHC_Schema {
 
-	public const LATEST = 2;
+	public const LATEST = 3;
 
 	/**
 	 * @param int $version Schema version.

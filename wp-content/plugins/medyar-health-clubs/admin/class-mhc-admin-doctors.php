@@ -58,7 +58,7 @@ class MHC_Admin_Doctors {
 
 	/** load-{page}: screen options + bulk action before any output. */
 	public static function load(): void {
-		if ( isset( $_GET['doctor'] ) && absint( $_GET['doctor'] ) > 0 ) { // phpcs:ignore WordPress.Security.NonceVerification.Recommended
+		if ( MHC_Admin_Doctor_Add::is_screen() || ( isset( $_GET['doctor'] ) && absint( $_GET['doctor'] ) > 0 ) ) { // phpcs:ignore WordPress.Security.NonceVerification.Recommended
 			return;
 		}
 		if ( isset( $_GET['mhc_dl'] ) && 'doctors' === sanitize_key( wp_unslash( (string) $_GET['mhc_dl'] ) ) ) { // phpcs:ignore WordPress.Security.NonceVerification.Recommended
@@ -174,11 +174,15 @@ class MHC_Admin_Doctors {
 
 	public static function render_doctors(): void {
 		if ( ! current_user_can( MHC_Roles::CAP_MANAGE ) ) {
-			wp_die( esc_html__( 'شما اجازهٔ این صفحه را ندارید.', 'medyar-health-clubs' ) );
+			wp_die( esc_html__( 'شما اجازه‌ی این صفحه را ندارید.', 'medyar-health-clubs' ) );
 		}
 		$doctor_id = isset( $_GET['doctor'] ) ? absint( wp_unslash( $_GET['doctor'] ) ) : 0; // phpcs:ignore WordPress.Security.NonceVerification.Recommended
 		if ( $doctor_id > 0 ) {
 			self::render_doctor_detail( $doctor_id );
+			return;
+		}
+		if ( MHC_Admin_Doctor_Add::is_screen() ) {
+			MHC_Admin_Doctor_Add::render();
 			return;
 		}
 		if ( ! self::$table ) {
@@ -186,7 +190,7 @@ class MHC_Admin_Doctors {
 		}
 		self::$table->prepare_items();
 
-		self::header( 'پزشکان' );
+		self::header( 'پزشکان', array( array( 'label' => 'افزودن پزشک', 'url' => MHC_Admin_Doctor_Add::url() ) ) );
 		self::flash();
 		echo '<form method="get">';
 		echo '<input type="hidden" name="page" value="' . esc_attr( MHC_Admin_Menu::SLUG_DOCTORS ) . '" />';
@@ -513,7 +517,7 @@ class MHC_Admin_Doctors {
 		return is_array( $rows ) ? $rows : array();
 	}
 
-	private static function flash(): void {
+	public static function flash(): void {
 		$msg = isset( $_GET['mhc_msg'] ) ? sanitize_key( wp_unslash( (string) $_GET['mhc_msg'] ) ) : ''; // phpcs:ignore WordPress.Security.NonceVerification.Recommended
 		if ( '' === $msg ) {
 			return;
@@ -538,6 +542,9 @@ class MHC_Admin_Doctors {
 			'suspended'  => 'پزشک تعلیق شد.',
 			'reinstated' => 'پزشک دوباره فعال شد.',
 			'saved'      => 'تغییرات پزشک ذخیره شد.',
+			'added'            => 'پزشک ثبت و فعال شد.',
+			'imported'         => 'پزشک از متخصصان سایت ایمپورت و فعال شد.',
+			'imported_partial' => 'پزشک از متخصصان سایت ایمپورت و فعال شد. اطلاعات ناقص را از «ویرایش اطلاعات» کامل کنید.',
 			'photo_ok'       => 'عکس پروفایل پزشک تأیید شد و از این پس به بیماران نمایش داده می‌شود.',
 			'photo_rejected' => 'عکس پروفایل جدید رد شد؛ عکس قبلی سر جایش ماند.',
 		);

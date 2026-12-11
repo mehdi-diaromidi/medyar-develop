@@ -192,7 +192,7 @@ class MNS_Patients {
 			)
 		);
 		if ( is_wp_error( $result ) ) {
-			throw MNS_Error::server( 'ذخیرهٔ نام ممکن نشد. دوباره تلاش کنید.' );
+			throw MNS_Error::server( 'ذخیره‌ی نام ممکن نشد. دوباره تلاش کنید.' );
 		}
 		self::update( (int) $self['id'], $user_id, array( 'name' => $full ) );
 	}
@@ -216,7 +216,7 @@ class MNS_Patients {
 		'kidney'       => 'بیماری کلیوی',
 		'respiratory'  => 'آسم و تنفسی',
 		'epilepsy'     => 'صرع',
-		'bleeding'     => 'رقیق‌کنندهٔ خون یا اختلال انعقاد',
+		'bleeding'     => 'رقیق‌کننده‌ی خون یا اختلال انعقاد',
 		'pregnancy'    => 'بارداری',
 	);
 
@@ -380,10 +380,10 @@ class MNS_Patients {
 		$call  = ! empty( $data['call'] );
 		$phone = '' === $typed ? '' : MNS_Format::normalize_mobile( $typed );
 		if ( '' !== $typed && ! preg_match( '/^09\d{9}$/', $phone ) ) {
-			throw MNS_Error::validation( 'شمارهٔ تماس بیمار معتبر نیست.', 'new_patient_phone' );
+			throw MNS_Error::validation( 'شماره‌ی تماس بیمار معتبر نیست.', 'new_patient_phone' );
 		}
 		if ( $call && '' === $phone ) {
-			throw MNS_Error::validation( 'برای تماس هماهنگی، شمارهٔ بیمار را وارد کنید.', 'new_patient_phone' );
+			throw MNS_Error::validation( 'برای تماس هماهنگی، شماره‌ی بیمار را وارد کنید.', 'new_patient_phone' );
 		}
 		return array(
 			'phone' => $phone,

@@ -13,7 +13,7 @@
 - Login token stored as SHA-256 hash in transient (30 min, single-use); requires `mns_e2e_user=1`
 - Cleanup deletes all `mns_e2e_*` users + related MNS rows and clears enable option
 
-## Seeded users (after admin presses «ساخت دادهٔ E2E»)
+## Seeded users (after admin presses «ساخت داده‌ی E2E»)
 | login | role | phone | regions |
 |-------|------|-------|---------|
 | mns_e2e_patient | patient | 09120000011 | — |
@@ -26,5 +26,5 @@
 Protocol URLs → HEALTH=OK after deploy.
 
 ## Status for supervisor
-**آمادهٔ ساخت لینک توسط ناظر.**  
+**آماده‌ی ساخت لینک توسط ناظر.**  
 Please open `tools.php?page=mns-e2e` → enable 2h → seed → copy links into repo file `.e2e/links.json` as `{"patient":"url","nurse_f":"url","nurse_m":"url"}`.

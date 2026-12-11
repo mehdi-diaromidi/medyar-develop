@@ -64,7 +64,7 @@ $total_all = (int) ( $counts['all'] ?? 0 );
 					<span class="mns-orders__count"><?php echo esc_html( $fa( $total_all ) ); ?></span>
 				<?php endif; ?>
 			</h1>
-			<p class="arp-refs__lead mns-page-header__lead"><?php echo esc_html__( 'همهٔ بیمارانی که با لینک شما آمده‌اند یا به شما سپرده شده‌اند.', 'medyar-health-clubs' ); ?></p>
+			<p class="arp-refs__lead mns-page-header__lead"><?php echo esc_html__( 'همه‌ی بیمارانی که با لینک شما آمده‌اند یا به شما سپرده شده‌اند.', 'medyar-health-clubs' ); ?></p>
 		</div>
 	</div>
 </header>

@@ -21,7 +21,7 @@ class MNS_Admin_Finance_Revenue {
 	);
 
 	public const COMPARE = array(
-		'prev' => 'دورهٔ قبل',
+		'prev' => 'دوره‌ی قبل',
 		'year' => 'سال قبل',
 	);
 

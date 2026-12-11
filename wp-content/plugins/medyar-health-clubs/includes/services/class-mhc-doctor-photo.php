@@ -206,7 +206,7 @@ class MHC_Doctor_Photo {
 		// No image editor on the server: keep the original file as it is.
 		$dest = $dir . '/' . $name . '.' . ( 'jpeg' === $ext ? 'jpg' : $ext );
 		if ( ! @move_uploaded_file( $tmp, $dest ) ) { // phpcs:ignore WordPress.PHP.NoSilencedErrors.Discouraged
-			throw MNS_Error::server( 'ذخیرهٔ تصویر ممکن نشد؛ دوباره تلاش کنید.' );
+			throw MNS_Error::server( 'ذخیره‌ی تصویر ممکن نشد؛ دوباره تلاش کنید.' );
 		}
 		return $ym . '/' . basename( $dest );
 	}
@@ -232,7 +232,7 @@ class MHC_Doctor_Photo {
 		check_ajax_referer( 'mhc_doctor_photo', 'nonce' );
 		$uid = get_current_user_id();
 		if ( $uid <= 0 || ! MHC_Access::doctor_row( $uid ) ) {
-			wp_send_json_error( array( 'message' => 'اجازهٔ این کار را ندارید.' ), 403 );
+			wp_send_json_error( array( 'message' => 'اجازه‌ی این کار را ندارید.' ), 403 );
 		}
 		try {
 			$op = isset( $_POST['op'] ) ? sanitize_key( wp_unslash( (string) $_POST['op'] ) ) : 'upload';

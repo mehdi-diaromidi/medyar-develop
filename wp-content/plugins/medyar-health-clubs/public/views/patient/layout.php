@@ -40,8 +40,11 @@ $header_icons     = defined( 'DRPLUS_URI' )
 	? DRPLUS_URI . '/assets/images/science-group-icons.svg'
 	: get_theme_file_uri( 'assets/images/science-group-icons.svg' );
 $show_bottom      = ! in_array( $page, array( 'signup' ), true );
+$show_side        = 'signup' !== $page; // Sign-up is a single focused form: no side menu.
+$avatar_url       = MHC_UI::user_avatar_url( (int) $user->ID );
 ?>
-<div class="mns-dash<?php echo $show_bottom ? ' mns-dash--has-bottom' : ''; ?>" dir="rtl" data-mhc-panel="patient" data-mhc-page="<?php echo esc_attr( $page ); ?>" data-mns-panel="patient" data-mns-page="<?php echo esc_attr( $page ); ?>">
+<div class="mns-dash<?php echo $show_bottom ? ' mns-dash--has-bottom' : ''; ?><?php echo $show_side ? '' : ' mns-dash--no-side'; ?>" dir="rtl" data-mhc-panel="patient" data-mhc-page="<?php echo esc_attr( $page ); ?>" data-mns-panel="patient" data-mns-page="<?php echo esc_attr( $page ); ?>">
+	<?php if ( $show_side ) : ?>
 	<aside class="mns-dash__sidebar" data-mns-sidebar aria-label="<?php echo esc_attr__( 'منوی باشگاه فشار خون', 'medyar-health-clubs' ); ?>">
 		<div class="mns-dash__sidebar-header">
 			<button type="button" class="mns-dash__sidebar-close" data-mns-sidebar-close aria-label="<?php echo esc_attr__( 'بستن منو', 'medyar-health-clubs' ); ?>">
@@ -49,7 +52,7 @@ $show_bottom      = ! in_array( $page, array( 'signup' ), true );
 			</button>
 			<span class="mns-dash__role-badge"><?php echo esc_html__( 'باشگاه فشار خون', 'medyar-health-clubs' ); ?></span>
 			<div class="mns-dash__user-avatar" data-mns-avatar="side">
-				<span class="mns-dash__user-avatar-fallback" aria-hidden="true"><?php echo function_exists( 'mns_icon' ) ? mns_icon( 'user' ) : mhc_icon( 'pulse-heart' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?></span>
+				<img src="<?php echo esc_url( $avatar_url ); ?>" alt="<?php echo esc_attr( $display ); ?>" width="64" height="64" loading="lazy" decoding="async" />
 			</div>
 			<div class="mns-dash__user-name"><?php echo esc_html( $display ); ?></div>
 			<?php if ( '' !== $phone_ui ) : ?>
@@ -82,6 +85,19 @@ $show_bottom      = ! in_array( $page, array( 'signup' ), true );
 							</a>
 						</li>
 					<?php endforeach; ?>
+					<?php
+					$shop_term = taxonomy_exists( 'product_cat' ) ? get_term_link( 'blood-pressure', 'product_cat' ) : '';
+					$shop_url  = is_string( $shop_term ) ? $shop_term : ( function_exists( 'wc_get_page_permalink' ) ? wc_get_page_permalink( 'shop' ) : '' );
+					?>
+					<?php if ( '' !== $shop_url ) : ?>
+					<li class="mns-dash__nav-shop">
+						<a href="<?php echo esc_url( $shop_url ); ?>" title="<?php echo esc_attr__( 'فشارسنج‌های مدیار', 'medyar-health-clubs' ); ?>">
+							<span class="mns-dash__nav-icon" aria-hidden="true"><?php echo mhc_icon( 'bp-monitor' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?></span>
+							<span class="mns-dash__nav-label"><?php echo esc_html__( 'فشارسنج‌های مدیار', 'medyar-health-clubs' ); ?></span>
+							<i class="mns-dash__nav-arrow <?php echo esc_attr( $arrow_icon_class ); ?>" aria-hidden="true"></i>
+						</a>
+					</li>
+					<?php endif; ?>
 					<li class="mns-dash__nav-exit">
 						<a href="<?php echo esc_url( $account ); ?>" title="<?php echo esc_attr__( 'پنل مدیار', 'medyar-health-clubs' ); ?>">
 							<span class="mns-dash__nav-icon" aria-hidden="true"><?php echo function_exists( 'mns_icon' ) ? mns_icon( 'grid' ) : ''; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?></span>
@@ -100,11 +116,12 @@ $show_bottom      = ! in_array( $page, array( 'signup' ), true );
 			</nav>
 		</div>
 	</aside>
+	<?php endif; ?>
 	<main class="mns-dash__main" id="mns-main">
 		<section class="mns-mobile-profile" aria-label="<?php echo esc_attr__( 'پروفایل', 'medyar-health-clubs' ); ?>">
 			<span class="mns-mobile-profile__badge"><?php echo esc_html__( 'باشگاه فشار خون', 'medyar-health-clubs' ); ?></span>
 			<div class="mns-mobile-profile__row">
-				<span class="mns-mobile-profile__avatar" aria-hidden="true"><?php echo function_exists( 'mns_icon' ) ? mns_icon( 'user' ) : ''; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?></span>
+				<span class="mns-mobile-profile__avatar mhc-mobile-photo" aria-hidden="true"><img src="<?php echo esc_url( $avatar_url ); ?>" alt="" width="40" height="40" loading="lazy" decoding="async" /></span>
 				<div class="mns-mobile-profile__text">
 					<strong class="mns-mobile-profile__name"><?php echo esc_html( $display ); ?></strong>
 					<?php if ( '' !== $phone_ui ) : ?>
@@ -126,15 +143,15 @@ $show_bottom      = ! in_array( $page, array( 'signup' ), true );
 			<section class="bp-card bp-testreset" data-mhc-test-reset-box data-mhc-course-id="<?php echo (int) $course['id']; ?>" data-mhc-rest-url="<?php echo esc_url( rest_url( MHC_REST::NS . '/' ) ); ?>" data-mhc-rest-nonce="<?php echo esc_attr( wp_create_nonce( 'wp_rest' ) ); ?>">
 				<div class="bp-testreset__text">
 					<strong><?php echo esc_html__( 'ابزار آزمایشی', 'medyar-health-clubs' ); ?></strong>
-					<span><?php echo esc_html__( 'دوره به مرحلهٔ اول (پیش از پرداخت) برمی‌گردد و پرونده، نوبت‌ها، نسخه و امتیاز آن پاک می‌شود.', 'medyar-health-clubs' ); ?></span>
+					<span><?php echo esc_html__( 'دوره به مرحله‌ی اول (پیش از پرداخت) برمی‌گردد و پرونده، نوبت‌ها، نسخه و امتیاز آن پاک می‌شود.', 'medyar-health-clubs' ); ?></span>
 					<?php if ( 'monitoring' === (string) ( $course['status'] ?? '' ) ) : ?>
-						<span><?php echo esc_html__( 'پر کردن نمودارها: نوبت‌های ثبت‌نشدهٔ همین گردش با عددهای ساختگی پر می‌شوند.', 'medyar-health-clubs' ); ?></span>
+						<span><?php echo esc_html__( 'پر کردن نمودارها: نوبت‌های ثبت‌نشده‌ی همین گردش با عددهای ساختگی پر می‌شوند.', 'medyar-health-clubs' ); ?></span>
 					<?php endif; ?>
 					<span class="bp-testreset__err" data-mhc-test-reset-err role="alert" hidden></span>
 				</div>
 				<?php if ( 'monitoring' === (string) ( $course['status'] ?? '' ) ) : ?>
 					<button type="button" class="mns-btn-outline bp-testreset__btn" data-mhc-test-fill>
-						<span><?php echo esc_html__( 'پر کردن نمودارها با دادهٔ تصادفی', 'medyar-health-clubs' ); ?></span>
+						<span><?php echo esc_html__( 'پر کردن نمودارها با داده‌ی تصادفی', 'medyar-health-clubs' ); ?></span>
 					</button>
 				<?php endif; ?>
 				<button type="button" class="mns-btn-outline bp-testreset__btn" data-mhc-test-reset data-mhc-confirm-label="<?php echo esc_attr__( 'مطمئنید؟ دوباره بزنید', 'medyar-health-clubs' ); ?>">
@@ -149,7 +166,12 @@ $show_bottom      = ! in_array( $page, array( 'signup' ), true );
 		<?php MHC_UI::bottom_nav( 'patient', $page, $nav ); ?>
 	<?php endif; ?>
 </div>
+<?php if ( 'signup' === $page ) : ?>
+<div class="mhc-after-dash" dir="rtl"><?php MHC_Suggested_Products::render(); ?></div>
+<?php endif; ?>
+<?php if ( $show_side ) : ?>
 <button type="button" class="mns-dash__sidebar-mobile-expand" data-mns-sidebar-expand aria-expanded="false" aria-label="<?php echo esc_attr__( 'باز کردن منو', 'medyar-health-clubs' ); ?>">
 	<i class="drplus-icon-double-arrow-<?php echo is_rtl() ? 'left' : 'right'; ?>" aria-hidden="true"></i>
 </button>
 <div class="mns-dash__backdrop" data-mns-sidebar-backdrop aria-hidden="true"></div>
+<?php endif; ?>

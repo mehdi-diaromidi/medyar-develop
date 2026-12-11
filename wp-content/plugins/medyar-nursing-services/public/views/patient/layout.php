@@ -125,7 +125,7 @@ if ( 'orders' === $page ) {
 			</button>
 			<span class="mns-dash__role-badge"><?php echo esc_html__( 'پنل کاربر', 'medyar-nursing-services' ); ?></span>
 			<div class="mns-dash__user-avatar" data-mns-avatar="side">
-				<span class="mns-dash__user-avatar-fallback" aria-hidden="true"><?php echo mns_icon( 'user' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?></span>
+				<img src="<?php echo esc_url( MNS_User_Avatar::url( get_current_user_id() ) ); ?>" alt="<?php echo esc_attr( $display ); ?>" width="64" height="64" loading="lazy" decoding="async" />
 			</div>
 			<div class="mns-dash__user-name" data-mns-bind="display_name"><?php echo esc_html( $display ); ?></div>
 			<?php if ( '' !== $phone_ui ) : ?>

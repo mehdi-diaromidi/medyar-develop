@@ -68,7 +68,7 @@ class MNS_Invoice_Sms {
 			return array( 'ok' => false, 'message' => 'متن یا پترن پیامک «صدور فاکتور» در تنظیمات پیامک وارد نشده است.' );
 		}
 		if ( '' === self::phone( $invoice ) ) {
-			return array( 'ok' => false, 'message' => 'شمارهٔ موبایلی برای این بیمار ثبت نشده است.' );
+			return array( 'ok' => false, 'message' => 'شماره‌ی موبایلی برای این بیمار ثبت نشده است.' );
 		}
 		if ( ! MNS_REST::rate_limit( 'invoice_resend_' . $invoice_id, 1, 60 ) ) {
 			return array( 'ok' => false, 'message' => 'همین الان ارسال شده است. یک دقیقه بعد دوباره تلاش کنید.' );

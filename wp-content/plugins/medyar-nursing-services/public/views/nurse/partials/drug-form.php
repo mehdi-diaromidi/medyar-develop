@@ -125,7 +125,7 @@ $dr_card = static function ( array $values, string $i ) use ( $dr_field, $dr_ico
 					<div class="mns-cl__items">
 						<p class="mns-cl__guide"><?php $dr_icon( 'info' ); ?><span data-mns-dr-needing></span></p>
 						<div class="mns-cl__item mns-cl__field" data-mns-dr-path>
-							<span class="mns-cl__lab"><span class="mns-cl__lab-t">بیمار نسخهٔ این داروها را دارد؟</span></span>
+							<span class="mns-cl__lab"><span class="mns-cl__lab-t">بیمار نسخه‌ی این داروها را دارد؟</span></span>
 							<div class="mns-cl__opts mns-cl__opts--2" style="--mns-cl-n:2" role="group">
 								<?php foreach ( MNS_Drug_Step::PATHS as $pk => $pl ) : ?>
 									<label class="mns-cl__opt"><input type="radio" name="mns-dr-path" value="<?php echo esc_attr( $pk ); ?>"<?php checked( $dr_path, $pk ); ?><?php echo ( ! $dr_open || $dr_cons ) ? ' disabled' : ''; ?>><span><?php echo esc_html( $pl ); ?></span></label>
@@ -151,7 +151,7 @@ $dr_card = static function ( array $values, string $i ) use ( $dr_field, $dr_ico
 						</div>
 
 						<div class="mns-cl__item mns-cl__field" data-mns-dr-consult hidden>
-							<span class="mns-cl__lab"><span class="mns-cl__lab-t">مشاورهٔ تلفنی با پزشک</span></span>
+							<span class="mns-cl__lab"><span class="mns-cl__lab-t">مشاوره‌ی تلفنی با پزشک</span></span>
 							<?php foreach ( $dr_tries as $try ) : ?>
 								<p class="mns-dr__try">تماس بی‌پاسخ، ساعت <?php echo esc_html( $dr_time( (string) $try ) ); ?></p>
 							<?php endforeach; ?>
@@ -170,14 +170,14 @@ $dr_card = static function ( array $values, string $i ) use ( $dr_field, $dr_ico
 									<?php if ( $dr_phone ) : ?>
 										<a class="mns-cl__btn mns-cl__btn--line mns-dr__call" href="tel:<?php echo esc_attr( $dr_phone ); ?>"><?php $dr_icon( 'phone' ); ?><span>تماس با پشتیبانی پزشکی <bdi dir="ltr"><?php echo esc_html( $dr_fa( $dr_phone ) ); ?></bdi></span></a>
 									<?php endif; ?>
-									<div class="mns-cl__opts mns-cl__opts--3" style="--mns-cl-n:3" role="group" aria-label="نتیجهٔ مشاوره">
+									<div class="mns-cl__opts mns-cl__opts--3" style="--mns-cl-n:3" role="group" aria-label="نتیجه‌ی مشاوره">
 										<?php foreach ( MNS_Drug_Step::RESULTS as $rk => $rl ) : ?>
 											<label class="mns-cl__opt"><input type="radio" name="mns-dr-result" value="<?php echo esc_attr( $rk ); ?>"><span><?php echo esc_html( $rl ); ?></span></label>
 										<?php endforeach; ?>
 									</div>
 									<input type="text" class="arp-field-block__control mns-dr__cnote" maxlength="300" autocomplete="off" aria-label="توضیح پزشک" placeholder="توضیح پزشک (اختیاری)" data-mns-dr-cnote>
 									<p class="mns-dr__hint">«تأیید شد» و «تأیید نشد» بعد از ثبت تغییر نمی‌کنند.</p>
-									<button type="button" class="mns-cl__btn mns-cl__btn--primary mns-dr__reg" data-mns-dr-register><span>ثبت نتیجهٔ مشاوره</span></button>
+									<button type="button" class="mns-cl__btn mns-cl__btn--primary mns-dr__reg" data-mns-dr-register><span>ثبت نتیجه‌ی مشاوره</span></button>
 								</div>
 							<?php endif; ?>
 						</div>
@@ -193,7 +193,7 @@ $dr_card = static function ( array $values, string $i ) use ( $dr_field, $dr_ico
 							<span class="mns-cl__tag" data-mns-dr-save hidden></span>
 						</div>
 						<div class="mns-cl__two">
-							<button type="button" class="mns-cl__btn mns-cl__btn--line" data-mns-dr-draft><span>ذخیرهٔ دارو</span></button>
+							<button type="button" class="mns-cl__btn mns-cl__btn--line" data-mns-dr-draft><span>ذخیره‌ی دارو</span></button>
 							<button type="button" class="mns-cl__btn mns-cl__btn--primary" data-mns-dr-final><span>ثبت نهایی دارو</span></button>
 						</div>
 					</div>
@@ -206,7 +206,7 @@ $dr_card = static function ( array $values, string $i ) use ( $dr_field, $dr_ico
 						</div>
 					</div>
 				<?php endif; ?>
-				<p class="mns-cl__closed is-done" data-mns-dr-closed<?php echo $dr_done ? '' : ' hidden'; ?>><?php $dr_icon( 'check' ); ?>مرحلهٔ دارو ثبت نهایی شده است.</p>
+				<p class="mns-cl__closed is-done" data-mns-dr-closed<?php echo $dr_done ? '' : ' hidden'; ?>><?php $dr_icon( 'check' ); ?>مرحله‌ی دارو ثبت نهایی شده است.</p>
 			</div>
 		</form>
 	<?php endif; ?>

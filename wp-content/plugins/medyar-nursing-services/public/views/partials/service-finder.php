@@ -1,7 +1,7 @@
 <?php
 /**
  * Service finder: search (with everyday words), category chips and the grouped list of every service.
- * Shared by the dashboard «همهٔ خدمات» sheet and the order page when no service was chosen yet.
+ * Shared by the dashboard «همه‌ی خدمات» sheet and the order page when no service was chosen yet.
  *
  * Expects: $qo_cats (MNS_Services::categories() shape), $new_url (order page URL; rows add ?mns_service=).
  *

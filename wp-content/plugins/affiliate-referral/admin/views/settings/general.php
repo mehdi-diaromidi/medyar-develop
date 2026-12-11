@@ -260,7 +260,7 @@ $arp_pattern_row = static function ( string $name, string $hint, string $label =
 
 			<div class="arp-sms-category__item">
 				<h3 class="arp-sms-category__subtitle">۲. تثبیت پورسانت</h3>
-				<p class="description arp-sms-category__hint">وقتی وضعیت معرفی به مرحلهٔ دارای پورسانت برسد و مبلغ به کیف پول واریز شود.</p>
+				<p class="description arp-sms-category__hint">وقتی وضعیت معرفی به مرحله‌ی دارای پورسانت برسد و مبلغ به کیف پول واریز شود.</p>
 				<table class="form-table" role="presentation">
 					<tr>
 						<th scope="row">ارسال پیامک</th>

@@ -34,7 +34,7 @@ class MNS_Admin_Trash {
 
 		if ( ! MNS_Trash::ready() ) {
 			MNS_Admin_Ui::header( 'زباله‌دان' );
-			echo '<div class="notice notice-warning"><p>برای فعال‌شدن زباله‌دان، مهاجرت پایگاه‌داده (نسخهٔ ۷) باید اجرا شده باشد؛ یک صفحهٔ پیشخوان را دوباره باز کنید.</p></div>';
+			echo '<div class="notice notice-warning"><p>برای فعال‌شدن زباله‌دان، مهاجرت پایگاه‌داده (نسخه‌ی ۷) باید اجرا شده باشد؛ یک صفحه‌ی پیشخوان را دوباره باز کنید.</p></div>';
 			MNS_Admin_Ui::footer();
 			return;
 		}
@@ -70,7 +70,7 @@ class MNS_Admin_Trash {
 		submit_button( 'فیلتر', '', 'filter_action', false );
 		echo '</form>';
 
-		echo '<p class="mns-muted">' . esc_html( MNS_Admin_Ui::fa_n( $total ) ) . ' مورد · برگهٔ ' . esc_html( MNS_Admin_Ui::fa_n( $f['p'] ) ) . ' از ' . esc_html( MNS_Admin_Ui::fa_n( $pages ) ) . '</p>';
+		echo '<p class="mns-muted">' . esc_html( MNS_Admin_Ui::fa_n( $total ) ) . ' مورد · برگه‌ی ' . esc_html( MNS_Admin_Ui::fa_n( $f['p'] ) ) . ' از ' . esc_html( MNS_Admin_Ui::fa_n( $pages ) ) . '</p>';
 
 		echo '<table class="widefat striped"><thead><tr><th>زمان</th><th>نوع</th><th>عنوان</th><th>مرتبط</th><th>حذف‌کننده</th><th>اقدام</th></tr></thead><tbody>';
 		if ( ! $pack['rows'] ) {

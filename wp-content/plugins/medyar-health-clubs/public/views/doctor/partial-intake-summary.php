@@ -44,7 +44,7 @@ $hw = ( '' !== $h || '' !== $w )
 $ins = is_array( $patient ) ? trim( (string) ( $patient['insurance_base'] ?? '' ) ) : '';
 $conds_map = array(
 	'heart' => 'بیماری قلبی', 'kidney' => 'بیماری کلیوی', 'diabetes' => 'دیابت',
-	'lipid' => 'چربی خون', 'stroke' => 'سابقهٔ سکتهٔ مغزی', 'other' => 'سایر',
+	'lipid' => 'چربی خون', 'stroke' => 'سابقه‌ی سکته‌ی مغزی', 'other' => 'سایر',
 );
 $conds = array();
 foreach ( (array) ( $data['conditions'] ?? array() ) as $c ) {
@@ -97,7 +97,7 @@ $notes = (string) ( $data['notes'] ?? '' );
 		<div class="bp-intake-sum__tile"><span>بیمه</span><b><?php echo esc_html( $ins !== '' ? $ins : '—' ); ?></b></div>
 	</div>
 	<dl class="bp-intake-sum__dl">
-		<div><dt>سابقهٔ فشار خون</dt><dd><?php echo esc_html( implode(' · ', $hx) ); ?></dd></div>
+		<div><dt>سابقه‌ی فشار خون</dt><dd><?php echo esc_html( implode(' · ', $hx) ); ?></dd></div>
 		<div><dt>سوابق بیماری</dt><dd><?php echo esc_html( $conds ? implode('، ', $conds) : '—' ); ?></dd></div>
 		<div><dt>داروهای فعلی</dt><dd><?php echo esc_html( $meds ? implode('؛ ', $meds) : '—' ); ?></dd></div>
 		<div><dt>وضعیت فعلی</dt><dd><?php echo esc_html( $syms ? implode('، ', $syms) : '—' ); ?></dd></div>

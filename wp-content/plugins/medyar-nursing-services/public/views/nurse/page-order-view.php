@@ -132,7 +132,7 @@ if ( count( $session ) >= 2 ) {
 $status_info = MNS_Order_Status::get( $status );
 $step_names  = array(
 	'checklist' => __( 'چک‌لیست', 'medyar-nursing-services' ),
-	'drug'      => __( 'مرحلهٔ دارو', 'medyar-nursing-services' ),
+	'drug'      => __( 'مرحله‌ی دارو', 'medyar-nursing-services' ),
 	'report'    => __( 'گزارش', 'medyar-nursing-services' ),
 );
 
@@ -189,7 +189,7 @@ if ( 'assigned' === $status ) {
 	$act = array(
 		'kind'  => 'step',
 		/* translators: %s: step name */
-		'label' => sprintf( __( 'ادامهٔ %s', 'medyar-nursing-services' ), 'report' === $next_step ? $step_names['report'] : __( 'انجام خدمت', 'medyar-nursing-services' ) ),
+		'label' => sprintf( __( 'ادامه‌ی %s', 'medyar-nursing-services' ), 'report' === $next_step ? $step_names['report'] : __( 'انجام خدمت', 'medyar-nursing-services' ) ),
 		'href'  => 'checklist' === $next_step ? $checklist_url : ( 'report' === $next_step ? $report_url : ( 'drug' === $next_step ? $drug_url : '' ) ),
 	);
 } elseif ( in_array( $status, array( 'cancelled', 'needs_review' ), true ) ) {
@@ -280,7 +280,7 @@ $render_step = static function ( string $key, string $icon, string $desc ) use (
 		$btn = sprintf( __( 'شروع %s', 'medyar-nursing-services' ), $step_names[ $key ] );
 	} elseif ( 'draft' === $state ) {
 		/* translators: %s: step name */
-		$btn = sprintf( __( 'ادامهٔ %s', 'medyar-nursing-services' ), $step_names[ $key ] );
+		$btn = sprintf( __( 'ادامه‌ی %s', 'medyar-nursing-services' ), $step_names[ $key ] );
 	} elseif ( 'submitted' === $state ) {
 		$btn = __( 'مشاهده', 'medyar-nursing-services' );
 	}
@@ -525,7 +525,7 @@ $after_end = in_array( $status, array( 'service_ended', 'invoiced', 'paid', 'com
 							<span class="mns-nview__line-ico" aria-hidden="true"><?php echo mns_icon( 'phone' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?></span>
 							<span class="mns-nview__line-text">
 								<span class="mns-nview__line-main mns-nview__line-num"><bdi dir="ltr"><?php echo esc_html( MNS_Format::mobile( $nv_phone ) ); ?></bdi></span>
-								<span class="mns-nview__line-note"><?php echo esc_html__( 'شمارهٔ تماس بیمار', 'medyar-nursing-services' ); ?></span>
+								<span class="mns-nview__line-note"><?php echo esc_html__( 'شماره‌ی تماس بیمار', 'medyar-nursing-services' ); ?></span>
 							</span>
 							<button type="button" class="mns-nview__copy" data-mns-copy="<?php echo esc_attr( preg_replace( '/\D+/', '', $nv_phone ) ); ?>" aria-label="<?php echo esc_attr__( 'کپی شماره', 'medyar-nursing-services' ); ?>">
 								<?php echo mns_icon( 'copy' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>
@@ -548,7 +548,7 @@ $after_end = in_array( $status, array( 'service_ended', 'invoiced', 'paid', 'com
 						<?php $nv_pair = MNS_Geo_Point::pair( $nv_point ); ?>
 						<div class="mns-nview__more">
 							<?php /* «geo:» opens the phone's own map apps (Neshan, Balad, …); the script shows it on Android only. */ ?>
-							<a class="mns-nview__morelink" href="<?php echo esc_url( 'geo:' . $nv_pair . '?q=' . $nv_pair, array( 'geo' ) ); ?>" data-mns-geo-app hidden><?php echo mns_icon( 'map' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?><span><?php echo esc_html__( 'باز کردن در برنامهٔ مسیریاب', 'medyar-nursing-services' ); ?></span></a>
+							<a class="mns-nview__morelink" href="<?php echo esc_url( 'geo:' . $nv_pair . '?q=' . $nv_pair, array( 'geo' ) ); ?>" data-mns-geo-app hidden><?php echo mns_icon( 'map' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?><span><?php echo esc_html__( 'باز کردن در برنامه‌ی مسیریاب', 'medyar-nursing-services' ); ?></span></a>
 							<button type="button" class="mns-nview__morelink" data-mns-copy="<?php echo esc_attr( $nv_pair ); ?>"><?php echo mns_icon( 'copy' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?><span><?php echo esc_html__( 'کپی مختصات', 'medyar-nursing-services' ); ?></span></button>
 						</div>
 					<?php endif; ?>

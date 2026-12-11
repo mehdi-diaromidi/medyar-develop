@@ -49,7 +49,7 @@ class MNS_Backend_Db {
 		if ( MNS_Migrations::needs_run() ) {
 			echo '<div class="notice notice-warning"><p>';
 			echo esc_html__(
-				'پایگاه دادهٔ MNS نیاز به migration دارد.',
+				'پایگاه داده‌ی MNS نیاز به migration دارد.',
 				'medyar-nursing-services'
 			);
 			echo '</p></div>';

@@ -81,7 +81,7 @@ class MNS_Files {
 			self::strip_exif_resize( $tmp, $dest );
 		} else {
 			if ( ! move_uploaded_file( $tmp, $dest ) ) {
-				throw MNS_Error::server( 'ذخیرهٔ فایل ممکن نشد.' );
+				throw MNS_Error::server( 'ذخیره‌ی فایل ممکن نشد.' );
 			}
 		}
 
@@ -246,7 +246,7 @@ class MNS_Files {
 		$dest = $base . '/' . $rel;
 		// phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_file_put_contents
 		if ( false === file_put_contents( $dest, $bytes ) ) {
-			throw MNS_Error::server( 'ذخیرهٔ فایل ممکن نشد.' );
+			throw MNS_Error::server( 'ذخیره‌ی فایل ممکن نشد.' );
 		}
 		$sha = hash_file( 'sha256', $dest );
 		global $wpdb;
@@ -328,7 +328,7 @@ class MNS_Files {
 	private static function strip_exif_resize( string $src, string $dest ): void {
 		if ( ! function_exists( 'imagecreatefromjpeg' ) ) {
 			if ( ! move_uploaded_file( $src, $dest ) ) {
-				throw MNS_Error::server( 'ذخیرهٔ تصویر ممکن نشد.' );
+				throw MNS_Error::server( 'ذخیره‌ی تصویر ممکن نشد.' );
 			}
 			return;
 		}

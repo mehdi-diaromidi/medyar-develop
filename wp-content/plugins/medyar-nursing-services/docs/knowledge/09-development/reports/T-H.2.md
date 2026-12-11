@@ -10,7 +10,7 @@
 
 ## نتوانستم اجرا/تست کنم
 - رندر list-table روی develop [تست نکردم]
-- Bulk assign/cancel روی دادهٔ واقعی [تست نکردم]
+- Bulk assign/cancel روی داده‌ی واقعی [تست نکردم]
 - Screen option persistence [تست نکردم]
 
 ## فرض‌ها

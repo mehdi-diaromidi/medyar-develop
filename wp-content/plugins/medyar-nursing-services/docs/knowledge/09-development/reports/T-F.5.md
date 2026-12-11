@@ -15,7 +15,7 @@ Listener `MNS_Nurse_Wallet::on_share_credited` روی هوک `mns_nurse_share_cr
 ## Idempotency (دوبار واریز نمی‌شود)
 
 1. اگر `invoices.meta.credited_at` از قبل باشد ⇒ return
-2. Guarded UPDATE: فقط وقتی `meta NOT LIKE '%"credited_at"%'` ⇒ `rows === 1` اجازهٔ `add_balance` می‌دهد
+2. Guarded UPDATE: فقط وقتی `meta NOT LIKE '%"credited_at"%'` ⇒ `rows === 1` اجازه‌ی `add_balance` می‌دهد
 3. خطای MTW/استثنا ⇒ لاگ + `wallet_followup` در meta؛ **بدون throw**
 4. اگر `Wallet_Manager` نباشد ⇒ no-op
 

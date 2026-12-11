@@ -395,7 +395,7 @@ class MNS_Services {
 		global $wpdb;
 		$r = $wpdb->update( MNS_DB::table( 'services' ), $fields, array( 'id' => $id ), $formats, array( '%d' ) );
 		if ( false === $r ) {
-			throw MNS_Error::server( 'ذخیرهٔ خدمت ناموفق بود.' );
+			throw MNS_Error::server( 'ذخیره‌ی خدمت ناموفق بود.' );
 		}
 		$fresh = self::get( $id );
 		if ( ! $fresh ) {
@@ -420,7 +420,7 @@ class MNS_Services {
 			$slug = sanitize_title( $name );
 		}
 		if ( '' === $slug ) {
-			throw MNS_Error::validation( 'شناسهٔ انگلیسی الزامی است.', 'slug' );
+			throw MNS_Error::validation( 'شناسه‌ی انگلیسی الزامی است.', 'slug' );
 		}
 		if ( self::get( $slug ) ) {
 			throw MNS_Error::validation( 'این شناسه قبلاً استفاده شده.', 'slug' );

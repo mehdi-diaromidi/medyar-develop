@@ -52,8 +52,8 @@ if ( $use_real ) {
 
 /* Status line for the case (the accept switch can still turn it into "paused"). */
 $statuses = array(
-	'ok'   => array( 'tone' => 'ok', 'text' => __( 'در دسترس', 'medyar-nursing-services' ), 'sub' => __( 'الان در بازهٔ کاری شما هستید.', 'medyar-nursing-services' ) ),
-	'off'  => array( 'tone' => 'warn', 'text' => __( 'خارج از بازهٔ کاری', 'medyar-nursing-services' ), 'sub' => __( 'نزدیک‌ترین بازهٔ بعدی: امروز، ۱۶ تا ۲۰.', 'medyar-nursing-services' ) ),
+	'ok'   => array( 'tone' => 'ok', 'text' => __( 'در دسترس', 'medyar-nursing-services' ), 'sub' => __( 'الان در بازه‌ی کاری شما هستید.', 'medyar-nursing-services' ) ),
+	'off'  => array( 'tone' => 'warn', 'text' => __( 'خارج از بازه‌ی کاری', 'medyar-nursing-services' ), 'sub' => __( 'نزدیک‌ترین بازه‌ی بعدی: امروز، ۱۶ تا ۲۰.', 'medyar-nursing-services' ) ),
 	'away' => array( 'tone' => 'warn', 'text' => __( 'امروز در دسترس نیستید', 'medyar-nursing-services' ), 'sub' => __( 'بازه‌های این چند روز را خاموش کرده‌اید.', 'medyar-nursing-services' ) ),
 	'none' => array( 'tone' => 'warn', 'text' => __( 'برنامه یا منطقه ندارید', 'medyar-nursing-services' ), 'sub' => __( 'تا بازه و منطقه‌ای مشخص نکنید، سفارش جدید نمی‌گیرید.', 'medyar-nursing-services' ) ),
 );
@@ -118,7 +118,7 @@ $cases    = array(
 
 $tabs = array(
 	'schedule' => array(
-		'label' => __( 'برنامهٔ ماهانه', 'medyar-nursing-services' ),
+		'label' => __( 'برنامه‌ی ماهانه', 'medyar-nursing-services' ),
 		'hint'  => __( 'هر روز و هر بازه‌ای که نیستید را خودتان مشخص کنید', 'medyar-nursing-services' ),
 	),
 	'regions'  => array(
@@ -239,7 +239,7 @@ if ( isset( $_GET['mns_tab'] ) ) {
 				<div class="mns-nvl__dow" aria-hidden="true"><span>ش</span><span>ی</span><span>د</span><span>س</span><span>چ</span><span>پ</span><span>ج</span></div>
 				<div class="mns-nvl__grid" data-mns-sc-grid></div>
 				<ul class="mns-nvl__legend" aria-hidden="true">
-					<li><i class="is-on"></i><?php echo esc_html__( 'بازهٔ در دسترس', 'medyar-nursing-services' ); ?></li>
+					<li><i class="is-on"></i><?php echo esc_html__( 'بازه‌ی در دسترس', 'medyar-nursing-services' ); ?></li>
 					<li><i class="is-off"></i><?php echo esc_html__( 'نیستم', 'medyar-nursing-services' ); ?></li>
 					<li><i class="is-order"></i><?php echo esc_html__( 'سفارش دارید', 'medyar-nursing-services' ); ?></li>
 					<li><i class="is-changed"></i><?php echo esc_html__( 'تغییرکرده', 'medyar-nursing-services' ); ?></li>
@@ -257,9 +257,9 @@ if ( isset( $_GET['mns_tab'] ) ) {
 						<div class="mns-nvl__slots" data-mns-sc-slots></div>
 						<p class="mns-ncl__lead" data-mns-sc-lock hidden><?php echo esc_html__( 'بازه‌ای که سفارش دارد روشن می‌ماند و خاموش نمی‌شود.', 'medyar-nursing-services' ); ?></p>
 						<div class="mns-nvl__quick">
-							<button type="button" class="mns-nvl__btn" data-mns-sc-allon><?php echo esc_html__( 'همهٔ بازه‌ها در دسترس', 'medyar-nursing-services' ); ?></button>
+							<button type="button" class="mns-nvl__btn" data-mns-sc-allon><?php echo esc_html__( 'همه‌ی بازه‌ها در دسترس', 'medyar-nursing-services' ); ?></button>
 							<button type="button" class="mns-nvl__btn" data-mns-sc-alloff><?php echo esc_html__( 'کل روز نیستم', 'medyar-nursing-services' ); ?></button>
-							<button type="button" class="mns-nvl__btn" data-mns-sc-reset><?php echo esc_html__( 'برگشت به برنامهٔ پایه', 'medyar-nursing-services' ); ?></button>
+							<button type="button" class="mns-nvl__btn" data-mns-sc-reset><?php echo esc_html__( 'برگشت به برنامه‌ی پایه', 'medyar-nursing-services' ); ?></button>
 						</div>
 					</div>
 				</div>
@@ -273,13 +273,13 @@ if ( isset( $_GET['mns_tab'] ) ) {
 				<p class="mns-nvl__savetext" data-mns-sc-bartext></p>
 				<div class="mns-nvl__saveactions">
 					<button type="button" class="mns-ncl__btn" data-mns-sc-undo><?php echo esc_html__( 'لغو تغییرها', 'medyar-nursing-services' ); ?></button>
-					<button type="button" class="mns-submit-btn" data-mns-sc-save><span><?php echo esc_html__( 'ذخیرهٔ برنامه', 'medyar-nursing-services' ); ?></span></button>
+					<button type="button" class="mns-submit-btn" data-mns-sc-save><span><?php echo esc_html__( 'ذخیره‌ی برنامه', 'medyar-nursing-services' ); ?></span></button>
 				</div>
 			</div>
 			<p class="mns-ncl__reason" data-mns-sc-error role="alert"></p>
 			<p class="mns-nvl__done" data-mns-sc-done hidden><?php echo esc_html__( 'برنامه ذخیره شد و از همین حالا برای سفارش‌های جدید اعمال می‌شود.', 'medyar-nursing-services' ); ?></p>
 
-			<p class="mns-nvl__note"><?php echo esc_html__( 'روزهای هر ماه از برنامهٔ پایهٔ هفتگی که در ابتدا تنظیم کرده‌اید مشخص می‌شود. برای عوض کردن خود برنامهٔ پایه با پشتیبانی تماس بگیرید.', 'medyar-nursing-services' ); ?>
+			<p class="mns-nvl__note"><?php echo esc_html__( 'روزهای هر ماه از برنامه‌ی پایه‌ی هفتگی که در ابتدا تنظیم کرده‌اید مشخص می‌شود. برای عوض کردن خود برنامه‌ی پایه با پشتیبانی تماس بگیرید.', 'medyar-nursing-services' ); ?>
 				<a class="mns-nvl__link" href="<?php echo esc_attr( (string) ( $data['support_tel'] ?? '' ) ); ?>" data-mns-needs-net><?php echo esc_html__( 'تماس با پشتیبانی', 'medyar-nursing-services' ); ?></a>
 			</p>
 		</div>
@@ -331,7 +331,7 @@ if ( isset( $_GET['mns_tab'] ) ) {
 					</button>
 					<button type="button" class="mns-nvl__btn" data-mns-rg-addall>
 						<span class="mns-nvl__btn-ico" aria-hidden="true"><?php echo mns_icon( 'grid' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?></span>
-						<span><?php echo esc_html__( 'افزودن همهٔ شهرهای این استان', 'medyar-nursing-services' ); ?></span>
+						<span><?php echo esc_html__( 'افزودن همه‌ی شهرهای این استان', 'medyar-nursing-services' ); ?></span>
 					</button>
 				</div>
 				<p class="mns-ncl__reason" data-mns-rg-addreason role="alert"></p>
@@ -346,7 +346,7 @@ if ( isset( $_GET['mns_tab'] ) ) {
 			<div class="mns-nrp__banner is-review" data-mns-rg-warn hidden><span aria-hidden="true"><?php echo mns_icon( 'info' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?></span><span data-mns-rg-warn-text></span></div>
 			<p class="mns-ncl__reason" data-mns-rg-reason role="alert"></p>
 			<div class="mns-nvl__savebar mns-nvl__savebar--plain">
-				<button type="button" class="mns-submit-btn" data-mns-rg-save hidden><span><?php echo esc_html__( 'ذخیرهٔ مناطق', 'medyar-nursing-services' ); ?></span></button>
+				<button type="button" class="mns-submit-btn" data-mns-rg-save hidden><span><?php echo esc_html__( 'ذخیره‌ی مناطق', 'medyar-nursing-services' ); ?></span></button>
 				<p class="mns-nvl__done" data-mns-rg-done hidden><?php echo esc_html__( 'ذخیره شد. از همین حالا برای سفارش‌های جدید اعمال می‌شود.', 'medyar-nursing-services' ); ?></p>
 			</div>
 		</div>
@@ -399,7 +399,7 @@ if ( isset( $_GET['mns_tab'] ) ) {
 
 				<p class="mns-nvl__ugsum-h"><?php echo esc_html__( 'بازه‌هایی که سفارش فوری نمی‌گیرم', 'medyar-nursing-services' ); ?></p>
 				<div class="mns-nvl__ugrows" data-mns-ug-rows></div>
-				<p class="mns-nvl__ug-empty" data-mns-ug-empty><?php echo esc_html__( 'بازه‌ای ندارید؛ در همهٔ ساعت‌ها سفارش فوری به شما داده می‌شود.', 'medyar-nursing-services' ); ?></p>
+				<p class="mns-nvl__ug-empty" data-mns-ug-empty><?php echo esc_html__( 'بازه‌ای ندارید؛ در همه‌ی ساعت‌ها سفارش فوری به شما داده می‌شود.', 'medyar-nursing-services' ); ?></p>
 				<button type="button" class="mns-nvl__ugadd" data-mns-ug-add>
 					<span aria-hidden="true"><?php echo mns_icon( 'plus' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?></span>
 					<span><?php echo esc_html__( 'افزودن بازه', 'medyar-nursing-services' ); ?></span>
@@ -408,7 +408,7 @@ if ( isset( $_GET['mns_tab'] ) ) {
 
 			<p class="mns-ncl__reason" data-mns-ug-reason role="alert"></p>
 			<div class="mns-nvl__savebar mns-nvl__savebar--plain">
-				<button type="button" class="mns-submit-btn" data-mns-ug-save hidden><span><?php echo esc_html__( 'ذخیرهٔ ساعت‌ها', 'medyar-nursing-services' ); ?></span></button>
+				<button type="button" class="mns-submit-btn" data-mns-ug-save hidden><span><?php echo esc_html__( 'ذخیره‌ی ساعت‌ها', 'medyar-nursing-services' ); ?></span></button>
 				<p class="mns-nvl__done" data-mns-ug-done hidden><?php echo esc_html__( 'ذخیره شد. از همین حالا برای سفارش‌های فوری جدید اعمال می‌شود.', 'medyar-nursing-services' ); ?></p>
 			</div>
 		</div>

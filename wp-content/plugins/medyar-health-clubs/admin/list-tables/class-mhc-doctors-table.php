@@ -104,7 +104,7 @@ class MHC_Doctors_Table extends WP_List_Table {
 			'specialty'  => 'تخصص',
 			'city'       => 'استان / شهر',
 			'rating'     => 'امتیاز',
-			'courses'    => 'دورهٔ فعال',
+			'courses'    => 'دوره‌ی فعال',
 			'available'  => 'پذیرش بیمار',
 			'created_at' => 'درخواست',
 		);
@@ -325,7 +325,7 @@ class MHC_Doctors_Table extends WP_List_Table {
 			exit;
 		}
 		fwrite( $out, "\xEF\xBB\xBF" );
-		fputcsv( $out, array( 'شناسه', 'نام', 'موبایل', 'وضعیت', 'تخصص', 'استان', 'شهر', 'کد ملی', 'نظام پزشکی', 'کد دعوت', 'پذیرش بیمار', 'دورهٔ فعال', 'امتیاز', 'درخواست' ) );
+		fputcsv( $out, array( 'شناسه', 'نام', 'موبایل', 'وضعیت', 'تخصص', 'استان', 'شهر', 'کد ملی', 'نظام پزشکی', 'کد دعوت', 'پذیرش بیمار', 'دوره‌ی فعال', 'امتیاز', 'درخواست' ) );
 		foreach ( $rows as $r ) {
 			$place = MHC_Doctor_Fields::place_labels( (string) $r['province'], (string) $r['city_id'] );
 			$avg   = in_array( (string) $r['status'], array( 'approved', 'suspended' ), true ) ? MHC_Ratings::doctor_avg( (int) $r['id'] ) : 0;

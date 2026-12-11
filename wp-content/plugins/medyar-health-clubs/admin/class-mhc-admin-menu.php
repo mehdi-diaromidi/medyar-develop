@@ -19,7 +19,31 @@ class MHC_Admin_Menu {
 
 	public static function boot(): void {
 		add_action( 'admin_menu', array( __CLASS__, 'register' ) );
+		add_filter( 'custom_menu_order', '__return_true' );
+		add_filter( 'menu_order', array( __CLASS__, 'after_nursing' ), 99 );
 		add_action( 'admin_enqueue_scripts', array( __CLASS__, 'assets' ) );
+	}
+
+	/**
+	 * Keep «باشگاه‌های سلامت» right under «خدمات پرستاری» in the admin menu.
+	 *
+	 * @param mixed $order Menu slugs in order.
+	 * @return mixed
+	 */
+	public static function after_nursing( $order ) {
+		if ( ! is_array( $order ) ) {
+			return $order;
+		}
+		$club  = array_search( self::SLUG, $order, true );
+		$nurse = array_search( 'mns-dashboard', $order, true );
+		if ( false === $club || false === $nurse ) {
+			return $order;
+		}
+		unset( $order[ $club ] );
+		$order = array_values( $order );
+		$at    = (int) array_search( 'mns-dashboard', $order, true );
+		array_splice( $order, $at + 1, 0, array( self::SLUG ) );
+		return $order;
 	}
 
 	public static function register(): void {
@@ -30,7 +54,7 @@ class MHC_Admin_Menu {
 			self::SLUG,
 			array( __CLASS__, 'render_dashboard' ),
 			'dashicons-heart',
-			58
+			'27.1' // right under «خدمات پرستاری» (27).
 		);
 		add_submenu_page( self::SLUG, 'پیشخوان', 'پیشخوان', MHC_Roles::CAP_MANAGE, self::SLUG, array( __CLASS__, 'render_dashboard' ) );
 		add_submenu_page( self::SLUG, 'دوره‌ها', 'دوره‌ها', MHC_Roles::CAP_MANAGE, self::SLUG_COURSES, array( 'MHC_Admin_Courses', 'render_page' ) );
@@ -69,6 +93,11 @@ class MHC_Admin_Menu {
 			MHC_VERSION . '.' . (string) ( is_file( MHC_PLUGIN_DIR . $rel ) ? filemtime( MHC_PLUGIN_DIR . $rel ) : '0' ),
 			true
 		);
+		// «افزودن پزشک» (same screen as «افزودن پرستار»).
+		if ( isset( $_GET['page'], $_GET['mhc_add'] ) && self::SLUG_DOCTORS === $_GET['page'] ) { // phpcs:ignore WordPress.Security.NonceVerification.Recommended
+			$rel = 'assets/js/admin-doctor-add.js';
+			wp_enqueue_script( 'mhc-admin-doctor-add', MHC_PLUGIN_URL . $rel, array(), MHC_VERSION . '.' . (string) ( is_file( MHC_PLUGIN_DIR . $rel ) ? filemtime( MHC_PLUGIN_DIR . $rel ) : '0' ), true );
+		}
 		// Course detail needs chart + club CSS (MhcChart).
 		// phpcs:ignore WordPress.Security.NonceVerification.Recommended
 		if ( isset( $_GET['page'], $_GET['course'] ) && self::SLUG_COURSES === $_GET['page'] && absint( $_GET['course'] ) > 0 ) {
@@ -87,6 +116,10 @@ class MHC_Admin_Menu {
 		$active = (int) $wpdb->get_var(
 			"SELECT COUNT(*) FROM {$t} WHERE club='bp' AND status NOT IN ('closed','expired','pending_payment')" // phpcs:ignore
 		);
+		$phase_n = array();
+		foreach ( array_keys( MHC_Labels::course_phases() ) as $pk ) {
+			$phase_n[ $pk ] = (int) $wpdb->get_var( "SELECT COUNT(*) FROM {$t} WHERE club='bp' AND status IN (" . MHC_Labels::phase_sql( $pk ) . ')' ); // phpcs:ignore
+		}
 		$review = (int) $wpdb->get_var(
 			"SELECT COUNT(*) FROM {$t} WHERE club='bp' AND status IN ('review','review_after')" // phpcs:ignore
 		);
@@ -128,6 +161,9 @@ class MHC_Admin_Menu {
 		$apps = class_exists( 'MHC_Doctor_Applications' ) ? MHC_Doctor_Applications::count_status( 'pending' ) : 0;
 		return array(
 			'active'       => $active,
+			'signup'       => $phase_n['signup'],
+			'running'      => $phase_n['running'],
+			'done'         => $phase_n['done'],
 			'review'       => $review,
 			'await_result' => $await_result,
 			'no_doctor'    => $no_doc,
@@ -199,7 +235,7 @@ class MHC_Admin_Menu {
 
 	public static function render_dashboard(): void {
 		if ( ! current_user_can( MHC_Roles::CAP_MANAGE ) ) {
-			wp_die( esc_html__( 'شما اجازهٔ این صفحه را ندارید.', 'medyar-health-clubs' ) );
+			wp_die( esc_html__( 'شما اجازه‌ی این صفحه را ندارید.', 'medyar-health-clubs' ) );
 		}
 		$k       = self::kpi_counts();
 		$fa      = static fn( $n ) => MHC_Admin_Doctors::fa( (int) $n );
@@ -221,7 +257,7 @@ class MHC_Admin_Menu {
 		MHC_Admin_Doctors::header(
 			'پیشخوان باشگاه فشار خون',
 			array(
-				array( 'label' => 'همهٔ دوره‌ها', 'url' => $courses ),
+				array( 'label' => 'همه‌ی دوره‌ها', 'url' => $courses ),
 				array( 'label' => 'صف تخصیص', 'url' => $assign ),
 			)
 		);
@@ -238,7 +274,7 @@ class MHC_Admin_Menu {
 			$alerts[] = array( (int) $k['apps'], 'درخواست عضویت پزشک', admin_url( 'admin.php?page=' . self::SLUG_DOCTORS . '&view=pending' ), 'warn' );
 		}
 		if ( ! empty( $d['missed_7'] ) ) {
-			$alerts[] = array( $d['missed_7'], 'نوبت پایش جاافتاده در ۷ روز اخیر', add_query_arg( 'mhc_st', 'active', $courses ), 'warn' );
+			$alerts[] = array( $d['missed_7'], 'نوبت پایش جاافتاده در ۷ روز اخیر', add_query_arg( 'mhc_st', 'running', $courses ), 'warn' );
 		}
 		if ( $alerts ) {
 			echo '<div class="notice notice-warning inline mns-alerts" role="region" aria-label="هشدارها"><p><span class="mns-alerts__title">نیازمند توجه:</span>';
@@ -252,14 +288,17 @@ class MHC_Admin_Menu {
 
 		/* Stat cards */
 		$cards = array(
-			array( 'label' => 'دوره‌های فعال', 'value' => $fa( $k['active'] ), 'url' => add_query_arg( 'mhc_st', 'active', $courses ) ),
+			array( 'label' => 'دوره در مرحله‌ی ثبت‌نام', 'value' => $fa( $k['signup'] ), 'url' => add_query_arg( 'mhc_st', 'signup', $courses ) ),
+			array( 'label' => 'دوره در حال تکمیل', 'value' => $fa( $k['running'] ), 'url' => add_query_arg( 'mhc_st', 'running', $courses ) ),
+			array( 'label' => 'دوره‌ی تکمیل‌شده', 'value' => $fa( $k['done'] ), 'url' => add_query_arg( 'mhc_st', 'done', $courses ) ),
 			array( 'label' => 'آماده بررسی پزشک', 'value' => $fa( $k['review'] ), 'url' => add_query_arg( 'mhc_st', 'review', $courses ), 'tone' => (int) $k['review'] > 0 ? 'warn' : 'neutral' ),
-			array( 'label' => 'در انتظار نتیجه', 'value' => $fa( $k['await_result'] ), 'url' => add_query_arg( 'status', 'awaiting_result', $courses ) ),
 			array( 'label' => 'بی‌پزشک در صف', 'value' => $fa( $k['no_doctor'] ), 'url' => $assign, 'tone' => (int) $k['no_doctor'] > 0 ? 'danger' : 'ok' ),
 			array( 'label' => 'درآمد این ماه', 'value' => $fa( $k['revenue'] ), 'unit' => 'تومان', 'meta' => 'سهم پزشکان: ' . $fa( $k['doc_share'] ) . ' تومان', 'url' => $rev_url ),
 		);
 		if ( class_exists( 'MNS_Admin_Ui', true ) ) {
+			echo '<div class="mhc-dash-stats">';
 			MNS_Admin_Ui::stats( $cards );
+			echo '</div>';
 		}
 
 		if ( ! $ready ) {
@@ -268,51 +307,87 @@ class MHC_Admin_Menu {
 			return;
 		}
 
-		/* Today board */
+		/* Today board: what happened today in each course stage. */
 		$today = (array) $d['today'];
-		echo '<div class="postbox mns-box"><div class="postbox-header"><h2>بورد امروز</h2><a class="mns-box__link" href="' . esc_url( add_query_arg( 'mhc_st', 'active', $courses ) ) . '">دوره‌های در حال پایش</a></div><div class="inside">';
-		echo '<div class="mhc-today">';
-		$cols = array(
-			array( 'نوبت‌های امروز', (int) $today['total'], '' ),
-			array( 'ثبت‌شده', (int) $today['recorded'], 'ok' ),
-			array( 'باز یا در راه', (int) $today['open'], '' ),
-			array( 'جاافتاده', (int) $today['missed'], (int) $today['missed'] > 0 ? 'danger' : '' ),
-			array( 'گزارش ارسال‌شده به پزشک', (int) $d['sent_today'], '' ),
-			array( 'نسخهٔ صادرشده', (int) $d['rx_today'], 'ok' ),
+		echo '<div class="postbox mns-box"><div class="postbox-header"><h2>امروز به تفکیک مرحله</h2></div><div class="inside">';
+		$rec_cell = $fa( (int) $today['recorded'] ) . ' از ' . $fa( (int) $today['total'] );
+		$groups   = array(
+			array(
+				'ثبت‌نام',
+				add_query_arg( 'mhc_st', 'signup', $courses ),
+				array(
+					array( 'ثبت‌نام جدید', $fa( (int) $d['new_today'] ), '' ),
+					array( 'پرداخت‌شده', $fa( (int) $d['paid_today'] ), 'ok' ),
+				),
+			),
+			array(
+				'در حال تکمیل',
+				add_query_arg( 'mhc_st', 'running', $courses ),
+				array(
+					array( 'فشار ثبت‌شده از نوبت‌ها', $rec_cell, 'ok' ),
+					array( 'نوبت جاافتاده', $fa( (int) $today['missed'] ), (int) $today['missed'] > 0 ? 'danger' : '' ),
+					array( 'گزارش ارسال‌شده به پزشک', $fa( (int) $d['sent_today'] ), '' ),
+					array( 'نسخه‌ی صادرشده', $fa( (int) $d['rx_today'] ), 'ok' ),
+				),
+			),
+			array(
+				'تکمیل‌شده',
+				add_query_arg( 'mhc_st', 'done', $courses ),
+				array(
+					array( 'دوره‌ی تکمیل‌شده', $fa( (int) $d['closed_today'] ), 'ok' ),
+				),
+			),
 		);
-		foreach ( $cols as $c ) {
-			echo '<div class="mhc-today__cell' . ( '' !== $c[2] ? ' is-' . esc_attr( $c[2] ) : '' ) . '"><span class="mhc-today__n">' . esc_html( $fa( $c[1] ) ) . '</span><span class="mhc-today__l">' . esc_html( $c[0] ) . '</span></div>';
+		echo '<div class="mhc-stage-board">';
+		foreach ( $groups as $g ) {
+			echo '<section class="mhc-stage-board__col"><h3 class="mhc-stage-board__title"><a href="' . esc_url( $g[1] ) . '">' . esc_html( $g[0] ) . '</a></h3><div class="mhc-stage-board__cells">';
+			foreach ( $g[2] as $c ) {
+				echo '<div class="mhc-today__cell' . ( '' !== $c[2] ? ' is-' . esc_attr( $c[2] ) : '' ) . '"><span class="mhc-today__n">' . esc_html( (string) $c[1] ) . '</span><span class="mhc-today__l">' . esc_html( $c[0] ) . '</span></div>';
+			}
+			echo '</div></section>';
 		}
 		echo '</div>';
-		if ( (int) $today['total'] > 0 ) {
-			$pct = (int) round( 100 * (int) $today['recorded'] / max( 1, (int) $today['total'] ) );
-			echo '<p class="mhc-today__bar"><span class="mhc-progress"><span class="mhc-progress__bar" style="width:' . esc_attr( (string) $pct ) . '%"></span></span><span class="mns-muted">' . esc_html( $fa( $pct ) ) . '٪ نوبت‌های امروز ثبت شده است.</span></p>';
-		}
 		echo '</div></div>';
 
 		echo '<div class="mns-two mhc-dash">';
 		echo '<div class="mns-two__main">';
 
-		/* 14-day trend */
-		echo '<div class="postbox mns-box"><div class="postbox-header"><h2>روند ۱۴ روز اخیر</h2></div><div class="inside">';
-		$max = 1;
-		foreach ( (array) $d['trend'] as $day ) {
-			$max = max( $max, (int) $day['paid'], (int) $day['rec'] );
+		/* 14-day trend: one bar per stage, side by side for each day, on one shared scale. */
+		echo '<div class="postbox mns-box"><div class="postbox-header"><h2>روند ۱۴ روز اخیر به تفکیک مرحله</h2></div><div class="inside">';
+		$series = array(
+			array( 'paid', 'ثبت‌نام', 'دوره‌ی پرداخت‌شده' ),
+			array( 'rec', 'در حال تکمیل', 'فشار ثبت‌شده' ),
+			array( 'closed', 'تکمیل‌شده', 'دوره‌ی تکمیل‌شده' ),
+		);
+		$max  = 1;
+		$sums = array();
+		foreach ( $series as $se ) {
+			$sums[ $se[0] ] = 0;
+			foreach ( (array) $d['trend'] as $day ) {
+				$max                = max( $max, (int) $day[ $se[0] ] );
+				$sums[ $se[0] ]    += (int) $day[ $se[0] ];
+			}
 		}
-		echo '<div class="mhc-trend" role="img" aria-label="دوره‌های پرداخت‌شده و ثبت‌های فشار در ۱۴ روز اخیر">';
+		echo '<div class="mhc-trend mhc-trend--group" role="img" aria-label="ثبت‌نام، ثبت فشار و دوره‌های تکمیل‌شده در ۱۴ روز اخیر">';
 		foreach ( (array) $d['trend'] as $day ) {
-			$tip = $day['label'] . ' — دورهٔ پرداخت‌شده: ' . $fa( $day['paid'] ) . ' · ثبت فشار: ' . $fa( $day['rec'] );
+			$tip = $day['label'];
+			foreach ( $series as $se ) {
+				$tip .= ' — ' . $se[2] . ': ' . $fa( (int) $day[ $se[0] ] );
+			}
 			echo '<div class="mhc-trend__day" title="' . esc_attr( $tip ) . '"><div class="mhc-trend__bars">';
-			echo '<span class="mhc-trend__bar mhc-trend__bar--paid" style="height:' . esc_attr( (string) round( 100 * (int) $day['paid'] / $max ) ) . '%"></span>';
-			echo '<span class="mhc-trend__bar mhc-trend__bar--rec" style="height:' . esc_attr( (string) round( 100 * (int) $day['rec'] / $max ) ) . '%"></span>';
+			foreach ( $series as $se ) {
+				echo '<span class="mhc-trend__bar mhc-trend__bar--' . esc_attr( $se[0] ) . '" style="height:' . esc_attr( (string) round( 100 * (int) $day[ $se[0] ] / $max ) ) . '%"></span>';
+			}
 			echo '</div><span class="mhc-trend__lab">' . esc_html( $day['short'] ) . '</span></div>';
 		}
-		echo '</div>';
-		echo '<p class="mhc-trend__legend"><span class="mhc-trend__key mhc-trend__key--paid"></span> دورهٔ پرداخت‌شده (' . esc_html( $fa( $d['trend_paid'] ) ) . ') <span class="mhc-trend__key mhc-trend__key--rec"></span> ثبت فشار (' . esc_html( $fa( $d['trend_rec'] ) ) . ')</p>';
-		echo '</div></div>';
+		echo '</div><p class="mhc-trend__legend">';
+		foreach ( $series as $se ) {
+			echo '<span class="mhc-trend__item"><span class="mhc-trend__key mhc-trend__key--' . esc_attr( $se[0] ) . '"></span> ' . esc_html( $se[1] . ' — ' . $se[2] . ' (' . $fa( $sums[ $se[0] ] ) . ')' ) . '</span>';
+		}
+		echo '</p></div></div>';
 
 		/* Latest courses */
-		echo '<div class="postbox mns-box"><div class="postbox-header"><h2>آخرین دوره‌ها</h2><a class="mns-box__link" href="' . esc_url( $courses ) . '">همهٔ دوره‌ها</a></div><div class="inside">';
+		echo '<div class="postbox mns-box"><div class="postbox-header"><h2>آخرین دوره‌ها</h2><a class="mns-box__link" href="' . esc_url( $courses ) . '">همه‌ی دوره‌ها</a></div><div class="inside">';
 		if ( empty( $d['latest'] ) ) {
 			echo '<p class="mns-empty"><span class="dashicons dashicons-list-view" aria-hidden="true"></span> هنوز دوره‌ای ثبت نشده.</p>';
 		} else {
@@ -332,7 +407,7 @@ class MHC_Admin_Menu {
 
 		/* Side */
 		echo '<div class="mns-two__side">';
-		echo '<div class="postbox mns-box"><div class="postbox-header"><h2>صف تخصیص</h2><a class="mns-box__link" href="' . esc_url( $assign ) . '">همهٔ صف</a></div><div class="inside">';
+		echo '<div class="postbox mns-box"><div class="postbox-header"><h2>صف تخصیص</h2><a class="mns-box__link" href="' . esc_url( $assign ) . '">همه‌ی صف</a></div><div class="inside">';
 		if ( empty( $d['queue'] ) ) {
 			echo '<p class="mns-empty"><span class="dashicons dashicons-yes-alt" aria-hidden="true"></span> صف خالی است.</p>';
 		} else {
@@ -346,22 +421,39 @@ class MHC_Admin_Menu {
 		}
 		echo '</div></div>';
 
-		echo '<div class="postbox mns-box"><div class="postbox-header"><h2>به تفکیک وضعیت</h2></div><div class="inside">';
+		echo '<div class="postbox mns-box"><div class="postbox-header"><h2>دوره‌ها به تفکیک مرحله</h2></div><div class="inside">';
 		$by  = (array) $d['by_status'];
 		$top = max( 1, ...array_values( $by ?: array( 1 ) ) );
-		echo '<ul class="mhc-status-bars">';
-		foreach ( MHC_Labels::course_statuses() as $st => $lab ) {
-			$n = (int) ( $by[ $st ] ?? 0 );
-			if ( $n < 1 ) {
+		$grp = MHC_Labels::course_phases();
+		$grp['expired'] = array( 'label' => 'منقضی‌شده (پرداخت نشد)', 'statuses' => array( 'expired' ) );
+		foreach ( $grp as $pk => $p ) {
+			$sum = 0;
+			foreach ( $p['statuses'] as $st ) {
+				$sum += (int) ( $by[ $st ] ?? 0 );
+			}
+			if ( 'expired' === $pk && $sum < 1 ) {
 				continue;
 			}
-			$url = in_array( $st, array( 'review' ), true ) ? add_query_arg( 'mhc_st', $st, $courses ) : add_query_arg( 'status', $st, $courses );
-			echo '<li><a href="' . esc_url( $url ) . '"><span class="mhc-status-bars__lab">' . esc_html( $lab ) . '</span><span class="mhc-status-bars__n">' . esc_html( $fa( $n ) ) . '</span></a>';
-			echo '<span class="mhc-progress"><span class="mhc-progress__bar" style="width:' . esc_attr( (string) round( 100 * $n / $top ) ) . '%"></span></span></li>';
+			$purl = 'expired' === $pk ? add_query_arg( 'status', 'expired', $courses ) : add_query_arg( 'mhc_st', $pk, $courses );
+			echo '<h3 class="mhc-phase-head"><a href="' . esc_url( $purl ) . '">' . esc_html( $p['label'] ) . '</a><span>' . esc_html( $fa( $sum ) ) . '</span></h3>';
+			if ( count( $p['statuses'] ) < 2 ) {
+				continue;
+			}
+			echo '<ul class="mhc-status-bars">';
+			foreach ( $p['statuses'] as $st ) {
+				$n = (int) ( $by[ $st ] ?? 0 );
+				if ( $n < 1 ) {
+					continue;
+				}
+				$url = add_query_arg( array( 'mhc_st' => $pk, 'status' => $st ), $courses );
+				echo '<li><a href="' . esc_url( $url ) . '"><span class="mhc-status-bars__lab">' . esc_html( MHC_Labels::course_status( $st ) ) . '</span><span class="mhc-status-bars__n">' . esc_html( $fa( $n ) ) . '</span></a>';
+				echo '<span class="mhc-progress"><span class="mhc-progress__bar" style="width:' . esc_attr( (string) round( 100 * $n / $top ) ) . '%"></span></span></li>';
+			}
+			echo '</ul>';
 		}
-		echo '</ul></div></div>';
+		echo '</div></div>';
 
-		echo '<div class="postbox mns-box"><div class="postbox-header"><h2>پزشکان</h2><a class="mns-box__link" href="' . esc_url( admin_url( 'admin.php?page=' . self::SLUG_DOCTORS ) ) . '">همهٔ پزشکان</a></div><div class="inside">';
+		echo '<div class="postbox mns-box"><div class="postbox-header"><h2>پزشکان</h2><a class="mns-box__link" href="' . esc_url( admin_url( 'admin.php?page=' . self::SLUG_DOCTORS ) ) . '">همه‌ی پزشکان</a></div><div class="inside">';
 		$dc = class_exists( 'MHC_Doctors_Table' ) ? MHC_Doctors_Table::view_counts() : array();
 		echo '<ul class="mhc-side-list">';
 		echo '<li><span>تأییدشده</span><strong>' . esc_html( $fa( $dc['approved'] ?? 0 ) ) . '</strong></li>';
@@ -403,6 +495,9 @@ class MHC_Admin_Menu {
 		);
 		$out['today']['open'] = max( 0, $out['today']['total'] - $out['today']['recorded'] - $out['today']['missed'] );
 		$out['sent_today']    = (int) $wpdb->get_var( $wpdb->prepare( "SELECT COUNT(*) FROM {$ct} WHERE club='bp' AND status IN ('review','review_after') AND updated_at >= %s AND updated_at < %s", $from, $to ) ); // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+		$out['new_today']     = (int) $wpdb->get_var( $wpdb->prepare( "SELECT COUNT(*) FROM {$ct} WHERE club='bp' AND created_at >= %s AND created_at < %s", $from, $to ) ); // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+		$out['paid_today']    = (int) $wpdb->get_var( $wpdb->prepare( "SELECT COUNT(*) FROM {$ct} WHERE club='bp' AND paid_at >= %s AND paid_at < %s", $from, $to ) ); // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+		$out['closed_today']  = (int) $wpdb->get_var( $wpdb->prepare( "SELECT COUNT(*) FROM {$ct} WHERE club='bp' AND status='closed' AND closed_at >= %s AND closed_at < %s", $from, $to ) ); // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
 		$out['rx_today']      = (int) $wpdb->get_var( $wpdb->prepare( "SELECT COUNT(*) FROM {$rt} WHERE created_at >= %s AND created_at < %s", $from, $to ) ); // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
 		$out['late_assign']   = (int) $wpdb->get_var( $wpdb->prepare( "SELECT COUNT(*) FROM {$ct} WHERE club='bp' AND status='awaiting_doctor' AND COALESCE(paid_at, created_at) < %s", $h24 ) ); // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
 		$out['late_review']   = (int) $wpdb->get_var( $wpdb->prepare( "SELECT COUNT(*) FROM {$ct} WHERE club='bp' AND status IN ('review','review_after') AND updated_at < %s", $h24 ) ); // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
@@ -411,6 +506,7 @@ class MHC_Admin_Menu {
 		/* 14 days */
 		$start = $day->modify( '-13 days' );
 		$paid  = $wpdb->get_results( $wpdb->prepare( "SELECT paid_at AS t FROM {$ct} WHERE club='bp' AND paid_at >= %s", $f( $start ) ), ARRAY_A ); // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+		$clos  = $wpdb->get_results( $wpdb->prepare( "SELECT closed_at AS t FROM {$ct} WHERE club='bp' AND status='closed' AND closed_at >= %s", $f( $start ) ), ARRAY_A ); // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
 		$recs  = $wpdb->get_results( $wpdb->prepare( "SELECT recorded_at AS t FROM {$st} WHERE club='bp' AND status='recorded' AND recorded_at >= %s", $f( $start ) ), ARRAY_A ); // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
 		$bucket = static function ( array $rows ) use ( $utc, $tz ): array {
 			$b = array();
@@ -425,6 +521,7 @@ class MHC_Admin_Menu {
 		};
 		$bp    = $bucket( (array) $paid );
 		$br    = $bucket( (array) $recs );
+		$bc    = $bucket( (array) $clos );
 		$trend = array();
 		for ( $i = 0; $i < 14; $i++ ) {
 			$dd      = $start->modify( '+' . $i . ' days' );
@@ -436,6 +533,7 @@ class MHC_Admin_Menu {
 				'short' => is_array( $parts ) && count( $parts ) >= 3 ? (string) $parts[2] : $label,
 				'paid'  => (int) ( $bp[ $key ] ?? 0 ),
 				'rec'   => (int) ( $br[ $key ] ?? 0 ),
+				'closed' => (int) ( $bc[ $key ] ?? 0 ),
 			);
 		}
 		$out['trend']      = $trend;
@@ -451,7 +549,7 @@ class MHC_Admin_Menu {
 		$out['latest'] = MHC_Courses_Table::query_rows( MHC_Courses_Table::filters_from_request(), array( 'limit' => 8, 'offset' => 0 ) );
 		$out['queue']  = array_slice( MHC_Assignment::awaiting_list( 5 ), 0, 5 );
 		foreach ( $out['queue'] as $i => $r ) {
-			$pat = MHC_Patients::row_for_user( (int) $r['patient_user_id'] ) ?: array();
+			$pat = MHC_Patients::for_course( $r ) ?: array();
 			$out['queue'][ $i ]['pat_first'] = (string) ( $pat['first_name'] ?? '' );
 			$out['queue'][ $i ]['pat_last']  = (string) ( $pat['last_name'] ?? '' );
 		}

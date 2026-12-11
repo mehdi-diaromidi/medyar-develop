@@ -41,10 +41,13 @@ class MHC_Courses_Table extends WP_List_Table {
 		$mhc_st = isset( $_GET['mhc_st'] ) ? sanitize_key( wp_unslash( (string) $_GET['mhc_st'] ) ) : '';
 		$status = isset( $_GET['status'] ) ? sanitize_key( wp_unslash( (string) $_GET['status'] ) ) : '';
 		$view   = '';
-		if ( '' !== $mhc_st ) {
+		if ( 'active' === $mhc_st ) {
+			$mhc_st = 'running'; // old links («دوره‌های فعال»).
+		}
+		if ( '' !== $status && isset( MHC_Labels::course_statuses()[ $status ] ) ) {
+			$view = $status; // a single status (from the status filter) wins over the stage tab.
+		} elseif ( '' !== $mhc_st ) {
 			$view = $mhc_st;
-		} elseif ( '' !== $status ) {
-			$view = $status;
 		} else {
 			$view = 'all';
 		}
@@ -117,7 +120,7 @@ class MHC_Courses_Table extends WP_List_Table {
 	}
 
 	private static function is_valid_view( string $view ): bool {
-		if ( in_array( $view, array( 'all', 'active', 'review' ), true ) ) {
+		if ( in_array( $view, array( 'all', 'review' ), true ) || isset( MHC_Labels::course_phases()[ $view ] ) ) {
 			return true;
 		}
 		return isset( MHC_Labels::course_statuses()[ $view ] );
@@ -160,6 +163,12 @@ class MHC_Courses_Table extends WP_List_Table {
 			'active' => $active,
 			'review' => $review,
 		);
+		foreach ( MHC_Labels::course_phases() as $pk => $phase ) {
+			$out[ $pk ] = 0;
+			foreach ( $phase['statuses'] as $st ) {
+				$out[ $pk ] += (int) ( $by_status[ $st ] ?? 0 );
+			}
+		}
 		foreach ( MHC_Labels::course_statuses() as $key => $_label ) {
 			$out[ $key ] = (int) ( $by_status[ $key ] ?? 0 );
 		}
@@ -186,7 +195,7 @@ class MHC_Courses_Table extends WP_List_Table {
 			'number'      => 'دوره',
 			'doctor'      => 'پزشک',
 			'status'      => 'وضعیت',
-			'progress'    => 'پایش',
+			'progress'    => 'نوبت‌های پایش',
 			'paid_amount' => 'پرداخت',
 			'created_at'  => 'ثبت',
 			'pdf'         => 'PDF',
@@ -199,57 +208,54 @@ class MHC_Courses_Table extends WP_List_Table {
 
 	protected function get_views(): array {
 		$current = (string) $this->filters['view'];
+		$phase   = isset( MHC_Labels::course_phases()[ $current ] ) ? $current : MHC_Labels::phase_of( $current );
 		$base    = admin_url( 'admin.php?page=' . MHC_Admin_Courses::SLUG );
-		$views   = array();
-
-		$views['all'] = sprintf(
-			'<a href="%1$s"%2$s>%3$s <span class="count">(%4$s)</span></a>',
-			esc_url( $base ),
-			'all' === $current ? ' class="current" aria-current="page"' : '',
-			esc_html__( 'همه', 'medyar-health-clubs' ),
-			esc_html( self::fa_count( $this->counts['all'] ?? 0 ) )
-		);
-
-		$views['active'] = sprintf(
-			'<a href="%1$s"%2$s>%3$s <span class="count">(%4$s)</span></a>',
-			esc_url( add_query_arg( 'mhc_st', 'active', $base ) ),
-			'active' === $current ? ' class="current" aria-current="page"' : '',
-			esc_html__( 'فعال', 'medyar-health-clubs' ),
-			esc_html( self::fa_count( $this->counts['active'] ?? 0 ) )
-		);
-
-		$views['review'] = sprintf(
-			'<a href="%1$s"%2$s>%3$s <span class="count">(%4$s)</span></a>',
-			esc_url( add_query_arg( 'mhc_st', 'review', $base ) ),
-			'review' === $current ? ' class="current" aria-current="page"' : '',
-			esc_html( MHC_Labels::course_status( 'review' ) ),
-			esc_html( self::fa_count( $this->counts['review'] ?? 0 ) )
-		);
-
-		foreach ( MHC_Labels::course_statuses() as $key => $label ) {
-			if ( in_array( $key, array( 'review', 'review_after' ), true ) ) {
-				continue;
-			}
-			$views[ $key ] = sprintf(
+		$link    = function ( string $url, bool $on, string $label, int $n ): string {
+			return sprintf(
 				'<a href="%1$s"%2$s>%3$s <span class="count">(%4$s)</span></a>',
-				esc_url( add_query_arg( 'status', $key, $base ) ),
-				$current === $key ? ' class="current" aria-current="page"' : '',
+				esc_url( $url ),
+				$on ? ' class="current" aria-current="page"' : '',
 				esc_html( $label ),
-				esc_html( self::fa_count( $this->counts[ $key ] ?? 0 ) )
+				esc_html( self::fa_count( $n ) )
 			);
+		};
+		$views        = array();
+		$views['all'] = $link( $base, 'all' === $current, 'همه', (int) ( $this->counts['all'] ?? 0 ) );
+		foreach ( MHC_Labels::course_phases() as $pk => $p ) {
+			$views[ $pk ] = $link( add_query_arg( 'mhc_st', $pk, $base ), $phase === $pk, $p['label'], (int) ( $this->counts[ $pk ] ?? 0 ) );
 		}
-		$key = 'review_after';
-		if ( isset( MHC_Labels::course_statuses()[ $key ] ) ) {
-			$views[ $key ] = sprintf(
-				'<a href="%1$s"%2$s>%3$s <span class="count">(%4$s)</span></a>',
-				esc_url( add_query_arg( 'status', $key, $base ) ),
-				$current === $key ? ' class="current" aria-current="page"' : '',
-				esc_html( MHC_Labels::course_status( $key ) ),
-				esc_html( self::fa_count( $this->counts[ $key ] ?? 0 ) )
-			);
+		if ( (int) ( $this->counts['expired'] ?? 0 ) > 0 || 'expired' === $current ) {
+			$views['expired'] = $link( add_query_arg( 'status', 'expired', $base ), 'expired' === $current, 'منقضی‌شده (پرداخت نشد)', (int) ( $this->counts['expired'] ?? 0 ) );
 		}
-
 		return $views;
+	}
+
+	/** Second row under the stage tabs: the statuses inside the chosen stage. */
+	public function phase_steps(): void {
+		$current = (string) $this->filters['view'];
+		$phase   = isset( MHC_Labels::course_phases()[ $current ] ) ? $current : MHC_Labels::phase_of( $current );
+		if ( '' === $phase ) {
+			return;
+		}
+		$p    = MHC_Labels::course_phases()[ $phase ];
+		$base = admin_url( 'admin.php?page=' . MHC_Admin_Courses::SLUG );
+		if ( count( $p['statuses'] ) < 2 ) {
+			return;
+		}
+		echo '<ul class="subsubsub mhc-steps-row">';
+		$items   = array();
+		$items[] = sprintf( '<li><a href="%1$s"%2$s>همه‌ی %3$s</a></li>', esc_url( add_query_arg( 'mhc_st', $phase, $base ) ), $current === $phase ? ' class="current"' : '', esc_html( $p['label'] ) );
+		foreach ( $p['statuses'] as $st ) {
+			$items[] = sprintf(
+				'<li><a href="%1$s"%2$s>%3$s <span class="count">(%4$s)</span></a></li>',
+				esc_url( add_query_arg( array( 'mhc_st' => $phase, 'status' => $st ), $base ) ),
+				$current === $st ? ' class="current"' : '',
+				esc_html( MHC_Labels::course_status( $st ) ),
+				esc_html( self::fa_count( (int) ( $this->counts[ $st ] ?? 0 ) ) )
+			);
+		}
+		echo implode( ' | ', $items ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
+		echo '</ul>';
 	}
 
 	public function prepare_items(): void {
@@ -316,11 +322,10 @@ class MHC_Courses_Table extends WP_List_Table {
 
 		echo '<div class="alignleft actions mns-filters">';
 		if ( 'all' !== $f['view'] ) {
-			if ( '' !== $f['mhc_st'] && $f['mhc_st'] === $f['view'] ) {
-				printf( '<input type="hidden" name="mhc_st" value="%s" />', esc_attr( $f['view'] ) );
-			} elseif ( in_array( $f['view'], array( 'active', 'review' ), true ) ) {
-				printf( '<input type="hidden" name="mhc_st" value="%s" />', esc_attr( $f['view'] ) );
-			} else {
+			if ( '' !== $f['mhc_st'] ) {
+				printf( '<input type="hidden" name="mhc_st" value="%s" />', esc_attr( $f['mhc_st'] ) );
+			}
+			if ( '' !== $f['status'] && $f['status'] === $f['view'] ) {
 				printf( '<input type="hidden" name="status" value="%s" />', esc_attr( $f['view'] ) );
 			}
 		}
@@ -358,9 +363,10 @@ class MHC_Courses_Table extends WP_List_Table {
 		if ( $this->has_extra_filters() ) {
 			$view_args = array();
 			if ( 'all' !== (string) $f['view'] ) {
-				if ( in_array( $f['view'], array( 'active', 'review' ), true ) || ( '' !== $f['mhc_st'] && $f['mhc_st'] === $f['view'] ) ) {
-					$view_args['mhc_st'] = $f['view'];
-				} else {
+				if ( '' !== $f['mhc_st'] ) {
+					$view_args['mhc_st'] = $f['mhc_st'];
+				}
+				if ( '' !== $f['status'] && $f['status'] === $f['view'] ) {
 					$view_args['status'] = $f['view'];
 				}
 			}
@@ -418,14 +424,16 @@ class MHC_Courses_Table extends WP_List_Table {
 				global $wpdb;
 				$t    = MHC_DB::table( 'slots' );
 				$list = implode( ',', array_map( 'intval', $ids ) );
-				$rows = $wpdb->get_results( "SELECT course_id, COUNT(*) AS total, SUM(status = 'recorded') AS rec, SUM(status = 'missed') AS mis FROM {$t} WHERE course_id IN ({$list}) GROUP BY course_id", ARRAY_A ); // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+				$rows = $wpdb->get_results( "SELECT course_id, round, COUNT(*) AS total, SUM(status = 'recorded') AS rec, SUM(status = 'missed') AS mis FROM {$t} WHERE course_id IN ({$list}) GROUP BY course_id, round ORDER BY course_id, MIN(id)", ARRAY_A ); // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
 				foreach ( (array) $rows as $r ) {
-					$this->slot_map[ (int) $r['course_id'] ] = array(
-						'total'    => (int) $r['total'],
-						'recorded' => (int) $r['rec'],
-						'missed'   => (int) $r['mis'],
-						'last'     => '',
-					);
+					$cid = (int) $r['course_id'];
+					if ( ! isset( $this->slot_map[ $cid ] ) ) {
+						$this->slot_map[ $cid ] = array( 'total' => 0, 'recorded' => 0, 'missed' => 0, 'last' => '', 'rounds' => array() );
+					}
+					$this->slot_map[ $cid ]['total']     += (int) $r['total'];
+					$this->slot_map[ $cid ]['recorded']  += (int) $r['rec'];
+					$this->slot_map[ $cid ]['missed']    += (int) $r['mis'];
+					$this->slot_map[ $cid ]['rounds'][]   = array( (string) $r['round'], (int) $r['rec'], (int) $r['total'] );
 				}
 				$last = $wpdb->get_results( "SELECT course_id, r_sys, r_dia, l_sys, l_dia FROM {$t} WHERE id IN (SELECT MAX(id) FROM {$t} WHERE course_id IN ({$list}) AND status = 'recorded' GROUP BY course_id)", ARRAY_A ); // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
 				foreach ( (array) $last as $r ) {
@@ -437,7 +445,7 @@ class MHC_Courses_Table extends WP_List_Table {
 				}
 			}
 		}
-		return $this->slot_map[ $course_id ] ?? array( 'total' => 0, 'recorded' => 0, 'missed' => 0, 'last' => '' );
+		return $this->slot_map[ $course_id ] ?? array( 'total' => 0, 'recorded' => 0, 'missed' => 0, 'last' => '', 'rounds' => array() );
 	}
 
 	/** Colour of each course status badge (same badge as the nurse lists). */
@@ -503,7 +511,8 @@ class MHC_Courses_Table extends WP_List_Table {
 	 * @param array<string,mixed> $item Row.
 	 */
 	protected function column_number( $item ): string {
-		return '<span class="mhc-muted">#' . esc_html( self::fa_count( (int) ( $item['id'] ?? 0 ) ) ) . '</span><br />' . esc_html( 'دورهٔ ' . self::fa_count( (int) ( $item['number'] ?? 0 ) ) );
+		$url = admin_url( 'admin.php?page=' . MHC_Admin_Courses::SLUG . '&course=' . (int) ( $item['id'] ?? 0 ) );
+		return '<a href="' . esc_url( $url ) . '"><strong>' . esc_html( 'دوره‌ی ' . self::fa_count( (int) ( $item['number'] ?? 0 ) ) ) . '</strong></a><br /><span class="mhc-muted">#' . esc_html( self::fa_count( (int) ( $item['id'] ?? 0 ) ) ) . '</span>';
 	}
 
 	/**
@@ -535,13 +544,28 @@ class MHC_Courses_Table extends WP_List_Table {
 		if ( $s['total'] < 1 ) {
 			return '<span class="mhc-muted">—</span>';
 		}
-		$pct = (int) round( 100 * $s['recorded'] / max( 1, $s['total'] ) );
-		$out = '<span class="mhc-progress" title="' . esc_attr( $pct . '٪' ) . '"><span class="mhc-progress__bar" style="width:' . esc_attr( (string) $pct ) . '%"></span></span>';
-		$out .= '<span class="mhc-progress__row"><span class="mhc-progress__txt">' . esc_html( self::fa_count( (int) $s['recorded'] ) . ' از ' . self::fa_count( (int) $s['total'] ) ) . '</span>';
-		if ( '' !== $s['last'] ) {
-			$out .= '<bdi class="mhc-progress__last" dir="ltr" title="آخرین فشار ثبت‌شده">' . esc_html( self::fa_digits( (string) $s['last'] ) ) . '</bdi>';
+		// One line per monitoring phase: «مرحله‌ی اول: ۸ از ۸» (phase 2 and repeats have their own count).
+		$out    = '';
+		$repeat = 0;
+		foreach ( (array) ( $s['rounds'] ?? array() ) as $rd ) {
+			if ( '1' === $rd[0] ) {
+				$name = 'مرحله‌ی اول';
+			} elseif ( '2' === $rd[0] ) {
+				$name = 'مرحله‌ی دوم';
+			} else {
+				++$repeat;
+				$name = 'تکرار پایش' . ( $repeat > 1 ? ' ' . self::fa_count( $repeat ) : '' );
+			}
+			$pct  = (int) round( 100 * $rd[1] / max( 1, $rd[2] ) );
+			$out .= '<span class="mhc-progress__phase" title="' . esc_attr( 'نوبت‌های ثبت‌شده از کل نوبت‌های ' . $name ) . '"><span class="mhc-progress__txt mhc-progress__line">' . esc_html( $name . ': ' . self::fa_count( $rd[1] ) . ' از ' . self::fa_count( $rd[2] ) ) . '</span>';
+			$out .= '<span class="mhc-progress"><span class="mhc-progress__bar" style="width:' . esc_attr( (string) $pct ) . '%"></span></span></span>';
 		}
-		return $out . '</span>';
+		if ( '' !== $s['last'] ) {
+			// «۱۵۷ روی ۱۰۱» reads the same in RTL; «157/101» flipped into «101/157» on the page.
+			$bp   = explode( '/', (string) $s['last'] );
+			$out .= '<span class="mhc-progress__last mhc-progress__line" title="بالاترین عدد (سیستول) روی پایین‌ترین عدد (دیاستول)">' . esc_html( 'آخرین فشار: ' . self::fa_digits( (string) ( $bp[0] ?? '' ) ) . ' روی ' . self::fa_digits( (string) ( $bp[1] ?? '' ) ) ) . '</span>';
+		}
+		return $out;
 	}
 
 	/**
@@ -683,15 +707,15 @@ class MHC_Courses_Table extends WP_List_Table {
 		$mt = $wpdb->usermeta;
 
 		$join  = " FROM {$ct} c
-			LEFT JOIN {$pt} pat ON pat.user_id = c.patient_user_id AND pat.club = %s
+			LEFT JOIN {$pt} pat ON pat.user_id = c.patient_user_id AND pat.club = %s AND pat.mns_patient_id = c.mns_patient_id
 			LEFT JOIN {$dt} doc ON doc.id = c.doctor_id
 			LEFT JOIN {$ut} u ON u.ID = c.patient_user_id";
 		$where = ' WHERE c.club = %s';
 		$args  = array( self::CLUB, self::CLUB );
 
 		$view = (string) ( $filters['view'] ?? 'all' );
-		if ( 'active' === $view ) {
-			$where .= " AND c.status NOT IN ('closed','expired','pending_payment')";
+		if ( isset( MHC_Labels::course_phases()[ $view ] ) ) {
+			$where .= ' AND c.status IN (' . MHC_Labels::phase_sql( $view ) . ')';
 		} elseif ( 'review' === $view ) {
 			$where .= " AND c.status IN ('review','review_after')";
 		} elseif ( 'all' !== $view ) {

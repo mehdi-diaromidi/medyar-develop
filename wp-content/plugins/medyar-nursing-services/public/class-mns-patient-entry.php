@@ -402,8 +402,8 @@ class MNS_Patient_Entry {
 					<?php self::live_order( $order, $uid ); ?>
 				<?php else : ?>
 					<p class="mns-entry-cta__eyebrow">خدمات پرستاری در منزل مدیار</p>
-					<h2 class="mns-entry-cta__title" id="mns-entry-cta-title">پرستار، همین امروز در خانهٔ شما</h2>
-					<p class="mns-entry-cta__lead">تزریق، سرم، پانسمان و مراقبت در منزل؛ با پرستار تأییدشده، در بازهٔ زمانی که خودتان انتخاب می‌کنید.</p>
+					<h2 class="mns-entry-cta__title" id="mns-entry-cta-title">پرستار، همین امروز در خانه‌ی شما</h2>
+					<p class="mns-entry-cta__lead">تزریق، سرم، پانسمان و مراقبت در منزل؛ با پرستار تأییدشده، در بازه‌ی زمانی که خودتان انتخاب می‌کنید.</p>
 					<?php if ( $cats ) : ?>
 						<p class="mns-entry-cta__ask">چه خدمتی لازم دارید؟</p>
 						<div class="mns-entry-cta__chips">
@@ -418,7 +418,7 @@ class MNS_Patient_Entry {
 					</div>
 					<ul class="mns-entry-cta__trust">
 						<li>پرستار تأییدشده</li>
-						<li>دیدن بازهٔ قیمت پیش از ثبت</li>
+						<li>دیدن بازه‌ی قیمت پیش از ثبت</li>
 						<li>پیگیری آنلاین سفارش</li>
 					</ul>
 				<?php endif; ?>

@@ -339,7 +339,7 @@ class MNS_Admin_Monitor {
 											<?php endif; ?>
 										<?php endif; ?>
 										<?php if ( $point ) : ?>
-											<a class="button button-small" target="_blank" rel="noopener noreferrer" href="<?php echo esc_url( MNS_Geo_Point::map_url( $point ) ); ?>">موقعیت ثبت‌شدهٔ بیمار</a>
+											<a class="button button-small" target="_blank" rel="noopener noreferrer" href="<?php echo esc_url( MNS_Geo_Point::map_url( $point ) ); ?>">موقعیت ثبت‌شده‌ی بیمار</a>
 											<button type="button" class="button button-small mns-copy" data-copy="<?php echo esc_attr( MNS_Geo_Point::pair( $point ) ); ?>">کپی مختصات</button>
 										<?php endif; ?>
 									</td>
@@ -389,7 +389,7 @@ class MNS_Admin_Monitor {
 									echo esc_html( MNS_Admin_Ui::fa_n( $other_orders ) );
 									if ( $other_orders > 0 && $phone ) {
 										printf(
-											' <a href="%s">مشاهدهٔ فهرست فیلترشده</a>',
+											' <a href="%s">مشاهده‌ی فهرست فیلترشده</a>',
 											esc_url( MNS_Admin_Ui::url( MNS_Admin_Menu::SLUG_MONITOR, array( 's' => $phone ) ) )
 										);
 									}
@@ -421,7 +421,7 @@ class MNS_Admin_Monitor {
 								<?php MNS_Admin_Ui::empty_state( 'اقلامی ثبت نشده.', 'dashicons-info' ); ?>
 							<?php else : ?>
 								<table class="widefat striped">
-									<thead><tr><th>خدمت</th><th>نوع</th><th>بازهٔ قیمت</th></tr></thead>
+									<thead><tr><th>خدمت</th><th>نوع</th><th>بازه‌ی قیمت</th></tr></thead>
 									<tbody>
 									<?php
 									$sum_from = 0;
@@ -737,7 +737,7 @@ class MNS_Admin_Monitor {
 										<input type="hidden" name="order_id" value="<?php echo esc_attr( (string) $id ); ?>" />
 										<label class="mns-label" for="inv_amount">مبلغ فاکتور (تومان)</label>
 										<input type="text" class="regular-text mns-money" name="amount" id="inv_amount" value="<?php echo esc_attr( $suggest_amt > 0 ? number_format_i18n( $suggest_amt ) : '' ); ?>" />
-										<p class="description">محاسبه‌شده از هزینهٔ پایه، خدمات اضافه و اقلام مصرفی: <?php echo esc_html( MNS_Admin_Ui::money( $suggest_amt ) ); ?>. اگر مبلغ را عوض نکنید، تخفیف سفارش اول و وفاداری (اگر شامل شود) هنگام صدور کم می‌شود؛ مبلغ دیگری بنویسید تا همان مبلغ نهایی باشد.</p>
+										<p class="description">محاسبه‌شده از هزینه‌ی پایه، خدمات اضافه و اقلام مصرفی: <?php echo esc_html( MNS_Admin_Ui::money( $suggest_amt ) ); ?>. اگر مبلغ را عوض نکنید، تخفیف سفارش اول و وفاداری (اگر شامل شود) هنگام صدور کم می‌شود؛ مبلغ دیگری بنویسید تا همان مبلغ نهایی باشد.</p>
 										<?php submit_button( 'صدور فاکتور', 'primary', 'submit', false, array( 'data-mns-confirm' => 'فاکتور صادر شود؟' ) ); ?>
 									</form>
 								<?php endif; ?>
@@ -804,7 +804,7 @@ class MNS_Admin_Monitor {
 												<input type="text" class="regular-text" name="essentials[<?php echo esc_attr( (string) $ek ); ?>]" id="ess_<?php echo esc_attr( sanitize_key( (string) $ek ) ); ?>" value="<?php echo esc_attr( (string) $ev ); ?>" />
 											<?php endforeach; ?>
 										<?php endif; ?>
-										<?php submit_button( 'ذخیرهٔ تغییرات', 'primary', 'submit', false ); ?>
+										<?php submit_button( 'ذخیره‌ی تغییرات', 'primary', 'submit', false ); ?>
 									</form>
 								</details>
 							</div>
@@ -873,7 +873,7 @@ class MNS_Admin_Monitor {
 			}
 			if ( ! empty( $sec['consult'] ) ) {
 				$c    = $sec['consult'];
-				$out .= '<p><strong>مشاورهٔ پزشک: ' . esc_html( MNS_Drug_Step::RESULTS[ $c['result'] ] ?? '' ) . '</strong> · ' . esc_html( (string) $c['at'] ) . ' UTC' . ( ! empty( $c['note'] ) ? ' · ' . esc_html( (string) $c['note'] ) : '' ) . '</p>';
+				$out .= '<p><strong>مشاوره‌ی پزشک: ' . esc_html( MNS_Drug_Step::RESULTS[ $c['result'] ] ?? '' ) . '</strong> · ' . esc_html( (string) $c['at'] ) . ' UTC' . ( ! empty( $c['note'] ) ? ' · ' . esc_html( (string) $c['note'] ) : '' ) . '</p>';
 			}
 			if ( ! empty( $sec['attempts'] ) ) {
 				$out .= '<p class="mns-muted">تماس بی‌پاسخ: ' . esc_html( MNS_Format::digits( (string) count( $sec['attempts'] ) ) ) . ' بار</p>';
@@ -1238,7 +1238,7 @@ class MNS_Admin_Monitor {
 			$new_slot = sanitize_text_field( (string) $params['slot_id'] );
 			$slots    = MNS_Admin_Ui::slot_options();
 			if ( ! isset( $slots[ $new_slot ] ) ) {
-				throw MNS_Error::validation( 'بازهٔ زمانی نامعتبر است.' );
+				throw MNS_Error::validation( 'بازه‌ی زمانی نامعتبر است.' );
 			}
 		}
 		$time_changed = ( null !== $new_date && (string) ( $row['service_date'] ?? '' ) !== $new_date )

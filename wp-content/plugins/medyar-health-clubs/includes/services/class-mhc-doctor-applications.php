@@ -210,6 +210,121 @@ class MHC_Doctor_Applications {
 	}
 
 	/**
+	 * «افزودن پزشک» by an admin (typed by hand or imported from the site's specialists): the doctor is
+	 * saved and approved at once. Only the name is required; every other field may stay empty and be
+	 * completed later, but anything that is given must be right.
+	 *
+	 * @param array<string,mixed>               $data  Scalars (same keys as the application form).
+	 * @param array<string,array<string,mixed>> $files Kind => stored file meta.
+	 * @return array<string,mixed> The approved doctor row.
+	 * @throws MNS_Error On a wrong value or when the account already has a doctor file.
+	 */
+	public static function admin_add( int $user_id, array $data, array $files, int $admin_id ): array {
+		if ( $user_id < 1 || ! get_userdata( $user_id ) ) {
+			throw MNS_Error::validation( 'حساب کاربری پیدا نشد.', '' );
+		}
+		$existing = MHC_Access::doctor_row( $user_id );
+		if ( $existing && 'rejected' !== (string) $existing['status'] ) {
+			throw MNS_Error::conflict( 'ERR_CONFLICT', 'این حساب از قبل پرونده‌ی پزشک دارد.' );
+		}
+		$first = self::clean_name( (string) ( $data['first_name'] ?? '' ) );
+		$last  = self::clean_name( (string) ( $data['last_name'] ?? '' ) );
+		if ( '' === $first ) {
+			throw MNS_Error::validation( 'نام را وارد کنید.', 'first_name' );
+		}
+		if ( '' === $last ) {
+			throw MNS_Error::validation( 'نام خانوادگی را وارد کنید.', 'last_name' );
+		}
+		$digits = static function ( string $raw ): string {
+			if ( class_exists( 'MNS_Format', false ) ) {
+				$raw = MNS_Format::to_latin_digits( $raw );
+			}
+			return (string) preg_replace( '/\D+/', '', $raw );
+		};
+		$nid = $digits( (string) ( $data['national_id'] ?? '' ) );
+		if ( '' !== $nid ) {
+			$error = class_exists( 'MNS_Nurse_Applications', false ) ? MNS_Nurse_Applications::national_id_error( $nid ) : self::national_id_error( $nid );
+			if ( '' !== $error ) {
+				throw MNS_Error::validation( $error, 'national_id' );
+			}
+		}
+		$mc = $digits( (string) ( $data['mc_number'] ?? '' ) );
+		if ( '' !== $mc && ( strlen( $mc ) < 4 || strlen( $mc ) > 10 ) ) {
+			throw MNS_Error::validation( 'شماره‌ی نظام پزشکی باید ۴ تا ۱۰ رقم باشد.', 'mc_number' );
+		}
+		$specialty = sanitize_text_field( (string) ( $data['specialty'] ?? '' ) );
+		if ( '' !== $specialty && ! in_array( $specialty, MHC_Settings::specialties(), true ) ) {
+			throw MNS_Error::validation( 'تخصص انتخاب‌شده در فهرست مجاز نیست.', 'specialty' );
+		}
+		$province = strtoupper( sanitize_text_field( (string) ( $data['province'] ?? '' ) ) );
+		$city_id  = sanitize_text_field( (string) ( $data['city_id'] ?? '' ) );
+		if ( '' === $province ) {
+			$city_id = '';
+		} elseif ( '' !== $city_id && ! MHC_Doctor_Fields::city_in_province( $province, $city_id ) ) {
+			throw MNS_Error::validation( 'شهر با استان انتخاب‌شده هم‌خوان نیست.', 'city_id' );
+		}
+		$address = (string) mb_substr( sanitize_text_field( (string) ( $data['address'] ?? '' ) ), 0, 500 );
+		$gender  = in_array( (string) ( $data['gender'] ?? '' ), array( 'male', 'female' ), true ) ? (string) $data['gender'] : '';
+		self::assert_unique_identity( $user_id, $nid, $mc );
+		$stored = self::resolve_files( $files, array(), false );
+
+		$old_files = $existing ? self::files_of( $existing ) : array();
+		global $wpdb;
+		$table   = MHC_DB::table( 'doctors' );
+		$now     = MHC_Clock::now_utc();
+		$payload = array(
+			'club'        => self::CLUB,
+			'user_id'     => $user_id,
+			'status'      => 'pending',
+			'first_name'  => $first,
+			'last_name'   => $last,
+			'national_id' => $nid,
+			'mc_number'   => $mc,
+			'specialty'   => $specialty,
+			'province'    => $province,
+			'city_id'     => $city_id,
+			'address'     => $address,
+			'files'       => wp_json_encode( $stored, JSON_UNESCAPED_UNICODE ),
+			'available'   => 1,
+			'updated_at'  => $now,
+		);
+		if ( $existing ) {
+			$ok = $wpdb->update( $table, $payload, array( 'id' => (int) $existing['id'] ) );
+			$wpdb->query( $wpdb->prepare( "UPDATE {$table} SET invite_code = NULL, reject_note = NULL, reviewed_by = NULL, reviewed_at = NULL WHERE id = %d", (int) $existing['id'] ) ); // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+		} else {
+			$payload['created_at'] = $now;
+			$ok                    = $wpdb->insert( $table, $payload );
+		}
+		$row = MHC_Access::doctor_row( $user_id );
+		if ( false === $ok || ! $row ) {
+			throw MNS_Error::server( 'ثبت پزشک ممکن نشد. دوباره تلاش کنید.' );
+		}
+		self::drop_replaced_files( $old_files, $stored );
+		if ( '' !== $gender ) {
+			update_user_meta( $user_id, 'gender', $gender );
+		}
+		update_user_meta( $user_id, 'mhc_doctor_added_by', $admin_id );
+		MHC_Audit::log( 'doctor_admin_add', 'doctor', (int) $row['id'], $existing ? self::audit_slice( $existing ) : null, self::audit_slice( $row ) + array( 'admin_id' => $admin_id ) );
+		return self::approve( (int) $row['id'], $admin_id );
+	}
+
+	/**
+	 * Fields a doctor row still lacks (labels), for the «ناقص» notes.
+	 *
+	 * @param array<string,mixed> $row Doctor row.
+	 * @return array<int,string>
+	 */
+	public static function missing_labels( array $row ): array {
+		$out = array();
+		foreach ( array( 'national_id' => 'کد ملی', 'mc_number' => 'شماره‌ی نظام پزشکی', 'specialty' => 'تخصص', 'province' => 'استان', 'city_id' => 'شهر' ) as $key => $label ) {
+			if ( '' === trim( (string) ( $row[ $key ] ?? '' ) ) ) {
+				$out[] = $label;
+			}
+		}
+		return $out;
+	}
+
+	/**
 	 * @param array<string,mixed>               $data Posted scalars. Mobile is ignored.
 	 * @param array<string,array<string,mixed>> $files Kind => new meta; missing kinds keep the stored file.
 	 * @return array<string,mixed>
@@ -265,13 +380,13 @@ class MHC_Doctor_Applications {
 				)
 			);
 			if ( false === $ok ) {
-				throw MNS_Error::server( 'ذخیرهٔ پروفایل ممکن نشد.' );
+				throw MNS_Error::server( 'ذخیره‌ی پروفایل ممکن نشد.' );
 			}
 		}
 
 		$fresh = MHC_Access::doctor_row( $user_id );
 		if ( ! $fresh ) {
-			throw MNS_Error::server( 'ذخیرهٔ پروفایل ممکن نشد.' );
+			throw MNS_Error::server( 'ذخیره‌ی پروفایل ممکن نشد.' );
 		}
 		if ( 'approved' !== (string) $fresh['status'] ) {
 			throw MNS_Error::server( 'وضعیت پزشک نباید با ویرایش پروفایل عوض شود.' );
@@ -455,11 +570,11 @@ class MHC_Doctor_Applications {
 			array( '%d' )
 		);
 		if ( false === $ok ) {
-			throw MNS_Error::server( 'ذخیرهٔ پزشک ممکن نشد.' );
+			throw MNS_Error::server( 'ذخیره‌ی پزشک ممکن نشد.' );
 		}
 		$fresh = self::get( $doctor_id );
 		if ( ! $fresh ) {
-			throw MNS_Error::server( 'ذخیرهٔ پزشک ممکن نشد.' );
+			throw MNS_Error::server( 'ذخیره‌ی پزشک ممکن نشد.' );
 		}
 		self::publish_name( $user_id, $clean['first_name'], $clean['last_name'] );
 		$after = self::audit_slice( $fresh );
@@ -528,7 +643,7 @@ class MHC_Doctor_Applications {
 		$mc = (string) preg_replace( '/[^0-9]+/', '', $mc_raw );
 		$len = strlen( $mc );
 		if ( $len < 4 || $len > 10 ) {
-			throw MNS_Error::validation( 'شمارهٔ نظام پزشکی باید ۴ تا ۱۰ رقم باشد.', 'mc_number' );
+			throw MNS_Error::validation( 'شماره‌ی نظام پزشکی باید ۴ تا ۱۰ رقم باشد.', 'mc_number' );
 		}
 
 		$specialty = sanitize_text_field( (string) ( $data['specialty'] ?? '' ) );
@@ -638,7 +753,7 @@ class MHC_Doctor_Applications {
 				$user_id
 			)
 		);
-		if ( null !== $dup ) {
+		if ( null !== $dup && '' !== $nid ) {
 			throw MNS_Error::validation( 'برای این کد ملی قبلاً درخواست ثبت شده است.', 'national_id' );
 		}
 		$dup_mc = $wpdb->get_var(
@@ -649,8 +764,8 @@ class MHC_Doctor_Applications {
 				$user_id
 			)
 		);
-		if ( null !== $dup_mc ) {
-			throw MNS_Error::validation( 'این شمارهٔ نظام پزشکی قبلاً ثبت شده است.', 'mc_number' );
+		if ( null !== $dup_mc && '' !== $mc ) {
+			throw MNS_Error::validation( 'این شماره‌ی نظام پزشکی قبلاً ثبت شده است.', 'mc_number' );
 		}
 	}
 

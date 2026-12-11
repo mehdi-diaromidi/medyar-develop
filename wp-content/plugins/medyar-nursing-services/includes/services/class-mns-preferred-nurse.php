@@ -169,11 +169,11 @@ class MNS_Preferred_Nurse {
 			}
 		}
 		if ( $services && ! MNS_Eligibility::nurse_covers_services( $nurse_id, $services ) ) {
-			return $say( 'service', 'این پرستار همهٔ خدمت‌های انتخابی شما را انجام نمی‌دهد.' );
+			return $say( 'service', 'این پرستار همه‌ی خدمت‌های انتخابی شما را انجام نمی‌دهد.' );
 		}
 		$province = (string) ( $scope['province_code'] ?? '' );
 		if ( '' !== $province && ! self::covers_area( $nurse_id, $province, (int) ( $scope['city_id'] ?? 0 ), (int) ( $scope['district_no'] ?? 0 ) ) ) {
-			return $say( 'area', 'این پرستار در منطقهٔ انتخابی شما خدمت نمی‌دهد.' );
+			return $say( 'area', 'این پرستار در منطقه‌ی انتخابی شما خدمت نمی‌دهد.' );
 		}
 		$date = (string) ( $scope['service_date'] ?? '' );
 		$slot = (string) ( $scope['slot_id'] ?? '' );

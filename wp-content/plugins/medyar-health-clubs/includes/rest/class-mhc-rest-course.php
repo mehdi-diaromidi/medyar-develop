@@ -285,7 +285,7 @@ class MHC_REST_Course {
 			ARRAY_A
 		);
 		if ( ! is_array( $row ) || (int) ( $row['patient_user_id'] ?? 0 ) !== $uid ) {
-			return MHC_REST::fail( 'اجازهٔ این کار را ندارید.', 403, 'mhc_forbidden' );
+			return MHC_REST::fail( 'اجازه‌ی این کار را ندارید.', 403, 'mhc_forbidden' );
 		}
 		$round = sanitize_key( (string) $request->get_param( 'round' ) );
 		if ( '' === $round ) {

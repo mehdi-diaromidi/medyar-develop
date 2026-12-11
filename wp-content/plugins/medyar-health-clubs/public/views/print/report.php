@@ -17,7 +17,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 }
 
 $cid = (int) ( $course['id'] ?? 0 );
-$name = trim( (string) get_user_meta( $patient_uid, 'first_name', true ) . ' ' . (string) get_user_meta( $patient_uid, 'last_name', true ) );
+$name = MHC_Patients::course_patient_name( $course );
 if ( '' === $name ) {
 	$u = get_userdata( $patient_uid );
 	$name = $u ? (string) $u->display_name : 'بیمار';
@@ -103,7 +103,7 @@ $print_title = 'گزارش پایش · ' . $name;
 			<?php endif; ?>
 			<div>
 				<h1>مدیار · گزارش پایش فشار خون</h1>
-				<div class="muted">دورهٔ شمارهٔ <?php echo esc_html( $fa( (int) ( $course['number'] ?? 1 ) ) ); ?> · <?php echo esc_html( $round_fa ); ?></div>
+				<div class="muted">دوره‌ی شماره‌ی <?php echo esc_html( $fa( (int) ( $course['number'] ?? 1 ) ) ); ?> · <?php echo esc_html( $round_fa ); ?></div>
 			</div>
 		</div>
 		<button class="no-print" type="button" onclick="window.print()" style="padding:8px 14px;border-radius:8px;border:1px solid #114b5f;background:#114b5f;color:#fff;cursor:pointer">چاپ / PDF</button>
@@ -111,7 +111,7 @@ $print_title = 'گزارش پایش · ' . $name;
 	<p><b><?php echo esc_html( $name ); ?></b> · <?php echo esc_html( $fa( $age ) ); ?> سال · <?php echo esc_html( $gender_fa ); ?></p>
 	<p class="muted">پزشک: <?php echo esc_html( $doc_name ); ?></p>
 
-	<h2>پروندهٔ اولیه</h2>
+	<h2>پرونده‌ی اولیه</h2>
 	<?php include MHC_PLUGIN_DIR . 'public/views/doctor/partial-intake-summary.php'; ?>
 
 	<div class="grid">

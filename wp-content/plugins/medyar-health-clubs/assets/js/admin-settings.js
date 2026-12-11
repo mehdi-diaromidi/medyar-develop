@@ -114,7 +114,7 @@
 				return code && (again || !code.value.trim());
 			});
 			if (!queue.length) {
-				progress.textContent = 'همهٔ پیامک‌ها کد پترن دارند.';
+				progress.textContent = 'همه‌ی پیامک‌ها کد پترن دارند.';
 				return;
 			}
 			var total = queue.length;

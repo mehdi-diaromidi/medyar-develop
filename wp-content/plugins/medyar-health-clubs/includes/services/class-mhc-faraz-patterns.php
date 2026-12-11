@@ -30,7 +30,7 @@ class MHC_Faraz_Patterns {
 	/** '' when patterns can be created from here, otherwise what is missing. */
 	public static function unavailable_reason(): string {
 		if ( ! class_exists( 'MNS_Faraz_Patterns' ) ) {
-			return 'افزونهٔ خدمات پرستاری فعال نیست.';
+			return 'افزونه‌ی خدمات پرستاری فعال نیست.';
 		}
 		return MNS_Faraz_Patterns::unavailable_reason();
 	}
@@ -38,7 +38,7 @@ class MHC_Faraz_Patterns {
 	/** «ساخت پترن در فراز»: creates it from the text on screen and keeps both the text and the new code. */
 	public static function ajax_make(): void {
 		if ( ! current_user_can( MHC_Roles::CAP_MANAGE ) ) {
-			wp_send_json_error( array( 'message' => 'شما اجازهٔ این کار را ندارید.' ), 403 );
+			wp_send_json_error( array( 'message' => 'شما اجازه‌ی این کار را ندارید.' ), 403 );
 		}
 		check_ajax_referer( 'mhc_sms_pattern' );
 		$event    = isset( $_POST['event'] ) ? sanitize_key( wp_unslash( (string) $_POST['event'] ) ) : '';

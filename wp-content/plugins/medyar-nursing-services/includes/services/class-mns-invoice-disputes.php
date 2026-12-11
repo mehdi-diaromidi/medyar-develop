@@ -96,7 +96,7 @@ class MNS_Invoice_Disputes {
 		}
 		$note = trim( sanitize_textarea_field( $note ) );
 		if ( '' === $note ) {
-			throw MNS_Error::validation( 'نتیجهٔ بررسی را بنویسید.', 'note' );
+			throw MNS_Error::validation( 'نتیجه‌ی بررسی را بنویسید.', 'note' );
 		}
 		$old    = (int) $inv['amount'];
 		$amount = $new_amount > 0 ? $new_amount : $old;

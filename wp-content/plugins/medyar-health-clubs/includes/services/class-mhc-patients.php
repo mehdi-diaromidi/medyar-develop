@@ -12,7 +12,7 @@ class MHC_Patients {
 	/**
 	 * @return array<string,mixed>|null
 	 */
-	public static function row_for_user( int $user_id ): ?array {
+	public static function row_for_user( int $user_id, int $mns_patient_id = 0 ): ?array {
 		$user_id = $user_id > 0 ? $user_id : get_current_user_id();
 		if ( $user_id < 1 || ! MHC_Migrations::tables_ready() ) {
 			return null;
@@ -20,10 +20,49 @@ class MHC_Patients {
 		global $wpdb;
 		$t   = MHC_DB::table( 'patients' );
 		$row = $wpdb->get_row(
-			$wpdb->prepare( "SELECT * FROM {$t} WHERE user_id = %d AND club = %s LIMIT 1", $user_id, 'bp' ), // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+			$wpdb->prepare( "SELECT * FROM {$t} WHERE user_id = %d AND club = %s AND mns_patient_id = %d LIMIT 1", $user_id, 'bp', max( 0, $mns_patient_id ) ), // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
 			ARRAY_A
 		);
 		return is_array( $row ) ? $row : null;
+	}
+
+	/**
+	 * Club profile of the person a course is for (the account holder or one of their saved patients).
+	 *
+	 * @param array<string,mixed> $course Course row.
+	 * @return array<string,mixed>|null
+	 */
+	public static function for_course( array $course ): ?array {
+		return self::row_for_user( (int) ( $course['patient_user_id'] ?? 0 ), (int) ( $course['mns_patient_id'] ?? 0 ) );
+	}
+
+	/** «نام نام‌خانوادگی» of the person a course is for. */
+	public static function course_patient_name( array $course ): string {
+		$row  = self::for_course( $course );
+		$name = $row ? trim( (string) ( $row['first_name'] ?? '' ) . ' ' . (string) ( $row['last_name'] ?? '' ) ) : '';
+		if ( '' === $name ) {
+			$u    = get_userdata( (int) ( $course['patient_user_id'] ?? 0 ) );
+			$name = $u ? trim( $u->first_name . ' ' . $u->last_name ) : '';
+		}
+		return $name;
+	}
+
+	/**
+	 * Saved nursing patient id → 0 for the account holder; validated ownership. -1 when not allowed.
+	 */
+	public static function resolve_pick( int $user_id, string $pick ): int {
+		if ( '' === $pick || 'self' === $pick || '0' === $pick ) {
+			return 0;
+		}
+		if ( ! ctype_digit( $pick ) || ! class_exists( 'MNS_Patients' ) ) {
+			return -1;
+		}
+		try {
+			$p = MNS_Patients::get_owned( (int) $pick, $user_id );
+		} catch ( \Throwable $e ) {
+			return -1;
+		}
+		return 'self' === (string) ( $p['kind'] ?? '' ) ? 0 : (int) $p['id'];
 	}
 
 	/**
@@ -31,16 +70,17 @@ class MHC_Patients {
 	 *
 	 * @return array<string,mixed>|null
 	 */
-	public static function open_course( int $user_id ): ?array {
+	public static function open_course( int $user_id, ?int $mns_patient_id = null ): ?array {
 		$user_id = $user_id > 0 ? $user_id : get_current_user_id();
 		if ( $user_id < 1 || ! MHC_Migrations::tables_ready() ) {
 			return null;
 		}
 		global $wpdb;
-		$t = MHC_DB::table( 'courses' );
+		$t   = MHC_DB::table( 'courses' );
+		$who = null === $mns_patient_id ? '' : $wpdb->prepare( ' AND mns_patient_id = %d', $mns_patient_id );
 		$row = $wpdb->get_row(
 			$wpdb->prepare(
-				"SELECT * FROM {$t} WHERE patient_user_id = %d AND club = %s AND status NOT IN ('closed','expired') ORDER BY id DESC LIMIT 1", // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+				"SELECT * FROM {$t} WHERE patient_user_id = %d AND club = %s AND status NOT IN ('closed','expired'){$who} ORDER BY id DESC LIMIT 1", // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
 				$user_id,
 				'bp'
 			),
@@ -52,7 +92,7 @@ class MHC_Patients {
 	/**
 	 * Next course number for this patient (1, 2, …).
 	 */
-	public static function next_course_number( int $user_id ): int {
+	public static function next_course_number( int $user_id, int $mns_patient_id = 0 ): int {
 		if ( $user_id < 1 || ! MHC_Migrations::tables_ready() ) {
 			return 1;
 		}
@@ -61,9 +101,10 @@ class MHC_Patients {
 		// Expired abandoned carts do not consume patient-facing course numbers.
 		$max = (int) $wpdb->get_var(
 			$wpdb->prepare(
-				"SELECT MAX(number) FROM {$t} WHERE patient_user_id = %d AND club = %s AND status <> 'expired'", // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+				"SELECT MAX(number) FROM {$t} WHERE patient_user_id = %d AND club = %s AND mns_patient_id = %d AND status <> 'expired'", // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
 				$user_id,
-				'bp'
+				'bp',
+				$mns_patient_id
 			)
 		);
 		return max( 1, $max + 1 );
@@ -79,9 +120,15 @@ class MHC_Patients {
 		global $wpdb;
 		$t = MHC_DB::table( 'courses' );
 		$rows = self::all_courses( $user_id );
-		$n    = 0;
+		$pid  = 0;
 		foreach ( $rows as $row ) {
-			if ( (int) ( $row['id'] ?? 0 ) <= $course_id ) {
+			if ( (int) ( $row['id'] ?? 0 ) === $course_id ) {
+				$pid = (int) ( $row['mns_patient_id'] ?? 0 );
+			}
+		}
+		$n = 0;
+		foreach ( $rows as $row ) {
+			if ( (int) ( $row['mns_patient_id'] ?? 0 ) === $pid && (int) ( $row['id'] ?? 0 ) <= $course_id ) {
 				++$n;
 			}
 		}
@@ -101,17 +148,16 @@ class MHC_Patients {
 		if ( ! MHC_Migrations::tables_ready() ) {
 			return new WP_Error( 'mhc_schema', 'جداول آماده نیست.' );
 		}
-		$existing = self::row_for_user( $user_id );
-		if ( $existing ) {
-			$open = self::open_course( $user_id );
+		$pick = (string) ( $input['patient_pick'] ?? 'self' );
+		$pid  = 'new' === $pick ? 0 : self::resolve_pick( $user_id, $pick );
+		if ( $pid < 0 ) {
+			return new WP_Error( 'mhc_validation', 'بیمار انتخاب‌شده پیدا نشد.', array( 'field' => 'patient_pick' ) );
+		}
+		if ( 'new' !== $pick ) {
+			$open = self::open_course( $user_id, $pid );
 			if ( $open ) {
 				return $open;
 			}
-			// Returning patient (closed/expired): open next course without re-creating profile.
-			return self::open_new_course( $user_id, $input );
-		}
-		if ( self::open_course( $user_id ) ) {
-			return new WP_Error( 'mhc_open', 'یک دورهٔ باز دارید؛ دورهٔ جدید ممکن نیست.' );
 		}
 
 		$first = sanitize_text_field( (string) ( $input['first_name'] ?? '' ) );
@@ -149,7 +195,7 @@ class MHC_Patients {
 			return new WP_Error( 'mhc_validation', 'استان و شهر الزامی است.', array( 'field' => '' === $province ? 'province' : 'city_id' ) );
 		}
 		if ( '' === $ins_base ) {
-			return new WP_Error( 'mhc_validation', 'بیمهٔ پایه الزامی است.', array( 'field' => 'insurance_base' ) );
+			return new WP_Error( 'mhc_validation', 'بیمه‌ی پایه الزامی است.', array( 'field' => 'insurance_base' ) );
 		}
 		if ( ! $consent ) {
 			return new WP_Error( 'mhc_validation', 'پذیرش قوانین الزامی است.', array( 'field' => 'consent' ) );
@@ -157,6 +203,32 @@ class MHC_Patients {
 		if ( ! preg_match( '/^\d{4}-\d{2}-\d{2}$/', $birth ) ) {
 			return new WP_Error( 'mhc_validation', 'تاریخ تولد نامعتبر است.', array( 'field' => 'birth_date' ) );
 		}
+
+		// «بیمار جدید»: save them in the shared nursing list (کاربران من) first, so both panels know them.
+		if ( 'new' === $pick ) {
+			if ( ! class_exists( 'MNS_Patients' ) ) {
+				return new WP_Error( 'mhc_validation', 'افزودن بیمار جدید الان ممکن نیست.', array( 'field' => 'patient_pick' ) );
+			}
+			$age = (int) floor( ( time() - (int) strtotime( $birth ) ) / ( 365.25 * DAY_IN_SECONDS ) );
+			try {
+				$pid = MNS_Patients::from_order_form(
+					$user_id,
+					array(
+						'first_name' => $first,
+						'last_name'  => $last,
+						'gender'     => $gender,
+						'age_group'  => $age < 12 ? 'child' : ( $age >= 65 ? 'elder' : 'adult' ),
+					)
+				);
+			} catch ( \Throwable $e ) {
+				return new WP_Error( 'mhc_validation', $e->getMessage(), array( 'field' => 'patient_pick' ) );
+			}
+			$open = self::open_course( $user_id, $pid );
+			if ( $open ) {
+				return $open;
+			}
+		}
+		$existing = self::row_for_user( $user_id, $pid );
 
 		$ref       = MHC_Invites::current_ref( $user_id );
 		$doctor_id = 0;
@@ -177,11 +249,13 @@ class MHC_Patients {
 		}
 		$now   = MHC_Clock::now_utc();
 		$price = (int) MHC_Settings::get( 'price' );
-		$num   = self::next_course_number( $user_id );
+		$num   = self::next_course_number( $user_id, $pid );
 
 		try {
 			$course = MHC_DB::tx(
 				static function () use (
+					$existing,
+					$pid,
 					$user_id,
 					$first,
 					$last,
@@ -202,12 +276,8 @@ class MHC_Patients {
 					$source
 				) {
 					global $wpdb;
-					$pt = MHC_DB::table( 'patients' );
-					$ok = $wpdb->insert(
-						$pt,
-						array(
-							'club'            => 'bp',
-							'user_id'         => $user_id,
+					$pt      = MHC_DB::table( 'patients' );
+					$profile = array(
 							'first_name'      => $first,
 							'last_name'       => $last,
 							'national_id'     => $nid,
@@ -220,13 +290,26 @@ class MHC_Patients {
 							'insurance_extra' => $ins_x,
 							'consent_version' => $rules_ver,
 							'consent_at'      => $now,
-							'created_at'      => $now,
 							'updated_at'      => $now,
-						),
-						array( '%s', '%d', '%s', '%s', '%s', '%s', '%s', '%s', '%s', '%s', '%s', '%s', '%s', '%s', '%s', '%s' )
 					);
-					if ( ! $ok ) {
-						throw new RuntimeException( 'patient_insert' );
+					if ( $existing ) {
+						$ok = $wpdb->update( $pt, $profile, array( 'id' => (int) $existing['id'] ) );
+					} else {
+						$ok = $wpdb->insert(
+							$pt,
+							array_merge(
+								array(
+									'club'           => 'bp',
+									'user_id'        => $user_id,
+									'mns_patient_id' => $pid,
+									'created_at'     => $now,
+								),
+								$profile
+							)
+						);
+					}
+					if ( false === $ok ) {
+						throw new RuntimeException( 'patient_save' );
 					}
 
 					$ct     = MHC_DB::table( 'courses' );
@@ -234,13 +317,14 @@ class MHC_Patients {
 						'club'            => 'bp',
 						'number'          => $num,
 						'patient_user_id' => $user_id,
+						'mns_patient_id'  => $pid,
 						'source'          => $source,
 						'status'          => 'pending_payment',
 						'price'           => $price,
 						'created_at'      => $now,
 						'updated_at'      => $now,
 					);
-					$formats = array( '%s', '%d', '%d', '%s', '%s', '%d', '%s', '%s' );
+					$formats = array( '%s', '%d', '%d', '%d', '%s', '%s', '%d', '%s', '%s' );
 					if ( $doctor_id > 0 ) {
 						$course['doctor_id'] = $doctor_id;
 						$formats[]           = '%d';
@@ -278,7 +362,7 @@ class MHC_Patients {
 						);
 					}
 
-					$user = get_userdata( $user_id );
+					$user = 0 === $pid ? get_userdata( $user_id ) : null;
 					if ( $user instanceof WP_User ) {
 						wp_update_user(
 							array(
@@ -311,6 +395,7 @@ class MHC_Patients {
 			null,
 			array(
 				'user_id'   => $user_id,
+				'patient'   => $pid,
 				'doctor_id' => $doctor_id,
 				'source'    => $source,
 			)
@@ -328,15 +413,16 @@ class MHC_Patients {
 	/**
 	 * @return array<string,mixed>|null
 	 */
-	public static function last_closed_course( int $user_id ): ?array {
+	public static function last_closed_course( int $user_id, ?int $mns_patient_id = null ): ?array {
 		if ( $user_id < 1 || ! MHC_Migrations::tables_ready() ) {
 			return null;
 		}
 		global $wpdb;
-		$t = MHC_DB::table( 'courses' );
+		$t   = MHC_DB::table( 'courses' );
+		$who = null === $mns_patient_id ? '' : $wpdb->prepare( ' AND mns_patient_id = %d', $mns_patient_id );
 		$row = $wpdb->get_row(
 			$wpdb->prepare(
-				"SELECT * FROM {$t} WHERE patient_user_id = %d AND club = %s AND status = 'closed' ORDER BY id DESC LIMIT 1", // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+				"SELECT * FROM {$t} WHERE patient_user_id = %d AND club = %s AND status = 'closed'{$who} ORDER BY id DESC LIMIT 1", // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
 				$user_id,
 				'bp'
 			),
@@ -382,11 +468,12 @@ class MHC_Patients {
 	}
 
 	public static function open_new_course( int $user_id, array $input = array() ) {
-		if ( $user_id < 1 || ! self::row_for_user( $user_id ) ) {
+		$pid = self::resolve_pick( $user_id, (string) ( $input['patient_pick'] ?? 'self' ) );
+		if ( $user_id < 1 || $pid < 0 || ! self::row_for_user( $user_id, $pid ) ) {
 			return new WP_Error( 'mhc_patient', 'پروفایل بیمار یافت نشد.' );
 		}
-		if ( self::open_course( $user_id ) ) {
-			return new WP_Error( 'mhc_open', 'یک دورهٔ باز دارید؛ دورهٔ جدید ممکن نیست.' );
+		if ( self::open_course( $user_id, $pid ) ) {
+			return new WP_Error( 'mhc_open', 'یک دوره‌ی باز دارید؛ دوره‌ی جدید ممکن نیست.' );
 		}
 		if ( empty( $input['consent'] ) ) {
 			return new WP_Error( 'mhc_validation', 'پذیرش قوانین الزامی است.', array( 'field' => 'consent' ) );
@@ -398,7 +485,7 @@ class MHC_Patients {
 		$invite_id = 0;
 		$source    = 'auto';
 		if ( 'same_doctor' === $mode ) {
-			$prev = self::last_closed_course( $user_id );
+			$prev = self::last_closed_course( $user_id, $pid );
 			$did  = (int) ( $prev['doctor_id'] ?? 0 );
 			if ( $did > 0 && self::approved_doctor_by_id( $did ) ) {
 				$doctor_id = $did;
@@ -418,7 +505,7 @@ class MHC_Patients {
 
 		$now   = MHC_Clock::now_utc();
 		$price = (int) MHC_Settings::get( 'price' );
-		$num   = self::next_course_number( $user_id );
+		$num   = self::next_course_number( $user_id, $pid );
 		$rules_ver = (string) MHC_Settings::get( 'rules_version' );
 		if ( '' === $rules_ver ) {
 			$rules_ver = '1';
@@ -426,7 +513,7 @@ class MHC_Patients {
 
 		try {
 			$course = MHC_DB::tx(
-				static function () use ( $user_id, $now, $price, $num, $doctor_id, $invite_id, $source, $rules_ver ) {
+				static function () use ( $user_id, $pid, $now, $price, $num, $doctor_id, $invite_id, $source, $rules_ver ) {
 					global $wpdb;
 					$pt = MHC_DB::table( 'patients' );
 					$wpdb->update(
@@ -437,11 +524,12 @@ class MHC_Patients {
 							'updated_at'      => $now,
 						),
 						array(
-							'user_id' => $user_id,
-							'club'    => 'bp',
+							'user_id'        => $user_id,
+							'club'           => 'bp',
+							'mns_patient_id' => $pid,
 						),
 						array( '%s', '%s', '%s' ),
-						array( '%d', '%s' )
+						array( '%d', '%s', '%d' )
 					);
 
 					$ct     = MHC_DB::table( 'courses' );
@@ -449,13 +537,14 @@ class MHC_Patients {
 						'club'            => 'bp',
 						'number'          => $num,
 						'patient_user_id' => $user_id,
+						'mns_patient_id'  => $pid,
 						'source'          => $source,
 						'status'          => 'pending_payment',
 						'price'           => $price,
 						'created_at'      => $now,
 						'updated_at'      => $now,
 					);
-					$formats = array( '%s', '%d', '%d', '%s', '%s', '%d', '%s', '%s' );
+					$formats = array( '%s', '%d', '%d', '%d', '%s', '%s', '%d', '%s', '%s' );
 					if ( $doctor_id > 0 ) {
 						$course['doctor_id'] = $doctor_id;
 						$formats[]           = '%d';
@@ -495,7 +584,7 @@ class MHC_Patients {
 				}
 			);
 		} catch ( \Throwable $e ) {
-			return new WP_Error( 'mhc_register', 'شروع دورهٔ جدید ممکن نشد.' );
+			return new WP_Error( 'mhc_register', 'شروع دوره‌ی جدید ممکن نشد.' );
 		}
 
 		if ( $doctor_id > 0 ) {

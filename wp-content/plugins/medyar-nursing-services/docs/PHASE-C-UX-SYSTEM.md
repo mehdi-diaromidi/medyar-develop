@@ -5,7 +5,7 @@
 ## چه عوض شد
 
 - `MNS_UI::nav_active` / `nav_item_is_active` · کلید bottom «more» · سایدبار parent برای order-view/invoice-view
-- جداکنندهٔ خروجی‌ها + برچسب روشن «پنل مدیار» / «برداشت کیف پول»
+- جداکننده‌ی خروجی‌ها + برچسب روشن «پنل مدیار» / «برداشت کیف پول»
 - تلفن سایدبار: `text-align:right` + `dir=ltr`
 - نام‌گذاری: داشبورد (نه خانه) در copy / titles / هدرها
 - پارشال‌های مشترک: `alert-card` · `section-head` · `list-item`

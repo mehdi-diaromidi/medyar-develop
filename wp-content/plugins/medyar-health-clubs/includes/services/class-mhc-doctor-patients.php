@@ -94,16 +94,16 @@ class MHC_Doctor_Patients {
 
 		$sql_where = implode( ' AND ', $where );
 		$count_sql = "SELECT COUNT(DISTINCT c.id) FROM {$ct} c
-			LEFT JOIN {$pt} p ON p.user_id = c.patient_user_id
+			LEFT JOIN {$pt} p ON p.user_id = c.patient_user_id AND p.club = 'bp' AND p.mns_patient_id = c.mns_patient_id
 			{$join_users}
 			WHERE {$sql_where}";
 		$total = (int) $wpdb->get_var( $wpdb->prepare( $count_sql, ...$args ) ); // phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared
 		$pages = max( 1, (int) ceil( $total / $per_page ) );
 		$offset = ( $page - 1 ) * $per_page;
 
-		$list_sql = "SELECT c.*, p.gender AS p_gender, p.birth_date AS p_birth
+		$list_sql = "SELECT c.*, p.gender AS p_gender, p.birth_date AS p_birth, p.first_name AS p_first, p.last_name AS p_last
 			FROM {$ct} c
-			LEFT JOIN {$pt} p ON p.user_id = c.patient_user_id
+			LEFT JOIN {$pt} p ON p.user_id = c.patient_user_id AND p.club = 'bp' AND p.mns_patient_id = c.mns_patient_id
 			{$join_users}
 			WHERE {$sql_where}
 			ORDER BY CASE WHEN c.status IN ('review','review_after') THEN 0 ELSE 1 END ASC, c.updated_at DESC
@@ -176,7 +176,10 @@ class MHC_Doctor_Patients {
 		$uid    = (int) ( $course['patient_user_id'] ?? 0 );
 		$cid    = (int) ( $course['id'] ?? 0 );
 		$status = (string) ( $course['status'] ?? '' );
-		$name   = trim( (string) get_user_meta( $uid, 'first_name', true ) . ' ' . (string) get_user_meta( $uid, 'last_name', true ) );
+		$name   = trim( (string) ( $course['p_first'] ?? '' ) . ' ' . (string) ( $course['p_last'] ?? '' ) );
+		if ( '' === $name ) {
+			$name = trim( (string) get_user_meta( $uid, 'first_name', true ) . ' ' . (string) get_user_meta( $uid, 'last_name', true ) );
+		}
 		if ( '' === $name ) {
 			$u = get_userdata( $uid );
 			$name = $u ? (string) $u->display_name : 'بیمار';

@@ -193,7 +193,7 @@ a{color:#0272b1}
 	<?php if ( $invoice ) : ?>
 		<p class="amount"><span>مبلغ قابل پرداخت</span><strong><?php echo esc_html( MNS_Format::toman( (int) $invoice['amount'] ) ); ?></strong></p>
 		<dl>
-			<div><dt>شمارهٔ فاکتور</dt><dd dir="ltr"><?php echo esc_html( (string) $invoice['number'] ); ?></dd></div>
+			<div><dt>شماره‌ی فاکتور</dt><dd dir="ltr"><?php echo esc_html( (string) $invoice['number'] ); ?></dd></div>
 			<div><dt>تاریخ صدور</dt><dd><?php echo esc_html( MNS_Format::jdate( (string) $invoice['issued_at'] ) ); ?></dd></div>
 		</dl>
 		<?php if ( 'unpaid' === (string) $invoice['status'] ) : ?>

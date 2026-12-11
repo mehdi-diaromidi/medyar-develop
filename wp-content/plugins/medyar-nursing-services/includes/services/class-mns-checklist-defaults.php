@@ -92,7 +92,7 @@ class MNS_Checklist_Defaults {
 	}
 
 	private static function photo( string $key, string $label, int $max = 2, bool $req = false ): array {
-		return array( 'key' => 'f_' . $key, 'type' => 'photo', 'label' => $label, 'help' => 'فقط از محل خدمت، بدون چهرهٔ بیمار', 'required' => $req, 'max_count' => $max );
+		return array( 'key' => 'f_' . $key, 'type' => 'photo', 'label' => $label, 'help' => 'فقط از محل خدمت، بدون چهره‌ی بیمار', 'required' => $req, 'max_count' => $max );
 	}
 
 	/** Something done beyond the normal visit, with its unit price (toman) and the highest count. */
@@ -125,12 +125,12 @@ class MNS_Checklist_Defaults {
 				break;
 			case 'catheter':
 				$list[] = self::extra( 'wash', 'شستشوی سوند یا مثانه', 150000 );
-				$list[] = self::extra( 'bag', 'تعویض کیسهٔ ادرار', 60000, 2 );
+				$list[] = self::extra( 'bag', 'تعویض کیسه‌ی ادرار', 60000, 2 );
 				$list[] = self::extra( 'hard', 'سوندگذاری دشوار', 200000 );
 				break;
 			case 'tube_stoma':
 				$list[] = self::extra( 'wash', 'شستشوی لوله', 100000 );
-				$list[] = self::extra( 'bag', 'تعویض کیسه یا پایهٔ اضافه', 90000, 2 );
+				$list[] = self::extra( 'bag', 'تعویض کیسه یا پایه‌ی اضافه', 90000, 2 );
 				$list[] = self::extra( 'dress', 'پانسمان پوست اطراف', 120000 );
 				break;
 			case 'vitals':
@@ -140,7 +140,7 @@ class MNS_Checklist_Defaults {
 			case 'post_dis':
 				$list[] = self::extra( 'injection', 'تزریق در همان مراجعه', 90000, 3 );
 				$list[] = self::extra( 'dressing', 'پانسمان در همان مراجعه', 150000, 2 );
-				$list[] = self::extra( 'meds', 'تنظیم و آموزش برنامهٔ داروها', 120000 );
+				$list[] = self::extra( 'meds', 'تنظیم و آموزش برنامه‌ی داروها', 120000 );
 				break;
 			case 'hourly':
 				$list[] = self::extra( 'hour', 'ساعت اضافه بر شیفت (هر ساعت)', 180000, 4 );
@@ -153,7 +153,7 @@ class MNS_Checklist_Defaults {
 				$list[] = self::extra( 'device', 'آموزش کار با دستگاه اکسیژن', 120000 );
 				break;
 			case 'education':
-				$list[] = self::extra( 'session', 'ادامهٔ آموزش (هر ۳۰ دقیقه)', 150000, 3 );
+				$list[] = self::extra( 'session', 'ادامه‌ی آموزش (هر ۳۰ دقیقه)', 150000, 3 );
 				break;
 		}
 		// Common to every service.
@@ -199,7 +199,7 @@ class MNS_Checklist_Defaults {
 				$extra,
 				array(
 					self::chk( 'edu', 'نکات مراقبتی به بیمار یا همراه آموزش داده شد', false ),
-					self::chk( 'waste', 'پسماند و وسایل تیز در محفظهٔ ایمن جمع‌آوری شد' ),
+					self::chk( 'waste', 'پسماند و وسایل تیز در محفظه‌ی ایمن جمع‌آوری شد' ),
 					self::note( 'obs', 'مشاهدات و توضیحات' ),
 				)
 			),
@@ -271,9 +271,9 @@ class MNS_Checklist_Defaults {
 
 	private static function cat_inj_serum( string $slug ): array {
 		$prep = array(
-			self::guide( 'rx', 'دارو را فقط با نسخهٔ معتبر پزشک تزریق کنید؛ نام دارو، دوز، راه و زمان را با نسخه تطبیق دهید.', 'warn' ),
+			self::guide( 'rx', 'دارو را فقط با نسخه‌ی معتبر پزشک تزریق کنید؛ نام دارو، دوز، راه و زمان را با نسخه تطبیق دهید.', 'warn' ),
 			self::chk( 'rx_match', 'دارو، دوز و زمان با نسخه تطبیق داده شد' ),
-			self::chk( 'allergy_asked', 'سابقهٔ حساسیت دارویی از بیمار پرسیده شد' ),
+			self::chk( 'allergy_asked', 'سابقه‌ی حساسیت دارویی از بیمار پرسیده شد' ),
 			self::chk( 'expiry', 'تاریخ انقضا و ظاهر دارو بررسی شد' ),
 		);
 		$do = array( self::text( 'drug', 'نام دارو', true ) );
@@ -281,7 +281,7 @@ class MNS_Checklist_Defaults {
 		$before = null;
 		switch ( $slug ) {
 			case 'im_injection':
-				$do[] = self::choice( 'site', 'محل تزریق', array( 'عضلهٔ بازو (دلتوئید)', 'ران', 'سرین (ونتروگلوتئال)' ) );
+				$do[] = self::choice( 'site', 'محل تزریق', array( 'عضله‌ی بازو (دلتوئید)', 'ران', 'سرین (ونتروگلوتئال)' ) );
 				$end[] = self::choice( 'site_after', 'وضعیت محل تزریق', array( 'سالم', 'قرمزی', 'تورم', 'خونریزی' ), 'سالم' );
 				break;
 			case 'sc_injection':
@@ -308,7 +308,7 @@ class MNS_Checklist_Defaults {
 				$end[] = self::choice( 'vein_after', 'وضعیت رگ', array( 'سالم', 'قرمزی', 'تورم', 'نشت مایع' ), 'سالم' );
 				break;
 			case 'iv_cannula':
-				$prep = array( self::chk( 'allergy_asked', 'سابقهٔ حساسیت به چسب یا لاتکس پرسیده شد' ) );
+				$prep = array( self::chk( 'allergy_asked', 'سابقه‌ی حساسیت به چسب یا لاتکس پرسیده شد' ) );
 				$do   = array(
 					self::choice( 'action', 'کار انجام‌شده', array( 'رگ‌گیری جدید', 'تعویض آنژیوکت', 'خارج کردن آنژیوکت' ) ),
 					self::choice( 'gauge', 'سایز آنژیوکت', array( '۱۸', '۲۰', '۲۲', '۲۴' ), null, false ),
@@ -329,7 +329,7 @@ class MNS_Checklist_Defaults {
 
 	private static function cat_wound( string $slug ): array {
 		if ( 'wound_edu' === $slug ) {
-			return self::edu_topics( array( 'شستشوی دست پیش از پانسمان', 'روش تعویض پانسمان', 'نشانه‌های عفونت زخم', 'تغذیهٔ مناسب برای ترمیم', 'زمان مراجعه به پزشک' ) );
+			return self::edu_topics( array( 'شستشوی دست پیش از پانسمان', 'روش تعویض پانسمان', 'نشانه‌های عفونت زخم', 'تغذیه‌ی مناسب برای ترمیم', 'زمان مراجعه به پزشک' ) );
 		}
 		$assess = array(
 			self::choice( 'state', 'وضعیت کلی زخم', array( 'تمیز و در حال ترمیم', 'ترشح دارد', 'مشکوک به عفونت', 'بافت مرده دارد' ), 'تمیز و در حال ترمیم' ),
@@ -343,14 +343,14 @@ class MNS_Checklist_Defaults {
 		);
 		switch ( $slug ) {
 			case 'wound_pressure':
-				array_unshift( $assess, self::choice( 'stage', 'درجهٔ زخم بستر', array( 'درجه ۱', 'درجه ۲', 'درجه ۳', 'درجه ۴', 'قابل تعیین نیست' ) ) );
+				array_unshift( $assess, self::choice( 'stage', 'درجه‌ی زخم بستر', array( 'درجه ۱', 'درجه ۲', 'درجه ۳', 'درجه ۴', 'قابل تعیین نیست' ) ) );
 				$assess[] = self::text( 'location', 'محل زخم (مثلاً خاجی، پاشنه)', true );
 				$care[]   = self::chk( 'reposition', 'تغییر وضعیت هر ۲ ساعت به همراه آموزش داده شد' );
 				break;
 			case 'wound_diabetic':
 				array_unshift( $assess, self::vitals( 'sugar', array( 'sugar' ), 'قند خون', false ) );
 				$care[] = self::chk( 'foot_check', 'هر دو پا از نظر زخم یا ترک جدید بررسی شد' );
-				$care[] = self::chk( 'offload', 'دربارهٔ کفش مناسب و فشار نیاوردن روی زخم توضیح داده شد', false );
+				$care[] = self::chk( 'offload', 'درباره‌ی کفش مناسب و فشار نیاوردن روی زخم توضیح داده شد', false );
 				break;
 			case 'wound_surg_dress':
 				$assess[] = self::choice( 'suture', 'وضعیت بخیه‌ها', array( 'بسته و سالم', 'بازشدگی جزئی', 'بازشدگی' ), 'بسته و سالم' );
@@ -362,7 +362,7 @@ class MNS_Checklist_Defaults {
 					self::choice( 'healed', 'وضعیت جوش‌خوردن زخم', array( 'کامل جوش خورده', 'نیمه', 'باز' ), 'کامل جوش خورده' ),
 				);
 				$care = array(
-					self::num( 'count', 'تعداد بخیه یا منگنهٔ کشیده‌شده', 'عدد', 1, 80 ),
+					self::num( 'count', 'تعداد بخیه یا منگنه‌ی کشیده‌شده', 'عدد', 1, 80 ),
 					self::chk( 'steri', 'در صورت نیاز چسب بخیه (استری‌استریپ) زده شد', false ),
 				);
 				break;
@@ -377,7 +377,7 @@ class MNS_Checklist_Defaults {
 
 	private static function cat_catheter( string $slug ): array {
 		if ( 'foley_care_edu' === $slug ) {
-			return self::edu_topics( array( 'شستشوی محل ورود سوند', 'نگه داشتن کیسه پایین‌تر از مثانه', 'تخلیهٔ کیسه', 'نوشیدن مایعات کافی', 'نشانه‌های عفونت ادراری' ) );
+			return self::edu_topics( array( 'شستشوی محل ورود سوند', 'نگه داشتن کیسه پایین‌تر از مثانه', 'تخلیه‌ی کیسه', 'نوشیدن مایعات کافی', 'نشانه‌های عفونت ادراری' ) );
 		}
 		$care = array(
 			self::choice( 'color', 'رنگ ادرار', array( 'زرد شفاف', 'کدر', 'خونی', 'تیره' ), 'زرد شفاف' ),
@@ -429,7 +429,7 @@ class MNS_Checklist_Defaults {
 				$care = array(
 					self::choice( 'color', 'رنگ استوما', array( 'صورتی و مرطوب', 'رنگ‌پریده', 'تیره یا کبود' ), 'صورتی و مرطوب' ),
 					self::choice( 'skin', 'پوست اطراف استوما', array( 'سالم', 'قرمزی', 'زخم', 'نشت' ), 'سالم' ),
-					self::chk( 'bag', 'کیسه با اندازهٔ مناسب برش و تعویض شد' ),
+					self::chk( 'bag', 'کیسه با اندازه‌ی مناسب برش و تعویض شد' ),
 					self::photo( 'photo', 'عکس استوما', 1 ),
 				);
 				break;
@@ -491,20 +491,20 @@ class MNS_Checklist_Defaults {
 			case 'post_dis_assess':
 				$care = array(
 					self::multi( 'needs', 'نیازهای پرستاری شناسایی‌شده', array( 'پانسمان', 'دارو', 'تغذیه', 'تحرک', 'بهداشت فردی', 'تجهیزات پزشکی' ), true ),
-					self::note( 'plan', 'برنامهٔ مراقبتی پیشنهادی', true ),
+					self::note( 'plan', 'برنامه‌ی مراقبتی پیشنهادی', true ),
 				);
 				break;
 			case 'post_dis_plan':
 				$care = array(
-					self::chk( 'orders', 'دستورات پزشک در خلاصهٔ ترخیص بررسی و اجرا شد' ),
+					self::chk( 'orders', 'دستورات پزشک در خلاصه‌ی ترخیص بررسی و اجرا شد' ),
 					self::note( 'done', 'کارهای انجام‌شده', true ),
 				);
 				break;
 			case 'med_assist':
 				$care = array(
 					self::chk( 'list', 'فهرست داروها با نسخه تطبیق داده شد' ),
-					self::multi( 'issues', 'مشکلات مصرف دارو', array( 'فراموشی دوز', 'دوز اشتباه', 'داروی تکراری', 'عارضهٔ دارویی', 'مشکلی نبود' ) ),
-					self::chk( 'box', 'جعبهٔ داروی هفتگی چیده یا توضیح داده شد', false ),
+					self::multi( 'issues', 'مشکلات مصرف دارو', array( 'فراموشی دوز', 'دوز اشتباه', 'داروی تکراری', 'عارضه‌ی دارویی', 'مشکلی نبود' ) ),
+					self::chk( 'box', 'جعبه‌ی داروی هفتگی چیده یا توضیح داده شد', false ),
 				);
 				break;
 			case 'surgery_drain':
@@ -558,7 +558,7 @@ class MNS_Checklist_Defaults {
 			case 'o2_therapy':
 				$care = array(
 					self::guide( 'fire', 'سیگار و شعله را از محل اکسیژن دور نگه دارید.', 'warn' ),
-					self::choice( 'device', 'وسیلهٔ اکسیژن', array( 'کانولای بینی', 'ماسک ساده', 'ماسک ذخیره‌دار' ) ),
+					self::choice( 'device', 'وسیله‌ی اکسیژن', array( 'کانولای بینی', 'ماسک ساده', 'ماسک ذخیره‌دار' ) ),
 					self::num( 'flow', 'جریان اکسیژن', 'لیتر در دقیقه', 1, 15, 1, 6 ),
 				);
 				break;
@@ -594,9 +594,9 @@ class MNS_Checklist_Defaults {
 
 	private static function cat_education( string $slug ): array {
 		$topics = array(
-			'edu_bp_bg'          => array( 'کار با دستگاه فشار خون', 'کار با دستگاه قند خون', 'ثبت عددها در دفترچه', 'محدودهٔ طبیعی عددها' ),
+			'edu_bp_bg'          => array( 'کار با دستگاه فشار خون', 'کار با دستگاه قند خون', 'ثبت عددها در دفترچه', 'محدوده‌ی طبیعی عددها' ),
 			'edu_sc_inject'      => array( 'آماده‌سازی قلم یا سرنگ انسولین', 'محل‌های تزریق و چرخش آن‌ها', 'روش تزریق', 'نگهداری انسولین', 'علائم افت قند' ),
-			'edu_pressure_ulcer' => array( 'تغییر وضعیت منظم', 'مراقبت از پوست', 'تشک مواج و بالش', 'تغذیه و مایعات', 'نشانه‌های اولیهٔ زخم' ),
+			'edu_pressure_ulcer' => array( 'تغییر وضعیت منظم', 'مراقبت از پوست', 'تشک مواج و بالش', 'تغذیه و مایعات', 'نشانه‌های اولیه‌ی زخم' ),
 			'edu_safe_transfer'  => array( 'جابه‌جایی از تخت به صندلی', 'استفاده از وسایل کمکی', 'وضعیت درست بدن مراقب', 'پیشگیری از زمین‌خوردن' ),
 			'edu_devices'        => array( 'مراقبت از سوند', 'مراقبت از لوله تغذیه', 'تمیز کردن تجهیزات', 'نشانه‌های مشکل' ),
 		);

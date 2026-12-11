@@ -59,7 +59,7 @@ class MNS_REST {
 			return new WP_Error( 'ERR_AUTH', 'برای ادامه وارد شوید.', array( 'status' => 401 ) );
 		}
 		if ( ! current_user_can( MNS_Roles::CAP_PATIENT_PANEL ) && ! current_user_can( 'manage_options' ) ) {
-			return new WP_Error( 'ERR_FORBIDDEN', 'اجازهٔ این کار را ندارید.', array( 'status' => 403 ) );
+			return new WP_Error( 'ERR_FORBIDDEN', 'اجازه‌ی این کار را ندارید.', array( 'status' => 403 ) );
 		}
 		return true;
 	}
@@ -72,7 +72,7 @@ class MNS_REST {
 			return new WP_Error( 'ERR_AUTH', 'برای ادامه وارد شوید.', array( 'status' => 401 ) );
 		}
 		if ( ! current_user_can( MNS_Roles::CAP_NURSE_PANEL ) && ! current_user_can( 'manage_options' ) ) {
-			return new WP_Error( 'ERR_FORBIDDEN', 'اجازهٔ این کار را ندارید.', array( 'status' => 403 ) );
+			return new WP_Error( 'ERR_FORBIDDEN', 'اجازه‌ی این کار را ندارید.', array( 'status' => 403 ) );
 		}
 		return true;
 	}
@@ -85,7 +85,7 @@ class MNS_REST {
 			return new WP_Error( 'ERR_AUTH', 'برای ادامه وارد شوید.', array( 'status' => 401 ) );
 		}
 		if ( ! current_user_can( MNS_Roles::CAP_MANAGE ) && ! current_user_can( 'manage_options' ) ) {
-			return new WP_Error( 'ERR_FORBIDDEN', 'اجازهٔ این کار را ندارید.', array( 'status' => 403 ) );
+			return new WP_Error( 'ERR_FORBIDDEN', 'اجازه‌ی این کار را ندارید.', array( 'status' => 403 ) );
 		}
 		return true;
 	}

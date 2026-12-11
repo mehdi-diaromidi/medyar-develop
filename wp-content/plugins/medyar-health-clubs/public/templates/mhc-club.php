@@ -70,14 +70,7 @@ if ( 'patient' === $panel ) {
 	$mhc_user = wp_get_current_user();
 	$mhc_pg   = MHC_Pages::current_page( 'patient' );
 	$is_pat   = MHC_Access::is_patient( (int) $mhc_user->ID );
-	// Existing patient with an open course leaves signup; without one they may start the next course here.
-	if ( $is_pat && 'signup' === $mhc_pg ) {
-		$open = MHC_Patients::open_course( (int) $mhc_user->ID );
-		if ( $open ) {
-			wp_safe_redirect( MHC_Pages::course_url( (int) $open['id'] ) );
-			exit;
-		}
-	}
+	// Signup stays open for members too: a course can be started for another of the account's patients.
 	if ( ! $is_pat && 'signup' !== $mhc_pg ) {
 		wp_safe_redirect( MHC_Pages::panel_url( 'patient', 'signup' ) );
 		exit;

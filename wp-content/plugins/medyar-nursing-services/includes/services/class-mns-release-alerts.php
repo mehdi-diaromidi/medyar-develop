@@ -127,7 +127,7 @@ class MNS_Release_Alerts {
 
 	public static function mark_seen(): void {
 		if ( ! MNS_Roles::user_can_page( MNS_Admin_Menu::SLUG_DASHBOARD ) ) {
-			wp_die( esc_html( 'شما اجازهٔ این کار را ندارید.' ) );
+			wp_die( esc_html( 'شما اجازه‌ی این کار را ندارید.' ) );
 		}
 		check_admin_referer( self::SEEN );
 		$id  = isset( $_POST['alert_id'] ) ? (int) $_POST['alert_id'] : 0;

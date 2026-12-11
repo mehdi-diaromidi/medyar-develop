@@ -65,7 +65,7 @@ class MHC_REST_Doctor {
 			return new WP_Error( 'ERR_AUTH', 'برای ادامه وارد شوید.', array( 'status' => 401 ) );
 		}
 		if ( ! MHC_Access::is_approved_doctor() && ! current_user_can( 'manage_options' ) ) {
-			return new WP_Error( 'ERR_FORBIDDEN', 'اجازهٔ این کار را ندارید.', array( 'status' => 403 ) );
+			return new WP_Error( 'ERR_FORBIDDEN', 'اجازه‌ی این کار را ندارید.', array( 'status' => 403 ) );
 		}
 		return true;
 	}

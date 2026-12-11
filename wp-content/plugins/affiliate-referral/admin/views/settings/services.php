@@ -36,7 +36,7 @@ $extra_fields = static function ( ?array $item ) use ( $rules ): void {
 			<label for="arp-svc-inviter-pct">درصد معرف همکار</label>
 			<input type="number" name="inviter_percentage" id="arp-svc-inviter-pct" min="0" max="100" step="0.01" dir="ltr" class="small-text" value="<?php echo esc_attr( $i_pct ); ?>" data-arp-percent="inviter" /> ٪
 		</div>
-		<p class="description">پورسانت معرف پیشنهادی: <strong data-arp-commission-out="inviter">—</strong><br />اگر همکارِ ثبت‌کنندهٔ معرفی توسط یکی از «یوزرهای خاص دعوت» معرفی شده باشد، این درصد از مبلغ خدمت به کیف پول معرف واریز می‌شود.</p>
+		<p class="description">پورسانت معرف پیشنهادی: <strong data-arp-commission-out="inviter">—</strong><br />اگر همکارِ ثبت‌کننده‌ی معرفی توسط یکی از «یوزرهای خاص دعوت» معرفی شده باشد، این درصد از مبلغ خدمت به کیف پول معرف واریز می‌شود.</p>
 	</div>
 	<?php
 };

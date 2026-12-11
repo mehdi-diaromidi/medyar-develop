@@ -403,7 +403,7 @@ class MNS_Checklist {
 						}
 					}
 					if ( count( $opts ) < 2 ) {
-						throw MNS_Error::validation( 'حداقل دو گزینهٔ یکتا لازم است.', 'steps.' . $si . '.fields.' . $fi . '.options' );
+						throw MNS_Error::validation( 'حداقل دو گزینه‌ی یکتا لازم است.', 'steps.' . $si . '.fields.' . $fi . '.options' );
 					}
 					if ( count( $opts ) > 30 ) {
 						throw MNS_Error::validation( 'حداکثر ۳۰ گزینه.', 'steps.' . $si . '.fields.' . $fi . '.options' );
@@ -412,7 +412,7 @@ class MNS_Checklist {
 					if ( 'choice' === $type && isset( $field['normal'] ) && '' !== (string) $field['normal'] ) {
 						$normal = sanitize_text_field( (string) $field['normal'] );
 						if ( ! in_array( $normal, $opts, true ) ) {
-							throw MNS_Error::validation( 'گزینهٔ معمول باید یکی از گزینه‌ها باشد.', 'steps.' . $si . '.fields.' . $fi . '.normal' );
+							throw MNS_Error::validation( 'گزینه‌ی معمول باید یکی از گزینه‌ها باشد.', 'steps.' . $si . '.fields.' . $fi . '.normal' );
 						}
 						$row['normal'] = $normal;
 					}
@@ -623,7 +623,7 @@ class MNS_Checklist {
 						continue;
 					}
 					if ( $bp[0] < self::BP_LIMITS['sys'][2] || $bp[0] > self::BP_LIMITS['sys'][3] || $bp[1] < self::BP_LIMITS['dia'][2] || $bp[1] > self::BP_LIMITS['dia'][3] ) {
-						$warnings[ $key ] = 'فشار خارج از محدودهٔ طبیعی است.';
+						$warnings[ $key ] = 'فشار خارج از محدوده‌ی طبیعی است.';
 					}
 				}
 
@@ -634,7 +634,7 @@ class MNS_Checklist {
 						$pv = isset( $arr[ $pp ] ) ? trim( (string) $arr[ $pp ] ) : '';
 						if ( '' === $pv ) {
 							if ( ! empty( $field['required'] ) && $final ) {
-								$errors[ $key ] = 'همهٔ موارد علائم حیاتی را وارد کنید.';
+								$errors[ $key ] = 'همه‌ی موارد علائم حیاتی را وارد کنید.';
 							}
 							continue;
 						}
@@ -643,7 +643,7 @@ class MNS_Checklist {
 							if ( ! $bp || $bp[1] >= $bp[0] || $bp[0] < self::BP_LIMITS['sys'][0] || $bp[0] > self::BP_LIMITS['sys'][1] ) {
 								$errors[ $key ] = 'عدد فشار درست نیست.';
 							} elseif ( $bp[0] < self::BP_LIMITS['sys'][2] || $bp[0] > self::BP_LIMITS['sys'][3] || $bp[1] < self::BP_LIMITS['dia'][2] || $bp[1] > self::BP_LIMITS['dia'][3] ) {
-								$warnings[ $key ] = 'برخی علائم خارج از محدودهٔ طبیعی است.';
+								$warnings[ $key ] = 'برخی علائم خارج از محدوده‌ی طبیعی است.';
 							}
 							continue;
 						}
@@ -656,7 +656,7 @@ class MNS_Checklist {
 						if ( $n < $lim[2] || $n > $lim[3] ) {
 							$errors[ $key ] = $lim[0] . ': عدد درست نیست.';
 						} elseif ( $n < $lim[4] || $n > $lim[5] ) {
-							$warnings[ $key ] = 'برخی علائم خارج از محدودهٔ طبیعی است.';
+							$warnings[ $key ] = 'برخی علائم خارج از محدوده‌ی طبیعی است.';
 						}
 					}
 				}
@@ -903,7 +903,7 @@ class MNS_Checklist {
 		$ordered = array_values( $vals );
 		for ( $i = 1; $i < count( $ordered ); $i++ ) {
 			if ( $ordered[ $i ] < $ordered[ $i - 1 ] ) {
-				throw MNS_Error::validation( 'ترتیب بازه باید حداقل ≤ بازهٔ معمول ≤ حداکثر باشد.', $path );
+				throw MNS_Error::validation( 'ترتیب بازه باید حداقل ≤ بازه‌ی معمول ≤ حداکثر باشد.', $path );
 			}
 		}
 	}

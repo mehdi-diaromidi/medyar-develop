@@ -29,7 +29,7 @@ class MNS_Admin_Patients {
 
 	private static function guard(): void {
 		if ( ! self::can_access() ) {
-			MNS_Admin_Ui::fail( MNS_Admin_Menu::SLUG_DASHBOARD, 'شما اجازهٔ این کار را ندارید.' );
+			MNS_Admin_Ui::fail( MNS_Admin_Menu::SLUG_DASHBOARD, 'شما اجازه‌ی این کار را ندارید.' );
 		}
 	}
 

@@ -146,7 +146,7 @@ class MHC_Admin_Courses {
 
 	public static function render_list(): void {
 		if ( ! current_user_can( MHC_Roles::CAP_MANAGE ) ) {
-			wp_die( esc_html__( 'شما اجازهٔ این صفحه را ندارید.', 'medyar-health-clubs' ) );
+			wp_die( esc_html__( 'شما اجازه‌ی این صفحه را ندارید.', 'medyar-health-clubs' ) );
 		}
 
 		$table = new MHC_Courses_Table();
@@ -158,6 +158,7 @@ class MHC_Admin_Courses {
 		echo '<form method="get">';
 		echo '<input type="hidden" name="page" value="' . esc_attr( self::SLUG ) . '" />';
 		$table->views();
+		$table->phase_steps();
 		$table->search_box( __( 'جست‌وجوی دوره', 'medyar-health-clubs' ), 'mhc-course-search' );
 		$table->display();
 		echo '</form>';
@@ -175,12 +176,12 @@ class MHC_Admin_Courses {
 
 	private static function render_detail( int $course_id ): void {
 		if ( ! current_user_can( MHC_Roles::CAP_MANAGE ) ) {
-			wp_die( esc_html__( 'شما اجازهٔ این صفحه را ندارید.', 'medyar-health-clubs' ) );
+			wp_die( esc_html__( 'شما اجازه‌ی این صفحه را ندارید.', 'medyar-health-clubs' ) );
 		}
 		$row      = self::course( $course_id );
 		$list_url = admin_url( 'admin.php?page=' . self::SLUG );
 		if ( ! $row ) {
-			MHC_Admin_Doctors::header( 'جزئیات دوره', array( array( 'label' => 'همهٔ دوره‌ها', 'url' => $list_url ) ) );
+			MHC_Admin_Doctors::header( 'جزئیات دوره', array( array( 'label' => 'همه‌ی دوره‌ها', 'url' => $list_url ) ) );
 			echo MHC_Admin_UI::empty_state( __( 'دوره یافت نشد.', 'medyar-health-clubs' ) ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
 			MHC_Admin_Doctors::footer();
 			return;
@@ -188,7 +189,7 @@ class MHC_Admin_Courses {
 
 		$uid     = (int) ( $row['patient_user_id'] ?? 0 );
 		$user    = get_userdata( $uid );
-		$pat     = MHC_Patients::row_for_user( $uid ) ?: array();
+		$pat     = MHC_Patients::for_course( $row ) ?: array();
 		$did     = (int) ( $row['doctor_id'] ?? 0 );
 		$doc     = $did > 0 ? self::doctor( $did ) : null;
 		$intake  = MHC_Intakes::for_course( $course_id );
@@ -258,11 +259,11 @@ class MHC_Admin_Courses {
 			}
 		}
 
-		$actions = array( array( 'label' => 'همهٔ دوره‌ها', 'url' => $list_url ) );
+		$actions = array( array( 'label' => 'همه‌ی دوره‌ها', 'url' => $list_url ) );
 		if ( '' !== $print_url ) {
 			$actions[] = array( 'label' => 'چاپ گزارش و نمودار', 'url' => $print_url );
 		}
-		MHC_Admin_Doctors::header( 'دورهٔ ' . MHC_Courses_Table::fa_digits( (string) (int) ( $row['number'] ?? 0 ) ) . ' — ' . $pat_name, $actions );
+		MHC_Admin_Doctors::header( 'دوره‌ی ' . MHC_Courses_Table::fa_digits( (string) (int) ( $row['number'] ?? 0 ) ) . ' — ' . $pat_name, $actions );
 		self::detail_notices();
 		echo MHC_Admin_UI::hint( 'تغییر پزشک فقط قبل از شروع پایش امکان‌پذیر است. نمودار کامل از لینک چاپ گزارش در دسترس است.' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
 
@@ -323,10 +324,10 @@ class MHC_Admin_Courses {
 		echo '<div class="mns-two"><div class="mns-two__main">';
 
 		/* Summary */
-		self::box_open( 'خلاصهٔ دوره' );
+		self::box_open( 'خلاصه‌ی دوره' );
 		echo '<table class="mns-details" role="presentation"><tbody>';
 		self::detail_row( 'شناسه', '#' . MHC_Courses_Table::fa_digits( (string) $course_id ) );
-		self::detail_row( 'شمارهٔ دوره', MHC_Courses_Table::fa_digits( (string) (int) ( $row['number'] ?? 0 ) ) );
+		self::detail_row( 'شماره‌ی دوره', MHC_Courses_Table::fa_digits( (string) (int) ( $row['number'] ?? 0 ) ) );
 		self::detail_row( 'منبع', self::source_label( (string) ( $row['source'] ?? '' ) ) );
 		self::detail_row( 'مبلغ دوره', MHC_Courses_Table::money( (int) ( $row['price'] ?? 0 ) ) );
 		self::detail_row( 'پرداخت‌شده', MHC_Courses_Table::money( (int) ( $row['paid_amount'] ?? 0 ) ) );
@@ -381,7 +382,7 @@ class MHC_Admin_Courses {
 		self::box_close();
 
 		/* Intake */
-		self::box_open( 'پروندهٔ اولیه' );
+		self::box_open( 'پرونده‌ی اولیه' );
 		if ( $intake ) {
 			$patient_uid = $uid;
 			$partial     = MHC_PLUGIN_DIR . 'public/views/doctor/partial-intake-summary.php';
@@ -415,7 +416,7 @@ class MHC_Admin_Courses {
 		self::box_close();
 
 		/* Timeline */
-		self::box_open( 'تاریخچهٔ دوره' );
+		self::box_open( 'تاریخچه‌ی دوره' );
 		if ( ! $events ) {
 			echo '<p class="mns-empty">رویدادی ثبت نشده است.</p>';
 		} else {
@@ -450,7 +451,7 @@ class MHC_Admin_Courses {
 			echo '</form>';
 			self::box_close();
 		} elseif ( 'closed' === $status ) {
-			self::box_open( 'نتیجهٔ دوره' );
+			self::box_open( 'نتیجه‌ی دوره' );
 			$rk = (string) ( $row['result'] ?? '' );
 			echo '' === $rk ? '<p class="mns-muted">ثبت نشده</p>' : '<p><strong>' . esc_html( MHC_Admin_UI::label( 'result', $rk ) ) . '</strong></p>';
 			if ( ! empty( $row['result_note'] ) ) {
@@ -526,7 +527,7 @@ class MHC_Admin_Courses {
 			echo '<input type="hidden" name="doctor_id" value="' . esc_attr( (string) $did ) . '" />';
 			echo '<input type="search" id="mhc_doctor_id" class="widefat" data-mns-picker-input placeholder="جست‌وجوی پزشک…" value="' . esc_attr( $cur_name ) . '" autocomplete="off" />';
 			echo '<div class="mns-picker-list" data-mns-picker-list hidden></div></span></div>';
-			echo '<div class="mns-n360-actions"><button type="submit" class="button button-primary">ذخیرهٔ پزشک</button></div>';
+			echo '<div class="mns-n360-actions"><button type="submit" class="button button-primary">ذخیره‌ی پزشک</button></div>';
 			echo '</form>';
 		} elseif ( $doc ) {
 			echo '<p class="description">بعد از شروع پایش پزشک قابل تغییر نیست.</p>';
@@ -566,7 +567,7 @@ class MHC_Admin_Courses {
 		echo '<input type="hidden" name="nurse_user_id" value="' . esc_attr( (string) $nid ) . '" />';
 		echo '<input type="search" id="mhc_nurse_id" class="widefat" data-mns-picker-input placeholder="جست‌وجوی پرستار…" value="' . esc_attr( $nurse_cur ) . '" autocomplete="off" />';
 		echo '<div class="mns-picker-list" data-mns-picker-list hidden></div></span></div>';
-		echo '<div class="mns-n360-actions"><button type="submit" class="button">ذخیرهٔ پرستار</button></div></form>';
+		echo '<div class="mns-n360-actions"><button type="submit" class="button">ذخیره‌ی پرستار</button></div></form>';
 		self::box_close();
 
 		echo '</div></div></div>';

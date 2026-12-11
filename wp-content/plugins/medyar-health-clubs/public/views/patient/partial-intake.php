@@ -17,7 +17,7 @@ $uid      = (int) $user->ID;
 $cid      = (int) ( $course['id'] ?? 0 );
 $readonly = is_array( $intake );
 $data     = $readonly ? (array) ( $intake['data'] ?? array() ) : array();
-$patient  = MHC_Patients::row_for_user( $uid );
+$patient  = MHC_Patients::for_course( $course );
 $gender   = is_array( $patient ) ? (string) ( $patient['gender'] ?? '' ) : '';
 $birth    = is_array( $patient ) ? (string) ( $patient['birth_date'] ?? '' ) : '';
 $age      = null;
@@ -45,7 +45,7 @@ $conds = array(
 	'kidney'   => 'بیماری کلیوی',
 	'diabetes' => 'دیابت',
 	'lipid'    => 'چربی خون',
-	'stroke'   => 'سابقهٔ سکتهٔ مغزی',
+	'stroke'   => 'سابقه‌ی سکته‌ی مغزی',
 	'other'    => 'سایر بیماری‌ها',
 );
 $sym_labels = array(
@@ -64,7 +64,7 @@ $since_map = array(
 if ( ! defined( 'MHC_MED_ROWS_MAX' ) ) {
 	define( 'MHC_MED_ROWS_MAX', 8 );
 }
-$freq_opts = array( 'روزی ۱ بار', 'روزی ۲ بار', 'روزی ۳ بار', 'هر شب', 'هفته‌ای چند بار' );
+$freq_opts = array( 'روزی ۱ بار', 'روزی ۲ بار', 'روزی ۳ بار', 'روزی ۴ بار', 'هر شب', 'هفته‌ای چند بار' );
 $when_opts = array( 'صبح', 'ظهر', 'عصر', 'شب', 'هنگام نیاز' );
 $rest      = esc_url_raw( rest_url( MHC_REST::NS . '/' ) );
 $nonce     = wp_create_nonce( 'wp_rest' );
@@ -83,7 +83,7 @@ $yn = static function ( string $name, $val, bool $ro ) {
 		<div class="arp-refs__intro mns-page-header__intro">
 			<h1 class="arp-refs__title mns-page-header__title">
 				<span class="arp-refs__title-icon mns-page-header__title-icon" aria-hidden="true"><?php echo mhc_icon( 'file-text' ) ?: ''; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?></span>
-				<span class="arp-refs__title-text"><?php echo esc_html__( 'پروندهٔ اولیه', 'medyar-health-clubs' ); ?></span>
+				<span class="arp-refs__title-text"><?php echo esc_html__( 'پرونده‌ی اولیه', 'medyar-health-clubs' ); ?></span>
 			</h1>
 			<p class="arp-refs__lead mns-page-header__lead"><?php echo esc_html__( 'این اطلاعات را پزشک قبل از دیدن نمودار فشار شما می‌خواند. بعد از ثبت قابل ویرایش نیست.', 'medyar-health-clubs' ); ?></p>
 		</div>
@@ -110,12 +110,12 @@ $yn = static function ( string $name, $val, bool $ro ) {
 		</div>
 		<?php $bmi_on = '' !== $h && '' !== $w && '—' !== $bmi && '' !== $bmi; ?>
 		<div class="bp-fold bp-fold--bmi<?php echo $bmi_on ? ' is-open' : ''; ?>" data-mhc-bmi-wrap aria-live="polite">
-			<div class="bp-fold__in"><p class="bp-bmi"><?php echo esc_html__( 'شاخص تودهٔ بدن:', 'medyar-health-clubs' ); ?> <b data-mhc-bmi><?php echo esc_html( $bmi ); ?></b></p></div>
+			<div class="bp-fold__in"><p class="bp-bmi"><?php echo esc_html__( 'شاخص توده‌ی بدن:', 'medyar-health-clubs' ); ?> <b data-mhc-bmi><?php echo esc_html( $bmi ); ?></b></p></div>
 		</div>
 	</div>
 
 	<div class="bp-sec">
-		<div class="bp-sec__head"><span class="bp-sec__n">۲</span><h2 class="bp-sec__title"><?php echo esc_html__( 'سابقهٔ فشار خون', 'medyar-health-clubs' ); ?></h2></div>
+		<div class="bp-sec__head"><span class="bp-sec__n">۲</span><h2 class="bp-sec__title"><?php echo esc_html__( 'سابقه‌ی فشار خون', 'medyar-health-clubs' ); ?></h2></div>
 		<div class="bp-qs">
 		<div class="bp-q"><p><?php echo esc_html__( 'قبلاً تشخیص فشار خون بالا داشته‌اید؟', 'medyar-health-clubs' ); ?></p><div class="bp-q__ctl"><?php $yn( 'hx_diagnosed', $data['hx_diagnosed'] ?? 0, $readonly ); ?></div></div>
 		<?php $hx_yes = ! empty( $data['hx_diagnosed'] ); ?>

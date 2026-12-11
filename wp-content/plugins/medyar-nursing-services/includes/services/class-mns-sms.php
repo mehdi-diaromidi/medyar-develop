@@ -219,7 +219,7 @@ class MNS_Sms {
 				'vars'     => array( 'code', 'ref' ),
 			),
 			self::EVT_ADMIN_DIGEST            => array(
-				'title'    => 'خلاصهٔ شبانهٔ هشدارها (ادمین)',
+				'title'    => 'خلاصه‌ی شبانه‌ی هشدارها (ادمین)',
 				'audience' => 'ادمین',
 				'group'    => 'admin',
 				'hint'     => 'ساعت ۲۲ هر شب برای ادمین‌های انتخاب‌شده، فقط اگر هشداری باشد (همراه ایمیل).',
@@ -250,7 +250,7 @@ class MNS_Sms {
 				'title'    => 'تغییر زمان سفارش (پرستار)',
 				'audience' => 'پرستار',
 				'group'    => 'nurse',
-				'hint'     => 'وقتی پشتیبانی تاریخ یا بازهٔ سفارشِ تخصیص‌یافته را عوض می‌کند.',
+				'hint'     => 'وقتی پشتیبانی تاریخ یا بازه‌ی سفارشِ تخصیص‌یافته را عوض می‌کند.',
 				'vars'     => array( 'code', 'patient_name', 'date', 'shift', 'ref' ),
 			),
 			self::EVT_ORDER_MISSED_NURSE      => array(
@@ -282,7 +282,7 @@ class MNS_Sms {
 				'vars'     => array( 'name' ),
 			),
 			self::EVT_NURSE_REINSTATED        => array(
-				'title'    => 'فعال‌شدن دوبارهٔ حساب پرستار',
+				'title'    => 'فعال‌شدن دوباره‌ی حساب پرستار',
 				'audience' => 'پرستار',
 				'group'    => 'nurse',
 				'hint'     => 'وقتی ادمین تعلیق پرستار را برمی‌دارد.',
@@ -292,7 +292,7 @@ class MNS_Sms {
 				'title'    => 'یادآوری نوبت فردا (بیمار)',
 				'audience' => 'بیمار',
 				'group'    => 'patient',
-				'hint'     => 'ساعت ۱۸ روز قبل از خدمت، برای سفارش‌هایی که پرستارشان تعیین شده است؛ نام و شمارهٔ پرستار هم در متن است.',
+				'hint'     => 'ساعت ۱۸ روز قبل از خدمت، برای سفارش‌هایی که پرستارشان تعیین شده است؛ نام و شماره‌ی پرستار هم در متن است.',
 				'vars'     => array( 'code', 'date', 'shift', 'nurse_name', 'nurse_phone', 'ref' ),
 			),
 			self::EVT_ORDER_REVIEW            => array(
@@ -306,7 +306,7 @@ class MNS_Sms {
 				'title'    => 'تغییر زمان سفارش (بیمار)',
 				'audience' => 'بیمار',
 				'group'    => 'patient',
-				'hint'     => 'وقتی پشتیبانی تاریخ یا بازهٔ سفارش را عوض می‌کند.',
+				'hint'     => 'وقتی پشتیبانی تاریخ یا بازه‌ی سفارش را عوض می‌کند.',
 				'vars'     => array( 'code', 'date', 'shift', 'ref' ),
 			),
 			self::EVT_DISPUTE_ADMIN => array(
@@ -352,7 +352,7 @@ class MNS_Sms {
 				'vars'     => array( 'code', 'ref' ),
 			),
 			self::EVT_DISPUTE_CLOSED => array(
-				'title'    => 'نتیجهٔ اعتراض به مبلغ (بیمار)',
+				'title'    => 'نتیجه‌ی اعتراض به مبلغ (بیمار)',
 				'audience' => 'بیمار',
 				'group'    => 'patient',
 				'hint'     => 'پس از رسیدگی ادمین. %token% بخش آخر لینک پرداخت است و تنها متغیر لینک است.',
@@ -418,7 +418,7 @@ class MNS_Sms {
 				'title'    => 'ثبت نظر پس از تکمیل (پرستار)',
 				'audience' => 'پرستار',
 				'group'    => 'nurse',
-				'hint'     => 'وقتی سفارش تکمیل شد؛ پرستار در همان صفحهٔ سفارش نظر می‌دهد.',
+				'hint'     => 'وقتی سفارش تکمیل شد؛ پرستار در همان صفحه‌ی سفارش نظر می‌دهد.',
 				'vars'     => array( 'code', 'ref' ),
 			),
 			self::EVT_LOYALTY_REWARD          => array(
@@ -479,9 +479,9 @@ class MNS_Sms {
 			self::EVT_SERVICE_ENDED        => "خدمت پرستاری شما پایان یافت.\nکد سفارش: {code}\n" . $patient_order,
 			self::EVT_INVOICE_ISSUED       => "فاکتور سفارش پرستاری شما صادر شد.\nکد سفارش: {code}\nمبلغ: {amount} تومان\nپرداخت:\n" . $pay . '{token}',
 			self::EVT_INVOICE_REMIND       => "یادآوری: فاکتور سفارش پرستاری شما هنوز پرداخت نشده است.\nکد سفارش: {code}\nمبلغ: {amount} تومان\nپرداخت:\n" . $pay . '{token}',
-			self::EVT_PAYMENT_OK           => "پرداخت فاکتور شما با موفقیت انجام شد.\nشمارهٔ فاکتور: {code}\nمبلغ: {amount} تومان\n" . $patient_bill,
+			self::EVT_PAYMENT_OK           => "پرداخت فاکتور شما با موفقیت انجام شد.\nشماره‌ی فاکتور: {code}\nمبلغ: {amount} تومان\n" . $patient_bill,
 			self::EVT_ORDER_CANCELLED      => "سفارش پرستاری شما لغو شد.\nکد سفارش: {code}\n" . $patient_order,
-			self::EVT_ADMIN_DIGEST         => "گزارش شبانهٔ پرستاری مدیار:\nبدون پرستار نزدیک شروع: {no_nurse}\nخدمت شروع‌نشده: {not_started}\nدرخواست عضویت بیش از ۲۴ ساعت: {applications}\nفاکتور نیازمند پیگیری: {unpaid}\nپیامک ناموفق: {sms_fail}\nواریز ناموفق کیف پول: {wallet_fail}\n" . admin_url( 'admin.php?page=mns-dashboard' ),
+			self::EVT_ADMIN_DIGEST         => "گزارش شبانه‌ی پرستاری مدیار:\nبدون پرستار نزدیک شروع: {no_nurse}\nخدمت شروع‌نشده: {not_started}\nدرخواست عضویت بیش از ۲۴ ساعت: {applications}\nفاکتور نیازمند پیگیری: {unpaid}\nپیامک ناموفق: {sms_fail}\nواریز ناموفق کیف پول: {wallet_fail}\n" . admin_url( 'admin.php?page=mns-dashboard' ),
 			self::EVT_ORDER_WAITING_ADMIN  => "سفارش بدون پرستار ثبت شد.\nکد سفارش: {code}\nبیمار: {patient_name}\nتاریخ: {date}\nبازه: {shift}\nتخصیص:\n" . $admin_order,
 			self::EVT_NURSE_RELEASE_ADMIN  => "پرستار از سفارش انصراف داد.\nکد سفارش: {code}\nپرستار: {name}\nدلیل: {reason}\nوضعیت جایگزین: {replacement}\nتاریخ: {date}\nبازه: {shift}\n" . $admin_order,
 			self::EVT_VISIT_REMINDER_NURSE => "پرستار گرامی، فردا سفارش دارید.\nتاریخ: {date}\nتعداد سفارش: {count}\nجزئیات و نشانی‌ها:\n" . $nurse_orders,
@@ -495,18 +495,18 @@ class MNS_Sms {
 			self::EVT_ORDER_REVIEW         => "سفارش شما هنوز پرستار ندارد و پشتیبانی آن را بررسی می‌کند. به‌زودی با شما تماس می‌گیریم.\nکد سفارش: {code}\n" . $patient_order,
 			self::EVT_TIME_CHANGED         => "زمان سفارش پرستاری شما تغییر کرد.\nکد سفارش: {code}\nتاریخ: {date}\nبازه: {shift}\n" . $patient_order,
 			self::EVT_DISPUTE_ADMIN          => "بیمار به مبلغ فاکتور اعتراض کرد و فاکتور تا رسیدگی قفل است.\nکد سفارش: {code}\nمبلغ: {amount} تومان\n" . $admin_finance,
-			self::EVT_PAY_PROBLEM_ADMIN      => "پرداختی نیاز به بررسی دستی دارد.\nشمارهٔ فاکتور: {code}\n" . $admin_finance,
-			self::EVT_WALLET_FAIL_ADMIN      => "واریز سهم پرستار به کیف پول ناموفق بود.\nشمارهٔ فاکتور: {code}\n" . $admin_finance,
+			self::EVT_PAY_PROBLEM_ADMIN      => "پرداختی نیاز به بررسی دستی دارد.\nشماره‌ی فاکتور: {code}\n" . $admin_finance,
+			self::EVT_WALLET_FAIL_ADMIN      => "واریز سهم پرستار به کیف پول ناموفق بود.\nشماره‌ی فاکتور: {code}\n" . $admin_finance,
 			self::EVT_ORDER_CANCELLED_ADMIN  => "بیمار سفارش را لغو کرد.\nکد سفارش: {code}\nبیمار: {patient_name}\nتاریخ: {date}\nبازه: {shift}\n" . $admin_order,
 			self::EVT_RECURRING_FAILED_ADMIN => "ساخت نوبت دوره‌ای ناموفق بود؛ لطفاً پیگیری کنید.\nبیمار: {patient_name}\nتاریخ: {date}\n" . $admin_people,
 			self::EVT_ORDER_EDITED_NURSE     => "پرستار گرامی، اطلاعات سفارش تغییر کرد. پیش از مراجعه دوباره بخوانید.\nکد سفارش: {code}\n" . $nurse_order,
 			self::EVT_DISPUTE_CLOSED         => "اعتراض شما به مبلغ فاکتور بررسی شد.\nکد سفارش: {code}\nمبلغ قابل پرداخت: {amount} تومان\nپرداخت:\n" . $pay . '{token}',
-			self::EVT_PAY_TO_WALLET          => "پرداخت شما روی فاکتور ثبت نشد و مبلغ آن به کیف پولتان برگشت.\nشمارهٔ فاکتور: {code}\nمبلغ: {amount} تومان\n" . $patient_bill,
+			self::EVT_PAY_TO_WALLET          => "پرداخت شما روی فاکتور ثبت نشد و مبلغ آن به کیف پولتان برگشت.\nشماره‌ی فاکتور: {code}\nمبلغ: {amount} تومان\n" . $patient_bill,
 			self::EVT_ORDER_CREATED_ADMIN    => "سفارش جدید ثبت شد.\nکد سفارش: {code}\nثبت از: {source}\n\nاطلاعات بیمار\nنام: {patient_name}\nتماس: {phone}\nخدمت: {service}\nتاریخ: {date}\nبازه: {shift}\nاستان: {province}\nشهر: {city}\nمنطقه: {area}\nنشانی: {address}\nجنسیت پرستار درخواستی: {nurse_gender}\n\nمشاهده:\n" . $admin_order,
 			self::EVT_SURVEY_PATIENT         => "سفارش پرستاری شما تکمیل شد. لطفاً به خدمت پرستار امتیاز دهید.\nکد سفارش: {code}\n" . $patient_surveys,
-			self::EVT_SURVEY_NURSE           => "پرستار گرامی، سفارش تکمیل شد. لطفاً نظر خود را دربارهٔ این مراجعه ثبت کنید.\nکد سفارش: {code}\n" . $nurse_order,
+			self::EVT_SURVEY_NURSE           => "پرستار گرامی، سفارش تکمیل شد. لطفاً نظر خود را درباره‌ی این مراجعه ثبت کنید.\nکد سفارش: {code}\n" . $nurse_order,
 			self::EVT_LOYALTY_REWARD       => "کارت وفاداری شما کامل شد و تخفیف روی فاکتور بعدی خودکار اعمال می‌شود.\nتخفیف: {discount}\n" . $patient_loyalty,
-			self::EVT_URGENT_CREATED        => "سفارش فوری شما ثبت شد.\nکد سفارش: {code}\nدرخواست رسیدن پرستار: تا ساعت {arrive_by}\nهمکاران ما همین حالا پرستار را تعیین می‌کنند و نام و شمارهٔ او را برایتان پیامک می‌کنیم.\n" . $patient_order,
+			self::EVT_URGENT_CREATED        => "سفارش فوری شما ثبت شد.\nکد سفارش: {code}\nدرخواست رسیدن پرستار: تا ساعت {arrive_by}\nهمکاران ما همین حالا پرستار را تعیین می‌کنند و نام و شماره‌ی او را برایتان پیامک می‌کنیم.\n" . $patient_order,
 			self::EVT_URGENT_CREATED_ADMIN  => "سفارش فوری بدون پرستار!\nکد سفارش: {code}\nرسیدن تا ساعت: {arrive_by}\nبیمار: {patient_name}\nتماس: {phone}\nخدمت: {service}\nمنطقه: {area}\nنشانی: {address}\nجنسیت پرستار: {nurse_gender}\nتخصیص:\n" . $admin_order,
 			self::EVT_URGENT_ASSIGNED       => "پرستار سفارش فوری شما تعیین شد و تا ساعت {arrive_by} می‌رسد.\nکد سفارش: {code}\nنام پرستار: {nurse_name}\nجنسیت: {nurse_gender}\nکد نظام پرستاری: {license}\nتماس پرستار: {nurse_phone}\nخدمت: {service}\nجزئیات:\n" . $patient_order,
 			self::EVT_URGENT_ASSIGNED_NURSE => "پرستار گرامی، سفارش فوری به شما تخصیص داده شد.\nتا ساعت {arrive_by} برسید.\nکد سفارش: {code}\nبیمار: {patient_name}\nتماس: {phone}\nخدمت: {service}\nمنطقه: {area}\nنشانی: {address}\nمسیریابی:\n" . $route . "\nجزئیات سفارش:\n" . $nurse_order,
@@ -565,7 +565,7 @@ class MNS_Sms {
 			self::EVT_INVOICE_REMIND       => "یادآوری: فاکتور سفارش پرستاری {code} به مبلغ {amount} تومان هنوز پرداخت نشده است.\nپرداخت:\n" . $pay . '{token}',
 			self::EVT_PAYMENT_OK           => "پرداخت فاکتور سفارش پرستاری {code} به مبلغ {amount} تومان با موفقیت انجام شد.\n" . $patient_bill,
 			self::EVT_ORDER_CANCELLED      => "سفارش پرستاری {code} لغو شد.\n" . $patient_order,
-			self::EVT_ADMIN_DIGEST         => "گزارش شبانهٔ پرستاری مدیار:\nبدون پرستار نزدیک شروع: {no_nurse}\nخدمت شروع‌نشده: {not_started}\nدرخواست عضویت بیش از ۲۴ ساعت: {applications}\nفاکتور نیازمند پیگیری: {unpaid}\nپیامک ناموفق: {sms_fail}\nواریز ناموفق کیف پول: {wallet_fail}\n" . admin_url( 'admin.php?page=mns-dashboard' ),
+			self::EVT_ADMIN_DIGEST         => "گزارش شبانه‌ی پرستاری مدیار:\nبدون پرستار نزدیک شروع: {no_nurse}\nخدمت شروع‌نشده: {not_started}\nدرخواست عضویت بیش از ۲۴ ساعت: {applications}\nفاکتور نیازمند پیگیری: {unpaid}\nپیامک ناموفق: {sms_fail}\nواریز ناموفق کیف پول: {wallet_fail}\n" . admin_url( 'admin.php?page=mns-dashboard' ),
 			self::EVT_ORDER_WAITING_ADMIN  => "سفارش {code} بدون پرستار ثبت شد.\nبیمار: {patient_name}\nتاریخ: {date}\nشیفت: {shift}\nتخصیص:\n" . $admin_order,
 			self::EVT_NURSE_RELEASE_ADMIN  => "انصراف پرستار از سفارش {code}\nپرستار: {name}\nدلیل: {reason}\n{replacement}\nزمان خدمت: {date} - {shift}\n" . $admin_order,
 			self::EVT_VISIT_REMINDER_NURSE => "پرستار گرامی، فردا {date} {count} سفارش دارید. جزئیات و نشانی‌ها:\n" . $nurse_orders,
@@ -575,7 +575,7 @@ class MNS_Sms {
 			self::EVT_NURSE_SHARE_PAID     => "پرستار گرامی، سهم شما از سفارش {code} به مبلغ {amount} تومان به کیف پولتان واریز شد.\n" . $nurse_finance,
 			self::EVT_NURSE_SUSPENDED      => "{name} عزیز، حساب پرستاری شما در مدیار موقتاً تعلیق شد و سفارش جدید نمی‌گیرید. برای اطلاعات بیشتر با پشتیبانی تماس بگیرید.\n" . $site,
 			self::EVT_NURSE_REINSTATED     => "{name} عزیز، حساب پرستاری شما دوباره فعال شد و می‌توانید سفارش بگیرید.\n" . $nurse_dash,
-			self::EVT_VISIT_REMINDER       => "یادآوری: خدمت پرستاری سفارش {code} فردا {date}، بازهٔ {shift} انجام می‌شود.\n" . $patient_order,
+			self::EVT_VISIT_REMINDER       => "یادآوری: خدمت پرستاری سفارش {code} فردا {date}، بازه‌ی {shift} انجام می‌شود.\n" . $patient_order,
 			self::EVT_ORDER_REVIEW         => "سفارش پرستاری {code} هنوز پرستار ندارد و در حال بررسی توسط پشتیبانی است. به‌زودی با شما تماس می‌گیریم.\n" . $patient_order,
 			self::EVT_TIME_CHANGED         => "زمان سفارش پرستاری {code} تغییر کرد.\nزمان جدید: {date} - {shift}\n" . $patient_order,
 			self::EVT_DISPUTE_ADMIN          => "بیمار به مبلغ فاکتور سفارش {code} ({amount} تومان) اعتراض کرد. فاکتور تا رسیدگی قفل است.\n" . $admin_finance,
@@ -584,11 +584,11 @@ class MNS_Sms {
 			self::EVT_ORDER_CANCELLED_ADMIN  => "سفارش {code} توسط بیمار لغو شد.\nبیمار: {patient_name}\nتاریخ: {date}\nشیفت: {shift}\n" . $admin_order,
 			self::EVT_RECURRING_FAILED_ADMIN => "نوبت دوره‌ای {patient_name} برای {date} ثبت نشد. لطفاً پیگیری کنید.\n" . $admin_people,
 			self::EVT_ORDER_EDITED_NURSE     => "پرستار گرامی، اطلاعات سفارش {code} تغییر کرد. پیش از مراجعه دوباره بخوانید.\n" . $nurse_order,
-			self::EVT_DISPUTE_CLOSED         => "اعتراض شما دربارهٔ فاکتور سفارش {code} بررسی شد. مبلغ قابل پرداخت: {amount} تومان.\nپرداخت:\n" . $pay . '{token}',
+			self::EVT_DISPUTE_CLOSED         => "اعتراض شما درباره‌ی فاکتور سفارش {code} بررسی شد. مبلغ قابل پرداخت: {amount} تومان.\nپرداخت:\n" . $pay . '{token}',
 			self::EVT_PAY_TO_WALLET          => "مبلغ {amount} تومان پرداختی شما برای فاکتور {code} روی فاکتور ثبت نشد و به کیف پولتان برگشت.\n" . $patient_bill,
 			self::EVT_ORDER_CREATED_ADMIN    => "سفارش جدید {code}\nبیمار: {patient_name}\nتماس: {phone}\nخدمت: {service}\nزمان: {date} - {shift}\nمنطقه: {area}\nنشانی: {address}\nجنسیت پرستار: {nurse_gender}\nثبت از: {source}\n" . $admin_order,
 			self::EVT_SURVEY_PATIENT         => "سفارش پرستاری {code} تکمیل شد. لطفاً به خدمت پرستار امتیاز دهید:\n" . $patient_surveys,
-			self::EVT_SURVEY_NURSE           => "پرستار گرامی، سفارش {code} تکمیل شد. لطفاً نظر خود را دربارهٔ این مراجعه ثبت کنید:\n" . $nurse_order,
+			self::EVT_SURVEY_NURSE           => "پرستار گرامی، سفارش {code} تکمیل شد. لطفاً نظر خود را درباره‌ی این مراجعه ثبت کنید:\n" . $nurse_order,
 			self::EVT_LOYALTY_REWARD       => "کارت وفاداری شما در مدیار کامل شد؛ {discount} روی فاکتور بعدی شما خودکار اعمال می‌شود.\n" . $patient_loyalty,
 		);
 
@@ -644,7 +644,7 @@ class MNS_Sms {
 			self::EVT_NURSE_SHARE_PAID     => "پرستار گرامی، سهم شما از سفارش {code} به مبلغ {amount} تومان به کیف پولتان واریز شد.\n" . $nurse_finance,
 			self::EVT_NURSE_SUSPENDED      => "{name} عزیز، حساب پرستاری شما در مدیار موقتاً تعلیق شد و سفارش جدید نمی‌گیرید. برای اطلاعات بیشتر با پشتیبانی تماس بگیرید.\n" . $site,
 			self::EVT_NURSE_REINSTATED     => "{name} عزیز، حساب پرستاری شما دوباره فعال شد و می‌توانید سفارش بگیرید.\n" . $nurse_dash,
-			self::EVT_VISIT_REMINDER       => "یادآوری: خدمت پرستاری سفارش {code} فردا {date}، بازهٔ {shift} انجام می‌شود.\n" . $patient_orders,
+			self::EVT_VISIT_REMINDER       => "یادآوری: خدمت پرستاری سفارش {code} فردا {date}، بازه‌ی {shift} انجام می‌شود.\n" . $patient_orders,
 			self::EVT_ORDER_REVIEW         => "سفارش پرستاری {code} هنوز پرستار ندارد و در حال بررسی توسط پشتیبانی است. به‌زودی با شما تماس می‌گیریم.\n" . $patient_orders,
 			self::EVT_TIME_CHANGED         => "زمان سفارش پرستاری {code} تغییر کرد.\nزمان جدید: {date} - {shift}\n" . $patient_orders,
 			self::EVT_DISPUTE_ADMIN          => "بیمار به مبلغ فاکتور سفارش {code} ({amount} تومان) اعتراض کرد. فاکتور تا رسیدگی قفل است.\n" . $admin_finance,
@@ -653,7 +653,7 @@ class MNS_Sms {
 			self::EVT_ORDER_CANCELLED_ADMIN  => "سفارش {code} توسط بیمار لغو شد.\nبیمار: {patient_name}\nتاریخ: {date}\nشیفت: {shift}\n" . $admin_monitor,
 			self::EVT_RECURRING_FAILED_ADMIN => "نوبت دوره‌ای {patient_name} برای {date} ثبت نشد. لطفاً پیگیری کنید.\n" . $admin_people,
 			self::EVT_ORDER_EDITED_NURSE     => "پرستار گرامی، اطلاعات سفارش {code} تغییر کرد. پیش از مراجعه دوباره بخوانید.\n" . $nurse_orders,
-			self::EVT_DISPUTE_CLOSED         => "اعتراض شما دربارهٔ فاکتور سفارش {code} بررسی شد. مبلغ قابل پرداخت: {amount} تومان.\nپرداخت:\n" . $pay . '{token}',
+			self::EVT_DISPUTE_CLOSED         => "اعتراض شما درباره‌ی فاکتور سفارش {code} بررسی شد. مبلغ قابل پرداخت: {amount} تومان.\nپرداخت:\n" . $pay . '{token}',
 			self::EVT_PAY_TO_WALLET          => "مبلغ {amount} تومان پرداختی شما برای فاکتور {code} روی فاکتور ثبت نشد و به کیف پولتان برگشت.\n" . $patient_inv,
 			self::EVT_LOYALTY_REWARD       => "کارت وفاداری شما در مدیار کامل شد؛ {discount} روی فاکتور بعدی شما خودکار اعمال می‌شود.\n" . $patient_loyalty,
 		);
@@ -739,7 +739,7 @@ class MNS_Sms {
 			self::EVT_NURSE_SHARE_PAID => "پرستار گرامی، سهم شما از سفارش {code} به مبلغ {amount} تومان به کیف پولتان واریز شد.\n{url}",
 			self::EVT_NURSE_SUSPENDED => "{name} عزیز، حساب پرستاری شما در مدیار موقتاً تعلیق شد و سفارش جدید نمی‌گیرید. برای اطلاعات بیشتر با پشتیبانی تماس بگیرید.",
 			self::EVT_NURSE_REINSTATED => "{name} عزیز، حساب پرستاری شما دوباره فعال شد و می‌توانید سفارش بگیرید.\n{url}",
-			self::EVT_VISIT_REMINDER => "یادآوری: خدمت پرستاری سفارش {code} فردا {date}، بازهٔ {shift} انجام می‌شود.\n{url}",
+			self::EVT_VISIT_REMINDER => "یادآوری: خدمت پرستاری سفارش {code} فردا {date}، بازه‌ی {shift} انجام می‌شود.\n{url}",
 			self::EVT_ORDER_REVIEW => "سفارش پرستاری {code} هنوز پرستار ندارد و در حال بررسی توسط پشتیبانی است. به‌زودی با شما تماس می‌گیریم.\n{url}",
 			self::EVT_TIME_CHANGED => "زمان سفارش پرستاری {code} تغییر کرد.\nزمان جدید: {date} - {shift}\n{url}",
 			self::EVT_LOYALTY_REWARD => "کارت وفاداری شما در مدیار کامل شد؛ {discount} روی فاکتور بعدی شما خودکار اعمال می‌شود.\n{url}",
@@ -807,7 +807,7 @@ class MNS_Sms {
 			} elseif ( in_array( $k, array( 'service', 'area', 'address', 'source', 'nurse_name', 'nurse_gender', 'license', 'province', 'city' ), true ) ) {
 				$vars[ $k ] = array(
 					'service'      => 'تزریق و سرم',
-					'area'         => 'منطقهٔ ۷',
+					'area'         => 'منطقه‌ی ۷',
 					'address'      => 'جنت‌آباد، پلاک ۱۲',
 					'source'       => 'سایت',
 					'nurse_name'   => 'مریم نمونه',
@@ -1155,7 +1155,7 @@ class MNS_Sms {
 				$city_name = '';
 			}
 		}
-		$sources = array( 'site' => 'سایت', 'phone' => 'سفارش تلفنی', 'admin' => 'مدیریت', 'recurring' => 'برنامهٔ دوره‌ای' );
+		$sources = array( 'site' => 'سایت', 'phone' => 'سفارش تلفنی', 'admin' => 'مدیریت', 'recurring' => 'برنامه‌ی دوره‌ای' );
 		$vars    = array(
 			'service'      => $name,
 			'phone'        => (string) ( $order['contact_phone'] ?? '' ),

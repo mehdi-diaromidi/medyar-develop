@@ -217,7 +217,7 @@ MNS_UI::page_header(
 
 				<div class="mns-sv__neg" data-mns-neg inert>
 					<div class="mns-sv__neg-inner">
-						<p class="mns-sv__neg-box"><?php echo mns_icon( 'flag' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?><span><?php echo esc_html__( 'متأسفیم که تجربهٔ خوبی نداشتید. این نظر به‌عنوان نارضایتی ثبت می‌شود و پشتیبانی پیگیری می‌کند.', 'medyar-nursing-services' ); ?></span></p>
+						<p class="mns-sv__neg-box"><?php echo mns_icon( 'flag' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?><span><?php echo esc_html__( 'متأسفیم که تجربه‌ی خوبی نداشتید. این نظر به‌عنوان نارضایتی ثبت می‌شود و پشتیبانی پیگیری می‌کند.', 'medyar-nursing-services' ); ?></span></p>
 					</div>
 				</div>
 
@@ -237,7 +237,7 @@ MNS_UI::page_header(
 			<?php
 			MNS_UI::empty_state(
 				array(
-					'title' => __( 'پرسشنامهٔ بازی نیست', 'medyar-nursing-services' ),
+					'title' => __( 'پرسشنامه‌ی بازی نیست', 'medyar-nursing-services' ),
 					'text'  => __( 'پس از تکمیل خدمت، پرسشنامه اینجا می‌آید.', 'medyar-nursing-services' ),
 					'icon'  => 'survey',
 				)

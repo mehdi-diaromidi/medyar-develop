@@ -193,7 +193,7 @@ $has_detail = $notes || $rx_urls || ( ! empty( $d['essentials'] ) && is_array( $
 	<?php /* ---- Medication step ---- */ ?>
 	<?php if ( ! empty( $d['medication']['enabled'] ) ) : ?>
 		<section class="mns-oview__card">
-			<h2 class="mns-oview__h"><?php echo esc_html__( 'مرحلهٔ دارو', 'medyar-nursing-services' ); ?></h2>
+			<h2 class="mns-oview__h"><?php echo esc_html__( 'مرحله‌ی دارو', 'medyar-nursing-services' ); ?></h2>
 			<p class="mns-oview__text"><?php echo esc_html( (string) ( $d['medication']['hint'] ?? '' ) ); ?></p>
 		</section>
 	<?php endif; ?>
@@ -201,7 +201,7 @@ $has_detail = $notes || $rx_urls || ( ! empty( $d['essentials'] ) && is_array( $
 	<?php /* ---- Visit result ---- */ ?>
 	<?php if ( ! empty( $d['report'] ) ) : ?>
 		<section class="mns-oview__card">
-			<h2 class="mns-oview__h"><?php echo esc_html__( 'نتیجهٔ مراجعه', 'medyar-nursing-services' ); ?></h2>
+			<h2 class="mns-oview__h"><?php echo esc_html__( 'نتیجه‌ی مراجعه', 'medyar-nursing-services' ); ?></h2>
 			<p class="mns-oview__text"><?php echo esc_html( (string) $d['report'] ); ?></p>
 		</section>
 	<?php endif; ?>

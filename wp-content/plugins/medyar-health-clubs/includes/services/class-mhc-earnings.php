@@ -157,7 +157,7 @@ class MHC_Earnings {
 				array(
 					'status'           => 'completed',
 					'transaction_code' => $code,
-					'description'      => 'سهم دورهٔ باشگاه فشار خون',
+					'description'      => 'سهم دوره‌ی باشگاه فشار خون',
 					'meta'             => array(
 						'type'      => 'mhc_doctor_share',
 						'course_id' => $cid,

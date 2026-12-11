@@ -41,3 +41,6 @@ if ( isset( $track[ $step_i - 1 ] ) ) {
 		<div class="bp-track__now-label" aria-hidden="true"><?php echo esc_html( $now_label ); ?></div>
 	<?php endif; ?>
 </div>
+<?php if ( $now_label ) : ?>
+	<p class="bp-track-now"><?php echo esc_html( $now_label ); ?></p>
+<?php endif; ?>

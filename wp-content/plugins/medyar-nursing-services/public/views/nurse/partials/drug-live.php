@@ -31,7 +31,7 @@ $back_url = add_query_arg( array( 'mns_order' => $code_q ), MNS_Pages::panel_url
 	</header>
 	<?php
 	if ( ! $needs_drug ) {
-		echo '<p class="mns-cl__empty">این سفارش مرحلهٔ دارو ندارد.</p>';
+		echo '<p class="mns-cl__empty">این سفارش مرحله‌ی دارو ندارد.</p>';
 	} else {
 		$dr_embedded = false;
 		require __DIR__ . '/drug-form.php';

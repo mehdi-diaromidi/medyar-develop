@@ -78,7 +78,7 @@ class MNS_Error extends \Exception {
 		return new self( 'ERR_AUTH', $msg, 401 );
 	}
 
-	public static function forbidden( string $msg = 'اجازهٔ این کار را ندارید.' ): self {
+	public static function forbidden( string $msg = 'اجازه‌ی این کار را ندارید.' ): self {
 		return new self( 'ERR_FORBIDDEN', $msg, 403 );
 	}
 

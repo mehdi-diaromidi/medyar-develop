@@ -97,7 +97,7 @@ if ( $nid > 0 ) {
 			<div class="mns-page-header__badge"><span class="bp-badge bp-badge--ok"><?php echo esc_html( $badge ); ?></span></div>
 			<h1 class="arp-refs__title mns-page-header__title">
 				<span class="arp-refs__title-icon mns-page-header__title-icon" aria-hidden="true"><?php echo mhc_icon( 'bp-monitor' ) ?: ''; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?></span>
-				<span class="arp-refs__title-text mns-page-header__title-text"><?php echo esc_html( sprintf( __( 'دورهٔ شمارهٔ %s', 'medyar-health-clubs' ), $fa( $ord ) ) ); ?></span>
+				<span class="arp-refs__title-text mns-page-header__title-text"><?php echo esc_html( sprintf( __( 'دوره‌ی شماره‌ی %s', 'medyar-health-clubs' ), $fa( $ord ) ) ); ?></span>
 			</h1>
 			<p class="arp-refs__lead mns-page-header__lead"><?php echo esc_html( $range ); ?></p>
 		</div>
@@ -106,7 +106,7 @@ if ( $nid > 0 ) {
 
 <div class="bp-facts" style="--n:4;background:#fff;margin-bottom:24px">
 	<div><span><?php echo esc_html__( 'پزشک', 'medyar-health-clubs' ); ?></span><b><?php echo esc_html( $lead_doc ); ?></b></div>
-	<div><span><?php echo esc_html__( 'نتیجهٔ دوره', 'medyar-health-clubs' ); ?></span><b><?php echo esc_html( $short ); ?></b></div>
+	<div><span><?php echo esc_html__( 'نتیجه‌ی دوره', 'medyar-health-clubs' ); ?></span><b><?php echo esc_html( $short ); ?></b></div>
 	<div><span><?php echo esc_html__( 'نوبت‌های ثبت‌شده', 'medyar-health-clubs' ); ?></span><b><?php echo esc_html( $fa( $rec_n ) ); ?> <small><?php echo esc_html( sprintf( __( 'از %s', 'medyar-health-clubs' ), $fa( $total_n ) ) ); ?></small></b></div>
 	<div><span><?php echo esc_html__( 'نسخه', 'medyar-health-clubs' ); ?></span><b><?php if ( $rx_row ) : ?><a href="<?php echo esc_url( $rx_url ); ?>" style="color:var(--mns-primary)"><?php echo esc_html__( 'مشاهده', 'medyar-health-clubs' ); ?></a><?php else : ?>—<?php endif; ?></b></div>
 </div>

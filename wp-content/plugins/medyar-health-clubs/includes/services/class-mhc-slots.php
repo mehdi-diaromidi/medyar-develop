@@ -201,7 +201,7 @@ class MHC_Slots {
 			return new WP_Error( 'mhc_schedule', 'در این وضعیت نمی‌توان پایش را شروع کرد.' );
 		}
 		if ( self::for_course( $course_id, '1' ) ) {
-			return new WP_Error( 'mhc_schedule', 'برنامهٔ پایش قبلاً ساخته شده است.' );
+			return new WP_Error( 'mhc_schedule', 'برنامه‌ی پایش قبلاً ساخته شده است.' );
 		}
 
 		$allowed = self::start_hour_options();
@@ -268,7 +268,7 @@ class MHC_Slots {
 				}
 			);
 		} catch ( \Throwable $e ) {
-			return new WP_Error( 'mhc_schedule', 'ذخیرهٔ نوبت‌ها ممکن نشد.' );
+			return new WP_Error( 'mhc_schedule', 'ذخیره‌ی نوبت‌ها ممکن نشد.' );
 		}
 
 		$updated = MHC_Course_Machine::transition(
@@ -293,7 +293,7 @@ class MHC_Slots {
 	}
 
 	/**
-	 * Start phase-2 monitoring (round=2, 10 slots from round2_pattern).
+	 * Start phase-2 monitoring (round=2, same 8 slots as round 1).
 	 *
 	 * @return array<string,mixed>|\WP_Error
 	 */
@@ -323,32 +323,9 @@ class MHC_Slots {
 	 * @return array<int,array<int,int>>
 	 */
 	public static function round2_pattern(): array {
-		$raw = MHC_Settings::get( 'round2_pattern' );
-		if ( ! is_array( $raw ) || ! $raw ) {
-			return array(
-				array( 0, 1, 2, 3 ),
-				array( 0, 2, 3 ),
-				array( 0, 3 ),
-				array( 0 ),
-			);
-		}
-		$out = array();
-		foreach ( $raw as $day ) {
-			if ( ! is_array( $day ) ) {
-				continue;
-			}
-			$row = array();
-			foreach ( $day as $idx ) {
-				$row[] = (int) $idx;
-			}
-			$out[] = $row;
-		}
-		return $out ?: array(
-			array( 0, 1, 2, 3 ),
-			array( 0, 2, 3 ),
-			array( 0, 3 ),
-			array( 0 ),
-		);
+		// After medicine the patient repeats the first round: 2 days, every reading of the day (8 in all).
+		$day = array_keys( self::offsets() );
+		return array( $day, $day );
 	}
 
 	/**
@@ -416,7 +393,7 @@ class MHC_Slots {
 			return new WP_Error( 'mhc_schedule', 'در این وضعیت نمی‌توان این پایش را شروع کرد.' );
 		}
 		if ( self::for_course( $course_id, $round ) ) {
-			return new WP_Error( 'mhc_schedule', 'برنامهٔ این پایش قبلاً ساخته شده است.' );
+			return new WP_Error( 'mhc_schedule', 'برنامه‌ی این پایش قبلاً ساخته شده است.' );
 		}
 
 		$start_hhmm = self::normalize_hhmm( (string) ( $course['start_hour'] ?? '' ) );
@@ -464,7 +441,7 @@ class MHC_Slots {
 				}
 			);
 		} catch ( \Throwable $e ) {
-			return new WP_Error( 'mhc_schedule', 'ذخیرهٔ نوبت‌ها ممکن نشد.' );
+			return new WP_Error( 'mhc_schedule', 'ذخیره‌ی نوبت‌ها ممکن نشد.' );
 		}
 
 		$updated = MHC_Course_Machine::transition( $course_id, 'monitoring' );
@@ -560,7 +537,7 @@ class MHC_Slots {
 		$due     = (string) ( $slot['due_at'] ?? '' );
 		$closes  = (string) ( $slot['closes_at'] ?? '' );
 		if ( $now_utc < $due || $now_utc >= $closes ) {
-			return new WP_Error( 'mhc_slot_window', 'الان پنجرهٔ این نوبت باز نیست.' );
+			return new WP_Error( 'mhc_slot_window', 'الان پنجره‌ی این نوبت باز نیست.' );
 		}
 
 		$clean = self::sanitize_reading( $input );
@@ -871,7 +848,7 @@ class MHC_Slots {
 			ARRAY_A
 		);
 		if ( ! is_array( $row ) || (int) ( $row['patient_user_id'] ?? 0 ) !== $user_id ) {
-			return new WP_Error( 'mhc_course', 'اجازهٔ این کار را ندارید.', array( 'status' => 403 ) );
+			return new WP_Error( 'mhc_course', 'اجازه‌ی این کار را ندارید.', array( 'status' => 403 ) );
 		}
 		return $row;
 	}

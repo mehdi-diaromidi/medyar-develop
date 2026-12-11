@@ -112,13 +112,13 @@ $money_in = static function ( $v ): string {
 						</label>
 					</div>
 					<div class="mns-ed-field mns-ed-field--wide">
-						<span>هزینهٔ پایه (تومان)</span>
+						<span>هزینه‌ی پایه (تومان)</span>
 						<div class="mns-ed-range">
-							<input type="text" name="price_from" class="mns-money" inputmode="numeric" dir="ltr" value="<?php echo esc_attr( $money_in( $edit['price_from'] ?? 0 ) ); ?>" aria-label="هزینهٔ پایه" data-mns-ed-pfrom />
+							<input type="text" name="price_from" class="mns-money" inputmode="numeric" dir="ltr" value="<?php echo esc_attr( $money_in( $edit['price_from'] ?? 0 ) ); ?>" aria-label="هزینه‌ی پایه" data-mns-ed-pfrom />
 						</div>
 						<small>
 							بازه‌ای که بیمار می‌بیند: از <b><?php echo esc_html( MNS_Admin_Ui::money( (int) ( $edit['price_from'] ?? 0 ) ) ); ?></b> تا <b><?php echo esc_html( MNS_Admin_Ui::money( (int) ( $edit['price_to'] ?? 0 ) ) ); ?></b>.
-							حداکثر = هزینهٔ پایه + همهٔ «خدمت اضافه»های چک‌لیست در بیشترین تعدادشان (پس از ذخیره به‌روز می‌شود). اقلام مصرفی در بازه حساب نمی‌شوند.
+							حداکثر = هزینه‌ی پایه + همه‌ی «خدمت اضافه»های چک‌لیست در بیشترین تعدادشان (پس از ذخیره به‌روز می‌شود). اقلام مصرفی در بازه حساب نمی‌شوند.
 						</small>
 					</div>
 					<label class="mns-ed-field">
@@ -216,7 +216,7 @@ $money_in = static function ( $v ): string {
 					</div>
 				<?php endif; ?>
 				<h3 class="mns-ed-sub">سؤال‌های اختصاصی این خدمت</h3>
-				<p class="mns-ed-hint">در مرحلهٔ «جزئیات خدمت» از بیمار پرسیده می‌شود و پاسخ‌ها در جزئیات سفارش برای ادمین و پرستار دیده می‌شود.</p>
+				<p class="mns-ed-hint">در مرحله‌ی «جزئیات خدمت» از بیمار پرسیده می‌شود و پاسخ‌ها در جزئیات سفارش برای ادمین و پرستار دیده می‌شود.</p>
 				<div class="mns-qb" data-mns-qb>
 					<div class="mns-qb__list" data-mns-qb-list></div>
 					<div class="mns-qb__add" role="toolbar" aria-label="افزودن سؤال">
@@ -257,7 +257,7 @@ $money_in = static function ( $v ): string {
 			</div>
 			<div class="mns-ed-save">
 				<span class="mns-ed-save__state" data-mns-ed-dirty>همه‌چیز ذخیره شده است</span>
-				<button type="submit" class="button button-primary button-large">ذخیرهٔ خدمت</button>
+				<button type="submit" class="button button-primary button-large">ذخیره‌ی خدمت</button>
 			</div>
 		</div>
 	</aside>

@@ -48,7 +48,7 @@ class MNS_Admin_Audit {
 
 		echo '<form method="get" class="mns-filters">';
 		echo '<input type="hidden" name="page" value="' . esc_attr( self::SLUG ) . '" />';
-		printf( '<input type="number" name="actor" class="mns-num-wide" placeholder="شناسهٔ کاربر" aria-label="شناسهٔ کاربر انجام‌دهنده" value="%s" /> ', esc_attr( $f['actor'] ? (string) $f['actor'] : '' ) );
+		printf( '<input type="number" name="actor" class="mns-num-wide" placeholder="شناسه‌ی کاربر" aria-label="شناسه‌ی کاربر انجام‌دهنده" value="%s" /> ', esc_attr( $f['actor'] ? (string) $f['actor'] : '' ) );
 		MNS_Admin_Ui::keyed_select(
 			'entity',
 			array(
@@ -93,7 +93,7 @@ class MNS_Admin_Audit {
 		echo ' <a class="button" href="' . esc_url( $export ) . '">CSV</a>';
 		echo '</form>';
 
-		echo '<p class="mns-muted">' . esc_html( MNS_Admin_Ui::fa_n( $total ) ) . ' مورد · برگهٔ ' . esc_html( MNS_Admin_Ui::fa_n( $f['p'] ) ) . ' از ' . esc_html( MNS_Admin_Ui::fa_n( $pages ) ) . '</p>';
+		echo '<p class="mns-muted">' . esc_html( MNS_Admin_Ui::fa_n( $total ) ) . ' مورد · برگه‌ی ' . esc_html( MNS_Admin_Ui::fa_n( $f['p'] ) ) . ' از ' . esc_html( MNS_Admin_Ui::fa_n( $pages ) ) . '</p>';
 
 		echo '<table class="widefat striped"><thead><tr><th>زمان</th><th>عامل</th><th>عملیات</th><th>موجودیت</th><th>تغییر</th></tr></thead><tbody>';
 		if ( ! $pack['rows'] ) {

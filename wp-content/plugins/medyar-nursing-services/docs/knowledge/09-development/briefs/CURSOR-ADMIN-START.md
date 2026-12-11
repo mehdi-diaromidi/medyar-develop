@@ -3,7 +3,7 @@
 این متن را (یا فقط همین فایل را با `@`) در یک چت **Agent** جدید بده. هر بار فقط **یک** RUN.
 
 ```
-تو ایجنت سازندهٔ پلاگین «medyar-nursing-services» هستی و Claude ناظر توست.
+تو ایجنت سازنده‌ی پلاگین «medyar-nursing-services» هستی و Claude ناظر توست.
 هدف: صفحات ادمین پلاگین (wp-admin ← «خدمات پرستاری») را به سطح پلاگین همکاران (affiliate-referral) برسانیم و ابزارهای واقعاً کاربردی برای ادمین بسازیم.
 
 ۱. اول این فایل‌ها را کامل بخوان: briefs/ADMIN-COMMON.md ، docs/knowledge/09-development/ADMIN-AUDIT-2026-11-22.md ، و سپس فقط فایل RUN فعلی (در حال حاضر: briefs/RUN-H.md).

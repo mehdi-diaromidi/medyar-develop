@@ -138,10 +138,10 @@ class MNS_Orders {
 			$d = DateTimeImmutable::createFromFormat( 'Y-m-d', $date, $tz );
 			$t = DateTimeImmutable::createFromFormat( 'Y-m-d', $today, $tz );
 			if ( ! $d || ! $t || $d->format( 'Y-m-d' ) !== $date || $d < $t || $d > $t->modify( '+' . $horizon . ' days' ) ) {
-				throw MNS_Error::validation( 'تاریخ خارج از بازهٔ مجاز است.', 'date' );
+				throw MNS_Error::validation( 'تاریخ خارج از بازه‌ی مجاز است.', 'date' );
 			}
 			if ( ! MNS_Time::slot_known( $slot ) ) {
-				throw MNS_Error::validation( 'بازهٔ زمانی نامعتبر است.', 'slot' );
+				throw MNS_Error::validation( 'بازه‌ی زمانی نامعتبر است.', 'slot' );
 			}
 			if ( ! in_array( $gender, array( 'female', 'male' ), true ) ) {
 				throw MNS_Error::validation( 'جنسیت پرستار را انتخاب کنید.', 'gender' );
@@ -196,7 +196,7 @@ class MNS_Orders {
 		if ( '' !== $phone ) {
 			$phone = $norm( $phone );
 			if ( ! preg_match( '/^09\d{9}$/', $phone ) ) {
-				throw MNS_Error::validation( 'شمارهٔ موبایل نامعتبر است.', 'contact_phone' );
+				throw MNS_Error::validation( 'شماره‌ی موبایل نامعتبر است.', 'contact_phone' );
 			}
 		}
 		// «Call this number about the order» on the patient: their number is the order's contact.

@@ -31,6 +31,45 @@ class MHC_Labels {
 		);
 	}
 
+	/**
+	 * The three stages a course goes through, for admin lists and counts.
+	 * «منقضی‌شده» (unpaid sign-up that timed out) belongs to none of them.
+	 *
+	 * @return array<string,array{label:string,statuses:array<int,string>}>
+	 */
+	public static function course_phases(): array {
+		return array(
+			'signup'  => array(
+				'label'    => 'ثبت‌نام',
+				'statuses' => array( 'pending_payment', 'awaiting_doctor', 'intake', 'scheduling' ),
+			),
+			'running' => array(
+				'label'    => 'در حال تکمیل',
+				'statuses' => array( 'monitoring', 'review', 'prescribed', 'repeat_pending', 'review_after', 'awaiting_result' ),
+			),
+			'done'    => array(
+				'label'    => 'تکمیل‌شده',
+				'statuses' => array( 'closed' ),
+			),
+		);
+	}
+
+	/** Stage key of a status ('' for expired / unknown). */
+	public static function phase_of( string $status ): string {
+		foreach ( self::course_phases() as $key => $phase ) {
+			if ( in_array( $status, $phase['statuses'], true ) ) {
+				return $key;
+			}
+		}
+		return '';
+	}
+
+	/** SQL list of a stage's statuses: 'a','b'. Values are fixed keys, never user input. */
+	public static function phase_sql( string $phase ): string {
+		$list = self::course_phases()[ $phase ]['statuses'] ?? array( '__none__' );
+		return "'" . implode( "','", $list ) . "'";
+	}
+
 	public static function course_status( string $key ): string {
 		$map = self::course_statuses();
 		return $map[ $key ] ?? $key;

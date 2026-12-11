@@ -137,7 +137,7 @@ MNS_UI::page_header(
 			<span class="mns-loy__first-ico" aria-hidden="true"><?php echo mns_icon( 'check-circle' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?></span>
 			<span class="mns-loy__first-text">
 				<strong><?php echo esc_html__( 'تخفیف سفارش اول', 'medyar-nursing-services' ); ?></strong>
-				<small><?php echo esc_html__( 'یک بار برای هر شمارهٔ موبایل تأییدشده', 'medyar-nursing-services' ); ?></small>
+				<small><?php echo esc_html__( 'یک بار برای هر شماره‌ی موبایل تأییدشده', 'medyar-nursing-services' ); ?></small>
 			</span>
 			<span class="mns-loy__chip<?php echo $first_used ? ' is-used' : ''; ?>"><?php echo esc_html( $first ); ?></span>
 		</section>

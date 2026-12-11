@@ -1958,8 +1958,8 @@
 					if (!patGenderInput || !patGenderInput.value) return failPick('جنسیت کاربر را انتخاب کنید.', qs('[data-mns-patient-gender-chips]', form));
 					var own = qs('input[name="new_patient_phone"]', form);
 					var call = qs('input[name="new_patient_call"]', form);
-					if (own && own.value.trim() && !/^09\d{9}$/.test(normalizeIranMobile(own.value))) return failPick('شمارهٔ تماس بیمار معتبر نیست.', own);
-					if (call && call.checked && !own.value.trim()) return failPick('برای تماس هماهنگی، شمارهٔ بیمار را وارد کنید.', own);
+					if (own && own.value.trim() && !/^09\d{9}$/.test(normalizeIranMobile(own.value))) return failPick('شماره‌ی تماس بیمار معتبر نیست.', own);
+					if (call && call.checked && !own.value.trim()) return failPick('برای تماس هماهنگی، شماره‌ی بیمار را وارد کنید.', own);
 				}
 				if (mode === 'saved' && (!patientIdInput || !patientIdInput.value)) return failPick('کاربر را انتخاب کنید.', qs('[data-mns-patient-cards]', form));
 				if (mode === 'self' && qs('[data-mns-self-name]', form)) {
@@ -2155,7 +2155,7 @@
 			var min = parseInt(form.getAttribute('data-mns-price-min'), 10) || 0;
 			var max = parseInt(form.getAttribute('data-mns-price-max'), 10) || 0;
 			cost.textContent = min && max
-				? 'هزینهٔ تقریبی هر بار ' + fmtMoney(min) + ' تا ' + fmtMoney(max) + ' · جمع ' + toFaDigits(count) + ' بار حدود ' + fmtMoney(min * count) + ' تا ' + fmtMoney(max * count) + ' تومان · پرداخت بعد از هر بار'
+				? 'هزینه‌ی تقریبی هر بار ' + fmtMoney(min) + ' تا ' + fmtMoney(max) + ' · جمع ' + toFaDigits(count) + ' بار حدود ' + fmtMoney(min * count) + ' تا ' + fmtMoney(max * count) + ' تومان · پرداخت بعد از هر بار'
 				: '';
 		}
 
@@ -2261,7 +2261,7 @@
 			}
 			if (!allergyInput || !allergyInput.value) {
 				setDetailsOpen(true);
-				return fail('سابقهٔ حساسیت را انتخاب کنید.', qs('[data-mns-allergy-chips]', form));
+				return fail('سابقه‌ی حساسیت را انتخاب کنید.', qs('[data-mns-allergy-chips]', form));
 			}
 			if (allergyInput.value === 'yes' && (!allergyDetail || !allergyDetail.value.trim())) {
 				setDetailsOpen(true);
@@ -2333,7 +2333,7 @@
 			var allergy = allergyInput ? allergyInput.value : '';
 			if (allergy === 'yes') tag('حساسیت: ' + ((allergyDetail && allergyDetail.value.trim()) || 'مشخص نشده'), 'is-warn');
 			else if (allergy === 'no') tag('بدون حساسیت دارویی', 'is-ok');
-			else if (allergy) tag('سابقهٔ حساسیت: نمی‌دانم', 'is-warn');
+			else if (allergy) tag('سابقه‌ی حساسیت: نمی‌دانم', 'is-warn');
 			if (hasRx()) tag(rxItems.length > 1 ? toFaDigits(String(rxItems.length)) + ' عکس نسخه ضمیمه شد' : 'نسخه ضمیمه شد', 'is-ok');
 			else if (isRxRequired()) tag('عکس نسخه لازم است', 'is-warn');
 		}
@@ -3716,7 +3716,7 @@ qsa('[data-mns-nurse-gender-cards] [data-value]', form).forEach(function (card) 
 				return !it.id;
 			});
 			if (rxUploadBusy || pending.length) {
-				showNoticeNear(form, 'در حال ذخیرهٔ تصویر نسخه…', false);
+				showNoticeNear(form, 'در حال ذخیره‌ی تصویر نسخه…', false);
 				var tries = 0;
 				var t = window.setInterval(function () {
 					tries += 1;
@@ -3728,7 +3728,7 @@ qsa('[data-mns-nurse-gender-cards] [data-value]', form).forEach(function (card) 
 						if (rxItems.some(function (it) {
 							return !it.id;
 						})) {
-							fail('ذخیرهٔ تصویر نسخه روی سرور ناموفق بود. دوباره تلاش کنید.', qs('[data-mns-upload]', form));
+							fail('ذخیره‌ی تصویر نسخه روی سرور ناموفق بود. دوباره تلاش کنید.', qs('[data-mns-upload]', form));
 							return;
 						}
 						hideNotice();
@@ -3807,7 +3807,7 @@ qsa('[data-mns-nurse-gender-cards] [data-value]', form).forEach(function (card) 
 			otpSend.addEventListener('click', function () {
 				var cur = normalizeIranMobile(phoneInput ? phoneInput.value : '');
 				if (cur.length < 11) {
-					fail('شمارهٔ تماس معتبر نیست؛ آن را در مرحلهٔ اول اصلاح کنید.', otpSend);
+					fail('شماره‌ی تماس معتبر نیست؛ آن را در مرحله‌ی اول اصلاح کنید.', otpSend);
 					return;
 				}
 				clearFlags();
@@ -5673,7 +5673,7 @@ function genTrackCode() {
 			[
 				['license_no', 'شماره نظام پرستاری را وارد کنید.'],
 				['qualification', 'مدرک پرستاری را انتخاب کنید.'],
-				['experience', 'سابقهٔ کار را انتخاب کنید.'],
+				['experience', 'سابقه‌ی کار را انتخاب کنید.'],
 				['workplace', 'محل کار فعلی را وارد کنید.']
 			].forEach(function (pair) {
 				var el = qs('[name="' + pair[0] + '"]', form);
@@ -5810,7 +5810,7 @@ function genTrackCode() {
 			});
 			var d = Object.keys(selDays).length;
 			var s2 = Object.keys(selSlots).length;
-			sumEl.textContent = d && s2 ? fa(d) + ' روز × ' + fa(s2) + ' بازه = ' + fa(d * s2) + ' بازهٔ کاری در هفته' : '';
+			sumEl.textContent = d && s2 ? fa(d) + ' روز × ' + fa(s2) + ' بازه = ' + fa(d * s2) + ' بازه‌ی کاری در هفته' : '';
 		}
 		qsa('[data-mns-na-all]', root).forEach(function (btn) {
 			btn.addEventListener('click', function () {
@@ -6025,7 +6025,7 @@ function genTrackCode() {
 					var chip = document.createElement('span');
 					chip.className = 'mns-nvl__chip' + (s.city === '*' ? ' is-all' : '') + (isNew ? ' is-enter' : '');
 					var label = s.city === '*'
-						? 'همهٔ شهرها' + (provCityCount(code) ? ' (' + fa(provCityCount(code)) + ')' : '')
+						? 'همه‌ی شهرها' + (provCityCount(code) ? ' (' + fa(provCityCount(code)) + ')' : '')
 						: s.city + (districtsOf(s.prov, s.city) && s.districts.length ? ' · ' + fa(s.districts.length) + ' منطقه' : '');
 					var lab = document.createElement('span');
 					lab.textContent = label;
@@ -6033,7 +6033,7 @@ function genTrackCode() {
 					var x = document.createElement('button');
 					x.type = 'button';
 					x.className = 'mns-nvl__chip-x';
-					x.setAttribute('aria-label', 'حذف ' + (s.city === '*' ? 'همهٔ شهرهای ' + provName(code) : s.city));
+					x.setAttribute('aria-label', 'حذف ' + (s.city === '*' ? 'همه‌ی شهرهای ' + provName(code) : s.city));
 					x.innerHTML = xIconNa;
 					x.addEventListener('click', function () {
 						var i = find(s.prov, s.city);
@@ -6083,7 +6083,7 @@ function genTrackCode() {
 			var city = citySel.value;
 			if (!code) { setErr('add', 'اول استان را انتخاب کنید.'); return; }
 			if (!city) { setErr('add', 'شهر را انتخاب کنید.'); return; }
-			if (find(code, '*') > -1) { setErr('add', 'همهٔ شهرهای این استان قبلاً اضافه شده است.'); return; }
+			if (find(code, '*') > -1) { setErr('add', 'همه‌ی شهرهای این استان قبلاً اضافه شده است.'); return; }
 			if (find(code, city) > -1) { setErr('add', 'این شهر قبلاً اضافه شده است.'); return; }
 			var names = districtsOf(code, city);
 			var dists = [];
@@ -6106,7 +6106,7 @@ function genTrackCode() {
 			setErr('add', '');
 			var code = provSel.value;
 			if (!code) { setErr('add', 'اول استان را انتخاب کنید.'); return; }
-			if (find(code, '*') > -1) { setErr('add', 'همهٔ شهرهای این استان قبلاً اضافه شده است.'); return; }
+			if (find(code, '*') > -1) { setErr('add', 'همه‌ی شهرهای این استان قبلاً اضافه شده است.'); return; }
 			picked = picked.filter(function (p) { return p.prov !== code; });
 			picked.push({ prov: code, city: '*', districts: [] });
 			animKey = keyOf(code, '*');
@@ -6129,7 +6129,7 @@ function genTrackCode() {
 			setErr('week', '');
 			setErr('regions', '');
 			if (!Object.keys(selDays).length || !Object.keys(selSlots).length) {
-				setErr('week', 'حداقل یک روز و یک بازهٔ ساعتی انتخاب کنید.');
+				setErr('week', 'حداقل یک روز و یک بازه‌ی ساعتی انتخاب کنید.');
 				if (weekBox) weekBox.classList.add('is-invalid');
 				ok = false;
 			}
@@ -7473,7 +7473,7 @@ function genTrackCode() {
 					: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg>';
 				if (enabled) {
 					el.href = '#';
-					el.setAttribute('aria-label', dir === 'prev' ? 'صفحهٔ قبل' : 'صفحهٔ بعد');
+					el.setAttribute('aria-label', dir === 'prev' ? 'صفحه‌ی قبل' : 'صفحه‌ی بعد');
 					el.addEventListener('click', function (e) {
 						e.preventDefault();
 						state.page += dir === 'prev' ? -1 : 1;
@@ -7913,7 +7913,7 @@ function genTrackCode() {
 			var waiting = !allDone && pending === 0;
 			if (progress) {
 				progress.classList.toggle('is-complete', allDone);
-				if (allDone) progress.textContent = 'همهٔ بخش‌ها کامل است';
+				if (allDone) progress.textContent = 'همه‌ی بخش‌ها کامل است';
 				else if (waiting) progress.textContent = toFaDigits(left) + ' بخش مانده · منتظر پایان خدمت';
 				else progress.textContent = toFaDigits(left) + ' بخش مانده';
 			}
@@ -8556,7 +8556,7 @@ function genTrackCode() {
 				}
 			});
 			if (totalEl) {
-				totalEl.textContent = !total ? '' : (done === total ? 'همهٔ موارد الزامی پر شد' : toFaDigits(done) + ' از ' + toFaDigits(total) + ' مورد الزامی');
+				totalEl.textContent = !total ? '' : (done === total ? 'همه‌ی موارد الزامی پر شد' : toFaDigits(done) + ' از ' + toFaDigits(total) + ' مورد الزامی');
 			}
 		}
 
@@ -8871,7 +8871,7 @@ function genTrackCode() {
 			finalBtn.addEventListener('click', function () {
 				var drug = qs('[data-mns-dr]');
 				if (drug && drug.mnsDirty && drug.mnsDirty()) {
-					statusEl.textContent = 'دارو ذخیره‌نشده دارد؛ اول «ذخیرهٔ دارو» را بزنید.';
+					statusEl.textContent = 'دارو ذخیره‌نشده دارد؛ اول «ذخیره‌ی دارو» را بزنید.';
 					return;
 				}
 				var half = halfRows();
@@ -9258,7 +9258,7 @@ function genTrackCode() {
 				var path = pathValue();
 				if (!path) bad.push([qs('[data-mns-dr-path]', root), '']);
 				else if (path === 'rx' && !read(field(root, 'rx_photos')).length) bad.push([field(root, 'rx_photos'), '']);
-				else if (path === 'consult' && !consulted) bad.push([qs('[data-mns-dr-consult]', root), 'نتیجهٔ مشاوره ثبت نشده']);
+				else if (path === 'consult' && !consulted) bad.push([qs('[data-mns-dr-consult]', root), 'نتیجه‌ی مشاوره ثبت نشده']);
 			}
 			return bad;
 		}
@@ -9270,7 +9270,7 @@ function genTrackCode() {
 			finalBtn.addEventListener('click', function () {
 				var sheet = qs('[data-mns-cl]');
 				if (sheet && sheet.mnsDirty && sheet.mnsDirty()) {
-					statusEl.textContent = 'چک‌لیست ذخیره‌نشده دارد؛ اول «ذخیرهٔ پیش‌نویس» را بزنید.';
+					statusEl.textContent = 'چک‌لیست ذخیره‌نشده دارد؛ اول «ذخیره‌ی پیش‌نویس» را بزنید.';
 					return;
 				}
 				qsa('.mns-cl__item', root).forEach(clearMiss);
@@ -9285,7 +9285,7 @@ function genTrackCode() {
 					bad[0][0].scrollIntoView({ block: 'center', behavior: 'smooth' });
 					return;
 				}
-				showConfirm({ question: 'مرحلهٔ دارو ثبت نهایی شود؟', run: function (btn) {
+				showConfirm({ question: 'مرحله‌ی دارو ثبت نهایی شود؟', run: function (btn) {
 					post('done', btn, confirmStatus, null, function () {
 						lock();
 						var next = root.getAttribute('data-done-url');
@@ -9301,7 +9301,7 @@ function genTrackCode() {
 			regBtn.addEventListener('click', function () {
 				var on = qs('input[name="mns-dr-result"]:checked', root);
 				if (!on) {
-					statusEl.textContent = 'نتیجهٔ مشاوره را انتخاب کنید.';
+					statusEl.textContent = 'نتیجه‌ی مشاوره را انتخاب کنید.';
 					return;
 				}
 				if (!needing().some(function (d) { return read(field(d, 'name')); })) {
@@ -9346,7 +9346,7 @@ function genTrackCode() {
 					post('draft', regBtn, statusEl, register, saved);
 					return;
 				}
-				showConfirm({ question: 'نتیجهٔ «' + label + '» ثبت شود؟', run: function (btn) {
+				showConfirm({ question: 'نتیجه‌ی «' + label + '» ثبت شود؟', run: function (btn) {
 					post('draft', btn, confirmStatus, register, function () {
 						showConfirm(null);
 						saved();
@@ -9592,7 +9592,7 @@ function genTrackCode() {
 			var left = total - done;
 			if (progress) {
 				progress.classList.toggle('is-complete', left === 0);
-				progress.textContent = left === 0 ? 'همهٔ بخش‌های الزامی کامل است' : toFaDigits(left) + ' بخش الزامی مانده';
+				progress.textContent = left === 0 ? 'همه‌ی بخش‌های الزامی کامل است' : toFaDigits(left) + ' بخش الزامی مانده';
 			}
 			var normal = isNormal();
 			if (!normal) st.normalGone = false;
@@ -10120,7 +10120,7 @@ function genTrackCode() {
 				var chosen = qs('input[name="consult_result"]:checked', consultForm);
 				reason.textContent = '';
 				if (!chosen) {
-					reason.textContent = 'نتیجهٔ مشاوره را انتخاب کنید.';
+					reason.textContent = 'نتیجه‌ی مشاوره را انتخاب کنید.';
 					flash(qs('[data-mns-nd-field="consult_result"]', root));
 					return;
 				}
@@ -10315,7 +10315,7 @@ function genTrackCode() {
 			if (finalRows) {
 				finalRows.innerHTML = '';
 				if (final) {
-					finalRows.appendChild(autoRow('نتیجهٔ مشاوره', denied ? 'تأیید نشد' : 'تأیید شد', denied ? 'is-bad' : 'is-ok'));
+					finalRows.appendChild(autoRow('نتیجه‌ی مشاوره', denied ? 'تأیید نشد' : 'تأیید شد', denied ? 'is-bad' : 'is-ok'));
 					finalRows.appendChild(autoRow('زمان ثبت', 'امروز ' + st.consult.time));
 					if (st.consult.note) finalRows.appendChild(autoRow('توضیح پزشک', st.consult.note));
 				}
@@ -10348,7 +10348,7 @@ function genTrackCode() {
 			var left = (pOk ? 0 : 1) + (dOk ? 0 : 1);
 			if (progress) {
 				progress.classList.toggle('is-complete', left === 0);
-				progress.textContent = left === 0 ? 'همهٔ بخش‌ها کامل است' : toFaDigits(left) + ' بخش مانده';
+				progress.textContent = left === 0 ? 'همه‌ی بخش‌ها کامل است' : toFaDigits(left) + ' بخش مانده';
 			}
 		}
 
@@ -10410,8 +10410,8 @@ function genTrackCode() {
 					line(u1, 'عکس نسخه', toFaDigits(rxPhotos.count()) + ' عکس');
 					if (doctor && doctor.value.trim()) line(u1, 'نام پزشک', doctor.value.trim());
 				} else {
-					line(u1, 'مسیر', 'نسخه ندارد (مشاورهٔ پزشک)');
-					line(u1, 'نتیجهٔ مشاوره', st.consult.result === 'denied' ? 'تأیید نشد' : 'تأیید شد');
+					line(u1, 'مسیر', 'نسخه ندارد (مشاوره‌ی پزشک)');
+					line(u1, 'نتیجه‌ی مشاوره', st.consult.result === 'denied' ? 'تأیید نشد' : 'تأیید شد');
 					line(u1, 'زمان ثبت', 'امروز ' + st.consult.time);
 					if (st.consult.note) line(u1, 'توضیح پزشک', st.consult.note);
 				}
@@ -10452,10 +10452,10 @@ function genTrackCode() {
 				}
 				if (!pathComplete()) {
 					pr.textContent = !st.path
-						? 'مسیر تأیید را انتخاب کنید: نسخه یا مشاورهٔ پزشک.'
+						? 'مسیر تأیید را انتخاب کنید: نسخه یا مشاوره‌ی پزشک.'
 						: st.path === 'rx'
 						? 'حداقل یک عکس نسخه لازم است.'
-						: 'نتیجهٔ مشاوره («تأیید شد» یا «تأیید نشد») هنوز ثبت نشده است. «پاسخ نداد» کافی نیست.';
+						: 'نتیجه‌ی مشاوره («تأیید شد» یا «تأیید نشد») هنوز ثبت نشده است. «پاسخ نداد» کافی نیست.';
 					flash(pathField);
 					scrollToEl(secPath, 'start');
 					return;
@@ -10917,7 +10917,7 @@ function genTrackCode() {
 					var err = body && body.error ? body.error : null;
 					var msg = err && err.message ? err.message : 'ثبت نشد، دوباره تلاش کنید.';
 					if (err && err.code === 'ERR_SLOT_HAS_ORDER' && err.data) {
-						msg = 'بازهٔ ' + (err.data.slot || '') + ' در ' + (err.data.iso || '') + ' سفارش دارد و خاموش نمی‌شود.';
+						msg = 'بازه‌ی ' + (err.data.slot || '') + ' در ' + (err.data.iso || '') + ' سفارش دارد و خاموش نمی‌شود.';
 					}
 					scError.textContent = msg;
 				})
@@ -11005,7 +11005,7 @@ function genTrackCode() {
 				for (var m = 0; m < DAY; m += 30) {
 					if (pieces.some(function (p) { return m >= p[0] && m < p[1]; })) offMin += 30;
 				}
-				bar.setAttribute('aria-label', offMin === 0 ? 'در همهٔ ساعت‌ها سفارش فوری می‌گیرید' : toFaDigits(Math.round(offMin / 6) / 10) + ' ساعت از شبانه‌روز سفارش فوری نمی‌گیرید');
+				bar.setAttribute('aria-label', offMin === 0 ? 'در همه‌ی ساعت‌ها سفارش فوری می‌گیرید' : toFaDigits(Math.round(offMin / 6) / 10) + ' ساعت از شبانه‌روز سفارش فوری نمی‌گیرید');
 				if (nowAt >= 0) {
 					var now = (nowAt + Math.floor((Date.now() - loadedAt) / 60000)) % DAY;
 					var mark = mk('i', 'mns-nvl__ugmark');
@@ -11212,11 +11212,11 @@ function genTrackCode() {
 				}).forEach(function (s) {
 					var isNew = entering && keyOf(s.prov, s.city) === entering;
 					var chip = mk('span', 'mns-nvl__chip' + (s.city === '*' ? ' is-all' : '') + (isNew ? ' is-enter' : ''));
-					var label = s.city === '*' ? 'همهٔ شهرها' + (provCityCount(code) ? ' (' + toFaDigits(provCityCount(code)) + ')' : '') : s.city + (distMap[keyOf(s.prov, s.city)] && s.d.length ? ' · ' + toFaDigits(s.d.length) + ' منطقه' : '');
+					var label = s.city === '*' ? 'همه‌ی شهرها' + (provCityCount(code) ? ' (' + toFaDigits(provCityCount(code)) + ')' : '') : s.city + (distMap[keyOf(s.prov, s.city)] && s.d.length ? ' · ' + toFaDigits(s.d.length) + ' منطقه' : '');
 					chip.appendChild(mk('span', '', label));
 					var x = mk('button', 'mns-nvl__chip-x');
 					x.type = 'button';
-					x.setAttribute('aria-label', 'حذف ' + (s.city === '*' ? 'همهٔ شهرهای ' + (provNames[code] || '') : s.city));
+					x.setAttribute('aria-label', 'حذف ' + (s.city === '*' ? 'همه‌ی شهرهای ' + (provNames[code] || '') : s.city));
 					x.innerHTML = xIcon;
 					x.addEventListener('click', function () {
 						remove(s.prov, s.city);
@@ -11419,7 +11419,7 @@ function genTrackCode() {
 				return;
 			}
 			if (findSel(code, '*') > -1) {
-				addReason.textContent = 'همهٔ شهرهای این استان قبلاً اضافه شده است.';
+				addReason.textContent = 'همه‌ی شهرهای این استان قبلاً اضافه شده است.';
 				return;
 			}
 			if (findSel(code, city) > -1) {
@@ -11449,7 +11449,7 @@ function genTrackCode() {
 				return;
 			}
 			if (findSel(code, '*') > -1) {
-				addReason.textContent = 'همهٔ شهرهای این استان قبلاً اضافه شده است.';
+				addReason.textContent = 'همه‌ی شهرهای این استان قبلاً اضافه شده است.';
 				return;
 			}
 			sel = sel.filter(function (s) {
@@ -11577,4 +11577,50 @@ function genTrackCode() {
 	} else {
 		boot();
 	}
+})();
+/* Forms that reload the page: a round spinner on the button that sent it (AJAX forms call preventDefault and are skipped). */
+(function () {
+	'use strict';
+	if (window.mnsSubmitSpinner) {
+		return;
+	}
+	window.mnsSubmitSpinner = true;
+
+	function reset(btn) {
+		btn.classList.remove('mns-is-submitting');
+		btn.removeAttribute('aria-busy');
+		if (btn.hasAttribute('data-mns-spin-enabled')) {
+			btn.removeAttribute('data-mns-spin-enabled');
+			btn.disabled = false;
+		}
+	}
+
+	document.addEventListener('submit', function (e) {
+		var form = e.target;
+		if (!form || 'FORM' !== form.tagName) {
+			return;
+		}
+		var btn = e.submitter || form.querySelector('button[type="submit"], button:not([type]), input[type="submit"]');
+		window.setTimeout(function () {
+			if (e.defaultPrevented || !btn || btn.disabled) {
+				return;
+			}
+			if ((form.target && '_self' !== form.target) || form.hasAttribute('data-no-loading') || btn.hasAttribute('data-no-loading') || btn.classList.contains('is-loading')) {
+				return;
+			}
+			btn.style.setProperty('--mns-spin', window.getComputedStyle(btn).color);
+			btn.classList.add('mns-is-submitting');
+			btn.setAttribute('aria-busy', 'true');
+			btn.setAttribute('data-mns-spin-enabled', '1');
+			btn.disabled = true;
+			// A file download keeps the page: give the button back after a while.
+			window.setTimeout(function () { reset(btn); }, 15000);
+		}, 0);
+	});
+
+	window.addEventListener('pageshow', function (e) {
+		if (e.persisted) {
+			Array.prototype.forEach.call(document.querySelectorAll('.mns-is-submitting'), reset);
+		}
+	});
 })();

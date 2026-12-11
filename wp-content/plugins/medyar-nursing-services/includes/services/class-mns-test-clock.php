@@ -133,7 +133,7 @@ class MNS_Test_Clock {
 				<label>ببر به
 					<select name="moment">
 						<option value="hour_before">۱ ساعت قبل از شروع</option>
-						<option value="start" selected>لحظهٔ شروع بازه</option>
+						<option value="start" selected>لحظه‌ی شروع بازه</option>
 						<option value="end">پایان بازه</option>
 						<option value="day_before">یک روز قبل از شروع</option>
 					</select>
@@ -145,7 +145,7 @@ class MNS_Test_Clock {
 					<button type="submit" name="do" value="day">+۱ روز</button>
 				</div>
 				<button type="submit" name="do" value="reset" class="mns-clock__reset"<?php disabled( 0, $offset ); ?>>برگشت به زمان واقعی</button>
-				<p class="mns-clock__note">فقط روی سایت توسعه. تا وقتی برنگردانید، برای همهٔ کاربران این سایت اعمال می‌شود.</p>
+				<p class="mns-clock__note">فقط روی سایت توسعه. تا وقتی برنگردانید، برای همه‌ی کاربران این سایت اعمال می‌شود.</p>
 			</form>
 		</details>
 		<style>

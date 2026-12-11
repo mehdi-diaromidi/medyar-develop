@@ -68,7 +68,7 @@ $file_api = rest_url( 'mns/v1/nurse/orders/' . rawurlencode( $code_q ) . '/check
 
 	<?php if ( ! $ended && ! $locked ) : ?>
 		<div class="mns-cl__empty">
-			<p>گزارش بعد از «پایان خدمت» باز می‌شود. از صفحهٔ سفارش خدمت را به پایان برسانید.</p>
+			<p>گزارش بعد از «پایان خدمت» باز می‌شود. از صفحه‌ی سفارش خدمت را به پایان برسانید.</p>
 			<a class="mns-cl__btn mns-cl__btn--primary" href="<?php echo esc_url( $back_url ); ?>">بازگشت به سفارش</a>
 		</div>
 	<?php else : ?>

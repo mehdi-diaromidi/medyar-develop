@@ -80,7 +80,7 @@ $fa_num = static function ( $n ) {
 		</div>
 	</div>
 	<div class="bp-rx__meta">
-		<div><span><?php echo esc_html__( 'شمارهٔ دستور', 'medyar-health-clubs' ); ?></span><b><bdi dir="ltr"><?php echo esc_html( $number ); ?></bdi></b></div>
+		<div><span><?php echo esc_html__( 'شماره‌ی دستور', 'medyar-health-clubs' ); ?></span><b><bdi dir="ltr"><?php echo esc_html( $number ); ?></bdi></b></div>
 		<div><span><?php echo esc_html__( 'تاریخ', 'medyar-health-clubs' ); ?></span><b><?php echo esc_html( $fa_date ?: '—' ); ?></b></div>
 		<div><span><?php echo esc_html__( 'نوع ویزیت', 'medyar-health-clubs' ); ?></span><b><?php echo esc_html__( 'ویزیت آنلاین', 'medyar-health-clubs' ); ?></b></div>
 		<div><span><?php echo esc_html__( 'تخصص', 'medyar-health-clubs' ); ?></span><b><?php echo esc_html( $doc_spec ?: '—' ); ?></b></div>
@@ -91,7 +91,7 @@ $fa_num = static function ( $n ) {
 				<th>#</th>
 				<th><?php echo esc_html__( 'نام دارو', 'medyar-health-clubs' ); ?></th>
 				<th><?php echo esc_html__( 'دوز', 'medyar-health-clubs' ); ?></th>
-				<th><?php echo esc_html__( 'طریقهٔ مصرف', 'medyar-health-clubs' ); ?></th>
+				<th><?php echo esc_html__( 'طریقه‌ی مصرف', 'medyar-health-clubs' ); ?></th>
 				<th><?php echo esc_html__( 'دفعات مصرف', 'medyar-health-clubs' ); ?></th>
 				<th><?php echo esc_html__( 'مدت مصرف', 'medyar-health-clubs' ); ?></th>
 				<th><?php echo esc_html__( 'توضیحات', 'medyar-health-clubs' ); ?></th>
@@ -131,21 +131,21 @@ $fa_num = static function ( $n ) {
 			<ul>
 				<li><?php echo esc_html__( 'داروها را دقیقاً طبق دستور و در ساعت‌های مشخص مصرف کنید.', 'medyar-health-clubs' ); ?></li>
 				<li><?php echo esc_html__( 'بدون مشورت پزشک هیچ دارویی را قطع نکنید و دوز را تغییر ندهید.', 'medyar-health-clubs' ); ?></li>
-				<li><?php echo esc_html__( 'در صورت درد قفسهٔ سینه، تنگی نفس شدید یا سرگیجهٔ شدید با ۱۱۵ تماس بگیرید.', 'medyar-health-clubs' ); ?></li>
-				<li><?php echo esc_html__( 'در مراجعهٔ بعدی فهرست کامل داروهایتان را همراه داشته باشید.', 'medyar-health-clubs' ); ?></li>
+				<li><?php echo esc_html__( 'در صورت درد قفسه‌ی سینه، تنگی نفس شدید یا سرگیجه‌ی شدید با ۱۱۵ تماس بگیرید.', 'medyar-health-clubs' ); ?></li>
+				<li><?php echo esc_html__( 'در مراجعه‌ی بعدی فهرست کامل داروهایتان را همراه داشته باشید.', 'medyar-health-clubs' ); ?></li>
 			</ul>
 		</div>
 		<div class="bp-rx__box">
 			<h3><?php echo mhc_icon( 'link' ) ?: ''; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?> <?php echo esc_html__( 'کد پیگیری نسخه در داروخانه', 'medyar-health-clubs' ); ?></h3>
 			<div class="bp-rx__code"><bdi dir="ltr"><?php echo esc_html( $tracking ); ?></bdi></div>
 			<div class="bp-between bp-small">
-				<span><?php echo esc_html__( 'این کد را پزشک در سامانهٔ بیمه صادر کرده است.', 'medyar-health-clubs' ); ?></span>
+				<span><?php echo esc_html__( 'این کد را پزشک در سامانه‌ی بیمه صادر کرده است.', 'medyar-health-clubs' ); ?></span>
 				<span><?php echo esc_html( $fa_valid ? ( 'اعتبار تا ' . $fa_valid ) : '' ); ?></span>
 			</div>
 		</div>
 	</div>
 	<div class="bp-rx__sign">
-		<span><?php echo esc_html__( 'این برگه خلاصهٔ دستور پزشک است؛ نسخهٔ رسمی با کد پیگیری در داروخانه دریافت می‌شود.', 'medyar-health-clubs' ); ?></span>
+		<span><?php echo esc_html__( 'این برگه خلاصه‌ی دستور پزشک است؛ نسخه‌ی رسمی با کد پیگیری در داروخانه دریافت می‌شود.', 'medyar-health-clubs' ); ?></span>
 		<div class="bp-stamp bp-stamp--doc">
 			<?php if ( '' !== $doc_avatar ) : ?>
 				<img class="bp-stamp__av" src="<?php echo esc_url( $doc_avatar ); ?>" alt="" width="44" height="44">

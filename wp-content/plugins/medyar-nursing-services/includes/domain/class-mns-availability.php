@@ -198,7 +198,7 @@ class MNS_Availability {
 			$causes[] = 'یکی از ورودی‌ها خالی است (خدمت، استان، تاریخ، بازه یا جنسیت).';
 		}
 		if ( '' !== $slot && MNS_Time::slot_closed( $slot ) ) {
-			$causes[] = sprintf( 'بازهٔ %s در تنظیمات بسته است.', $slot );
+			$causes[] = sprintf( 'بازه‌ی %s در تنظیمات بسته است.', $slot );
 		}
 
 		$nurses = $wpdb->get_results( 'SELECT user_id, status, accepting, gender FROM ' . MNS_DB::table( 'nurses' ) . ' ORDER BY user_id ASC LIMIT 300', ARRAY_A ); // phpcs:ignore WordPress.DB.PreparedSQL
@@ -223,7 +223,7 @@ class MNS_Availability {
 				'accepting' => array( 1 === (int) $n['accepting'], 'پذیرش سفارش خاموش است' ),
 				'gender'    => array( (string) $n['gender'] === $gender, 'جنسیت «' . $n['gender'] . '» است' ),
 				'region'    => array( $covers > 0, 'این استان/شهر/منطقه در مناطق پرستار نیست' ),
-				'services'  => array( $user && $rows && MNS_Eligibility::nurse_covers_services( $uid, $rows ), 'همهٔ خدمات سفارش را پوشش نمی‌دهد' ),
+				'services'  => array( $user && $rows && MNS_Eligibility::nurse_covers_services( $uid, $rows ), 'همه‌ی خدمات سفارش را پوشش نمی‌دهد' ),
 				'schedule'  => array( '' !== $date && '' !== $slot && MNS_Nurse_Schedule::effective( $uid, $date, $slot ), 'در این روز و بازه در برنامه‌اش نیست' ),
 				'capacity'  => array( $busy < $cap, sprintf( 'ظرفیت بازه پر است (%d از %d سفارش فعال)', $busy, $cap ) ),
 			);
@@ -250,10 +250,10 @@ class MNS_Availability {
 			'all'       => 'هیچ پرستاری ثبت نشده است.',
 			'approved'  => 'هیچ پرستار تأییدشده‌ای نیست.',
 			'accepting' => 'هیچ پرستار تأییدشده‌ای پذیرش سفارش را روشن ندارد.',
-			'gender'    => 'پرستارِ آمادهٔ پذیرش با این جنسیت نیست.',
+			'gender'    => 'پرستارِ آماده‌ی پذیرش با این جنسیت نیست.',
 			'region'    => 'هیچ‌کدام از پرستارانِ این جنسیت این منطقه را پوشش نمی‌دهند.',
-			'services'  => 'پرستاران منطقه همهٔ خدمات سفارش را ارائه نمی‌دهند.',
-			'schedule'  => 'پرستاران مناسب در این روز و بازه برنامهٔ کاری ندارند.',
+			'services'  => 'پرستاران منطقه همه‌ی خدمات سفارش را ارائه نمی‌دهند.',
+			'schedule'  => 'پرستاران مناسب در این روز و بازه برنامه‌ی کاری ندارند.',
 			'capacity'  => 'ظرفیت این بازه برای پرستاران مناسب پر است.',
 		);
 		foreach ( $funnel as $key => $count ) {

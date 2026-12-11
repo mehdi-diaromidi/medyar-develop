@@ -30,7 +30,7 @@ class MNS_Admin_Finance_Reports {
 			),
 			'coverage'    => array(
 				'title' => 'تقاضا و پوشش',
-				'blurb' => 'خلاصهٔ ماتریس پوشش ۷ روز آینده (عرضه در برابر تقاضا) از نقشهٔ پوشش.',
+				'blurb' => 'خلاصه‌ی ماتریس پوشش ۷ روز آینده (عرضه در برابر تقاضا) از نقشه‌ی پوشش.',
 			),
 			'nurses_perf' => array(
 				'title' => 'عملکرد پرستاران',
@@ -307,7 +307,7 @@ class MNS_Admin_Finance_Reports {
 			$total += (int) $stats['median'];
 		}
 		return array(
-			'columns' => array( 'بازهٔ زمانی', 'نمونه', 'میانه (دقیقه)', '۹۰٪ (دقیقه)' ),
+			'columns' => array( 'بازه‌ی زمانی', 'نمونه', 'میانه (دقیقه)', '۹۰٪ (دقیقه)' ),
 			'rows'    => $rows,
 			'series'  => $series,
 			'total'   => $total,

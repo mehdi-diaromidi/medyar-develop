@@ -90,7 +90,7 @@ $legacy_total = array_sum( array_column( $legacy, 'total' ) );
 				</div>
 			</div>
 		<?php else : ?>
-			<p class="arp-empty"><span class="dashicons dashicons-yes-alt" aria-hidden="true"></span> ماندهٔ تسویه دسته‌ای وجود ندارد؛ همه پورسانت‌های جدید از مسیر کیف پول پرداخت می‌شوند.</p>
+			<p class="arp-empty"><span class="dashicons dashicons-yes-alt" aria-hidden="true"></span> مانده‌ی تسویه دسته‌ای وجود ندارد؛ همه پورسانت‌های جدید از مسیر کیف پول پرداخت می‌شوند.</p>
 		<?php endif; ?>
 	<?php endif; ?>
 </div>

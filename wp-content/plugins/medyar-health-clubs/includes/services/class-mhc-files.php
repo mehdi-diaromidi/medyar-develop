@@ -100,7 +100,7 @@ class MHC_Files {
 		}
 		if ( ! $moved ) {
 			if ( ! move_uploaded_file( $tmp, $dest ) ) {
-				throw MNS_Error::server( 'ذخیرهٔ فایل ممکن نشد.' );
+				throw MNS_Error::server( 'ذخیره‌ی فایل ممکن نشد.' );
 			}
 		}
 
@@ -114,6 +114,47 @@ class MHC_Files {
 			$name = substr( $name, 0, 80 );
 		}
 
+		return array(
+			'rel'  => $rel,
+			'name' => $name,
+			'mime' => '' !== $type ? $type : 'application/octet-stream',
+			'size' => (int) filesize( $dest ),
+		);
+	}
+
+	/**
+	 * Copy a file that is already on this server (a site media file) into the private store.
+	 * Used when a doctor is imported from the site's specialists.
+	 *
+	 * @return array{rel:string,name:string,mime:string,size:int}
+	 * @throws MNS_Error When the file is missing, too big or of a type the club does not keep.
+	 */
+	public static function store_copy( string $abs, string $name ): array {
+		if ( '' === $abs || ! is_file( $abs ) || ! is_readable( $abs ) ) {
+			throw MNS_Error::validation( 'فایل پیدا نشد.', 'file' );
+		}
+		$size = (int) filesize( $abs );
+		if ( $size <= 0 || $size > self::max_bytes() ) {
+			throw new MNS_Error( 'ERR_FILE_SIZE', 'حجم فایل بیش از حد مجاز است.', 422, 'file' );
+		}
+		$check = wp_check_filetype_and_ext( $abs, '' !== $name ? $name : basename( $abs ) );
+		$ext   = isset( $check['ext'] ) ? strtolower( (string) $check['ext'] ) : '';
+		$type  = isset( $check['type'] ) ? (string) $check['type'] : '';
+		if ( '' === $ext || ! in_array( $ext, array( 'jpg', 'jpeg', 'png', 'webp', 'pdf' ), true ) ) {
+			throw new MNS_Error( 'ERR_FILE_TYPE', 'نوع فایل مجاز نیست. فقط JPG، PNG، WEBP یا PDF.', 422, 'file' );
+		}
+		$base = self::ensure_dir();
+		$ym   = gmdate( 'Y' ) . '/' . gmdate( 'm' );
+		if ( ! is_dir( $base . '/' . $ym ) ) {
+			wp_mkdir_p( $base . '/' . $ym );
+		}
+		$rel  = $ym . '/' . bin2hex( random_bytes( 16 ) ) . '.' . $ext;
+		$dest = $base . '/' . $rel;
+		if ( ! copy( $abs, $dest ) ) {
+			throw MNS_Error::server( 'ذخیره‌ی فایل ممکن نشد.' );
+		}
+		$name = sanitize_file_name( '' !== $name ? $name : basename( $abs ) );
+		$name = '' !== $name ? (string) mb_substr( $name, 0, 80 ) : 'file.' . $ext;
 		return array(
 			'rel'  => $rel,
 			'name' => $name,
@@ -196,7 +237,7 @@ class MHC_Files {
 		}
 		check_admin_referer( 'mhc_doctor_file_' . $doctor_id . '_' . $kind );
 		if ( ! self::user_can_read( $doctor_id, get_current_user_id() ) ) {
-			wp_die( esc_html__( 'شما اجازهٔ دیدن این مدرک را ندارید.', 'medyar-health-clubs' ), '', array( 'response' => 403 ) );
+			wp_die( esc_html__( 'شما اجازه‌ی دیدن این مدرک را ندارید.', 'medyar-health-clubs' ), '', array( 'response' => 403 ) );
 		}
 		$row   = MHC_Doctor_Applications::get( $doctor_id );
 		$files = MHC_Doctor_Applications::files_of( is_array( $row ) ? $row : array() );

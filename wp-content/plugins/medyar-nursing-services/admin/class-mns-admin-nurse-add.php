@@ -177,7 +177,7 @@ class MNS_Admin_Nurse_Add {
 
 	public static function render(): void {
 		if ( ! self::allowed() ) {
-			MNS_Admin_Ui::fail( MNS_Admin_Menu::SLUG_NURSES, 'شما اجازهٔ این کار را ندارید.' );
+			MNS_Admin_Ui::fail( MNS_Admin_Menu::SLUG_NURSES, 'شما اجازه‌ی این کار را ندارید.' );
 		}
 		$user_id = isset( $_GET['user_id'] ) ? absint( $_GET['user_id'] ) : 0; // phpcs:ignore WordPress.Security.NonceVerification.Recommended
 		$user    = $user_id ? get_userdata( $user_id ) : false;
@@ -198,7 +198,7 @@ class MNS_Admin_Nurse_Add {
 			self::render_form( null, $new );
 		} else {
 			if ( $user ) {
-				echo '<div class="notice notice-warning inline"><p>این حساب از قبل پروندهٔ پرستاری دارد.</p></div>';
+				echo '<div class="notice notice-warning inline"><p>این حساب از قبل پرونده‌ی پرستاری دارد.</p></div>';
 			}
 			self::render_search();
 		}
@@ -264,7 +264,7 @@ class MNS_Admin_Nurse_Add {
 					if ( self::open_for( $uid ) ) {
 						echo '<a class="button button-primary" href="' . esc_url( self::url( array( 'user_id' => $uid ) ) ) . '">انتخاب</a>';
 					} else {
-						echo '<a class="button" href="' . esc_url( MNS_Admin_Ui::url( MNS_Admin_Menu::SLUG_NURSES, array( 'mns_nurse' => $uid ) ) ) . '">پروندهٔ پرستاری دارد</a>';
+						echo '<a class="button" href="' . esc_url( MNS_Admin_Ui::url( MNS_Admin_Menu::SLUG_NURSES, array( 'mns_nurse' => $uid ) ) ) . '">پرونده‌ی پرستاری دارد</a>';
 					}
 					echo '</td></tr>';
 				}
@@ -332,14 +332,14 @@ class MNS_Admin_Nurse_Add {
 		self::text_field( 'national_id', 'کد ملی', $old( 'national_id' ), array( 'dir' => 'ltr', 'inputmode' => 'numeric', 'maxlength' => 10, 'data-digits' => 10 ) );
 		self::text_field( 'license_no', 'شماره نظام پرستاری', $old( 'license_no' ), array( 'dir' => 'ltr', 'inputmode' => 'numeric', 'maxlength' => 32, 'data-digits' => 32 ) );
 		self::select_field( 'qualification', 'مدرک پرستاری', self::QUALIFICATIONS, $old( 'qualification' ) );
-		self::select_field( 'experience', 'سابقهٔ کار', self::EXPERIENCE, $old( 'experience' ) );
+		self::select_field( 'experience', 'سابقه‌ی کار', self::EXPERIENCE, $old( 'experience' ) );
 		self::text_field( 'workplace', 'محل کار فعلی', $old( 'workplace' ), array( 'maxlength' => 120, 'list' => 'mns-nadd-workplaces' ) );
 		echo '<datalist id="mns-nadd-workplaces">';
 		global $wpdb;
 		foreach ( (array) $wpdb->get_col( 'SELECT workplace FROM ' . MNS_DB::table( 'nurses' ) . " WHERE workplace <> '' GROUP BY workplace ORDER BY COUNT(*) DESC LIMIT 30" ) as $place ) { // phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared
 			echo '<option value="' . esc_attr( (string) $place ) . '"></option>';
 		}
-		echo '</datalist></div><details class="mns-nadd__more"' . ( '' !== $old( 'about' ) ? ' open' : '' ) . '><summary>دربارهٔ پرستار (اختیاری)</summary><label class="screen-reader-text" for="mns-nadd-about">دربارهٔ پرستار</label><textarea id="mns-nadd-about" name="about" rows="3" maxlength="200" placeholder="تا ۲۰۰ نویسه">' . esc_textarea( $old( 'about' ) ) . '</textarea></details></section>';
+		echo '</datalist></div><details class="mns-nadd__more"' . ( '' !== $old( 'about' ) ? ' open' : '' ) . '><summary>درباره‌ی پرستار (اختیاری)</summary><label class="screen-reader-text" for="mns-nadd-about">درباره‌ی پرستار</label><textarea id="mns-nadd-about" name="about" rows="3" maxlength="200" placeholder="تا ۲۰۰ نویسه">' . esc_textarea( $old( 'about' ) ) . '</textarea></details></section>';
 
 		echo '<section class="mns-set-card"><h2 class="title">۲. مدارک</h2><p class="mns-set-card__lead">فایل را روی کادر بکشید یا انتخاب کنید. JPG، PNG، WEBP یا PDF</p><div class="mns-nadd__docs">';
 		foreach ( self::DOCS as $kind => $text ) {
@@ -350,7 +350,7 @@ class MNS_Admin_Nurse_Add {
 		}
 		echo '</div></section>';
 
-		echo '<section class="mns-set-card" data-field="week"><h2 class="title">۳. برنامهٔ دسترسی</h2><p class="mns-set-card__lead">با زدن نام روز یا ساعت، همهٔ آن ردیف یا ستون انتخاب می‌شود.</p>';
+		echo '<section class="mns-set-card" data-field="week"><h2 class="title">۳. برنامه‌ی دسترسی</h2><p class="mns-set-card__lead">با زدن نام روز یا ساعت، همه‌ی آن ردیف یا ستون انتخاب می‌شود.</p>';
 		echo '<p class="mns-nadd__quick"><button type="button" class="button" data-mns-nadd-week="day">هر روز، ۸ تا ۲۰</button><button type="button" class="button" data-mns-nadd-week="work">شنبه تا چهارشنبه، ۸ تا ۱۶</button><button type="button" class="button" data-mns-nadd-week="all">همه</button><button type="button" class="button" data-mns-nadd-week="none">پاک کردن</button></p>';
 		echo '<div class="mns-fin-scroll"><table class="widefat mns-nadd__week"><thead><tr><th>روز</th>';
 		foreach ( $open as $sid ) {
@@ -399,7 +399,7 @@ class MNS_Admin_Nurse_Add {
 
 	public static function handle(): void {
 		if ( ! self::allowed() ) {
-			self::refuse( 'شما اجازهٔ این کار را ندارید.', '', array(), array() );
+			self::refuse( 'شما اجازه‌ی این کار را ندارید.', '', array(), array() );
 		}
 		check_admin_referer( self::NONCE );
 		$uid  = isset( $_POST['user_id'] ) ? absint( $_POST['user_id'] ) : 0;
@@ -443,7 +443,7 @@ class MNS_Admin_Nurse_Add {
 			$fail( 'اول پرستار را انتخاب کنید.' );
 		}
 		if ( $uid && ! self::open_for( $uid ) ) {
-			$fail( 'این حساب از قبل پروندهٔ پرستاری دارد.' );
+			$fail( 'این حساب از قبل پرونده‌ی پرستاری دارد.' );
 		}
 		try {
 			// Everything is checked before an account or a file is created.
@@ -463,7 +463,7 @@ class MNS_Admin_Nurse_Add {
 			if ( '' !== $problem ) {
 				throw MNS_Error::validation( $problem, 'national_id' );
 			}
-			foreach ( array( 'license_no' => 'شماره نظام پرستاری', 'qualification' => 'مدرک پرستاری', 'experience' => 'سابقهٔ کار', 'workplace' => 'محل کار' ) as $key => $label ) {
+			foreach ( array( 'license_no' => 'شماره نظام پرستاری', 'qualification' => 'مدرک پرستاری', 'experience' => 'سابقه‌ی کار', 'workplace' => 'محل کار' ) as $key => $label ) {
 				if ( '' === $data[ $key ] ) {
 					throw MNS_Error::validation( $label . ' را کامل کنید.', $key );
 				}

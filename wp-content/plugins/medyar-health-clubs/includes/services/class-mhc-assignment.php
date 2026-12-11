@@ -89,7 +89,7 @@ class MHC_Assignment {
 			array( '%d' )
 		);
 		if ( false === $ok ) {
-			return new WP_Error( 'mhc_db', 'ذخیرهٔ پزشک انجام نشد.' );
+			return new WP_Error( 'mhc_db', 'ذخیره‌ی پزشک انجام نشد.' );
 		}
 		$updated = self::course( $course_id );
 		if ( ! $updated ) {
@@ -120,7 +120,7 @@ class MHC_Assignment {
 		if ( ! $course || 'awaiting_doctor' !== (string) ( $course['status'] ?? '' ) ) {
 			return false;
 		}
-		$patient = MHC_Patients::row_for_user( (int) ( $course['patient_user_id'] ?? 0 ) );
+		$patient = MHC_Patients::for_course( $course );
 		$ranked  = self::rank_doctors( $patient ?: array() );
 		if ( empty( $ranked ) ) {
 			self::notify_admin_no_doctor( $course );

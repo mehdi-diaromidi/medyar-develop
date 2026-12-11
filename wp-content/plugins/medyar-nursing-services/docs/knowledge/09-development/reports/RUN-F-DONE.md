@@ -26,7 +26,7 @@
 
 ## Schema روی develop
 
-- گزینه/نمایش ادمین: **نسخهٔ schema: 3 / آخرین: 3**
+- گزینه/نمایش ادمین: **نسخه‌ی schema: 3 / آخرین: 3**
 - جدول `Dj3i_mns_payment_attempts` موجود
 
 ## فرضیات
@@ -35,9 +35,9 @@
 - مرچنت از `mtw_zarinpal_merchant_id` یا Woo ZPal؛ در لاگ/پاسخ چاپ نمی‌شود.
 - تست زنده با پول واقعی را مالک انجام می‌دهد.
 
-## نتیجهٔ self-test
+## نتیجه‌ی self-test
 
-Suite مالی روی develop: **PASS=13 FAIL=0**؛ همهٔ **AC-M6-1…8** PASS با درگاه Fake. جزئیات: `T-F.6.md`.
+Suite مالی روی develop: **PASS=13 FAIL=0**؛ همه‌ی **AC-M6-1…8** PASS با درگاه Fake. جزئیات: `T-F.6.md`.
 
 ## پاک‌سازی فایل‌های موقت
 
@@ -66,7 +66,7 @@ Autoloader: `'MNS_REST_Payments' => 'includes/rest/class-mns-rest-payments.php'`
 
 ## پرسش‌های باز برای مالک
 
-- تست واقعی StartPay روی develop اگر دامنهٔ callback با مرچنت ثبت‌شده نخواند (`-14`/`-18`)
+- تست واقعی StartPay روی develop اگر دامنه‌ی callback با مرچنت ثبت‌شده نخواند (`-14`/`-18`)
 - پیکربندی پترن پیامک `payment_ok` در صف پیامک
 
 **توقف RUN-F.**

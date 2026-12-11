@@ -110,7 +110,7 @@ class MNS_Admin_Nurses {
 
 	private static function guard(): void {
 		if ( ! MNS_Roles::user_can_page( MNS_Admin_Menu::SLUG_NURSES ) ) {
-			MNS_Admin_Ui::fail( MNS_Admin_Menu::SLUG_NURSES, 'شما اجازهٔ این کار را ندارید.' );
+			MNS_Admin_Ui::fail( MNS_Admin_Menu::SLUG_NURSES, 'شما اجازه‌ی این کار را ندارید.' );
 		}
 	}
 

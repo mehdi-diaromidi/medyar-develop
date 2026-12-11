@@ -37,7 +37,7 @@ if ( $unassigned_m <= 0 ) {
 }
 
 $near_meta = $near_un > 0
-	? MNS_Admin_Ui::fa_n( $near_un ) . ' سفارش تا ' . MNS_Admin_Ui::fa_n( $unassigned_m ) . ' دقیقهٔ دیگر شروع می‌شود'
+	? MNS_Admin_Ui::fa_n( $near_un ) . ' سفارش تا ' . MNS_Admin_Ui::fa_n( $unassigned_m ) . ' دقیقه‌ی دیگر شروع می‌شود'
 	: ( $stats['unassigned'] ? 'هیچ‌کدام به‌زودی شروع نمی‌شود' : 'صف خالی است' );
 
 // One stat-card component for every screen (MNS_Admin_Ui::stats); colour only when a number needs attention.
@@ -83,7 +83,7 @@ MNS_Admin_Ui::header(
 	'پیشخوان عملیاتی',
 	array(
 		array( 'label' => 'سفارش تلفنی', 'url' => MNS_Admin_Ui::url( MNS_Admin_Menu::SLUG_MANUAL ) ),
-		array( 'label' => 'همهٔ سفارش‌ها', 'url' => MNS_Admin_Ui::url( MNS_Admin_Menu::SLUG_MONITOR ) ),
+		array( 'label' => 'همه‌ی سفارش‌ها', 'url' => MNS_Admin_Ui::url( MNS_Admin_Menu::SLUG_MONITOR ) ),
 	)
 );
 ?>
@@ -291,7 +291,7 @@ MNS_Admin_Ui::header(
 							<span><i></i><?php echo esc_html( '۱۴ روز اخیر: ' . MNS_Admin_Ui::money_num( array_sum( array_column( $chart, $chart_metric ) ) ) . ' ' . $chart_meta['unit'] ); ?></span>
 							<span><i class="is-prev"></i><?php echo esc_html( '۱۴ روز قبل از آن: ' . MNS_Admin_Ui::money_num( array_sum( array_column( $chart_prev, $chart_metric ) ) ) . ' ' . $chart_meta['unit'] ); ?></span>
 						</p>
-						<span class="mns-seg" role="group" aria-label="دادهٔ نمودار">
+						<span class="mns-seg" role="group" aria-label="داده‌ی نمودار">
 							<?php foreach ( $chart_metrics as $key => $meta ) : ?>
 								<a href="<?php echo esc_url( MNS_Admin_Ui::url( MNS_Admin_Menu::SLUG_DASHBOARD, array( 'chart' => $key ) ) . '#mns-trend' ); ?>"<?php echo $key === $chart_metric ? ' class="is-on" aria-current="true"' : ''; ?>><?php echo esc_html( $meta['label'] ); ?></a>
 							<?php endforeach; ?>
@@ -307,7 +307,7 @@ MNS_Admin_Ui::header(
 			<input type="hidden" name="action" value="mns_digest_test" />
 			<?php wp_nonce_field( 'mns_digest_test' ); ?>
 			<span class="dashicons dashicons-email" aria-hidden="true"></span>
-			<button type="submit" class="button-link">ارسال آزمایشی خلاصهٔ هشدارها به ادمین‌ها</button>
+			<button type="submit" class="button-link">ارسال آزمایشی خلاصه‌ی هشدارها به ادمین‌ها</button>
 		</form>
 	<?php endif; ?>
 <?php

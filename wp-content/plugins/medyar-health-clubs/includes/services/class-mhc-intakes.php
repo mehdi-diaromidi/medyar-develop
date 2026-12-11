@@ -46,7 +46,7 @@ class MHC_Intakes {
 			return new WP_Error( 'mhc_intake', 'پرونده قبلاً ثبت شده است.' );
 		}
 
-		$data = self::sanitize( $input, $user_id );
+		$data = self::sanitize( $input, $course );
 		if ( is_wp_error( $data ) ) {
 			return $data;
 		}
@@ -66,7 +66,7 @@ class MHC_Intakes {
 			array( '%s', '%d', '%s', '%s', '%s', '%s' )
 		);
 		if ( ! $ok ) {
-			return new WP_Error( 'mhc_intake', 'ذخیرهٔ پرونده ممکن نشد.' );
+			return new WP_Error( 'mhc_intake', 'ذخیره‌ی پرونده ممکن نشد.' );
 		}
 
 		$updated = MHC_Course_Machine::transition( $course_id, 'scheduling' );
@@ -91,7 +91,7 @@ class MHC_Intakes {
 			ARRAY_A
 		);
 		if ( ! is_array( $row ) || (int) ( $row['patient_user_id'] ?? 0 ) !== $user_id ) {
-			return new WP_Error( 'mhc_intake', 'اجازهٔ این کار را ندارید.' );
+			return new WP_Error( 'mhc_intake', 'اجازه‌ی این کار را ندارید.' );
 		}
 		return $row;
 	}
@@ -100,7 +100,7 @@ class MHC_Intakes {
 	 * @param array<string,mixed> $input Input.
 	 * @return array<string,mixed>|\WP_Error
 	 */
-	private static function sanitize( array $input, int $user_id ) {
+	private static function sanitize( array $input, array $course ) {
 		$height = isset( $input['height_cm'] ) ? (float) $input['height_cm'] : 0;
 		$weight = isset( $input['weight_kg'] ) ? (float) $input['weight_kg'] : 0;
 		if ( $height < 100 || $height > 250 ) {
@@ -111,7 +111,7 @@ class MHC_Intakes {
 		}
 		$bmi = round( $weight / pow( $height / 100, 2 ), 1 );
 		if ( $bmi < 10 || $bmi > 70 ) {
-			return new WP_Error( 'mhc_intake', 'قد و وزن با هم جور نیستند و شاخص تودهٔ بدن حساب نمی‌شود؛ هر دو را دوباره بررسی کنید.', array( 'field' => 'weight_kg' ) );
+			return new WP_Error( 'mhc_intake', 'قد و وزن با هم جور نیستند و شاخص توده‌ی بدن حساب نمی‌شود؛ هر دو را دوباره بررسی کنید.', array( 'field' => 'weight_kg' ) );
 		}
 
 		$hx_diag = ! empty( $input['hx_diagnosed'] );
@@ -175,7 +175,7 @@ class MHC_Intakes {
 		$sym_other = sanitize_text_field( (string) ( $input['symptom_other'] ?? '' ) );
 		$notes     = sanitize_textarea_field( (string) ( $input['notes'] ?? '' ) );
 
-		$patient = MHC_Patients::row_for_user( $user_id );
+		$patient = MHC_Patients::for_course( $course );
 		$gender  = is_array( $patient ) ? (string) ( $patient['gender'] ?? '' ) : '';
 		$birth   = is_array( $patient ) ? (string) ( $patient['birth_date'] ?? '' ) : '';
 		$age     = self::age_years( $birth );

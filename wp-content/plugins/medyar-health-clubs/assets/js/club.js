@@ -347,7 +347,7 @@
 		if (!qs('input[name="gender"]:checked', form)) out.push(['gender', 'جنسیت را انتخاب کنید.']);
 		if (!val('province')) out.push(['province', 'استان را انتخاب کنید.']);
 		if (!val('city_id')) out.push(['city_id', 'شهر را انتخاب کنید.']);
-		if (!val('insurance_base')) out.push(['insurance_base', 'بیمهٔ پایه را انتخاب کنید.']);
+		if (!val('insurance_base')) out.push(['insurance_base', 'بیمه‌ی پایه را انتخاب کنید.']);
 		var consent = qs('input[name="consent"]', form);
 		if (consent && !consent.checked) out.push(['consent', 'برای ادامه، قوانین و رضایت‌نامه را بپذیرید.']);
 		return out;
@@ -393,8 +393,104 @@
 		if (block && 'consent' === field && block.scrollIntoView) block.scrollIntoView({ behavior: 'smooth', block: 'center' });
 	}
 
+	/* «این دوره برای کیست؟»: picking a person refills the form with their saved club profile (blank for a new one). */
+	function bindPatientPick(form) {
+		var group = qs('[data-mhc-pick]', form);
+		var input = qs('[data-mhc-pick-input]', form);
+		var mapEl = qs('[data-mhc-pick-map]', form);
+		if (!group || !input || !mapEl) return;
+		var map = {};
+		try { map = JSON.parse(mapEl.textContent || '{}') || {}; } catch (e) { map = {}; }
+		var hint = qs('[data-mhc-pick-hint]', form);
+		function setVal(name, value) {
+			var el = form.elements[name];
+			if (!el) return;
+			value = value == null ? '' : String(value);
+			if (el.length && !el.tagName) {
+				Array.prototype.forEach.call(el, function (r) { r.checked = r.value === value; });
+				return;
+			}
+			el.value = value;
+			if ('SELECT' === el.tagName) el.dispatchEvent(new Event('change', { bubbles: true }));
+		}
+		function paintHint(card) {
+			if (!hint) return;
+			var key = card.getAttribute('data-value');
+			var text = card.getAttribute('data-open') ? hint.getAttribute('data-open') : ('new' === key ? hint.getAttribute('data-new') : '');
+			hint.textContent = text || '';
+			hint.hidden = !text;
+		}
+		// «افزودن بیمار جدید» opens a panel under the cards (like the nursing order form):
+		// the patient-details fields move into it, and section ۲ is hidden meanwhile.
+		var details = qs('[data-mhc-details]', form);
+		var detailsBody = qs('[data-mhc-details-body]', form);
+		var newPanel = qs('[data-mhc-new-panel]', form);
+		var newCollapse = qs('[data-mhc-new-collapse]', form);
+		var faDigits = '۰۱۲۳۴۵۶۷۸۹';
+		function renumber() {
+			var n = 0;
+			qsa('.bp-sec', form).forEach(function (sec) {
+				var num = qs('.bp-sec__n', sec);
+				if (!num || 'none' === sec.style.display) return;
+				n += 1;
+				num.textContent = String(n).replace(/\d/g, function (d) { return faDigits.charAt(+d); });
+			});
+		}
+		function syncNew(on) {
+			if (!details || !detailsBody || !newPanel || !newCollapse) return;
+			if (on) {
+				newPanel.appendChild(detailsBody);
+				details.style.display = 'none';
+				newCollapse.classList.add('is-open');
+			} else {
+				newCollapse.classList.remove('is-open');
+				details.appendChild(detailsBody);
+				details.style.display = '';
+			}
+			renumber();
+		}
+		function choose(card, refill) {
+			qsa('[data-mns-patient-card]', group).forEach(function (c) {
+				var on = c === card;
+				c.classList.toggle('is-selected', on);
+				c.setAttribute('aria-checked', on ? 'true' : 'false');
+			});
+			var key = card.getAttribute('data-value') || 'self';
+			input.value = key;
+			paintHint(card);
+			syncNew('new' === key);
+			if (!refill) return;
+			var p = map[key] || {};
+			['first_name', 'last_name', 'national_id', 'gender', 'insurance_no'].forEach(function (k) { setVal(k, p[k]); });
+			setVal('birth_date', p.birth_date_raw || '');
+			setVal('insurance_base', p.insurance_base);
+			setVal('insurance_extra', p.insurance_extra);
+			var prov = qs('[data-mns-prov]', form);
+			if (prov) {
+				prov.value = String(p.province || '').toUpperCase();
+				prov.dispatchEvent(new Event('change', { bubbles: true })); // syncs the dropdown face, clears the city
+				form.setAttribute('data-mhc-city', p.city_id || '');
+				fillCities(form);
+			}
+			qsa('.is-invalid, [data-mhc-field-err]', form).forEach(function (el) {
+				if (el.hasAttribute('data-mhc-field-err')) el.remove(); else el.classList.remove('is-invalid');
+			});
+			var first = form.elements.first_name;
+			if ('new' === key && first && first.focus) first.focus({ preventScroll: true });
+		}
+		group.addEventListener('click', function (e) {
+			var card = e.target.closest('[data-mns-patient-card]');
+			if (!card || !group.contains(card) || card.classList.contains('is-selected')) return;
+			choose(card, true);
+		});
+		var current = qs('[data-mns-patient-card].is-selected', group);
+		if (current) paintHint(current);
+		if (current && 'new' === current.getAttribute('data-value')) syncNew(true);
+	}
+
 	qsa('form[data-mhc-patient-form]').forEach(function (form) {
 		bindLocations(form);
+		bindPatientPick(form);
 		bindBirthday(form);
 		bindPatientChecks(form);
 		markServerError(form);
@@ -1192,12 +1288,12 @@
 			var h = parseFloat(latinNum(hEl && hEl.value));
 			var w = parseFloat(latinNum(wEl && wEl.value));
 			var st = { h: h, w: w, hBad: '', wBad: '', bmi: 0 };
-			if (hEl && hEl.value.trim() && !(h >= 100 && h <= 250)) st.hBad = 'با این قد شاخص تودهٔ بدن حساب نمی‌شود؛ قد را بین ۱۰۰ تا ۲۵۰ سانتی‌متر بنویسید.';
-			if (wEl && wEl.value.trim() && !(w >= 30 && w <= 300)) st.wBad = 'با این وزن شاخص تودهٔ بدن حساب نمی‌شود؛ وزن را بین ۳۰ تا ۳۰۰ کیلوگرم بنویسید.';
+			if (hEl && hEl.value.trim() && !(h >= 100 && h <= 250)) st.hBad = 'با این قد شاخص توده‌ی بدن حساب نمی‌شود؛ قد را بین ۱۰۰ تا ۲۵۰ سانتی‌متر بنویسید.';
+			if (wEl && wEl.value.trim() && !(w >= 30 && w <= 300)) st.wBad = 'با این وزن شاخص توده‌ی بدن حساب نمی‌شود؛ وزن را بین ۳۰ تا ۳۰۰ کیلوگرم بنویسید.';
 			if (h && w && !st.hBad && !st.wBad) {
 				st.bmi = w / Math.pow(h / 100, 2);
 				if (st.bmi < 10 || st.bmi > 70) {
-					st.wBad = 'قد و وزن با هم جور نیستند و شاخص تودهٔ بدن حساب نمی‌شود؛ هر دو را دوباره بررسی کنید.';
+					st.wBad = 'قد و وزن با هم جور نیستند و شاخص توده‌ی بدن حساب نمی‌شود؛ هر دو را دوباره بررسی کنید.';
 					st.bmi = 0;
 				}
 			}

@@ -26415,3 +26415,13 @@ a.mns-nvl__link {
 		visibility: hidden;
 	}
 }
+/* Button of a form that reloads the page, while it is sending (public.js). */
+.mns-is-submitting,
+.mns-is-submitting:disabled { position: relative !important; color: transparent !important; pointer-events: none; opacity: 1 !important; }
+.mns-is-submitting > * { visibility: hidden; }
+.mns-is-submitting::after { content: ""; position: absolute; top: 50%; left: 50%; width: 18px; height: 18px; margin: -9px 0 0 -9px; border: 2px solid var(--mns-spin, #fff); border-right-color: transparent; border-radius: 50%; animation: mns-submit-spin .7s linear infinite; }
+@keyframes mns-submit-spin { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .mns-is-submitting::after { animation-duration: 1.6s; } }
+/* The person's own avatar in the mobile profile card (MNS_User_Avatar). */
+.mns-mobile-profile__avatar--photo { overflow: hidden; padding: 0; }
+.mns-mobile-profile__avatar--photo img { display: block; width: 100%; height: 100%; object-fit: cover; border-radius: inherit; }

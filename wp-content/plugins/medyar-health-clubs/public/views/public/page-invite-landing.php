@@ -27,7 +27,7 @@ if ( ! $ok || ! $doctor ) {
 				<?php echo esc_html__( 'لینک منقضی شده، اشتباه است یا پزشک مربوطه فعلاً فعال نیست. می‌توانید از لندینگ باشگاه شروع کنید.', 'medyar-health-clubs' ); ?>
 			</p>
 			<p>
-				<a class="mns-submit-btn" href="<?php echo esc_url( MHC_Pages::landing_url() ); ?>"><?php echo esc_html__( 'مشاهدهٔ لندینگ باشگاه', 'medyar-health-clubs' ); ?></a>
+				<a class="mns-submit-btn" href="<?php echo esc_url( MHC_Pages::landing_url() ); ?>"><?php echo esc_html__( 'مشاهده‌ی لندینگ باشگاه', 'medyar-health-clubs' ); ?></a>
 			</p>
 		</div>
 	</div>
@@ -59,7 +59,7 @@ $start_url = is_user_logged_in() ? $signup : MHC_Access::login_url( $signup );
 	<div class="bp-hero">
 		<div class="bp-card bp-hero__main">
 			<span class="bp-badge bp-badge--navy"><?php echo esc_html__( 'معرفی از طرف پزشک شما', 'medyar-health-clubs' ); ?></span>
-			<h1 class="bp-hero__title"><?php echo esc_html__( 'شما از طرف پزشک خود به سامانهٔ پایش فشار خون مدیار معرفی شده‌اید.', 'medyar-health-clubs' ); ?></h1>
+			<h1 class="bp-hero__title"><?php echo esc_html__( 'شما از طرف پزشک خود به سامانه‌ی پایش فشار خون مدیار معرفی شده‌اید.', 'medyar-health-clubs' ); ?></h1>
 			<p class="bp-muted bp-invite__lead"><?php echo esc_html__( 'فشار خون خود را دو روز در خانه ثبت می‌کنید، پزشکتان گزارش را می‌بیند و برایتان دستور دارویی می‌نویسد.', 'medyar-health-clubs' ); ?></p>
 			<div class="bp-card bp-invite__doc">
 				<div class="bp-doc">
@@ -94,13 +94,13 @@ $start_url = is_user_logged_in() ? $signup : MHC_Access::login_url( $signup );
 					<i>۱</i>
 					<div>
 						<b><?php echo esc_html__( 'ثبت‌نام و پرداخت', 'medyar-health-clubs' ); ?></b>
-						<span><?php echo esc_html( 'مشخصات، بیمه و پذیرش قوانین؛ هزینهٔ دوره ' . $price_txt ); ?></span>
+						<span><?php echo esc_html( 'مشخصات، بیمه و پذیرش قوانین؛ هزینه‌ی دوره ' . $price_txt ); ?></span>
 					</div>
 				</li>
 				<li>
 					<i>۲</i>
 					<div>
-						<b><?php echo esc_html__( 'پروندهٔ اولیه', 'medyar-health-clubs' ); ?></b>
+						<b><?php echo esc_html__( 'پرونده‌ی اولیه', 'medyar-health-clubs' ); ?></b>
 						<span><?php echo esc_html__( 'سوابق، داروها و وضعیت فعلی شما برای پزشک', 'medyar-health-clubs' ); ?></span>
 					</div>
 				</li>
@@ -114,7 +114,7 @@ $start_url = is_user_logged_in() ? $signup : MHC_Access::login_url( $signup );
 				<li>
 					<i>۴</i>
 					<div>
-						<b><?php echo esc_html__( 'نسخهٔ پزشک و پایش بعد از دارو', 'medyar-health-clubs' ); ?></b>
+						<b><?php echo esc_html__( 'نسخه‌ی پزشک و پایش بعد از دارو', 'medyar-health-clubs' ); ?></b>
 						<span><?php echo esc_html__( 'نسخه را در پنل می‌بینید و بعد از مصرف دارو دوباره ثبت می‌کنید', 'medyar-health-clubs' ); ?></span>
 					</div>
 				</li>

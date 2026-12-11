@@ -32,7 +32,7 @@ if ( $use_real && '' !== $code_q ) {
 MNS_UI::empty_state(
 	array(
 		'title' => __( 'گزارش پایان خدمت', 'medyar-nursing-services' ),
-		'text'  => __( 'گزارش را از صفحهٔ همان سفارش باز کنید.', 'medyar-nursing-services' ),
+		'text'  => __( 'گزارش را از صفحه‌ی همان سفارش باز کنید.', 'medyar-nursing-services' ),
 		'icon'  => 'report',
 	)
 );

@@ -120,7 +120,7 @@ class MNS_Nurse_Review {
 		}
 		?>
 		<section class="mns-card mns-nreview" id="mns-nurse-review" aria-labelledby="mns-nreview-title">
-			<h2 class="mns-nreview__title" id="mns-nreview-title">نظر شما دربارهٔ این مراجعه</h2>
+			<h2 class="mns-nreview__title" id="mns-nreview-title">نظر شما درباره‌ی این مراجعه</h2>
 			<?php if ( $done ) : ?>
 				<p class="mns-nreview__done"><strong><?php echo esc_html( self::SCORES[ (int) $done['score'] ] ?? '' ); ?></strong> · نظر شما ثبت شد. سپاس.</p>
 				<?php if ( '' !== (string) $done['comment'] ) : ?>

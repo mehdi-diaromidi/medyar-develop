@@ -182,4 +182,30 @@
 .bp-lp-art{padding:22px 18px}
 .bp-lp-final{padding:28px 22px;text-align:center}
 .bp-lp-final .bp-lp-btn{width:100%}
+/* mobile pass 2: real one-column layout */
+.bp-lp-tile--wide{grid-column:auto}
+.bp-lp-tile{padding:20px}
+.bp-lp-hero h1{font-size:1.625rem;line-height:1.6}
+.bp-lp-hero h1 em{display:block}
+.bp-lp-hero .cta{margin-bottom:20px}
+.bp-lp-nums{grid-template-columns:minmax(0,1fr);padding-top:0}
+.bp-lp-nums div,.bp-lp-nums div:first-child{display:flex;align-items:baseline;justify-content:space-between;gap:12px;padding:12px 0;border:0;border-top:1px solid var(--mns-border)}
+.bp-lp-nums b{font-size:.9375rem;flex:none}
+.bp-lp-nums span{font-size:.8125rem;text-align:end}
+.bp-lp-rail{row-gap:12px;padding-top:0}
+.bp-lp-step{display:grid;grid-template-columns:52px minmax(0,1fr);column-gap:14px;align-items:center;padding:16px;text-align:start}
+.bp-lp-step i{grid-row:1/span 3;width:52px;height:52px;margin:0;border:0;border-radius:16px}
+.bp-lp-step i .mns-icon{width:24px;height:24px}
+.bp-lp-step small,.bp-lp-step h3,.bp-lp-step p{grid-column:2}
+.bp-lp-step small{margin-bottom:0}
+.bp-lp-step h3{margin-bottom:2px}
+.bp-lp-title{margin-bottom:24px}
+/* hero picture first on phones */
+.bp-lp-stage--pic{order:-1}
+.bp-lp-hero{padding-top:16px;gap:20px}
+/* trust strip: 2 x 2 tiles */
+.bp-lp-trust{grid-template-columns:repeat(2,minmax(0,1fr));margin-top:28px}
+.bp-lp-trust div,.bp-lp-trust div:first-child{flex-direction:column;justify-content:center;text-align:center;gap:10px;padding:18px 10px;font-size:.8125rem;line-height:1.7;border:0}
+.bp-lp-trust div:nth-child(even){border-inline-start:1px solid var(--mns-border)}
+.bp-lp-trust div:nth-child(n+3){border-top:1px solid var(--mns-border)}
 }

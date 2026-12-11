@@ -200,7 +200,7 @@ class MNS_Nurse_Regions {
 			// R-REG-1: city_id=0 only with district 0 (no district list).
 			if ( 0 === $city_id ) {
 				if ( ! empty( $dists ) ) {
-					throw MNS_Error::validation( 'انتخاب همهٔ شهرهای استان نباید منطقه داشته باشد.', 'districts' );
+					throw MNS_Error::validation( 'انتخاب همه‌ی شهرهای استان نباید منطقه داشته باشد.', 'districts' );
 				}
 				$normalized[] = array(
 					'prov'      => $prov,
@@ -260,7 +260,7 @@ class MNS_Nurse_Regions {
 					$table = MNS_DB::table( 'nurse_regions' );
 					$del   = $wpdb->delete( $table, array( 'nurse_id' => $nurse_user_id ), array( '%d' ) );
 					if ( false === $del ) {
-						throw MNS_Error::server( 'ذخیرهٔ مناطق ناموفق بود.' );
+						throw MNS_Error::server( 'ذخیره‌ی مناطق ناموفق بود.' );
 					}
 					foreach ( $normalized as $r ) {
 						$prov    = $r['prov'];
@@ -278,7 +278,7 @@ class MNS_Nurse_Regions {
 								array( '%d', '%s', '%d', '%d' )
 							);
 							if ( false === $ins ) {
-								throw MNS_Error::server( 'ذخیرهٔ مناطق ناموفق بود.' );
+								throw MNS_Error::server( 'ذخیره‌ی مناطق ناموفق بود.' );
 							}
 						} else {
 							foreach ( $dists as $d ) {
@@ -293,7 +293,7 @@ class MNS_Nurse_Regions {
 									array( '%d', '%s', '%d', '%d' )
 								);
 								if ( false === $ins ) {
-									throw MNS_Error::server( 'ذخیرهٔ مناطق ناموفق بود.' );
+									throw MNS_Error::server( 'ذخیره‌ی مناطق ناموفق بود.' );
 								}
 							}
 						}

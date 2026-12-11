@@ -108,6 +108,7 @@ class MNS_Autoloader {
 		'MNS_REST_Patient'     => 'includes/rest/class-mns-rest-patient.php',
 		'MNS_Nurse_Signup'     => 'public/class-mns-nurse-signup.php',
 		'MNS_Nurse_Avatar'     => 'public/class-mns-nurse-avatar.php',
+		'MNS_User_Avatar'      => 'public/class-mns-user-avatar.php',
 		'MNS_Nurse_MyAccount'  => 'public/class-mns-nurse-myaccount.php',
 		'MNS_Patient_Entry'    => 'public/class-mns-patient-entry.php',
 		'MNS_Care_Landing'     => 'public/class-mns-care-landing.php',

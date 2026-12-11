@@ -4,7 +4,7 @@
 2. درآمد = paid amount روی paid_at؛ حاشیه = amount−nurse_share؛ aging 0–3/4–7/8–14/15+. [فرض]
 3. پرداخت دستی → بدون اعتبار کیف پول؛ ستون «سهم بدون کیف» + QUESTION. [باز]
 4. T-J.1 overview KPI+روند SVG+بازه شمسی. [قطعی]
-5. T-J.2 invoices list ARP + آمادهٔ صدور. [قطعی]
+5. T-J.2 invoices list ARP + آماده‌ی صدور. [قطعی]
 6. T-J.3 صورت‌حساب پرستاران + retry followup. [قطعی]
 7. T-J.4 پیگیری attempts. [قطعی]
 8. T-J.5 گزارش‌های ۷گانه با کش. [قطعی]

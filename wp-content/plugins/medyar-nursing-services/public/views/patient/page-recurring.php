@@ -61,7 +61,7 @@ MNS_UI::page_header(
 		MNS_UI::empty_state(
 			array(
 				'title' => __( 'برنامه دوره‌ای ندارید', 'medyar-nursing-services' ),
-				'text'  => __( 'هنگام ثبت سفارش می‌توانید برنامهٔ تکرار را روشن کنید.', 'medyar-nursing-services' ),
+				'text'  => __( 'هنگام ثبت سفارش می‌توانید برنامه‌ی تکرار را روشن کنید.', 'medyar-nursing-services' ),
 				'icon'  => 'recurring',
 			)
 		);
@@ -162,7 +162,7 @@ MNS_UI::page_header(
 
 				<footer class="mns-rec__foot">
 					<?php if ( $ended || ( $closed && ! $paused ) ) : ?>
-						<a class="mns-outline-btn" href="<?php echo esc_url( $new_url ); ?>"><?php echo esc_html__( 'برنامهٔ تازه', 'medyar-nursing-services' ); ?></a>
+						<a class="mns-outline-btn" href="<?php echo esc_url( $new_url ); ?>"><?php echo esc_html__( 'برنامه‌ی تازه', 'medyar-nursing-services' ); ?></a>
 					<?php elseif ( ! $paused ) : ?>
 						<p class="mns-rec__rule"><?php echo esc_html__( '۳ روز قبل از هر نوبت، سفارش آن ثبت می‌شود و پرستار تعیین می‌شود.', 'medyar-nursing-services' ); ?></p>
 						<button type="button" class="mns-rec__stop" data-mns-dialog-open="mns-stop-<?php echo esc_attr( $pid ); ?>"><?php echo esc_html__( 'توقف برنامه', 'medyar-nursing-services' ); ?></button>
@@ -185,7 +185,7 @@ MNS_UI::page_header(
 					continue;
 				}
 				ob_start();
-				echo '<p>' . esc_html__( 'فقط این نوبت رد می‌شود؛ بقیهٔ برنامه ادامه دارد.', 'medyar-nursing-services' ) . '</p>';
+				echo '<p>' . esc_html__( 'فقط این نوبت رد می‌شود؛ بقیه‌ی برنامه ادامه دارد.', 'medyar-nursing-services' ) . '</p>';
 				$body = ob_get_clean();
 				ob_start();
 				echo '<button type="button" class="mns-outline-btn" data-mns-dialog-close>' . esc_html( MNS_Copy::t( 'action.cancel' ) ) . '</button>';

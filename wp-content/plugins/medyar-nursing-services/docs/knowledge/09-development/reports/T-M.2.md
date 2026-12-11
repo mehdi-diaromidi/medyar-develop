@@ -1,4 +1,4 @@
-# T-M.2 — سازندهٔ ادمین
+# T-M.2 — سازنده‌ی ادمین
 
 ## فایل‌ها
 - `admin/views/service-checklist-builder.php` — UI سه حالت + میان‌بر کپی/اعمال

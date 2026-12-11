@@ -4,7 +4,7 @@
 
 ## انجام‌شده
 - `admin/class-mns-admin-manual.php` — بازنویسی کامل: جستجوی GET موبایل، نمایش حساب/بیماران/۵ نشانی اخیر، دسته→چند زیرخدمت + اضافه، تاریخ شمسی (N روز)، بازه با پیش‌نمایش A-13، کارت جنسیت، کارت منطقه تهران، نسخه بعداً [فرض]، پرستار picker، ثبت با `MNS_Orders::create_from_request` و `source=phone`
-- `includes/services/class-mns-orders.php` — پارامترهای ادمین: `source`, `actor_*`, `admin_force_avail`, `rx_later`، `id` در خلاصهٔ سفارش
+- `includes/services/class-mns-orders.php` — پارامترهای ادمین: `source`, `actor_*`, `admin_force_avail`, `rx_later`، `id` در خلاصه‌ی سفارش
 - `admin/class-mns-admin-orders.php` — `handle_phone_order` فقط redirect به ویزارد جدید
 - `assets/js/admin.js` — `initManualOrder` (کاتالوگ، قیمت جمع، A-13 REST، کارت منطقه)
 - `assets/css/admin.css` — استایل T-H.5

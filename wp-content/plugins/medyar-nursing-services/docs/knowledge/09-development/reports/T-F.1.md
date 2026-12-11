@@ -23,7 +23,7 @@ MNS همان قرارداد را دارد: `currency=IRT`، مبلغ کپی از
 - **بدون** `card_pan` اجباری و بدون `metadata.card_pan`
 - `metadata` فقط `mobile` و `order_id` (در صورت وجود)
 - timeout ۳۰ث؛ URLهای v4 `request` / `verify` / `inquiry` + `StartPay/{authority}`
-- خطاهای `-14` / `-18` پیام دامنهٔ بازگشت جداگانه
+- خطاهای `-14` / `-18` پیام دامنه‌ی بازگشت جداگانه
 
 ## فایل‌ها
 

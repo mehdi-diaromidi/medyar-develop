@@ -320,7 +320,7 @@ class MNS_UI {
 				'order-view'   => __( 'جزئیات سفارش', 'medyar-nursing-services' ),
 				'checklist'    => __( 'چک‌لیست', 'medyar-nursing-services' ),
 				'report'       => __( 'گزارش پایان مراجعه', 'medyar-nursing-services' ),
-				'drug'         => __( 'مرحلهٔ دارو', 'medyar-nursing-services' ),
+				'drug'         => __( 'مرحله‌ی دارو', 'medyar-nursing-services' ),
 				'availability' => __( 'برنامه و دسترسی', 'medyar-nursing-services' ),
 				'finance'      => __( 'مالی', 'medyar-nursing-services' ),
 				'ratings'      => __( 'امتیازهای من', 'medyar-nursing-services' ),

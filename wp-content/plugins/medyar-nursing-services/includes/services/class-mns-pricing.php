@@ -138,7 +138,7 @@ class MNS_Pricing {
 		}
 		$fee = (int) MNS_Settings::get( 'consult_fee' );
 		if ( $fee > 0 && 'ok' === (string) ( $steps['drug']['sections']['consult']['result'] ?? '' ) ) {
-			$lines[] = array( 'kind' => 'drug', 'title' => 'مشاورهٔ پزشک', 'qty' => 1, 'unit' => $fee );
+			$lines[] = array( 'kind' => 'drug', 'title' => 'مشاوره‌ی پزشک', 'qty' => 1, 'unit' => $fee );
 		}
 		return $lines;
 	}

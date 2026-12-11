@@ -1,4 +1,4 @@
-# T-K.1 — صفحهٔ خدمات
+# T-K.1 — صفحه‌ی خدمات
 
 ## فایل‌ها
 - `admin/class-mns-admin-services.php` — فهرست دسته‌محور، AJAX toggle/sort، ساخت، دسته

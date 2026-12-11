@@ -18,7 +18,7 @@ class MNS_Admin_Settings {
 	/** «ساخت پترن در فراز»: creates it from the text on screen and keeps both the text and the new code. */
 	public static function ajax_make_pattern(): void {
 		if ( ! MNS_Roles::user_can_page( MNS_Admin_Menu::SLUG_SETTINGS ) ) {
-			wp_send_json_error( array( 'message' => 'شما اجازهٔ این کار را ندارید.' ), 403 );
+			wp_send_json_error( array( 'message' => 'شما اجازه‌ی این کار را ندارید.' ), 403 );
 		}
 		check_ajax_referer( 'mns_sms_pattern' );
 		$event    = isset( $_POST['event'] ) ? sanitize_key( wp_unslash( (string) $_POST['event'] ) ) : '';
@@ -48,7 +48,7 @@ class MNS_Admin_Settings {
 
 	public static function handle_save(): void {
 		if ( ! MNS_Roles::user_can_page( MNS_Admin_Menu::SLUG_SETTINGS ) ) {
-			MNS_Admin_Ui::fail( MNS_Admin_Menu::SLUG_SETTINGS, 'شما اجازهٔ این کار را ندارید.' );
+			MNS_Admin_Ui::fail( MNS_Admin_Menu::SLUG_SETTINGS, 'شما اجازه‌ی این کار را ندارید.' );
 		}
 		check_admin_referer( 'mns_settings_save' );
 
@@ -389,7 +389,7 @@ class MNS_Admin_Settings {
 
 	public static function render_page(): void {
 		if ( ! MNS_Roles::user_can_page( MNS_Admin_Menu::SLUG_SETTINGS ) && ! MNS_Roles::user_can_page( MNS_Admin_Menu::SLUG_SMS ) ) {
-			wp_die( esc_html( 'شما اجازهٔ این کار را ندارید.' ) );
+			wp_die( esc_html( 'شما اجازه‌ی این کار را ندارید.' ) );
 		}
 
 		$flash = get_transient( 'mns_settings_flash_' . get_current_user_id() );
@@ -467,12 +467,12 @@ class MNS_Admin_Settings {
 		$leads = array(
 			'assignment' => 'سفارش تازه چطور به پرستار برسد و تا چند روز جلوتر بتوان سفارش ثبت کرد.',
 			'slots'      => 'ساعت‌هایی که بیمار هنگام ثبت سفارش انتخاب می‌کند.',
-			'regions'    => 'استان‌های فعال خدمت، و ۲۲ منطقهٔ شهرداری تهران که بیمار هنگام ثبت سفارش می‌بیند.',
+			'regions'    => 'استان‌های فعال خدمت، و ۲۲ منطقه‌ی شهرداری تهران که بیمار هنگام ثبت سفارش می‌بیند.',
 			'finance'    => 'فاکتور، سهم پرستار و هزینه‌های جانبی.',
 			'alerts'     => 'چه وقت پیشخوان به شما هشدار بدهد.',
 			'loyalty'    => 'نشان پرستاران، تخفیف بیماران و خدمات تکراری.',
 			'advanced'   => 'این موارد به‌ندرت تغییر می‌کنند. اگر مطمئن نیستید، دست نزنید.',
-			'general'    => 'تنظیماتی که در همهٔ بخش‌ها استفاده می‌شود.',
+			'general'    => 'تنظیماتی که در همه‌ی بخش‌ها استفاده می‌شود.',
 		);
 		return $leads[ $tab ] ?? '';
 	}
@@ -553,7 +553,7 @@ class MNS_Admin_Settings {
 		$checks = array(); // array( ok, sentence ).
 		if ( 'assignment' === $tab ) {
 			$auto     = 'auto' === (string) MNS_Settings::get( 'assignment_mode' );
-			$checks[] = array( true, $auto ? 'تخصیص خودکار است.' : 'تخصیص دستی است؛ سفارش‌ها در صفحهٔ «تخصیص» منتظر می‌مانند.' );
+			$checks[] = array( true, $auto ? 'تخصیص خودکار است.' : 'تخصیص دستی است؛ سفارش‌ها در صفحه‌ی «تخصیص» منتظر می‌مانند.' );
 			$sum      = array_sum( array_map( 'intval', (array) MNS_Settings::get( 'asg_weights' ) ) );
 			$checks[] = array( 100 === $sum, 100 === $sum ? 'جمع وزن‌های رتبه‌بندی ۱۰۰ است.' : 'جمع وزن‌های رتبه‌بندی ۱۰۰ نیست.' );
 		} elseif ( 'slots' === $tab ) {
@@ -579,7 +579,7 @@ class MNS_Admin_Settings {
 			$checks[] = array(
 				true,
 				empty( $active )
-					? 'همهٔ استان‌ها فعال‌اند.'
+					? 'همه‌ی استان‌ها فعال‌اند.'
 					: sprintf( '%s استان فعال است.', MNS_Admin_Ui::fa_n( count( $active ) ) ),
 			);
 			$map = (array) MNS_Settings::get( 'reg_districts' );
@@ -590,8 +590,8 @@ class MNS_Admin_Settings {
 			$checks[] = array(
 				$n > 0,
 				$n > 0
-					? sprintf( '%s منطقهٔ شهری تعریف شده است.', MNS_Admin_Ui::fa_n( $n ) )
-					: 'هیچ منطقهٔ شهری تعریف نشده است.',
+					? sprintf( '%s منطقه‌ی شهری تعریف شده است.', MNS_Admin_Ui::fa_n( $n ) )
+					: 'هیچ منطقه‌ی شهری تعریف نشده است.',
 			);
 		} elseif ( 'general' === $tab ) {
 			$phone    = '' !== trim( (string) MNS_Settings::get( 'support_phone' ) );
@@ -640,7 +640,7 @@ class MNS_Admin_Settings {
 		} elseif ( 'enum' === $type ) {
 			$labels = isset( $def['labels'] ) && is_array( $def['labels'] ) ? $def['labels'] : array();
 			if ( 'invoice_after' === $key ) {
-				$labels += array( 'all_required_steps' => 'پس از تکمیل همهٔ مراحل لازم' );
+				$labels += array( 'all_required_steps' => 'پس از تکمیل همه‌ی مراحل لازم' );
 			}
 			echo '<select name="' . esc_attr( $name ) . '" id="' . esc_attr( $id ) . '">';
 			foreach ( (array) ( $def['enum'] ?? array() ) as $opt ) {
@@ -780,7 +780,7 @@ class MNS_Admin_Settings {
 
 		echo '<div class="mns-set-block" data-mns-reg-prov-block>';
 		echo '<h3 class="mns-set-block__title">۱. استان‌های فعال</h3>';
-		echo '<p class="description mns-set-block__hint">استان‌های تیک‌خورده در فرم سفارش و پنل پرستار دیده می‌شوند. اگر همه تیک باشند، همهٔ استان‌ها فعال‌اند.</p>';
+		echo '<p class="description mns-set-block__hint">استان‌های تیک‌خورده در فرم سفارش و پنل پرستار دیده می‌شوند. اگر همه تیک باشند، همه‌ی استان‌ها فعال‌اند.</p>';
 		if ( ! empty( $errors['reg_active'] ) ) {
 			echo '<div class="notice notice-error inline"><p>' . esc_html( $errors['reg_active'] ) . '</p></div>';
 		}
@@ -815,7 +815,7 @@ class MNS_Admin_Settings {
 
 		echo '<div class="mns-set-block" data-mns-reg-dist-block>';
 		echo '<h3 class="mns-set-block__title">۲. مناطق تهران</h3>';
-		echo '<p class="description mns-set-block__hint">فقط تهران منطقه‌بندی دارد؛ همین ۲۲ منطقهٔ شهرداری. مناطق تیک‌خورده در فرم سفارش دیده می‌شوند.</p>';
+		echo '<p class="description mns-set-block__hint">فقط تهران منطقه‌بندی دارد؛ همین ۲۲ منطقه‌ی شهرداری. مناطق تیک‌خورده در فرم سفارش دیده می‌شوند.</p>';
 		if ( ! empty( $errors['reg_districts'] ) ) {
 			echo '<div class="notice notice-error inline"><p>' . esc_html( $errors['reg_districts'] ) . '</p></div>';
 		}
@@ -879,7 +879,7 @@ class MNS_Admin_Settings {
 		echo '<p class="description">' . esc_html(
 			'disc_loyalty' === $key
 				? 'وقتی کارت وفاداری پر شود، این تخفیف خودکار روی فاکتور بعدی همان حساب اعمال می‌شود و کارت از صفر شروع می‌شود. مقدار ۰ یعنی خاموش.'
-				: 'روی اولین فاکتور هر حساب خودکار اعمال می‌شود (یک بار برای هر شمارهٔ موبایل). مقدار ۰ یعنی خاموش.'
+				: 'روی اولین فاکتور هر حساب خودکار اعمال می‌شود (یک بار برای هر شماره‌ی موبایل). مقدار ۰ یعنی خاموش.'
 		) . '</p>';
 	}
 
@@ -930,7 +930,7 @@ class MNS_Admin_Settings {
 		echo '<input type="hidden" name="action" value="mns_settings_save" />';
 		echo '<input type="hidden" name="tab" value="sms" />';
 		echo '<input type="hidden" name="mns_bool_section" value="1" />';
-		echo '<div class="notice notice-info inline"><p>برای ساخت پترن، دکمهٔ «کپی پترن فراز» زیر هر متن را بزنید و در پنل فراز اس‌ام‌اس جای‌گذاری کنید؛ متغیرها خودکار به شکل <code dir="ltr">%name%</code> درمی‌آیند و لینک‌ها همان‌طور ثابت می‌مانند. سپس کد پترن را در همان ردیف وارد کنید. اگر بعداً متن را عوض کردید، پترن را هم دوباره بسازید.</p></div>';
+		echo '<div class="notice notice-info inline"><p>برای ساخت پترن، دکمه‌ی «کپی پترن فراز» زیر هر متن را بزنید و در پنل فراز اس‌ام‌اس جای‌گذاری کنید؛ متغیرها خودکار به شکل <code dir="ltr">%name%</code> درمی‌آیند و لینک‌ها همان‌طور ثابت می‌مانند. سپس کد پترن را در همان ردیف وارد کنید. اگر بعداً متن را عوض کردید، پترن را هم دوباره بسازید.</p></div>';
 
 		$missing = MNS_Faraz_Patterns::unavailable_reason();
 		$host    = (string) wp_parse_url( home_url(), PHP_URL_HOST );
@@ -941,7 +941,7 @@ class MNS_Admin_Settings {
 		} else {
 			echo '<p class="mns-set-card__lead">پترن‌ها در حساب فراز ساخته می‌شوند و کدشان خودکار در همین صفحه ذخیره می‌شود. آدرس داخل متن‌ها <strong dir="ltr">' . esc_html( $host ) . '</strong> است؛ پترن نهایی را روی سایت اصلی بسازید.</p>';
 		}
-		echo '<p class="mns-sms-bulk__row"><button type="button" class="button button-primary" data-mns-make-all' . ( '' !== $missing ? ' disabled' : '' ) . '>ساخت همهٔ پترن‌های خالی</button> <button type="button" class="button" data-mns-make-all="again"' . ( '' !== $missing ? ' disabled' : '' ) . '>ساخت دوبارهٔ همه</button> <span data-mns-make-progress aria-live="polite"></span></p>';
+		echo '<p class="mns-sms-bulk__row"><button type="button" class="button button-primary" data-mns-make-all' . ( '' !== $missing ? ' disabled' : '' ) . '>ساخت همه‌ی پترن‌های خالی</button> <button type="button" class="button" data-mns-make-all="again"' . ( '' !== $missing ? ' disabled' : '' ) . '>ساخت دوباره‌ی همه</button> <span data-mns-make-progress aria-live="polite"></span></p>';
 		echo '<ul class="mns-sms-bulk__errors" data-mns-make-errors></ul></div>';
 
 		foreach ( $groups as $gid => $gmeta ) {
@@ -965,7 +965,7 @@ class MNS_Admin_Settings {
 				} elseif ( $msq_ready ) {
 					echo '<p class="description" style="margin:0;">صف پیامک Medyar آماده است.</p>';
 				} else {
-					echo '<p class="description" style="margin:0;color:#b32d2e;">افزونهٔ medyar-sms-queue آماده نیست — پیامک‌ها ارسال نمی‌شوند.</p>';
+					echo '<p class="description" style="margin:0;color:#b32d2e;">افزونه‌ی medyar-sms-queue آماده نیست — پیامک‌ها ارسال نمی‌شوند.</p>';
 				}
 				echo '</td></tr>';
 
@@ -1127,7 +1127,7 @@ class MNS_Admin_Settings {
 	private static function render_sms_log_hint(): void {
 		echo '<div class="postbox mns-box"><div class="postbox-header"><h2>لاگ پیامک</h2></div><div class="inside">';
 		if ( class_exists( 'MSQ_Client', false ) ) {
-			echo '<p>صف و لاگ ارسال در افزونهٔ <strong>medyar-sms-queue</strong> نگه داشته می‌شود؛ اینجا تکرار نمی‌شود.</p>';
+			echo '<p>صف و لاگ ارسال در افزونه‌ی <strong>medyar-sms-queue</strong> نگه داشته می‌شود؛ اینجا تکرار نمی‌شود.</p>';
 		} else {
 			echo '<p class="description">MSQ در دسترس نیست. هشدارهای محلی در لاگ چرخشی MNS (`pattern_missing` / `msq_unavailable`) ثبت می‌شوند.</p>';
 		}
@@ -1197,7 +1197,7 @@ class MNS_Admin_Settings {
 				echo '</li>';
 			}
 			echo '</ul>';
-			echo '<p><a href="' . esc_url( MNS_Admin_Ui::url( MNS_Admin_Menu::SLUG_AUDIT, array( 'entity' => 'setting' ) ) ) . '">مشاهدهٔ کامل</a></p>';
+			echo '<p><a href="' . esc_url( MNS_Admin_Ui::url( MNS_Admin_Menu::SLUG_AUDIT, array( 'entity' => 'setting' ) ) ) . '">مشاهده‌ی کامل</a></p>';
 		}
 		echo '</div></div>';
 	}

@@ -45,6 +45,7 @@ class MHC_Patient_Signup {
 	private static function posted(): array {
 		$birth_raw = isset( $_POST['birth_date'] ) ? sanitize_text_field( wp_unslash( (string) $_POST['birth_date'] ) ) : '';
 		return array(
+			'patient_pick'     => isset( $_POST['patient_pick'] ) ? sanitize_key( wp_unslash( (string) $_POST['patient_pick'] ) ) : 'self',
 			'first_name'       => isset( $_POST['first_name'] ) ? sanitize_text_field( wp_unslash( (string) $_POST['first_name'] ) ) : '',
 			'last_name'        => isset( $_POST['last_name'] ) ? sanitize_text_field( wp_unslash( (string) $_POST['last_name'] ) ) : '',
 			'national_id'      => isset( $_POST['national_id'] ) ? sanitize_text_field( wp_unslash( (string) $_POST['national_id'] ) ) : '',

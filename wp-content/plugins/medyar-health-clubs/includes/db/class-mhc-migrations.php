@@ -53,8 +53,8 @@ class MHC_Migrations {
 			require_once ABSPATH . 'wp-admin/includes/upgrade.php';
 
 			for ( $v = $from + 1; $v <= MHC_Schema::LATEST; $v++ ) {
-				if ( 2 === $v ) {
-					$alt = self::migrate_v2();
+				if ( 2 === $v || 3 === $v ) {
+					$alt = 2 === $v ? self::migrate_v2() : self::migrate_v3();
 					if ( ! empty( $alt['errors'] ) ) {
 						foreach ( $alt['errors'] as $err ) {
 							$errors[] = $err;
@@ -76,7 +76,7 @@ class MHC_Migrations {
 							'version' => $v,
 							'time'    => time(),
 							'ok'      => true,
-							'note'    => 'invite_code NULL + club_user unique',
+							'note'    => 2 === $v ? 'invite_code NULL + club_user unique' : 'courses for saved patients (mns_patient_id)',
 						)
 					);
 					continue;
@@ -182,6 +182,61 @@ class MHC_Migrations {
 			}
 		}
 
+		return array( 'errors' => $errors );
+	}
+
+	/**
+	 * Schema v3: a course can be for one of the account's saved patients (nursing «کاربران من»).
+	 * mns_patient_id = 0 is the account holder; patients get one profile per (account, patient).
+	 *
+	 * @return array{errors:array<int,string>}
+	 */
+	private static function migrate_v3(): array {
+		global $wpdb;
+		$errors   = array();
+		$patients = MHC_DB::table( 'patients' );
+		$courses  = MHC_DB::table( 'courses' );
+		foreach ( array( $patients, $courses ) as $table ) {
+			$has = $wpdb->get_var( $wpdb->prepare( "SHOW COLUMNS FROM {$table} LIKE %s", 'mns_patient_id' ) ); // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+			if ( ! $has ) {
+				// phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+				$ok = $wpdb->query( "ALTER TABLE {$table} ADD COLUMN mns_patient_id bigint(20) unsigned NOT NULL DEFAULT 0 AFTER " . ( $table === $patients ? 'user_id' : 'patient_user_id' ) );
+				if ( false === $ok ) {
+					$errors[] = 'ADD COLUMN mns_patient_id failed on ' . $table . ': ' . $wpdb->last_error;
+				}
+			}
+		}
+		if ( $errors ) {
+			return array( 'errors' => $errors );
+		}
+		$keys = array();
+		foreach ( (array) $wpdb->get_results( "SHOW INDEX FROM {$patients}", ARRAY_A ) as $idx ) { // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+			$keys[ (string) ( $idx['Key_name'] ?? '' ) ] = true;
+		}
+		if ( ! isset( $keys['club_user_patient'] ) ) {
+			// phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+			$ok = $wpdb->query( "ALTER TABLE {$patients} ADD UNIQUE KEY club_user_patient (club,user_id,mns_patient_id)" );
+			if ( false === $ok ) {
+				$errors[] = 'ADD UNIQUE club_user_patient failed: ' . $wpdb->last_error;
+			}
+		}
+		foreach ( array( 'club_user', 'user_id' ) as $old ) {
+			if ( empty( $errors ) && isset( $keys[ $old ] ) ) {
+				// phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+				$ok = $wpdb->query( "ALTER TABLE {$patients} DROP INDEX {$old}" );
+				if ( false === $ok ) {
+					$errors[] = 'DROP INDEX ' . $old . ' failed: ' . $wpdb->last_error;
+				}
+			}
+		}
+		$ckeys = array();
+		foreach ( (array) $wpdb->get_results( "SHOW INDEX FROM {$courses}", ARRAY_A ) as $idx ) { // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+			$ckeys[ (string) ( $idx['Key_name'] ?? '' ) ] = true;
+		}
+		if ( ! isset( $ckeys['user_patient'] ) ) {
+			// phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+			$wpdb->query( "ALTER TABLE {$courses} ADD KEY user_patient (patient_user_id,mns_patient_id)" );
+		}
 		return array( 'errors' => $errors );
 	}
 

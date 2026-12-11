@@ -82,10 +82,10 @@ class MNS_Faraz_Patterns {
 	/** '' when patterns can be created from here, otherwise what is missing. */
 	public static function unavailable_reason(): string {
 		if ( ! function_exists( 'farazsms_sms_pattern_request' ) || ! function_exists( 'farazsms_get_apikey' ) ) {
-			return 'افزونهٔ فراز اس‌ام‌اس فعال نیست.';
+			return 'افزونه‌ی فراز اس‌ام‌اس فعال نیست.';
 		}
 		if ( '' === trim( (string) farazsms_get_apikey() ) ) {
-			return 'کلید دسترسی (Api-Key) در تنظیمات افزونهٔ فراز اس‌ام‌اس وارد نشده است.';
+			return 'کلید دسترسی (Api-Key) در تنظیمات افزونه‌ی فراز اس‌ام‌اس وارد نشده است.';
 		}
 		return '';
 	}

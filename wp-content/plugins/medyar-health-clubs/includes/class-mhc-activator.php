@@ -13,7 +13,7 @@ class MHC_Activator {
 		if ( ! self::ensure_mns() ) {
 			deactivate_plugins( MHC_PLUGIN_BASENAME );
 			wp_die(
-				esc_html( sprintf( 'برای فعال‌سازی باشگاه‌های سلامت، افزونهٔ خدمات پرستاری مدیار نسخهٔ %s یا بالاتر باید فعال باشد.', MHC_Plugin::MNS_MIN_VERSION ) ),
+				esc_html( sprintf( 'برای فعال‌سازی باشگاه‌های سلامت، افزونه‌ی خدمات پرستاری مدیار نسخه‌ی %s یا بالاتر باید فعال باشد.', MHC_Plugin::MNS_MIN_VERSION ) ),
 				esc_html__( 'وابستگی ناقص', 'medyar-health-clubs' ),
 				array( 'back_link' => true )
 			);

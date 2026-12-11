@@ -51,7 +51,7 @@ class MNS_Admin_Reports {
 		$speed = array_values( (array) ( $packs['speed']['rows'] ?? array() ) );
 
 		MNS_Admin_Ui::header( 'گزارش عملیات' );
-		MNS_Admin_Ui::lead( 'اینجا می‌بینید کارها در بازهٔ انتخابی چطور پیش رفته است. زیر هر کادر نوشته شده که عدد آن یعنی چه.' );
+		MNS_Admin_Ui::lead( 'اینجا می‌بینید کارها در بازه‌ی انتخابی چطور پیش رفته است. زیر هر کادر نوشته شده که عدد آن یعنی چه.' );
 		self::period( $range );
 		self::summary( $flow, $speed );
 		self::findings( $flow, $speed, $packs );
@@ -122,7 +122,7 @@ class MNS_Admin_Reports {
 	 * @param array<string,string> $range Range.
 	 */
 	private static function period( array $range ): void {
-		echo '<div class="mns-rep-period"><nav class="mns-seg" aria-label="بازهٔ گزارش">';
+		echo '<div class="mns-rep-period"><nav class="mns-seg" aria-label="بازه‌ی گزارش">';
 		foreach ( self::RANGES as $key => $label ) {
 			$current = $key === $range['range'];
 			printf(
@@ -159,13 +159,13 @@ class MNS_Admin_Reports {
 				array(
 					'label' => 'انجام‌شده',
 					'value' => self::n( $flow['done'] ),
-					'meta'  => $flow['all'] ? self::n( self::pct( $flow['done'], $flow['all'] ) ) . '٪ از همهٔ سفارش‌ها' : 'هنوز سفارشی نیست',
+					'meta'  => $flow['all'] ? self::n( self::pct( $flow['done'], $flow['all'] ) ) . '٪ از همه‌ی سفارش‌ها' : 'هنوز سفارشی نیست',
 					'tone'  => 'ok',
 				),
 				array(
 					'label' => 'لغوشده',
 					'value' => self::n( $flow['cancelled'] ),
-					'meta'  => $flow['all'] ? self::n( self::pct( $flow['cancelled'], $flow['all'] ) ) . '٪ از همهٔ سفارش‌ها' : 'هنوز سفارشی نیست',
+					'meta'  => $flow['all'] ? self::n( self::pct( $flow['cancelled'], $flow['all'] ) ) . '٪ از همه‌ی سفارش‌ها' : 'هنوز سفارشی نیست',
 					'tone'  => self::pct( $flow['cancelled'], $flow['all'] ) > self::CANCEL_WARN ? 'danger' : 'neutral',
 				),
 				array(
@@ -187,7 +187,7 @@ class MNS_Admin_Reports {
 	private static function findings( array $flow, array $speed, array $packs ): void {
 		$list = array(); // array( tone, sentence, link label, link url ).
 		if ( ! $flow['all'] ) {
-			$list[] = array( 'wait', 'در این بازه سفارشی نیست. بازهٔ بزرگ‌تری (مثلاً «امسال») را انتخاب کنید.', '', '' );
+			$list[] = array( 'wait', 'در این بازه سفارشی نیست. بازه‌ی بزرگ‌تری (مثلاً «امسال») را انتخاب کنید.', '', '' );
 		} else {
 			if ( $flow['all'] < self::FEW ) {
 				$list[] = array( 'wait', 'تعداد سفارش‌ها خیلی کم است؛ درصدها را با احتیاط بخوانید.', '', '' );
@@ -248,7 +248,7 @@ class MNS_Admin_Reports {
 	/** @param array<int,int> $districts Tehran districts nobody covers in the coming seven days. */
 	private static function empty_sentence( array $districts ): string {
 		return sprintf(
-			count( $districts ) > 1 ? 'مناطق %s تهران در هفت روز آینده هیچ پرستاری ندارند.' : 'منطقهٔ %s تهران در هفت روز آینده هیچ پرستاری ندارد.',
+			count( $districts ) > 1 ? 'مناطق %s تهران در هفت روز آینده هیچ پرستاری ندارند.' : 'منطقه‌ی %s تهران در هفت روز آینده هیچ پرستاری ندارد.',
 			implode( '، ', array_map( array( __CLASS__, 'n' ), array_map( 'intval', $districts ) ) )
 		);
 	}
@@ -381,7 +381,7 @@ class MNS_Admin_Reports {
 		if ( ! $all ) {
 			MNS_Admin_Ui::empty_state( 'برای هفت روز آینده هنوز سفارشی ثبت نشده است.', 'dashicons-info' );
 		} else {
-			self::answer( $short ? sprintf( 'نه همه‌جا: در %s موقعیت، سفارش‌ها از پرستاران بیشتر است.', self::n( $short ) ) : 'بله، برای همهٔ سفارش‌های ثبت‌شده پرستار کافی است.' );
+			self::answer( $short ? sprintf( 'نه همه‌جا: در %s موقعیت، سفارش‌ها از پرستاران بیشتر است.', self::n( $short ) ) : 'بله، برای همه‌ی سفارش‌های ثبت‌شده پرستار کافی است.' );
 			self::bars(
 				array(
 					array( 'کافی', $enough, 'ok' ),
@@ -390,8 +390,8 @@ class MNS_Admin_Reports {
 				$all
 			);
 		}
-		echo '<h3 class="mns-rep-sub">مناطق بدون پرستار</h3><p>' . esc_html( $empty ? self::empty_sentence( $empty ) : 'همهٔ مناطق تهران دست‌کم یک پرستار دارند.' ) . '</p>';
-		self::box_end( 'هر «موقعیت» یعنی یک روز، یک بازهٔ ساعتی و یک منطقهٔ تهران که سفارش دارد؛ «کمبود» یعنی سفارش‌هایش از پرستاران آمادهٔ همان‌جا بیشتر است. این کادر همیشه هفت روز آینده را نشان می‌دهد و به بازهٔ انتخابی وابسته نیست.' );
+		echo '<h3 class="mns-rep-sub">مناطق بدون پرستار</h3><p>' . esc_html( $empty ? self::empty_sentence( $empty ) : 'همه‌ی مناطق تهران دست‌کم یک پرستار دارند.' ) . '</p>';
+		self::box_end( 'هر «موقعیت» یعنی یک روز، یک بازه‌ی ساعتی و یک منطقه‌ی تهران که سفارش دارد؛ «کمبود» یعنی سفارش‌هایش از پرستاران آماده‌ی همان‌جا بیشتر است. این کادر همیشه هفت روز آینده را نشان می‌دهد و به بازه‌ی انتخابی وابسته نیست.' );
 	}
 
 	private static function box_patients( array $pack, array $range ): void {
@@ -435,7 +435,7 @@ class MNS_Admin_Reports {
 	}
 
 	private static function box_nurses( array $pack, array $range ): void {
-		self::box_start( 'کارنامهٔ پرستاران', 'nurses_perf', $range, true );
+		self::box_start( 'کارنامه‌ی پرستاران', 'nurses_perf', $range, true );
 		$rows = array_values( (array) ( $pack['rows'] ?? array() ) );
 		if ( ! $rows ) {
 			MNS_Admin_Ui::empty_state( 'در این بازه خدمتی برای پرستاران ثبت نشده است.', 'dashicons-info' );

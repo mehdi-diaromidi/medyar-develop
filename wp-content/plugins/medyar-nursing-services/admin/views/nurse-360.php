@@ -374,9 +374,9 @@ if ( 'coverage' === $tab ) {
 			sort( $dists );
 			echo '<tr><td><strong>' . esc_html( $label ) . '</strong></td><td>';
 			if ( empty( $dists ) ) {
-				echo MNS_Admin_Ui::flag_chip( 'همهٔ مناطق', 'ok' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
+				echo MNS_Admin_Ui::flag_chip( 'همه‌ی مناطق', 'ok' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
 			} else {
-				echo esc_html( ( 1 === count( $dists ) ? 'منطقهٔ ' : 'منطقه‌های ' ) . implode( '، ', array_map( array( 'MNS_Admin_Ui', 'fa_n' ), $dists ) ) );
+				echo esc_html( ( 1 === count( $dists ) ? 'منطقه‌ی ' : 'منطقه‌های ' ) . implode( '، ', array_map( array( 'MNS_Admin_Ui', 'fa_n' ), $dists ) ) );
 				echo ' <span class="mns-muted">(' . esc_html( MNS_Admin_Ui::fa_n( count( $dists ) ) ) . ' منطقه)</span>';
 			}
 			echo '</td></tr>';
@@ -434,7 +434,7 @@ if ( 'coverage' === $tab ) {
 	$cats = class_exists( 'MNS_Services', true ) ? MNS_Services::categories() : array();
 
 	$box_open( 'خدمات مجاز' );
-	echo '<p class="description mns-n360-lead">اگر چیزی انتخاب نشود، پرستار همهٔ خدمات را دارد، مگر خدمت‌هایی که صلاحیت صریح می‌خواهند.</p>';
+	echo '<p class="description mns-n360-lead">اگر چیزی انتخاب نشود، پرستار همه‌ی خدمات را دارد، مگر خدمت‌هایی که صلاحیت صریح می‌خواهند.</p>';
 	echo '<form method="post" action="' . esc_url( admin_url( 'admin-post.php' ) ) . '">';
 	wp_nonce_field( 'mns_nurse_mod' );
 	echo '<input type="hidden" name="action" value="mns_nurse_services" /><input type="hidden" name="user_id" value="' . esc_attr( (string) $user_id ) . '" />';
@@ -446,7 +446,7 @@ if ( 'coverage' === $tab ) {
 		}
 		$cat_slug = (string) ( $cat['slug'] ?? 'other' );
 		echo '<details class="mns-svc-cat" open><summary><strong>' . esc_html( (string) ( $cat['label'] ?? $cat_slug ) ) . '</strong>';
-		echo ' <button type="button" class="button-link" data-mns-cat-all="' . esc_attr( $cat_slug ) . '">انتخاب همهٔ دسته</button></summary>';
+		echo ' <button type="button" class="button-link" data-mns-cat-all="' . esc_attr( $cat_slug ) . '">انتخاب همه‌ی دسته</button></summary>';
 		echo '<div class="mns-checkgrid" data-mns-cat="' . esc_attr( $cat_slug ) . '">';
 		foreach ( $services as $svc ) {
 			$sid  = (int) ( $svc['id'] ?? 0 );
@@ -502,7 +502,7 @@ if ( 'performance' === $tab ) {
 	echo '<tr><td>میانگین مدت خدمت</td><td class="mns-n360-num">' . esc_html( null === $perf['avg_duration_min'] ? '—' : MNS_Admin_Ui::fa_n( (int) $perf['avg_duration_min'] ) . ' دقیقه' ) . '</td></tr>';
 	echo '<tr><td>تأخیر در شروع</td><td class="mns-n360-num">' . esc_html( MNS_Admin_Ui::fa_n( (int) $perf['late_starts'] ) ) . '</td></tr>';
 	echo '</tbody></table>';
-	echo '<p class="description">تأخیر یعنی شروع خدمت بیش از ۳۰ دقیقه بعد از آغاز بازهٔ زمانی.</p>';
+	echo '<p class="description">تأخیر یعنی شروع خدمت بیش از ۳۰ دقیقه بعد از آغاز بازه‌ی زمانی.</p>';
 	$box_close();
 
 	$box_open( 'امتیازها' );
@@ -520,7 +520,7 @@ if ( 'performance' === $tab ) {
 	$total = array_sum( array_map( 'intval', array_column( $weeks, 'count' ) ) );
 	$box_open( '۱۲ هفته خدمت' );
 	if ( $total <= 0 ) {
-		MNS_Admin_Ui::empty_state( 'در ۱۲ هفتهٔ اخیر خدمتی ثبت نشده است.', 'dashicons-chart-bar' );
+		MNS_Admin_Ui::empty_state( 'در ۱۲ هفته‌ی اخیر خدمتی ثبت نشده است.', 'dashicons-chart-bar' );
 	} else {
 		echo '<div class="mns-chart-wrap">' . MNS_Admin_Stats::nurse_weeks_svg( $weeks ) . '</div>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
 	}

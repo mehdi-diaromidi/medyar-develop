@@ -346,7 +346,7 @@
 				return;
 			}
 			p.cities.forEach( function ( c ) { option( city, c.id, c.name ); } );
-			option( city, 0, 'همهٔ شهرهای این استان' );
+			option( city, 0, 'همه‌ی شهرهای این استان' );
 			/* start on the city that carries the province's name, when there is one */
 			p.cities.forEach( function ( c ) {
 				if ( c.name === p.name ) {
@@ -366,7 +366,7 @@
 				return;
 			}
 			var tools = document.createElement( 'p' );
-			[ [ 'همهٔ مناطق', true ], [ 'هیچ‌کدام', false ] ].forEach( function ( pair ) {
+			[ [ 'همه‌ی مناطق', true ], [ 'هیچ‌کدام', false ] ].forEach( function ( pair ) {
 				var b = document.createElement( 'button' );
 				b.type = 'button';
 				b.className = 'button button-small';
@@ -412,9 +412,9 @@
 			picked.forEach( function ( item ) {
 				var p = provinceOf( item.prov );
 				var c = cityOf( item.prov, item.city_id );
-				var text = ( p ? p.name : item.prov ) + '، ' + ( item.city_id ? ( c ? c.name : item.city_id ) : 'همهٔ شهرها' );
+				var text = ( p ? p.name : item.prov ) + '، ' + ( item.city_id ? ( c ? c.name : item.city_id ) : 'همه‌ی شهرها' );
 				if ( item.districts && item.districts.length ) {
-					text += c && item.districts.length === c.districts.length ? ' (همهٔ مناطق)' : ' (' + item.districts.length.toLocaleString( 'fa-IR' ) + ' منطقه)';
+					text += c && item.districts.length === c.districts.length ? ' (همه‌ی مناطق)' : ' (' + item.districts.length.toLocaleString( 'fa-IR' ) + ' منطقه)';
 				}
 				var li = document.createElement( 'li' );
 				var span = document.createElement( 'span' );
@@ -661,7 +661,7 @@
 					var phone = make( 'bdi', '', u.phone || u.login );
 					phone.dir = 'ltr';
 					who.appendChild( phone );
-					var a = make( 'a', 'button' + ( u.open ? ' button-primary' : '' ), u.open ? 'انتخاب' : 'پروندهٔ پرستاری دارد' );
+					var a = make( 'a', 'button' + ( u.open ? ' button-primary' : '' ), u.open ? 'انتخاب' : 'پرونده‌ی پرستاری دارد' );
 					a.href = u.url;
 					li.appendChild( who );
 					li.appendChild( a );
@@ -669,7 +669,7 @@
 				} );
 				out.appendChild( ul );
 			} else {
-				out.appendChild( make( 'p', 'mns-nadd__none', 'حسابی پیدا نشد. برای ساخت حساب، شمارهٔ موبایل کامل را بنویسید.' ) );
+				out.appendChild( make( 'p', 'mns-nadd__none', 'حسابی پیدا نشد. برای ساخت حساب، شماره‌ی موبایل کامل را بنویسید.' ) );
 			}
 			if ( data[ 'new' ] ) {
 				out.innerHTML = '';
@@ -1334,7 +1334,7 @@
 			var key = parts.length === 3 ? parts[ 0 ] + '/' + ( '0' + parts[ 1 ] ).slice( -2 ) + '/' + ( '0' + parts[ 2 ] ).slice( -2 ) : '';
 			var iso = dayMap[ key ] || '';
 			if ( dateMsg ) {
-				dateMsg.textContent = iso || ! dateText.value ? '' : 'این روز خارج از بازهٔ ثبت سفارش است.';
+				dateMsg.textContent = iso || ! dateText.value ? '' : 'این روز خارج از بازه‌ی ثبت سفارش است.';
 			}
 			if ( iso !== dateHidden.value ) {
 				dateHidden.value = iso;
@@ -1899,9 +1899,9 @@
 					fetch( cfg.ajaxUrl || '/wp-admin/admin-ajax.php', { method: 'POST', body: fd, credentials: 'same-origin' } )
 						.then( function ( r ) { return r.json(); } )
 						.then( function ( data ) {
-							liveSay( data && data.success ? 'ترتیب ذخیره شد' : 'خطا در ذخیرهٔ ترتیب' );
+							liveSay( data && data.success ? 'ترتیب ذخیره شد' : 'خطا در ذخیره‌ی ترتیب' );
 						} )
-						.catch( function () { liveSay( 'خطا در ذخیرهٔ ترتیب' ); } );
+						.catch( function () { liveSay( 'خطا در ذخیره‌ی ترتیب' ); } );
 				} );
 				tr.addEventListener( 'dragover', function ( e ) {
 					e.preventDefault();
@@ -2261,7 +2261,7 @@
 				return code && ( again || ! code.value.trim() );
 			} );
 			if ( ! queue.length ) {
-				progress.textContent = 'همهٔ پیامک‌ها کد پترن دارند.';
+				progress.textContent = 'همه‌ی پیامک‌ها کد پترن دارند.';
 				return;
 			}
 			var total = queue.length;
@@ -2373,7 +2373,7 @@
 				html += '</ul></div>';
 			} );
 			if ( ! html ) {
-				html = '<p class="mns-muted">موردی یافت نشد. Enter برای صفحهٔ نتایج.</p>';
+				html = '<p class="mns-muted">موردی یافت نشد. Enter برای صفحه‌ی نتایج.</p>';
 			}
 			drop.innerHTML = html;
 			drop.hidden = false;
@@ -2950,7 +2950,7 @@
 			} );
 			var inp = h( 'input', 'mns-chipedit__in' );
 			inp.type = 'text';
-			inp.placeholder = placeholder || 'گزینهٔ جدید + Enter';
+			inp.placeholder = placeholder || 'گزینه‌ی جدید + Enter';
 			inp.addEventListener( 'keydown', function ( e ) {
 				if ( e.key === 'Enter' || e.key === ',' || e.key === '،' ) {
 					e.preventDefault();
@@ -3029,7 +3029,7 @@
 				};
 				syncNormal();
 				sel.addEventListener( 'change', function () { f.normal = sel.value; onChange(); } );
-				row( 'پاسخ معمول (برای دکمهٔ «همه عادی»)', sel );
+				row( 'پاسخ معمول (برای دکمه‌ی «همه عادی»)', sel );
 			} else {
 				var syncNormal = function () {};
 			}
@@ -3040,11 +3040,11 @@
 			var rng = h( 'span', 'mns-clb2__range' );
 			rng.appendChild( h( 'small', '', 'حداقل ممکن' ) ); rng.appendChild( num( 'min' ) );
 			rng.appendChild( h( 'small', '', 'حداکثر ممکن' ) ); rng.appendChild( num( 'max' ) );
-			row( 'بازهٔ مجاز', rng );
+			row( 'بازه‌ی مجاز', rng );
 			var nrm = h( 'span', 'mns-clb2__range' );
 			nrm.appendChild( h( 'small', '', 'از' ) ); nrm.appendChild( num( 'warn_min' ) );
 			nrm.appendChild( h( 'small', '', 'تا' ) ); nrm.appendChild( num( 'warn_max' ) );
-			row( 'بازهٔ طبیعی (بیرون از آن هشدار)', nrm );
+			row( 'بازه‌ی طبیعی (بیرون از آن هشدار)', nrm );
 		}
 		if ( f.type === 'vitals' ) {
 			var parts = h( 'span', 'mns-clb2__parts' );
@@ -3355,7 +3355,7 @@
 		if ( tags.childNodes.length ) { card.appendChild( tags ); }
 		pvPatient.appendChild( card );
 		if ( questions.length ) {
-			pvPatient.appendChild( h( 'p', 'mns-pv-h', 'سؤال‌ها در مرحلهٔ «جزئیات خدمت»' ) );
+			pvPatient.appendChild( h( 'p', 'mns-pv-h', 'سؤال‌ها در مرحله‌ی «جزئیات خدمت»' ) );
 			questions.forEach( function ( q ) {
 				var r = h( 'div', 'mns-pv-q' );
 				r.appendChild( h( 'span', '', ( q.label || 'سؤال بدون متن' ) + ( q.required ? ' *' : '' ) ) );
@@ -3551,7 +3551,7 @@
 		if ( ! n ) {
 			meta.textContent = '\u0647\u06CC\u0686\u200C\u06A9\u062F\u0627\u0645 \u0627\u0646\u062A\u062E\u0627\u0628 \u0646\u0634\u062F\u0647 (\u0630\u062E\u06CC\u0631\u0647 = \u0647\u0645\u0647 \u0641\u0639\u0627\u0644)';
 		} else if ( n >= total ) {
-			meta.textContent = '\u0647\u0645\u0647\u0654 ' + toFa( total ) + ' ' + noun + ' \u0641\u0639\u0627\u0644';
+			meta.textContent = '\u0647\u0645\u0647\u200c\u06cc ' + toFa( total ) + ' ' + noun + ' \u0641\u0639\u0627\u0644';
 		} else {
 			meta.textContent = toFa( n ) + ' \u0627\u0632 ' + toFa( total ) + ' ' + noun + ' \u0641\u0639\u0627\u0644';
 		}

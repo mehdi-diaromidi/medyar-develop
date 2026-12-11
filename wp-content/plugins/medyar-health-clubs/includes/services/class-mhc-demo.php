@@ -106,14 +106,14 @@ class MHC_Demo {
 			echo '<div class="notice notice-success"><p>داده‌های نمایشی حذف شد.</p></div>';
 		}
 		echo '<p>حساب نمایشی: <b>' . esc_html( $fa( count( $store['users'] ) ) ) . '</b> · پزشک: <b>' . esc_html( $fa( count( $store['doctor_ids'] ) ) ) . '</b> · دوره: <b>' . esc_html( $fa( count( $store['courses'] ) ) ) . '</b></p>';
-		echo '<p class="description">۵ پزشک (۴ تأییدشده، ۱ در انتظار بررسی)، ۴۰ بیمار و ۱۰۰ دوره در همهٔ مرحله‌ها (همراه دوره‌های بسته‌شدهٔ قبلی)، نوبت‌های پایش با فشار واقعی‌نما برای نمودارها، پروندهٔ اولیه، نسخه، امتیاز و سهم پزشک. شماره‌ها ساختگی (۰۹۹۸…) است و هیچ پیامک یا پرداختی انجام نمی‌شود. با «حذف داده‌های نمایشی» همهٔ این حساب‌ها و دوره‌ها پاک می‌شوند.</p>';
+		echo '<p class="description">۵ پزشک (۴ تأییدشده، ۱ در انتظار بررسی)، ۴۰ بیمار و ۱۰۰ دوره در همه‌ی مرحله‌ها (همراه دوره‌های بسته‌شده‌ی قبلی)، نوبت‌های پایش با فشار واقعی‌نما برای نمودارها، پرونده‌ی اولیه، نسخه، امتیاز و سهم پزشک. شماره‌ها ساختگی (۰۹۹۸…) است و هیچ پیامک یا پرداختی انجام نمی‌شود. با «حذف داده‌های نمایشی» همه‌ی این حساب‌ها و دوره‌ها پاک می‌شوند.</p>';
 		$url = static function ( string $op ): string {
 			return wp_nonce_url( admin_url( 'admin-post.php?action=' . self::RUN . '&op=' . $op ), self::RUN . $op );
 		};
 		echo '<p>';
 		if ( $store['courses'] ) {
 			echo '<a class="button button-primary button-large" href="' . esc_url( $url( 'rebuild' ) ) . '" onclick="return confirm(\'داده‌های نمایشی فعلی حذف و از نو ساخته شوند؟\')">ساخت دوباره</a> ';
-			echo '<a class="button button-large" href="' . esc_url( $url( 'delete' ) ) . '" onclick="return confirm(\'همهٔ حساب‌ها و دوره‌های نمایشی حذف شوند؟\')">حذف داده‌های نمایشی</a>';
+			echo '<a class="button button-large" href="' . esc_url( $url( 'delete' ) ) . '" onclick="return confirm(\'همه‌ی حساب‌ها و دوره‌های نمایشی حذف شوند؟\')">حذف داده‌های نمایشی</a>';
 		} else {
 			echo '<a class="button button-primary button-large" href="' . esc_url( $url( 'create' ) ) . '">ساخت داده‌های نمایشی</a>';
 		}
@@ -188,11 +188,11 @@ class MHC_Demo {
 	/** @return array<int,array<string,mixed>> */
 	private static function doctors(): array {
 		return array(
-			array( 'f' => 'سارا', 'l' => 'احمدی', 'g' => 'female', 'spec' => 'قلب و عروق', 'prov' => 'تهران', 'city' => 'تهران', 'status' => 'approved', 'available' => 1, 'addr' => 'تهران، خیابان ولیعصر، ساختمان پزشکان پارس، طبقهٔ ۳' ),
+			array( 'f' => 'سارا', 'l' => 'احمدی', 'g' => 'female', 'spec' => 'قلب و عروق', 'prov' => 'تهران', 'city' => 'تهران', 'status' => 'approved', 'available' => 1, 'addr' => 'تهران، خیابان ولیعصر، ساختمان پزشکان پارس، طبقه‌ی ۳' ),
 			array( 'f' => 'محمد', 'l' => 'رضایی', 'g' => 'male', 'spec' => 'داخلی', 'prov' => 'اصفهان', 'city' => 'اصفهان', 'status' => 'approved', 'available' => 1, 'addr' => 'اصفهان، خیابان چهارباغ بالا، مجتمع پزشکی سپاهان' ),
 			array( 'f' => 'مریم', 'l' => 'کریمی', 'g' => 'female', 'spec' => 'نفرولوژی (کلیه)', 'prov' => 'فارس', 'city' => 'شیراز', 'status' => 'approved', 'available' => 1, 'addr' => 'شیراز، خیابان زند، کلینیک تخصصی ارم' ),
 			array( 'f' => 'علی', 'l' => 'حسینی', 'g' => 'male', 'spec' => 'قلب و عروق', 'prov' => 'خراسان رضوی', 'city' => 'مشهد', 'status' => 'approved', 'available' => 0, 'addr' => 'مشهد، بلوار سجاد، ساختمان پزشکان سینا' ),
-			array( 'f' => 'نرگس', 'l' => 'موسوی', 'g' => 'female', 'spec' => 'داخلی', 'prov' => 'آذربایجان شرقی', 'city' => 'تبریز', 'status' => 'pending', 'available' => 1, 'addr' => 'تبریز، خیابان امام، کوچهٔ پزشکان' ),
+			array( 'f' => 'نرگس', 'l' => 'موسوی', 'g' => 'female', 'spec' => 'داخلی', 'prov' => 'آذربایجان شرقی', 'city' => 'تبریز', 'status' => 'pending', 'available' => 1, 'addr' => 'تبریز، خیابان امام، کوچه‌ی پزشکان' ),
 		);
 	}
 
@@ -478,7 +478,7 @@ class MHC_Demo {
 				MHC_DB::table( 'courses' ),
 				array(
 					'decision'       => 'in_person',
-					'doctor_message' => 'فشار شما در چند نوبت بالای ۱۶۰ بوده است. لطفاً این هفته برای معاینهٔ حضوری و نوار قلب مراجعه کنید.',
+					'doctor_message' => 'فشار شما در چند نوبت بالای ۱۶۰ بوده است. لطفاً این هفته برای معاینه‌ی حضوری و نوار قلب مراجعه کنید.',
 					'decided_at'     => $dec_at,
 				),
 				array( 'id' => $cid )
@@ -522,7 +522,7 @@ class MHC_Demo {
 		/* Closed: result, rating, doctor's share paid */
 		$closed = self::plus( $r2_end, 600 );
 		$notes  = array(
-			'controlled'     => 'فشار با داروی فعلی کنترل شده است؛ ادامهٔ دارو و پایش ماهانه.',
+			'controlled'     => 'فشار با داروی فعلی کنترل شده است؛ ادامه‌ی دارو و پایش ماهانه.',
 			'not_controlled' => 'فشار هنوز بالاست؛ دوز دارو افزایش یافت و ویزیت حضوری توصیه شد.',
 			'in_person'      => 'برای بررسی بیشتر به مطب ارجاع شد.',
 		);

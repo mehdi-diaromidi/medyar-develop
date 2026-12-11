@@ -35,7 +35,7 @@ $links = array(
 	<p class="mns-admin__crumb"><?php echo esc_html__( 'خدمات پرستاری', 'medyar-nursing-services' ); ?></p>
 	<h1 class="mns-admin__title"><?php echo esc_html__( 'خدمات پرستاری', 'medyar-nursing-services' ); ?></h1>
 	<p class="mns-admin__lead">
-		<?php echo esc_html__( 'مرکز عملیات — اسکلت استاتیک؛ دادهٔ واقعی در فازهای بعدی.', 'medyar-nursing-services' ); ?>
+		<?php echo esc_html__( 'مرکز عملیات — اسکلت استاتیک؛ داده‌ی واقعی در فازهای بعدی.', 'medyar-nursing-services' ); ?>
 		<span class="mns-admin__ver">v<?php echo esc_html( MNS_VERSION ); ?></span>
 	</p>
 	<div class="notice notice-info inline mns-admin-preview">

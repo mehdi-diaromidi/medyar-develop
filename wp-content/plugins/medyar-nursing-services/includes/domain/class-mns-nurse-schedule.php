@@ -263,7 +263,7 @@ class MNS_Nurse_Schedule {
 								array( '%d', '%s' )
 							);
 							if ( false === $del ) {
-								throw MNS_Error::server( 'ذخیرهٔ برنامه ناموفق بود.' );
+								throw MNS_Error::server( 'ذخیره‌ی برنامه ناموفق بود.' );
 							}
 							continue;
 						}
@@ -278,7 +278,7 @@ class MNS_Nurse_Schedule {
 							array( '%d', '%s' )
 						);
 						if ( false === $del ) {
-							throw MNS_Error::server( 'ذخیرهٔ برنامه ناموفق بود.' );
+							throw MNS_Error::server( 'ذخیره‌ی برنامه ناموفق بود.' );
 						}
 
 						$all_open = array();
@@ -306,7 +306,7 @@ class MNS_Nurse_Schedule {
 								array( '%d', '%s', '%s', '%d' )
 							);
 							if ( false === $ins ) {
-								throw MNS_Error::server( 'ذخیرهٔ برنامه ناموفق بود.' );
+								throw MNS_Error::server( 'ذخیره‌ی برنامه ناموفق بود.' );
 							}
 						}
 					}

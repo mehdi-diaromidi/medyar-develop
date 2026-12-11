@@ -12,13 +12,13 @@ if ( ! defined( 'ABSPATH' ) ) {
 
 $uid     = (int) $user->ID;
 $courses = MHC_Patients::all_courses( $uid );
-$open    = MHC_Patients::open_course( $uid );
+$open    = MHC_Patients::open_course( $uid, 0 ); // the quick «دوره‌ی جدید» box below is for the account holder
 $rest    = esc_url_raw( rest_url( MHC_REST::NS . '/' ) );
 $nonce   = wp_create_nonce( 'wp_rest' );
 $cookie  = MHC_Invites::current_ref( $uid );
 $link_doc = '';
 $prev_doc = '';
-$prev     = MHC_Patients::last_closed_course( $uid );
+$prev     = MHC_Patients::last_closed_course( $uid, 0 );
 if ( is_array( $prev ) && ! empty( $prev['doctor_id'] ) ) {
 	global $wpdb;
 	$d = $wpdb->get_row( $wpdb->prepare( 'SELECT first_name,last_name FROM ' . MHC_DB::table( 'doctors' ) . ' WHERE id=%d', (int) $prev['doctor_id'] ), ARRAY_A ); // phpcs:ignore
@@ -73,13 +73,11 @@ if ( $link_doc && ( ! $prev_doc || $link_doc !== $prev_doc ) ) {
 				<span class="arp-refs__title-icon mns-page-header__title-icon" aria-hidden="true"><?php echo mhc_icon( 'list' ) ?: ''; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?></span>
 				<span class="arp-refs__title-text mns-page-header__title-text"><?php echo esc_html__( 'دوره‌های من', 'medyar-health-clubs' ); ?></span>
 			</h1>
-			<p class="arp-refs__lead mns-page-header__lead"><?php echo esc_html__( 'همهٔ دوره‌های پایش شما، از جدید به قدیم.', 'medyar-health-clubs' ); ?></p>
+			<p class="arp-refs__lead mns-page-header__lead"><?php echo esc_html__( 'دوره‌های پایش شما و بیماران‌تان، از جدید به قدیم.', 'medyar-health-clubs' ); ?></p>
 		</div>
-		<?php if ( ! $open ) : ?>
-			<div class="mns-page-header__actions">
-				<button type="button" class="bp-btn bp-btn--primary" data-mhc-scroll-new><?php echo mhc_icon( 'plus' ) ?: ''; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?> <?php echo esc_html__( 'شروع دورهٔ جدید', 'medyar-health-clubs' ); ?></button>
-			</div>
-		<?php endif; ?>
+		<div class="mns-page-header__actions">
+			<a class="bp-btn bp-btn--primary" href="<?php echo esc_url( MHC_Pages::panel_url( 'patient', 'signup' ) ); ?>"><?php echo mhc_icon( 'plus' ) ?: ''; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?> <?php echo esc_html__( 'دوره‌ی جدید', 'medyar-health-clubs' ); ?></a>
+		</div>
 	</div>
 </header>
 
@@ -92,6 +90,7 @@ if ( $link_doc && ( ! $prev_doc || $link_doc !== $prev_doc ) ) {
 					$cid   = (int) ( $c['id'] ?? 0 );
 					$st    = (string) ( $c['status'] ?? '' );
 					$ord   = MHC_Patients::patient_course_ordinal( $uid, $cid );
+					$who   = 0 === (int) ( $c['mns_patient_id'] ?? 0 ) ? __( 'خودم', 'medyar-health-clubs' ) : MHC_Patients::course_patient_name( $c );
 					$url   = add_query_arg( 'course', $cid, MHC_Pages::panel_url( 'patient', 'course' ) );
 					$dname = $doc_name( (int) ( $c['doctor_id'] ?? 0 ) );
 					$dlab  = $dname ? ( 'دکتر ' . $dname ) : __( 'پزشک هنوز مشخص نشده', 'medyar-health-clubs' );
@@ -127,7 +126,7 @@ if ( $link_doc && ( ! $prev_doc || $link_doc !== $prev_doc ) ) {
 						<a href="<?php echo esc_url( $url ); ?>" style="display:contents;color:inherit;text-decoration:none">
 							<span class="bp-li__ico"<?php echo 'closed' !== $st ? ' style="background:rgba(17,75,95,.08);color:var(--mns-navy)"' : ''; ?> aria-hidden="true"><?php echo $ico; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?></span>
 							<div>
-								<b><?php echo esc_html( sprintf( __( 'دورهٔ شمارهٔ %s', 'medyar-health-clubs' ), $fa( $ord ) ) ); ?></b>
+								<b><?php echo esc_html( sprintf( __( 'دوره‌ی شماره‌ی %1$s · %2$s', 'medyar-health-clubs' ), $fa( $ord ), $who ) ); ?></b>
 								<span class="s"><?php echo esc_html( $sub ); ?></span>
 							</div>
 							<span class="bp-badge <?php echo esc_attr( $bcls ); ?>"><?php echo esc_html( $badge ); ?></span>
@@ -143,17 +142,17 @@ if ( $link_doc && ( ! $prev_doc || $link_doc !== $prev_doc ) ) {
 
 	<?php if ( ! $open ) : ?>
 		<section class="bp-card" style="margin-top:24px" data-mhc-new-course id="mhc-new-course">
-			<h2 class="bp-card__title" style="margin-bottom:12px"><?php echo mhc_icon( 'plus' ) ?: ''; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?> <?php echo esc_html__( 'شروع دورهٔ جدید', 'medyar-health-clubs' ); ?></h2>
-			<p class="bp-muted" style="margin-bottom:16px"><?php echo esc_html__( 'دورهٔ جدید از اول طی می‌شود: پرداخت، پرونده، پایش و نسخه. پزشک را انتخاب کنید:', 'medyar-health-clubs' ); ?></p>
+			<h2 class="bp-card__title" style="margin-bottom:12px"><?php echo mhc_icon( 'plus' ) ?: ''; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?> <?php echo esc_html__( 'دوره‌ی جدید برای خودم', 'medyar-health-clubs' ); ?></h2>
+			<p class="bp-muted" style="margin-bottom:16px"><?php echo esc_html__( 'دوره‌ی جدید از اول طی می‌شود: پرداخت، پرونده، پایش و نسخه. پزشک را انتخاب کنید:', 'medyar-health-clubs' ); ?></p>
 			<?php if ( $link_doc ) : ?>
-				<p class="bp-note" style="margin-bottom:16px"><?php echo esc_html( sprintf( __( 'لینک دعوت دکتر %s هنوز معتبر است؛ در صورت انتخاب «مدیار»، همان پزشک پیش‌فرض می‌ماند مگر گزینهٔ دیگر را بزنید.', 'medyar-health-clubs' ), $link_doc ) ); ?></p>
+				<p class="bp-note" style="margin-bottom:16px"><?php echo esc_html( sprintf( __( 'لینک دعوت دکتر %s هنوز معتبر است؛ در صورت انتخاب «مدیار»، همان پزشک پیش‌فرض می‌ماند مگر گزینه‌ی دیگر را بزنید.', 'medyar-health-clubs' ), $link_doc ) ); ?></p>
 			<?php endif; ?>
 			<div class="bp-choices" style="grid-template-columns:1fr 1fr">
 				<button type="button" class="bp-choice<?php echo 'same_doctor' === $default_mode ? ' is-on' : ''; ?>" data-mhc-new-pick="same_doctor" <?php disabled( ! $prev_doc ); ?>>
 					<span class="bp-choice__ico" aria-hidden="true"><?php echo mhc_icon( 'user' ) ?: ''; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?></span>
 					<div>
 						<b><?php echo esc_html__( 'با همان پزشک قبلی', 'medyar-health-clubs' ); ?></b>
-						<span><?php echo esc_html( $prev_doc ? ( 'دکتر ' . $prev_doc ) : __( 'دورهٔ بسته‌شدهٔ قبلی ندارید', 'medyar-health-clubs' ) ); ?></span>
+						<span><?php echo esc_html( $prev_doc ? ( 'دکتر ' . $prev_doc ) : __( 'دوره‌ی بسته‌شده‌ی قبلی ندارید', 'medyar-health-clubs' ) ); ?></span>
 					</div>
 					<span class="bp-radio" aria-hidden="true"></span>
 				</button>

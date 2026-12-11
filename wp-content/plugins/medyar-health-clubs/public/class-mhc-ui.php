@@ -17,6 +17,23 @@ class MHC_UI {
 	}
 
 	/**
+	 * Avatar of a site user: their own photo, else the user-panel default by gender (man / woman).
+	 */
+	public static function user_avatar_url( int $user_id ): string {
+		// Shared rule with the nursing patient panel: profile photo, else doctor / nurse / colleague / user default.
+		if ( class_exists( 'MNS_User_Avatar' ) ) {
+			return MNS_User_Avatar::url( $user_id );
+		}
+		if ( class_exists( 'Arp_Avatars' ) ) {
+			if ( ! Arp_Avatars::has_custom( $user_id ) ) {
+				return Arp_Avatars::default_url( $user_id );
+			}
+		}
+		$url = (string) get_avatar_url( $user_id, array( 'size' => 128 ) );
+		return '' !== $url ? $url : MHC_Doctor_Photo::default_url( MHC_Doctor_Photo::gender( $user_id ) );
+	}
+
+	/**
 	 * Optional vector slot: prints <img> only when webp exists; otherwise empty string.
 	 */
 	public static function picture( string $name, int $w, int $h, string $alt = '' ): string {

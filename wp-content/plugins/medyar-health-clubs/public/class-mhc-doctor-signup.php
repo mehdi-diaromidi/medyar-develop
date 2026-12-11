@@ -100,7 +100,7 @@ class MHC_Doctor_Signup {
 			wp_safe_redirect( $back );
 			exit;
 		} catch ( \Throwable $e ) {
-			self::remember( 'profile', $user_id, $data, 'ذخیرهٔ پروفایل ممکن نشد.', '' );
+			self::remember( 'profile', $user_id, $data, 'ذخیره‌ی پروفایل ممکن نشد.', '' );
 			wp_safe_redirect( $back );
 			exit;
 		}
